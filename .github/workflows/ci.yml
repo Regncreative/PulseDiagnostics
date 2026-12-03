@@ -28,6 +28,9 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          # Same version as release.yml. Newer stable releases deprecate
+          # package:flutter/material.dart, which fails flutter analyze.
+          flutter-version: 3.44.8
       - name: Pub get
         working-directory: apps/pulse_app
         run: flutter pub get
@@ -46,6 +49,9 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          # Same version as release.yml. Newer stable releases deprecate
+          # package:flutter/material.dart, which fails flutter analyze.
+          flutter-version: 3.44.8
       - name: Build and validate Store MSIX (packaged PulseService)
         run: powershell -ExecutionPolicy Bypass -File .\tools\scripts\package_msix_store.ps1
       - name: Upload Store package artifacts
