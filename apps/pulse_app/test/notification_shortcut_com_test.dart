@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pulse/logging/app_logger.dart';
 import 'package:pulse/platform/notification_shortcut.dart';
 import 'package:win32/win32.dart';
 
@@ -58,6 +59,26 @@ void _writeShortcut(
     if (bstr != nullptr) SysFreeString(bstr);
     calloc.free(key);
     calloc.free(value);
+  }
+}
+
+/// The file's final long path, lower case. The temp folder can be a short
+/// 8.3 path (GitHub runners: `C:\Users\RUNNER~1`) while a shortcut reports
+/// the long form.
+String _finalPath(String path) =>
+    File(path).resolveSymbolicLinksSync().toLowerCase();
+
+/// The 8.3 form of an existing [path], or [path] itself when the volume has
+/// no short names.
+String _shortPath(String path) {
+  final long = path.toNativeUtf16();
+  final buffer = calloc<Uint16>(MAX_PATH).cast<Utf16>();
+  try {
+    final length = GetShortPathName(long, buffer, MAX_PATH);
+    return length == 0 || length >= MAX_PATH ? path : buffer.toDartString();
+  } finally {
+    free(long);
+    calloc.free(buffer);
   }
 }
 
@@ -116,7 +137,7 @@ void main() {
 
           final details = readShortcutDetails(path);
           expect(details, isNotNull);
-          expect(details!.target!.toLowerCase(), target.toLowerCase());
+          expect(_finalPath(details!.target!), _finalPath(target));
           expect(details.appUserModelId, kNotificationAppName);
         },
         skip: skip,
@@ -131,8 +152,30 @@ void main() {
 
         final details = readShortcutDetails(path);
         expect(details, isNotNull);
-        expect(details!.target!.toLowerCase(), target.toLowerCase());
+        expect(_finalPath(details!.target!), _finalPath(target));
         expect(details.appUserModelId, isNull);
+      },
+      skip: skip,
+    );
+
+    test(
+      'a short 8.3 path to Pulse.exe matches the long path a shortcut reports',
+      () {
+        final longTarget = File(target).resolveSymbolicLinksSync();
+        final appData = '${folder.path}\\Roaming';
+        final shortcut = File(
+          '$appData\\Microsoft\\Windows\\Start Menu\\Programs\\$kNotificationAppName.lnk',
+        )..createSync(recursive: true);
+
+        final removed = removeStaleNotificationShortcut(
+          logger: AppLogger(),
+          appData: appData,
+          currentExecutable: _shortPath(longTarget),
+          readShortcut: (_) => ShortcutDetails(target: longTarget),
+        );
+
+        expect(removed, isFalse);
+        expect(shortcut.existsSync(), isTrue);
       },
       skip: skip,
     );

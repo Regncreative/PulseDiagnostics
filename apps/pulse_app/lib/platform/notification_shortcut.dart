@@ -197,7 +197,8 @@ ShortcutDetails? _readSafely(
   try {
     return readShortcut(path);
   } on COMException catch (e) {
-    logger.warn('Notifications', 'Could not read $path: $e');
+    final hr = e.hr.toUnsigned(32).toRadixString(16).padLeft(8, '0');
+    logger.warn('Notifications', 'Could not read $path (HRESULT 0x$hr)');
     return null;
   }
 }
@@ -217,8 +218,20 @@ bool _deleteShortcut(
   }
 }
 
-bool _samePath(String a, String b) =>
-    File(a).absolute.path.toLowerCase() == File(b).absolute.path.toLowerCase();
+/// True when both paths name the same file. Existing files are compared by
+/// their final path, so a short 8.3 name (`C:\PROGRA~1\...`) matches its long
+/// form, which is what a shortcut reports; other paths are compared as
+/// absolute paths. Windows paths ignore case.
+bool _samePath(String a, String b) => _comparablePath(a) == _comparablePath(b);
+
+String _comparablePath(String path) {
+  final file = File(path);
+  try {
+    return file.resolveSymbolicLinksSync().toLowerCase();
+  } on FileSystemException {
+    return file.absolute.path.toLowerCase();
+  }
+}
 
 /// The all-users Start menu Programs folder (FOLDERID_CommonPrograms), or null
 /// when Windows cannot resolve it.
