@@ -81,6 +81,32 @@ TrackedChannelStatus StatusOf(const ipc::TrackedChannels& out,
   return TrackedChannelStatus::Unspecified;
 }
 
+void TestRequestBounds() {
+  std::string reason;
+  CHECK(CheckTrackedChannelRequest({}, &reason));
+
+  std::vector<std::string> names(kMaxChannelsPerTrackedRequest,
+                                 "Microsoft-Windows-Example/Operational");
+  CHECK(CheckTrackedChannelRequest(names, &reason));
+  names.push_back("One-More/Operational");
+  CHECK(!CheckTrackedChannelRequest(names, &reason));
+  CHECK(reason.find(std::to_string(kMaxChannelsPerTrackedRequest)) !=
+        std::string::npos);
+
+  CHECK(CheckTrackedChannelRequest(
+      {std::string(kMaxChannelPathCharacters, 'a')}, &reason));
+  CHECK(!CheckTrackedChannelRequest(
+      {std::string(kMaxChannelPathCharacters + 1, 'a')}, &reason));
+
+  // Characters, not bytes: as many two-byte characters fit.
+  std::string accented;
+  for (std::size_t i = 0; i < kMaxChannelPathCharacters; ++i) {
+    accented += "\xC3\xA9";  // U+00E9
+  }
+  CHECK(CheckTrackedChannelRequest({accented}, &reason));
+  CHECK(!CheckTrackedChannelRequest({accented + "\xC3\xA9"}, &reason));
+}
+
 void TestValidationStatuses() {
   ipc::TrackedChannels out;
   ValidateTrackedChannels(
@@ -253,6 +279,7 @@ void TestRestartAndFailures() {
 }  // namespace
 
 int main() {
+  TestRequestBounds();
   TestValidationStatuses();
   TestValidationDropsDuplicatesAndBlanks();
   TestValidationCap();

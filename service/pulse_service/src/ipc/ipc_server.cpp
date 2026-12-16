@@ -844,7 +844,15 @@ void IpcServer::HandleEnvelope(const std::shared_ptr<ClientConnection>& conn,
         "SetTrackedChannels requested=" + std::to_string(req.channels.size()));
     ipc::Envelope reply;
     reply.request_id = env.request_id;
-    reply.body = ApplyTrackedChannels(req.channels);
+    std::string rejected;
+    if (!CheckTrackedChannelRequest(req.channels, &rejected)) {
+      Logger::Instance().Warn("IpcServer",
+                              "SetTrackedChannels rejected: " + rejected);
+      reply.body = ipc::ErrorResponse{2, "The channel list was not changed",
+                                      rejected, "IpcServer"};
+    } else {
+      reply.body = ApplyTrackedChannels(req.channels);
+    }
     if (!WriteEnvelopeLocked(conn, reply)) {
       Logger::Instance().Error("IpcServer", "Failed to write TrackedChannels");
     }

@@ -156,7 +156,34 @@ void SkipWhitespace(const std::string& json, std::size_t* pos) {
   }
 }
 
+std::size_t Utf8CodePoints(const std::string& value) {
+  // Every code point has exactly one byte that is not a continuation byte.
+  return static_cast<std::size_t>(
+      std::count_if(value.begin(), value.end(), [](char c) {
+        return (static_cast<unsigned char>(c) & 0xC0) != 0x80;
+      }));
+}
+
 }  // namespace
+
+bool CheckTrackedChannelRequest(const std::vector<std::string>& requested,
+                                std::string* out_reason) {
+  if (requested.size() > kMaxChannelsPerTrackedRequest) {
+    *out_reason = "At most " + std::to_string(kMaxChannelsPerTrackedRequest) +
+                  " channel names per request; got " +
+                  std::to_string(requested.size()) + ".";
+    return false;
+  }
+  for (const std::string& name : requested) {
+    if (Utf8CodePoints(name) > kMaxChannelPathCharacters) {
+      *out_reason = "Channel names are at most " +
+                    std::to_string(kMaxChannelPathCharacters) +
+                    " characters long.";
+      return false;
+    }
+  }
+  return true;
+}
 
 void ValidateTrackedChannels(const std::vector<std::string>& requested,
                              const std::vector<std::string>& built_in,

@@ -2,6 +2,7 @@
 
 #include "pulse_wire.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -11,6 +12,17 @@ namespace pulse {
 
 /// Channels the user follows on top of the built-in set (ADR-016).
 constexpr std::uint32_t kMaxTrackedChannels = 16;
+
+/// Bounds on one SetTrackedChannels request. Checked before any channel is
+/// probed, so a large request cannot keep the service busy under tracked_mu_.
+/// The app sends at most kMaxTrackedChannels names.
+constexpr std::size_t kMaxChannelsPerTrackedRequest = 64;
+constexpr std::size_t kMaxChannelPathCharacters = 256;
+
+/// False, with a reason for the client, when `requested` exceeds the bounds
+/// above. Characters are Unicode code points of the UTF-8 names.
+[[nodiscard]] bool CheckTrackedChannelRequest(
+    const std::vector<std::string>& requested, std::string* out_reason);
 
 /// Reads one channel's state (normally ProbeChannel); injectable for tests.
 using ChannelProber =
