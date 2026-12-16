@@ -90,19 +90,19 @@ class BackgroundModeController extends ChangeNotifier
 
     await _startupStep('notifications', () async {
       // Store (MSIX): notify as the package's own app id, no shortcut.
-      // Classic: WinToast needs a Start menu shortcut carrying its app id.
+      // Classic: toasts need a Start menu shortcut carrying the app id. Setup's
+      // shortcut has it; the zip build lets WinToast create a per-user one.
       final packagedId = Platform.isWindows &&
               const WindowsPulseDeployment().isPackagedMsix
           ? packagedAppUserModelId()
           : null;
-      if (packagedId == null && Platform.isWindows) {
-        removeStaleNotificationShortcut(logger: logger);
-      }
+      final useExistingShortcut = packagedId != null ||
+          (Platform.isWindows && prepareNotificationShortcut(logger: logger));
       await localNotifier.setup(
         appName: packagedId ?? kNotificationAppName,
-        shortcutPolicy: packagedId == null
-            ? ShortcutPolicy.requireCreate
-            : ShortcutPolicy.ignore,
+        shortcutPolicy: useExistingShortcut
+            ? ShortcutPolicy.ignore
+            : ShortcutPolicy.requireCreate,
       );
     });
     await _startupStep('tray', _ensureTray);

@@ -90,9 +90,14 @@ Source: "{#PulsePayloadDir}\*"; DestDir: "{app}"; Excludes: "redist\*,*.pdb"; Fl
 Source: "{#PulsePayloadDir}\redist\VC_redist.x64.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall
 
 [Icons]
-Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
+; The app's shortcuts carry Pulse.exe's AppUserModelID (kNotificationAppName
+; in apps/pulse_app/lib/platform/notification_shortcut.dart). Windows needs a
+; Start menu shortcut with that id to show Pulse's notifications; without it
+; the app created a second "Pulse Diagnostics" shortcut for every user (#60).
+; The id also groups a pinned shortcut with the running window on the taskbar.
+Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; AppUserModelID: "{#MyAppName}"
 Name: "{group}\Uninstall {#MyAppName}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; AppUserModelID: "{#MyAppName}"; Tasks: desktopicon
 
 [Run]
 ; Launch after install — service is started in [Code] before this runs.
