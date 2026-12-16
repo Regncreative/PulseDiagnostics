@@ -134,10 +134,41 @@ void TestEnumerationOnThisMachine() {
             << " elapsed_ms=" << elapsed_ms << "\n";
 }
 
+void TestOrdinaryUserReadAccess() {
+  // Windows' default for Operational channels: Interactive users may read.
+  CHECK(OrdinaryUsersCanReadChannel(
+      L"O:BAG:SYD:(A;;0xf0007;;;SY)(A;;0x7;;;BA)(A;;0x7;;;SO)(A;;0x3;;;IU)"
+      L"(A;;0x3;;;SU)(A;;0x3;;;S-1-5-3)(A;;0x3;;;S-1-5-33)"
+      L"(A;;0x1;;;S-1-5-32-573)"));
+  // SYSTEM, Administrators and Event Log Readers only.
+  CHECK(!OrdinaryUsersCanReadChannel(
+      L"O:BAG:SYD:(A;;0xf0005;;;SY)(A;;0x5;;;BA)(A;;0x1;;;S-1-5-32-573)"));
+  // Services may read, users may not: LocalService opens it, users must not
+  // see it through Pulse.
+  CHECK(!OrdinaryUsersCanReadChannel(L"D:(A;;0x7;;;BA)(A;;0x3;;;SU)"));
+  CHECK(OrdinaryUsersCanReadChannel(L"D:(A;;0x1;;;WD)"));
+  CHECK(OrdinaryUsersCanReadChannel(L"D:(A;;0x1;;;AU)"));
+  CHECK(OrdinaryUsersCanReadChannel(L"D:(A;;0x3;;;BU)"));
+  // Write is not read.
+  CHECK(!OrdinaryUsersCanReadChannel(L"D:(A;;0x2;;;IU)"));
+  // The first entry that decides wins.
+  CHECK(!OrdinaryUsersCanReadChannel(L"D:(D;;0x1;;;IU)(A;;0x1;;;WD)"));
+  CHECK(OrdinaryUsersCanReadChannel(L"D:(A;;0x1;;;WD)(D;;0x1;;;IU)"));
+  // Inherit-only entries do not apply to the channel itself.
+  CHECK(!OrdinaryUsersCanReadChannel(L"D:(A;IO;0x1;;;WD)"));
+  // Read granted only through a generic right is not counted.
+  CHECK(!OrdinaryUsersCanReadChannel(L"D:(A;;GR;;;WD)"));
+  // A NULL DACL is open to everyone; an empty one to no one.
+  CHECK(OrdinaryUsersCanReadChannel(L"D:NO_ACCESS_CONTROL"));
+  CHECK(!OrdinaryUsersCanReadChannel(L"D:"));
+  CHECK(!OrdinaryUsersCanReadChannel(L"not a descriptor"));
+}
+
 }  // namespace
 
 int main() {
   TestChannelTypeMapping();
+  TestOrdinaryUserReadAccess();
   TestOnlyAdminAndOperationalAreTrackable();
   TestAccessMapping();
   TestPathComparisonIgnoresCase();

@@ -3,12 +3,61 @@
 #include "logging/logger.hpp"
 #include "windows/wevt_helpers.hpp"
 
+#include <sddl.h>
+
 #include <algorithm>
+#include <memory>
 
 namespace pulse {
 namespace {
 
 constexpr DWORD kChannelPathInitialChars = 256;
+
+/// Groups every signed-in user's token carries.
+bool IsOrdinaryUserSid(PSID sid) {
+  static constexpr WELL_KNOWN_SID_TYPE kOrdinaryUserGroups[] = {
+      WinWorldSid, WinAuthenticatedUserSid, WinBuiltinUsersSid,
+      WinInteractiveSid};
+  for (const WELL_KNOWN_SID_TYPE group : kOrdinaryUserGroups) {
+    BYTE buffer[SECURITY_MAX_SID_SIZE];
+    DWORD size = sizeof(buffer);
+    if (CreateWellKnownSid(group, nullptr, buffer, &size) &&
+        EqualSid(sid, buffer)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/// Reads the channel's access descriptor (EvtChannelConfigAccess, a string).
+bool GetChannelAccessDescriptor(EVT_HANDLE config, std::wstring* out,
+                                DWORD* out_error) {
+  DWORD used = 0;
+  if (EvtGetChannelConfigProperty(config, EvtChannelConfigAccess, 0, 0, nullptr,
+                                  &used)) {
+    *out_error = ERROR_INVALID_DATA;  // a string never fits in zero bytes
+    return false;
+  }
+  if (GetLastError() != ERROR_INSUFFICIENT_BUFFER) {
+    *out_error = GetLastError();
+    return false;
+  }
+  std::vector<EVT_VARIANT> buffer((used + sizeof(EVT_VARIANT) - 1) /
+                                  sizeof(EVT_VARIANT));
+  if (!EvtGetChannelConfigProperty(
+          config, EvtChannelConfigAccess, 0,
+          static_cast<DWORD>(buffer.size() * sizeof(EVT_VARIANT)),
+          buffer.data(), &used)) {
+    *out_error = GetLastError();
+    return false;
+  }
+  if (buffer[0].Type != EvtVarTypeString || buffer[0].StringVal == nullptr) {
+    *out_error = ERROR_INVALID_DATA;
+    return false;
+  }
+  *out = buffer[0].StringVal;
+  return true;
+}
 
 /// Reads one fixed-size channel config property; false when unavailable.
 bool GetChannelConfigVariant(EVT_HANDLE config,
@@ -165,6 +214,23 @@ ipc::EventLogChannelInfo ProbeChannel(const std::wstring& path) {
     info.detail = wevt::FormatWin32Error(error);
     return info;
   }
+
+  // LocalService can read it; every signed-in user must be able to as well.
+  std::wstring access_descriptor;
+  DWORD access_error = ERROR_SUCCESS;
+  if (!GetChannelAccessDescriptor(config.get(), &access_descriptor,
+                                  &access_error)) {
+    info.access = ipc::EventLogChannelAccess::Error;
+    info.detail = "Could not read the log's access rules: " +
+                  wevt::FormatWin32Error(access_error);
+    return info;
+  }
+  if (!OrdinaryUsersCanReadChannel(access_descriptor)) {
+    info.access = ipc::EventLogChannelAccess::Denied;
+    info.detail =
+        "Windows lets only administrators or certain groups read this log.";
+    return info;
+  }
   info.access = ipc::EventLogChannelAccess::Readable;
 
   value = EVT_VARIANT{};
@@ -176,6 +242,66 @@ ipc::EventLogChannelInfo ProbeChannel(const std::wstring& path) {
     info.has_record_count = true;
   }
   return info;
+}
+
+bool OrdinaryUsersCanReadChannel(const std::wstring& sddl) {
+  PSECURITY_DESCRIPTOR descriptor = nullptr;
+  if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(
+          sddl.c_str(), SDDL_REVISION_1, &descriptor, nullptr)) {
+    return false;
+  }
+  const std::unique_ptr<void, decltype(&LocalFree)> owned(descriptor,
+                                                          &LocalFree);
+
+  BOOL present = FALSE;
+  BOOL defaulted = FALSE;
+  PACL dacl = nullptr;
+  if (!GetSecurityDescriptorDacl(descriptor, &present, &dacl, &defaulted)) {
+    return false;
+  }
+  // No DACL, or a NULL one, grants every access.
+  if (!present || dacl == nullptr) {
+    return true;
+  }
+
+  // Windows stops at the first entry that denies or grants the right.
+  for (DWORD i = 0; i < dacl->AceCount; ++i) {
+    void* ace = nullptr;
+    if (!GetAce(dacl, i, &ace)) {
+      return false;
+    }
+    const auto* header = static_cast<const ACE_HEADER*>(ace);
+    if ((header->AceFlags & INHERIT_ONLY_ACE) != 0) {
+      continue;  // applies to child objects only
+    }
+    switch (header->AceType) {
+      case ACCESS_ALLOWED_ACE_TYPE: {
+        auto* allowed = static_cast<ACCESS_ALLOWED_ACE*>(ace);
+        if ((allowed->Mask & kChannelReadAccess) != 0 &&
+            IsOrdinaryUserSid(&allowed->SidStart)) {
+          return true;
+        }
+        break;
+      }
+      case ACCESS_DENIED_ACE_TYPE:
+      case ACCESS_DENIED_CALLBACK_ACE_TYPE: {
+        // Same layout up to the SID; a conditional deny counts as a deny.
+        auto* denied = static_cast<ACCESS_DENIED_ACE*>(ace);
+        if ((denied->Mask & (kChannelReadAccess | GENERIC_READ | GENERIC_ALL)) !=
+                0 &&
+            IsOrdinaryUserSid(&denied->SidStart)) {
+          return false;
+        }
+        break;
+      }
+      case ACCESS_DENIED_OBJECT_ACE_TYPE:
+      case ACCESS_DENIED_CALLBACK_OBJECT_ACE_TYPE:
+        return false;  // not parsed: assume it denies
+      default:
+        break;  // other grants are not counted
+    }
+  }
+  return false;  // never granted: denied
 }
 
 bool ListTrackableChannels(const std::vector<std::string>& built_in,

@@ -335,8 +335,8 @@ class _ChannelRow extends StatelessWidget {
                   if (state == ChannelState.accessDenied) ...[
                     const SizedBox(height: 4),
                     Text(
-                      'PulseService runs as Local Service, which this log '
-                      'does not allow to read.',
+                      'Pulse follows a log only when every user on this PC '
+                      'and PulseService may read it.',
                       style: theme.labelSmall
                           ?.copyWith(color: PulseTokens.textSecondary),
                     ),

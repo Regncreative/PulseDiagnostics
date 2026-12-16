@@ -77,7 +77,7 @@ String? trackedChannelProblem(TrackedChannelResult r) {
     TrackedChannelStatus.builtIn =>
       null,
     TrackedChannelStatus.accessDenied =>
-      'PulseService is not allowed to read this log.',
+      'Windows does not let every user on this PC read this log.',
     TrackedChannelStatus.notFound => 'This log no longer exists on this PC.',
     TrackedChannelStatus.unsupportedType =>
       'Analytic and Debug logs cannot be followed.',

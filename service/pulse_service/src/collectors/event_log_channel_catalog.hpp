@@ -22,6 +22,24 @@ namespace pulse {
 /// Admin and Operational channels can be tracked; Analytic and Debug cannot.
 [[nodiscard]] bool IsTrackableChannelType(ipc::EventLogChannelType type);
 
+/// The read right in a channel's access descriptor. The channel schema
+/// documents the descriptor as SDDL, and its sample labels 0x1 "read", 0x2
+/// "write" and 0x5 "read, clear".
+constexpr unsigned long kChannelReadAccess = 0x1;
+
+/// True when a channel's access descriptor (SDDL, from EvtChannelConfigAccess)
+/// lets every signed-in user read the channel. The DACL is walked in order, as
+/// Windows does: read must be granted to Everyone, Authenticated Users, Users
+/// or Interactive before a deny for any of them.
+///
+/// Pulse follows only such channels: any local user can add one, and live
+/// events reach every connected client, so a channel only administrators or a
+/// special group may read would reach users Event Viewer refuses.
+///
+/// Conservative: a malformed descriptor, read granted only through generic
+/// rights, or a deny entry Pulse cannot parse all mean false.
+[[nodiscard]] bool OrdinaryUsersCanReadChannel(const std::wstring& sddl);
+
 /// Windows channel names are case-insensitive.
 [[nodiscard]] bool ChannelPathEquals(const std::string& a, const std::string& b);
 
