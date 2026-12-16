@@ -1,7 +1,8 @@
 #pragma once
 
-#include "collectors/event_log_subscriber.hpp"
 #include "collectors/health_metrics_collector.hpp"
+#include "collectors/live_channel_subscriptions.hpp"
+#include "collectors/tracked_channels.hpp"
 #include "inventory/inventory_engine.hpp"
 #include "ipc/live_idle_timer.hpp"
 #include "pulse_wire.hpp"
@@ -27,6 +28,10 @@ class IpcServer {
 
   /// "Console" or "Windows Service" — set before Start when known.
   void SetRunMode(std::string mode);
+
+  /// Where the user's tracked channels are saved (ADR-016). Set before Start;
+  /// without it the list lives in memory only.
+  void SetTrackedChannelsPath(std::wstring path);
 
  private:
   struct ClientConnection {
@@ -61,6 +66,11 @@ class IpcServer {
   /// kLiveIdleStopDelayMs. Called once a second from HealthPushLoop.
   void StopLiveSubscribersWhenIdle();
   bool AnyClientWantsLive();
+  void LoadTrackedChannels();
+  [[nodiscard]] std::vector<std::wstring> TimelineChannels() const;
+  [[nodiscard]] ipc::EventLogChannelList ListChannels(std::string* out_error);
+  [[nodiscard]] ipc::TrackedChannels ApplyTrackedChannels(
+      const std::vector<std::string>& requested);
   void OnLiveEventRecord(EventRecord record);
   void PushLiveEvent(const ipc::TimelineEvent& event);
   void EnableLiveForClient(const std::shared_ptr<ClientConnection>& conn);
@@ -85,10 +95,14 @@ class IpcServer {
   std::mutex clients_mu_;
   std::vector<std::shared_ptr<ClientConnection>> clients_;
 
-  std::mutex live_mu_;
-  std::vector<std::unique_ptr<EventLogSubscriber>> live_subscribers_;
-  std::string live_channels_label_;
-  bool live_subscriber_started_ = false;
+  LiveChannelSubscriptions live_channels_{EventLogSubscriberFactory()};
+
+  // Serializes SetTrackedChannels / ListEventLogChannels (ADR-016).
+  std::mutex tracked_mu_;
+  std::unique_ptr<TrackedChannelsStore> tracked_store_;
+  // Tracked channels that were disabled when last checked; subscribed again
+  // once they are seen enabled.
+  std::vector<std::string> tracked_disabled_;
 
   /// How long the subscriptions stay open after the last client turned live
   /// monitoring off. Long enough that switching pages in the app (which turns
@@ -96,7 +110,7 @@ class IpcServer {
   static constexpr uint64_t kLiveIdleStopDelayMs = 60'000;
   /// Serializes turning live on for a client with the idle stop, so a client
   /// that turns live on while the subscriptions close gets them reopened.
-  /// Lock order: live_lifecycle_mu_, then live_mu_ or clients_mu_.
+  /// Lock order: live_lifecycle_mu_, then live_channels_ or clients_mu_.
   std::mutex live_lifecycle_mu_;
   LiveIdleTimer live_idle_timer_{kLiveIdleStopDelayMs};
 
