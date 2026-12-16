@@ -754,7 +754,7 @@ void IpcServer::HandleEnvelope(const std::shared_ptr<ClientConnection>& conn,
       snapshot_channel = label.str();
     } else {
       // Explicit single-channel request (UTF-8 channel name from client).
-      const std::wstring wide(req.channel.begin(), req.channel.end());
+      const std::wstring wide = wevt::Utf8ToWide(req.channel);
       collected = collector.CollectLatest(wide, limit);
       snapshot_channel = req.channel;
     }
@@ -872,7 +872,7 @@ void IpcServer::HandleEnvelope(const std::shared_ptr<ClientConnection>& conn,
     }
 
     EventLogCollector collector;
-    const std::wstring wide(req.channel.begin(), req.channel.end());
+    const std::wstring wide = wevt::Utf8ToWide(req.channel);
     auto collected = collector.CollectByRecordId(wide, req.record_id, true);
     if (!collected) {
       ipc::Envelope err;
