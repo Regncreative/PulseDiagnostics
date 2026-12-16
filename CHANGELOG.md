@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Follow more Event Logs: *Manage channels* lists every Admin and Operational log on the PC, with its state and record count. Up to 16 can be followed on top of the built-in ones, without restarting the service. Logs can be pinned as favorites, and the Timeline can be filtered to one log. Pulse follows only logs that every user on the PC may read. For a log that is turned off it shows the `wevtutil` command to turn it on, and never runs it. Contributed by Xlanders ([#61](https://github.com/Regncreative/PulseDiagnostics/issues/61), [#62](https://github.com/Regncreative/PulseDiagnostics/pull/62))
+- Events Pulse cannot explain yet are titled with their provider and Event ID, instead of a generic title
+
 ### Changed
 
 - The release workflow signs Pulse.exe, PulseService.exe and Setup.exe through SignPath Foundation. Releases stay unsigned until the release certificate is issued
@@ -17,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Start menu showed Pulse Diagnostics twice: the shortcut from Setup, and one the app created for notifications every time it started. Setup's shortcut now carries the app id Windows needs for notifications, and the app removes its own copy. The zip build still creates its shortcut, since it has no other ([#60](https://github.com/Regncreative/PulseDiagnostics/issues/60))
 - PulseService kept its live Event Log subscriptions open after Pulse was closed, reading and translating every new event for no one. They now close a minute after no window shows the live timeline, and reopen when one does
 - Closing the live subscriptions could hang PulseService if an event arrived at the same moment
+- Event details and single-log snapshots failed for a log whose name has non-ASCII characters
 
 ## [1.6.1] — 2026-10-27
 
