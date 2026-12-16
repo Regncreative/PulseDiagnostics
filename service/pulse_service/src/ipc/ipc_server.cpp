@@ -283,6 +283,7 @@ void IpcServer::FlushOutbound(const std::shared_ptr<ClientConnection>& conn) {
 
 void IpcServer::StopLiveSubscribers() {
   std::lock_guard lock(live_mu_);
+  const bool had_subscribers = !live_subscribers_.empty();
   for (auto& sub : live_subscribers_) {
     if (sub) {
       sub->Stop();
@@ -291,6 +292,41 @@ void IpcServer::StopLiveSubscribers() {
   live_subscribers_.clear();
   live_channels_label_.clear();
   live_subscriber_started_ = false;
+  if (had_subscribers) {
+    Logger::Instance().Info("IpcServer", "Live Event Log subscribers stopped");
+  }
+}
+
+bool IpcServer::AnyClientWantsLive() {
+  std::lock_guard lock(clients_mu_);
+  for (const auto& c : clients_) {
+    if (c && c->alive && c->live_enabled) {
+      return true;
+    }
+  }
+  return false;
+}
+
+void IpcServer::StopLiveSubscribersWhenIdle() {
+  std::lock_guard lifecycle(live_lifecycle_mu_);
+  bool subscribed = false;
+  {
+    std::lock_guard lock(live_mu_);
+    subscribed = live_subscriber_started_;
+  }
+  if (!live_idle_timer_.ShouldStop(AnyClientWantsLive(), subscribed,
+                                   GetTickCount64())) {
+    return;
+  }
+  // No client has wanted live events for kLiveIdleStopDelayMs: stop rendering
+  // and humanizing every Event Log record for nobody. The next
+  // StartLiveMonitoring reopens the channels.
+  Logger::Instance().Info(
+      "IpcServer",
+      "No client has used live monitoring for " +
+          std::to_string(kLiveIdleStopDelayMs / 1000) +
+          " s; closing the live Event Log subscriptions");
+  StopLiveSubscribers();
 }
 
 void IpcServer::EnsureLiveSubscriber() {
@@ -390,8 +426,14 @@ void IpcServer::PushLiveEvent(const ipc::TimelineEvent& event) {
 void IpcServer::EnableLiveForClient(
     const std::shared_ptr<ClientConnection>& conn) {
   if (!conn) return;
-  conn->live_enabled = true;
-  EnsureLiveSubscriber();
+  {
+    // With the flag set under the same lock as the idle stop, either the stop
+    // sees this client or EnsureLiveSubscriber reopens what it closed.
+    std::lock_guard lifecycle(live_lifecycle_mu_);
+    conn->live_enabled = true;
+    live_idle_timer_.Reset();
+    EnsureLiveSubscriber();
+  }
   Logger::Instance().Info("IpcServer",
                           "EvtSubscribe Active (client live enabled)");
 }
@@ -465,6 +507,10 @@ void IpcServer::HealthPushLoop() {
       }
       PushHealthUpdate(update);
     }
+
+    // Housekeeping on this once-a-second loop, so client threads never wait
+    // for subscriptions to close.
+    StopLiveSubscribersWhenIdle();
 
     for (int i = 0; i < 10 && health_thread_running_ && running_; ++i) {
       Sleep(100);

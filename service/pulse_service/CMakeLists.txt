@@ -224,6 +224,12 @@ add_executable(logger_tests
 target_include_directories(logger_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 add_test(NAME logger_tests COMMAND logger_tests)
 
+add_executable(live_idle_timer_tests
+  test/live_idle_timer_test.cpp
+)
+target_include_directories(live_idle_timer_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+add_test(NAME live_idle_timer_tests COMMAND live_idle_timer_tests)
+
 add_executable(wake_explainer_tests
   test/wake_explainer_test.cpp
   src/intelligence/event_intelligence.cpp

@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - The Start menu showed Pulse Diagnostics twice: the shortcut from Setup, and one the app created for notifications every time it started. Setup's shortcut now carries the app id Windows needs for notifications, and the app removes its own copy. The zip build still creates its shortcut, since it has no other ([#60](https://github.com/Regncreative/PulseDiagnostics/issues/60))
+- PulseService kept its live Event Log subscriptions open after Pulse was closed, reading and translating every new event for no one. They now close a minute after no window shows the live timeline, and reopen when one does
+- Closing the live subscriptions could hang PulseService if an event arrived at the same moment
 
 ## [1.6.1] — 2026-10-27
 
