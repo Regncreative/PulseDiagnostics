@@ -63,7 +63,7 @@ Microsoft reviewers should distinguish three layers. The document does **not** c
 |-------|-----------|------------------------|--------------------|
 | **Persistent service host** | `PulseService` under SCM; named-pipe accept loop | Service start → `IpcServer::Start()` ([`ipc_server.cpp`](../../service/pulse_service/src/ipc/ipc_server.cpp)) | **Yes** — UI exit does not stop the service |
 | **Health infrastructure** | Health collector initialize + health push thread | `IpcServer::Start()` calls `EnsureHealthCollector()` and starts `HealthPushLoop` | **Yes** — initialized with the service; client push is gated per connected client |
-| **Event Log live subscription** | `EvtSubscribe` on accessible diagnostics channels | **Lazy:** `StartLiveMonitoring` → `EnsureLiveSubscriber()` ([`ipc_server.cpp`](../../service/pulse_service/src/ipc/ipc_server.cpp)) | **Host yes; live subscribe only after enabled** — snapshot/detail remain available on demand when the UI reconnects |
+| **Event Log live subscription** | `EvtSubscribe` on accessible diagnostics channels | **Lazy:** `StartLiveMonitoring` → `EnsureLiveSubscriber()`; closed by `StopLiveSubscribersWhenIdle()` 60 s after no client has live monitoring on ([`ipc_server.cpp`](../../service/pulse_service/src/ipc/ipc_server.cpp)) | **Host yes; live subscribe only while a client has it on** — snapshot/detail remain available on demand when the UI reconnects |
 
 **Accurate product claim:** With `packagedServices`, the Store edition keeps a durable Local Service **host and IPC endpoint** (and health infrastructure started with that host). Event Log **live** streaming starts when the product enables live monitoring; it is not asserted as always-on solely because the service process exists.
 
@@ -355,7 +355,7 @@ This justification does **not** claim `internetClient` is needed for the service
 | Why is LocalService required? | Least-privilege durable service identity; matches GitHub; sufficient for implemented collectors. | [LocalService capability matrix](#localservice-capability-matrix) |
 | Why not LocalSystem? | Not needed; Security log denial accepted; `localSystemServices` not requested. | [Why LocalSystem is intentionally NOT requested](#why-localsystem-is-intentionally-not-requested) |
 | What are PulseService responsibilities? | IPC host, Event Log snapshot/live-when-enabled, health, inventory, ProgramData logs/config. | [Exact responsibilities of PulseService](#exact-responsibilities-of-pulseservice) |
-| Does Event Log collect continuously with UI closed? | Host persists; live subscribe is lazy after `StartLiveMonitoring`; snapshots on demand. | [Observation model](#observation-model-precise-code-backed) |
+| Does Event Log collect continuously with UI closed? | No. Host persists; live subscribe is lazy after `StartLiveMonitoring` and closes 60 s after the last client turns it off or disconnects; snapshots on demand. | [Observation model](#observation-model-precise-code-backed) |
 | How is IPC secured? | Local named pipe; explicit SDDL (incl. BU); diagnostics RPCs only; no remote endpoint. | [IPC security](#ipc-security) |
 | Does the service execute arbitrary commands? | No. | [Security commitments](#security-commitments) |
 | Does the service download or load plugins? | No. | [Security commitments](#security-commitments) |

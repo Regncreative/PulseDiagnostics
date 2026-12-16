@@ -3,6 +3,7 @@
 #include "collectors/event_log_subscriber.hpp"
 #include "collectors/health_metrics_collector.hpp"
 #include "inventory/inventory_engine.hpp"
+#include "ipc/live_idle_timer.hpp"
 #include "pulse_wire.hpp"
 
 #include <atomic>
@@ -56,6 +57,10 @@ class IpcServer {
 
   void EnsureLiveSubscriber();
   void StopLiveSubscribers();
+  /// Closes the live subscriptions once no client has wanted live events for
+  /// kLiveIdleStopDelayMs. Called once a second from HealthPushLoop.
+  void StopLiveSubscribersWhenIdle();
+  bool AnyClientWantsLive();
   void OnLiveEventRecord(EventRecord record);
   void PushLiveEvent(const ipc::TimelineEvent& event);
   void EnableLiveForClient(const std::shared_ptr<ClientConnection>& conn);
@@ -84,6 +89,16 @@ class IpcServer {
   std::vector<std::unique_ptr<EventLogSubscriber>> live_subscribers_;
   std::string live_channels_label_;
   bool live_subscriber_started_ = false;
+
+  /// How long the subscriptions stay open after the last client turned live
+  /// monitoring off. Long enough that switching pages in the app (which turns
+  /// live off away from the Timeline) does not reopen every channel.
+  static constexpr uint64_t kLiveIdleStopDelayMs = 60'000;
+  /// Serializes turning live on for a client with the idle stop, so a client
+  /// that turns live on while the subscriptions close gets them reopened.
+  /// Lock order: live_lifecycle_mu_, then live_mu_ or clients_mu_.
+  std::mutex live_lifecycle_mu_;
+  LiveIdleTimer live_idle_timer_{kLiveIdleStopDelayMs};
 
   std::mutex health_mu_;
   HealthMetricsCollector health_collector_;

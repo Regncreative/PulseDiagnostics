@@ -77,10 +77,23 @@ bool EventLogSubscriber::Start(const std::wstring& channel,
 }
 
 void EventLogSubscriber::Stop() {
+  void* subscription = nullptr;
   {
     std::lock_guard lock(mu_);
     running_ = false;
     reconnect_requested_ = false;
+    subscription = std::exchange(subscription_, nullptr);
+  }
+  // EvtClose on a push subscription returns only after a callback already
+  // running has finished (measured: a callback blocked for 1.5 s held
+  // EvtClose for the rest of that time). DeliverEvent takes mu_, so closing
+  // while holding mu_ could deadlock. Once EvtClose returns no callback runs,
+  // and the render context and callback state can go.
+  if (subscription != nullptr) {
+    EvtClose(static_cast<EVT_HANDLE>(subscription));
+  }
+  {
+    std::lock_guard lock(mu_);
     StopSubscriptionLocked();
     callback_ = nullptr;
   }
