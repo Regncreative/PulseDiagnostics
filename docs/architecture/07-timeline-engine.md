@@ -28,7 +28,7 @@ SQLite-backed cold-path QueryRange remains the longer-term design (newest-first 
 
 ### GetEvent / GetTimelineEventDetail
 
-List rows carry Level 1+2 plus compact Wevtapi system metadata (task, opcode, keywords, PID, SID, activity IDs when present). **Raw Event XML** is Level 3 and is **lazy-loaded** via `GetTimelineEventDetail` (channel + record id) so 100k+ timelines stay memory-safe.
+List rows carry Level 1+2 plus compact Wevtapi system metadata (task, opcode, keywords, PID, SID, activity IDs when present). **Raw Event XML** is Level 3 and is **lazy-loaded** via `GetTimelineEventDetail` (channel + record id) so 100k+ timelines stay memory-safe. The service answers it only for built-in and tracked channels ([ADR-016](decisions/ADR-016-user-selected-event-log-channels.md) 5a).
 
 ---
 

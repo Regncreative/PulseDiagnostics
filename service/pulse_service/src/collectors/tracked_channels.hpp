@@ -24,6 +24,14 @@ constexpr std::size_t kMaxChannelPathCharacters = 256;
 [[nodiscard]] bool CheckTrackedChannelRequest(
     const std::vector<std::string>& requested, std::string* out_reason);
 
+/// True when `channel` names a built-in or tracked channel (case-insensitive).
+/// The service reads a single log for a client (snapshot of one channel,
+/// event detail) only when this holds: tracking checks who may read a log
+/// (ADR-016 1a), so any other name is refused before the log is opened.
+[[nodiscard]] bool IsBuiltInOrTrackedChannel(
+    const std::string& channel, const std::vector<std::string>& built_in,
+    const std::vector<std::string>& tracked);
+
 /// Reads one channel's state (normally ProbeChannel); injectable for tests.
 using ChannelProber =
     std::function<ipc::EventLogChannelInfo(const std::string& path)>;
