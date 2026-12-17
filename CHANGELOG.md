@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Follow more Event Logs: *Manage channels* lists every Admin and Operational log on the PC, with its state and record count. Up to 16 can be followed on top of the built-in ones, without restarting the service. Logs can be pinned as favorites, and the Timeline can be filtered to one log. Pulse follows only logs that every user on the PC may read. For a log that is turned off it shows the `wevtutil` command to turn it on, and never runs it. Contributed by Xlanders ([#61](https://github.com/Regncreative/PulseDiagnostics/issues/61), [#62](https://github.com/Regncreative/PulseDiagnostics/pull/62))
 - Events Pulse cannot explain yet are titled with their provider and Event ID, instead of a generic title
+- System Health's GPU process list explains why its memory values can add up to more than the GPU uses: as in Task Manager, memory that processes share is counted in each of them
 
 ### Changed
 

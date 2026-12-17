@@ -40,7 +40,7 @@ Sources:
 | Memory | Sum of private WS bytes |
 | Disk | Sum of member B/s |
 | Network | Sum of member B/s (often `—` until ETW) |
-| GPU | Sum of member GPU `%`; sum of dedicated / shared GPU process memory |
+| GPU | Sum of member GPU `%`; sum of dedicated / shared GPU process memory (memory the members share is counted once per member, as in Task Manager) |
 
 ## GPU panel columns
 

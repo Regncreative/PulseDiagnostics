@@ -354,6 +354,17 @@ class GpuAdapterSummary {
 /// Shown under the GPU that the rest of the GPU panel describes.
 const String kPrimaryGpuNote = 'The details on this page are for this GPU.';
 
+/// Shown above the GPU process list: why its values add up to more than the
+/// GPU uses. Pulse reads the same counters as Task Manager's Details tab.
+/// Microsoft documents that memory shared across processes (for example
+/// surfaces shared with dwm.exe) is counted against each of them, while the
+/// adapter figure is the bytes consumed across all processes:
+/// https://devblogs.microsoft.com/directx/gpus-in-the-task-manager/
+const String kGpuProcessMemoryNote =
+    'Like Task Manager, memory that processes share, for example with '
+    'dwm.exe, is counted in each of them. These values can add up to more '
+    'than the GPU uses; Dedicated Used under VRAM is the total.';
+
 /// Every hardware GPU the service reported, in Windows' adapter order.
 /// Empty when it reported none (services before 1.5 send no list).
 List<GpuAdapterSummary> gpuAdapterSummaries(HealthSample? sample) {

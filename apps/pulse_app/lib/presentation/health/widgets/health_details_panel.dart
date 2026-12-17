@@ -1084,20 +1084,31 @@ class _GpuPanelBody extends StatelessWidget {
                 title: store == null
                     ? 'Processes'
                     : 'Processes (${store.totalCount})',
-                builder: (context) => SizedBox(
-                  height: _kProcessInventoryHeight,
-                  child: store == null
-                      ? _ProcessList(
-                          processes: s?.topGpu ?? const [],
-                          kind: HealthPanelKind.gpu,
-                          compact: true,
-                        )
-                      : ProcessInventoryList(
-                          store: store,
-                          compact: true,
-                          groupSort: ProcessGroupSort.gpuDescending,
-                          metrics: ProcessListMetrics.gpu,
-                        ),
+                builder: (context) => Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Only the inventory list has the memory columns.
+                    if (store != null) ...const [
+                      _GpuProcessMemoryNote(),
+                      SizedBox(height: 8),
+                    ],
+                    SizedBox(
+                      height: _kProcessInventoryHeight,
+                      child: store == null
+                          ? _ProcessList(
+                              processes: s?.topGpu ?? const [],
+                              kind: HealthPanelKind.gpu,
+                              compact: true,
+                            )
+                          : ProcessInventoryList(
+                              store: store,
+                              compact: true,
+                              groupSort: ProcessGroupSort.gpuDescending,
+                              metrics: ProcessListMetrics.gpu,
+                            ),
+                    ),
+                  ],
                 ),
               ),
               _healthPulseSection(
@@ -1130,6 +1141,23 @@ class _GpuPanelBody extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// [kGpuProcessMemoryNote] above the GPU process list.
+class _GpuProcessMemoryNote extends StatelessWidget {
+  const _GpuProcessMemoryNote();
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      kGpuProcessMemoryNote,
+      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: PulseTokens.textTertiary,
+            fontSize: 11,
+            height: 1.35,
+          ),
     );
   }
 }
