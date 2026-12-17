@@ -163,6 +163,7 @@ This matches the usual Task Manager Details relationship without `OpenProcess` /
 | **API** | PDH `\GPU Engine(*)\Utilization Percentage` + `\GPU Process Memory(*)\Dedicated/Shared Usage`, LUID-filtered; merged into process inventory by PID |
 | **UI** | Same inventory + app grouping as CPU/Memory (`ProcessInventoryList` + `ProcessGroupSort.gpuDescending`) |
 | **Columns** | Name, GPU %, Dedicated, Shared |
+| **Shared memory** | Same counters as Task Manager's Details tab. Microsoft documents that memory shared across processes (for example surfaces shared with dwm.exe) counts against each of them, so per-process values can add up to more than the adapter's Dedicated Used ([GPUs in the Task Manager](https://devblogs.microsoft.com/directx/gpus-in-the-task-manager/)). A note above the list says so. `Local Usage` / `Non Local Usage` / `Total Committed` are not used: Microsoft does not document what they count, and on the test PC (RTX 3060) the process sum of `Local Usage` (1,074 MB) was below the adapter's 1,716 MB |
 | **Icons** | Flutter `ProcessAppIcon` from executable path |
 | **Engines** | 3D / Compute / Copy / Encode / Decode / Video Processing (PDH `engtype_*`) |
 
