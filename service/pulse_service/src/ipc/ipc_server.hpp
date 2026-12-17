@@ -68,6 +68,12 @@ class IpcServer {
   bool AnyClientWantsLive();
   void LoadTrackedChannels();
   [[nodiscard]] std::vector<std::wstring> TimelineChannels() const;
+  /// Answers a single-log read (snapshot of one channel, event detail) with an
+  /// error when `channel` is neither built in nor tracked, without opening
+  /// the log. Returns true when it refused.
+  bool RefuseUnfollowedChannel(const std::shared_ptr<ClientConnection>& conn,
+                               uint64_t request_id, const std::string& channel,
+                               const char* request_name);
   [[nodiscard]] ipc::EventLogChannelList ListChannels(std::string* out_error);
   [[nodiscard]] ipc::TrackedChannels ApplyTrackedChannels(
       const std::vector<std::string>& requested);

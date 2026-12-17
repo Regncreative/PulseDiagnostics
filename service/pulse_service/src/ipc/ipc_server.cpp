@@ -453,6 +453,27 @@ std::vector<std::wstring> IpcServer::TimelineChannels() const {
   return channels;
 }
 
+bool IpcServer::RefuseUnfollowedChannel(
+    const std::shared_ptr<ClientConnection>& conn, uint64_t request_id,
+    const std::string& channel, const char* request_name) {
+  if (IsBuiltInOrTrackedChannel(channel, BuiltInChannelNames(),
+                                ToUtf8(live_channels_.TrackedChannels()))) {
+    return false;
+  }
+  // The name comes from the client and may be long; it is not logged.
+  Logger::Instance().Warn(
+      "IpcServer", std::string(request_name) +
+                       " refused: the log is neither built in nor tracked");
+  ipc::Envelope err;
+  err.request_id = request_id;
+  err.body = ipc::ErrorResponse{
+      2, "Pulse does not follow this log",
+      "Only built-in logs and logs added in Manage channels can be read",
+      "IpcServer"};
+  WriteEnvelopeLocked(conn, err);
+  return true;
+}
+
 ipc::EventLogChannelList IpcServer::ListChannels(std::string* out_error) {
   std::lock_guard lock(tracked_mu_);
   const std::vector<std::string> tracked = ToUtf8(live_channels_.TrackedChannels());
@@ -754,6 +775,10 @@ void IpcServer::HandleEnvelope(const std::shared_ptr<ClientConnection>& conn,
       snapshot_channel = label.str();
     } else {
       // Explicit single-channel request (UTF-8 channel name from client).
+      if (RefuseUnfollowedChannel(conn, env.request_id, req.channel,
+                                  "GetTimelineSnapshot")) {
+        return;
+      }
       const std::wstring wide = wevt::Utf8ToWide(req.channel);
       collected = collector.CollectLatest(wide, limit);
       snapshot_channel = req.channel;
@@ -868,6 +893,10 @@ void IpcServer::HandleEnvelope(const std::shared_ptr<ClientConnection>& conn,
           2, "channel and record_id are required",
           "GetTimelineEventDetail", "IpcServer"};
       WriteEnvelopeLocked(conn, err);
+      return;
+    }
+    if (RefuseUnfollowedChannel(conn, env.request_id, req.channel,
+                                "GetTimelineEventDetail")) {
       return;
     }
 

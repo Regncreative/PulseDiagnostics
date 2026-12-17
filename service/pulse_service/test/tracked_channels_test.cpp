@@ -107,6 +107,30 @@ void TestRequestBounds() {
   CHECK(!CheckTrackedChannelRequest({accented + "\xC3\xA9"}, &reason));
 }
 
+void TestBuiltInOrTrackedChannel() {
+  const std::vector<std::string> built_in = {"System", "Application",
+                                             "Security"};
+  const std::vector<std::string> tracked = {
+      "Microsoft-Windows-PowerShell/Operational"};
+
+  CHECK(IsBuiltInOrTrackedChannel("System", built_in, tracked));
+  CHECK(IsBuiltInOrTrackedChannel("application", built_in, tracked));
+  CHECK(IsBuiltInOrTrackedChannel("Microsoft-Windows-PowerShell/Operational",
+                                  built_in, tracked));
+  CHECK(IsBuiltInOrTrackedChannel("MICROSOFT-WINDOWS-POWERSHELL/OPERATIONAL",
+                                  built_in, tracked));
+
+  // Readable by the service but never checked for every user: refused.
+  CHECK(!IsBuiltInOrTrackedChannel(
+      "Microsoft-Windows-GroupPolicy/Operational", built_in, tracked));
+  CHECK(!IsBuiltInOrTrackedChannel("", built_in, tracked));
+  CHECK(!IsBuiltInOrTrackedChannel("System ", built_in, tracked));
+  CHECK(!IsBuiltInOrTrackedChannel("Microsoft-Windows-PowerShell", built_in,
+                                   tracked));
+  CHECK(!IsBuiltInOrTrackedChannel("Microsoft-Windows-PowerShell/Operational",
+                                   built_in, {}));
+}
+
 void TestValidationStatuses() {
   ipc::TrackedChannels out;
   ValidateTrackedChannels(
@@ -280,6 +304,7 @@ void TestRestartAndFailures() {
 
 int main() {
   TestRequestBounds();
+  TestBuiltInOrTrackedChannel();
   TestValidationStatuses();
   TestValidationDropsDuplicatesAndBlanks();
   TestValidationCap();

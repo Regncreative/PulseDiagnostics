@@ -24,6 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Closing the live subscriptions could hang PulseService if an event arrived at the same moment
 - Event details and single-log snapshots failed for a log whose name has non-ASCII characters
 
+### Security
+
+- Any user on the PC could ask PulseService for one log's events or for one event's details from any log the service could open, including logs only services may read. It now answers only for the built-in logs and the ones added in *Manage channels*
+
 ## [1.6.1] — 2026-10-27
 
 ### Changed

@@ -185,6 +185,13 @@ bool CheckTrackedChannelRequest(const std::vector<std::string>& requested,
   return true;
 }
 
+bool IsBuiltInOrTrackedChannel(const std::string& channel,
+                               const std::vector<std::string>& built_in,
+                               const std::vector<std::string>& tracked) {
+  return !channel.empty() &&
+         (ContainsPath(built_in, channel) || ContainsPath(tracked, channel));
+}
+
 void ValidateTrackedChannels(const std::vector<std::string>& requested,
                              const std::vector<std::string>& built_in,
                              const ChannelProber& probe,
