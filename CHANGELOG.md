@@ -7,12 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed
-
-- Pulse no longer uses a quarter of a processor core while idle. A loading spinner on the Crashes page, hidden until that page is opened, made the app draw 65 frames a second. Pages that are not on screen no longer animate.
-- Screen readers and other assistive tools can press every control. The page buttons in the navigation rail and the System Health cards did nothing when pressed that way, and events, filters, tabs and several buttons were announced as plain text. A control with a focus ring is now one Tab stop instead of two.
-- The Timeline shows its events as soon as they arrive. It kept the loading placeholder until live monitoring had started, which took 6.5 seconds once on the first start after an install. Live monitoring also stops again when the page is left while it is still starting.
-
 ## [1.6.2] — 2026-12-20
 
 ### Added
@@ -32,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - PulseService kept its live Event Log subscriptions open after Pulse was closed, reading and translating every new event for no one. They now close a minute after no window shows the live timeline, and reopen when one does
 - Closing the live subscriptions could hang PulseService if an event arrived at the same moment
 - Event details and single-log snapshots failed for a log whose name has non-ASCII characters
+- Pulse no longer uses a quarter of a processor core while idle. A loading spinner on the Crashes page, hidden until that page is opened, made the app draw 65 frames a second. Pages that are not on screen no longer animate.
+- Assistive tools such as screen readers could not press many controls. The page buttons in the navigation rail and the System Health cards did nothing when pressed that way, and Windows saw events, filters, tabs and several buttons as plain text. They are now buttons with an action. A control with a focus ring is now one Tab stop instead of two.
+- The Timeline shows its events as soon as they arrive. It kept the loading placeholder until live monitoring had started, which took 6.5 seconds once on the first start after an install. Live monitoring also stops again when the page is left while it is still starting.
 
 ### Security
 

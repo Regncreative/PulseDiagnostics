@@ -94,7 +94,7 @@ Windows ships two tools for this. Pulse does not replace them; it sits between t
 - **Named crashes in the Timeline.** "Discord Crashed" instead of "Application Crashed", with the error and the file.
 - **Crash history report** and a crash history tool for the local Assistant.
 - **1.6.1:** the app is now called Pulse Diagnostics. PulseService starts on Windows Server without the Wireless LAN Service feature, and on PCs with two GPUs System Health shows the dedicated one.
-- **1.6.2:** follow up to 16 more event logs, pin favorites and filter the Timeline to one log. One Start menu entry instead of two, and PulseService stops reading events when no window shows the live Timeline.
+- **1.6.2:** follow up to 16 more event logs, pin favorites and filter the Timeline to one log. Pulse uses far less processor time while idle, the Start menu shows one entry instead of two, and PulseService stops reading events when no window shows the live Timeline.
 
 Full notes: [v1.6.2](docs/releases/v1.6.2.md) · [v1.6.1](docs/releases/v1.6.1.md) · [v1.6.0](docs/releases/v1.6.0.md) · [CHANGELOG](CHANGELOG.md)
 
