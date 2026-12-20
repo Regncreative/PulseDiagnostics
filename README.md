@@ -79,7 +79,7 @@ Windows ships two tools for this. Pulse does not replace them; it sits between t
 | | Event Viewer | Reliability Monitor | Pulse |
 |---|---|---|---|
 | Language | Event IDs and XML | Short problem titles | Plain sentences first; technical detail and raw XML on demand |
-| Coverage | Every log | Crashes, failed updates, installs | Curated Event Log events, live |
+| Coverage | Every log | Crashes, failed updates, installs | Curated Event Log events plus up to 16 logs you add, live |
 | Live view | Manual refresh | Daily history | Live timeline and System Health |
 | Hardware and processes | — | — | CPU, memory, GPU, disk and network, per process |
 | Related events | Separate rows | Grouped by day | Correlated incidents |
@@ -94,8 +94,9 @@ Windows ships two tools for this. Pulse does not replace them; it sits between t
 - **Named crashes in the Timeline.** "Discord Crashed" instead of "Application Crashed", with the error and the file.
 - **Crash history report** and a crash history tool for the local Assistant.
 - **1.6.1:** the app is now called Pulse Diagnostics. PulseService starts on Windows Server without the Wireless LAN Service feature, and on PCs with two GPUs System Health shows the dedicated one.
+- **1.6.2:** follow up to 16 more event logs, pin favorites and filter the Timeline to one log. One Start menu entry instead of two, and PulseService stops reading events when no window shows the live Timeline.
 
-Full notes: [v1.6.1](docs/releases/v1.6.1.md) · [v1.6.0](docs/releases/v1.6.0.md) · [CHANGELOG](CHANGELOG.md)
+Full notes: [v1.6.2](docs/releases/v1.6.2.md) · [v1.6.1](docs/releases/v1.6.1.md) · [v1.6.0](docs/releases/v1.6.0.md) · [CHANGELOG](CHANGELOG.md)
 
 ## What's new in 1.5
 
@@ -136,6 +137,7 @@ Full notes: [v1.4.3](docs/releases/v1.4.3.md) · [v1.4.2](docs/releases/v1.4.2.m
 - Explained · Technical · Raw XML views for every event
 - Correlated incidents (app crash and its error report, blue screen and restart, service crash and recovery)
 - Search and filters by severity, source, category, provider, Event ID, process and time; saved searches, bookmarks and pins
+- Follow up to 16 more Windows logs with *Manage event logs*, pin favorites and filter to one log
 - Open exported `.evtx` files; export the view as JSON or CSV
 
 **Crashes**
@@ -203,7 +205,7 @@ The release also has a payload ZIP. It still needs PulseService and is not a por
 Each release lists SHA-256 checksums in `SHA256SUMS.txt`:
 
 ```powershell
-Get-FileHash .\PulseDiagnostics-Setup-1.6.1-windows-x64.exe -Algorithm SHA256
+Get-FileHash .\PulseDiagnostics-Setup-1.6.2-windows-x64.exe -Algorithm SHA256
 ```
 
 Releases are not code-signed yet (see [Code signing policy](#code-signing-policy)), so SmartScreen or some antivirus tools may warn about a new file. More help: [installation guide](docs/guides/installation.md) · [troubleshooting](docs/guides/troubleshooting.md) · [upgrade notes](docs/guides/upgrade-notes.md)
@@ -318,7 +320,7 @@ Every feature should answer one question: **"What is Windows doing right now?"**
 | [AGENTS.md](AGENTS.md) | Product principles and development rules |
 | [docs/architecture](docs/architecture/README.md) | Architecture package and ADRs |
 | [docs/guides](docs/guides/installation.md) | Installation, troubleshooting, upgrade notes, security |
-| [docs/releases](docs/releases/v1.6.1.md) | Release notes |
+| [docs/releases](docs/releases/v1.6.2.md) | Release notes |
 | [CHANGELOG.md](CHANGELOG.md) | Version history |
 | [BUILD.md](BUILD.md) · [DEVELOPMENT.md](DEVELOPMENT.md) | Building and local workflow |
 | [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) | Contributing and vulnerability reports |
@@ -362,14 +364,16 @@ Issues and pull requests are welcome. Please read [AGENTS.md](AGENTS.md) and [CO
 
 ## Thanks
 
-These people reported problems that led to real fixes in Pulse. Thank you.
+These people reported problems or sent code that made Pulse better. Thank you.
 
-| | What they found | Fixed in |
+| | What they did | Version |
 |---|---|---|
 | <a href="https://github.com/FadeMind"><img src="https://github.com/FadeMind.png?size=80" width="40" height="40" alt=""><br>FadeMind</a> | Pulse crashed when it closed; their crash dumps pinpointed the cause ([#32](https://github.com/Regncreative/PulseDiagnostics/issues/32)). SMART and temperature data never reached System Health ([#20](https://github.com/Regncreative/PulseDiagnostics/issues/20)). Total capacity counted only one disk ([#29](https://github.com/Regncreative/PulseDiagnostics/issues/29)). Resizable BAR showed "Not supported" on a GPU that supports it ([#31](https://github.com/Regncreative/PulseDiagnostics/issues/31)). | 1.4.1 – 1.4.3 |
 | <a href="https://github.com/clb92"><img src="https://github.com/clb92.png?size=80" width="40" height="40" alt=""><br>clb92</a> | The Assistant did not find LM Studio although its server was running ([#21](https://github.com/Regncreative/PulseDiagnostics/issues/21)). | 1.4.1 |
 | <a href="https://github.com/arut16"><img src="https://github.com/arut16.png?size=80" width="40" height="40" alt=""><br>arut16</a> | PulseService did not start on Windows Server ([#50](https://github.com/Regncreative/PulseDiagnostics/issues/50)). | 1.6.1 |
 | <a href="https://github.com/calladion"><img src="https://github.com/calladion.png?size=80" width="40" height="40" alt=""><br>calladion</a> | System Health showed the integrated GPU on PCs with two GPUs ([#54](https://github.com/Regncreative/PulseDiagnostics/issues/54)). | 1.6.1 |
+| <a href="https://github.com/Xlanders"><img src="https://github.com/Xlanders.png?size=80" width="40" height="40" alt=""><br>Xlanders</a> | Proposed and wrote *Manage event logs*: follow more event logs, favorites and the log filter ([#61](https://github.com/Regncreative/PulseDiagnostics/issues/61), [#62](https://github.com/Regncreative/PulseDiagnostics/pull/62)). | 1.6.2 |
+| <a href="https://github.com/johnlongmire"><img src="https://github.com/johnlongmire.png?size=80" width="40" height="40" alt=""><br>johnlongmire</a> | The Start menu showed Pulse Diagnostics twice ([#60](https://github.com/Regncreative/PulseDiagnostics/issues/60)). | 1.6.2 |
 
 Found a bug? [Open an issue](https://github.com/Regncreative/PulseDiagnostics/issues/new/choose).
 

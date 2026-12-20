@@ -2,7 +2,7 @@
 
 ## Recommended
 
-1. Download `PulseDiagnostics-Setup-1.6.1-windows-x64.exe` from [GitHub Releases](https://github.com/Regncreative/PulseDiagnostics/releases/tag/v1.6.1)
+1. Download `PulseDiagnostics-Setup-1.6.2-windows-x64.exe` from [GitHub Releases](https://github.com/Regncreative/PulseDiagnostics/releases/tag/v1.6.2)
 2. Run the Setup (UAC). It installs Visual C++ runtime, registers PulseService, and launches Pulse.
 3. Optional: install Ollama or LM Studio yourself to use the local **Assistant**.
 
