@@ -468,7 +468,7 @@ bool IpcServer::RefuseUnfollowedChannel(
   err.request_id = request_id;
   err.body = ipc::ErrorResponse{
       2, "Pulse does not follow this log",
-      "Only built-in logs and logs added in Manage channels can be read",
+      "Only built-in logs and logs added in Manage event logs can be read",
       "IpcServer"};
   WriteEnvelopeLocked(conn, err);
   return true;
