@@ -4,6 +4,11 @@ import 'package:flutter/services.dart';
 import '../../app/theme/pulse_theme.dart';
 
 /// Keyboard-friendly focus ring matching Windows 11 focus visuals.
+///
+/// The one focus stop and the one screen reader button of its control. A tap
+/// widget inside must give up both (`canRequestFocus: false` and
+/// `excludeFromSemantics: true`): otherwise Windows gets two nodes, a button
+/// that does nothing and a plain text that has the action.
 class PulseFocus extends StatefulWidget {
   const PulseFocus({
     super.key,
@@ -30,50 +35,56 @@ class _PulseFocusState extends State<PulseFocus> {
     final radius =
         widget.borderRadius ?? BorderRadius.circular(PulseTokens.radiusCard);
 
-    return FocusableActionDetector(
-      enabled: widget.enabled && widget.onPressed != null,
-      onShowFocusHighlight: (v) {
-        if (_focused == v) return;
-        _focused = v;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted) return;
-          setState(() {});
-        });
-      },
-      actions: <Type, Action<Intent>>{
-        ActivateIntent: CallbackAction<ActivateIntent>(
-          onInvoke: (_) {
-            widget.onPressed?.call();
-            return null;
-          },
-        ),
-      },
-      shortcuts: const <ShortcutActivator, Intent>{
-        SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
-        SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
-      },
-      child: AnimatedContainer(
-        duration: PulseTokens.motionFast,
-        curve: PulseTokens.motionCurve,
-        decoration: BoxDecoration(
-          borderRadius: radius,
-          border: Border.all(
-            color: _focused
-                ? PulseTokens.focusRing.withValues(alpha: 0.85)
-                : Colors.transparent,
-            width: 1.5,
+    final active = widget.enabled && widget.onPressed != null;
+
+    return Semantics(
+      button: active,
+      onTap: active ? widget.onPressed : null,
+      child: FocusableActionDetector(
+        enabled: active,
+        onShowFocusHighlight: (v) {
+          if (_focused == v) return;
+          _focused = v;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            setState(() {});
+          });
+        },
+        actions: <Type, Action<Intent>>{
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
+              widget.onPressed?.call();
+              return null;
+            },
           ),
-          boxShadow: _focused
-              ? [
-                  BoxShadow(
-                    color: PulseTokens.focusRing.withValues(alpha: 0.22),
-                    blurRadius: 0,
-                    spreadRadius: 2,
-                  ),
-                ]
-              : null,
+        },
+        shortcuts: const <ShortcutActivator, Intent>{
+          SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+          SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+        },
+        child: AnimatedContainer(
+          duration: PulseTokens.motionFast,
+          curve: PulseTokens.motionCurve,
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            border: Border.all(
+              color: _focused
+                  ? PulseTokens.focusRing.withValues(alpha: 0.85)
+                  : Colors.transparent,
+              width: 1.5,
+            ),
+            boxShadow: _focused
+                ? [
+                    BoxShadow(
+                      color: PulseTokens.focusRing.withValues(alpha: 0.22),
+                      blurRadius: 0,
+                      spreadRadius: 2,
+                    ),
+                  ]
+                : null,
+          ),
+          child: widget.child,
         ),
-        child: widget.child,
       ),
     );
   }

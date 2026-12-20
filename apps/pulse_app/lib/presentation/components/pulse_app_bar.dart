@@ -251,53 +251,56 @@ class _OverflowActionsButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PopupMenuButton<int>(
-      tooltip: 'More actions',
-      padding: EdgeInsets.zero,
-      offset: const Offset(0, 40),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(PulseTokens.radiusMd),
-        side: BorderSide(color: PulseTokens.stroke),
-      ),
-      color: PulseTokens.surfaceElevated,
-      onSelected: (index) => actions[index].onPressed?.call(),
-      itemBuilder: (context) {
-        return [
-          for (var i = 0; i < actions.length; i++)
-            PopupMenuItem<int>(
-              value: i,
-              enabled: actions[i].onPressed != null,
-              child: Row(
-                children: [
-                  Icon(
-                    actions[i].icon,
-                    size: 16,
-                    color: actions[i].onPressed == null
-                        ? PulseTokens.textDisabled
-                        : PulseTokens.textSecondary,
-                  ),
-                  const SizedBox(width: 10),
-                  Text(actions[i].label),
-                ],
+    return Semantics(
+      button: true,
+      child: PopupMenuButton<int>(
+        tooltip: 'More actions',
+        padding: EdgeInsets.zero,
+        offset: const Offset(0, 40),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(PulseTokens.radiusMd),
+          side: BorderSide(color: PulseTokens.stroke),
+        ),
+        color: PulseTokens.surfaceElevated,
+        onSelected: (index) => actions[index].onPressed?.call(),
+        itemBuilder: (context) {
+          return [
+            for (var i = 0; i < actions.length; i++)
+              PopupMenuItem<int>(
+                value: i,
+                enabled: actions[i].onPressed != null,
+                child: Row(
+                  children: [
+                    Icon(
+                      actions[i].icon,
+                      size: 16,
+                      color: actions[i].onPressed == null
+                          ? PulseTokens.textDisabled
+                          : PulseTokens.textSecondary,
+                    ),
+                    const SizedBox(width: 10),
+                    Text(actions[i].label),
+                  ],
+                ),
               ),
+          ];
+        },
+        child: Tooltip(
+          message: 'More actions',
+          child: Material(
+            color: PulseTokens.surfaceElevated,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(PulseTokens.radiusMd),
+              side: BorderSide(color: PulseTokens.stroke),
             ),
-        ];
-      },
-      child: Tooltip(
-        message: 'More actions',
-        child: Material(
-          color: PulseTokens.surfaceElevated,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(PulseTokens.radiusMd),
-            side: BorderSide(color: PulseTokens.stroke),
-          ),
-          child: SizedBox(
-            width: 36,
-            height: 36,
-            child: Icon(
-              LucideIcons.ellipsis,
-              size: 16,
-              color: PulseTokens.textPrimary,
+            child: SizedBox(
+              width: 36,
+              height: 36,
+              child: Icon(
+                LucideIcons.ellipsis,
+                size: 16,
+                color: PulseTokens.textPrimary,
+              ),
             ),
           ),
         ),

@@ -201,10 +201,6 @@ class TimelineSessionController extends ChangeNotifier {
       _loadingSnapshot = false;
       _loadError = null;
       _snapshotEpoch = epoch;
-      if (settings.liveMonitoringEnabled && _pageVisible) {
-        await ipc.startLiveMonitoring();
-        _liveActive = true;
-      }
       notifyListeners();
       logger.info(
         'TimelineSession',
@@ -216,6 +212,27 @@ class TimelineSessionController extends ChangeNotifier {
       _loadError = PulseUserErrors.fromObject(e);
       notifyListeners();
       logger.warn('TimelineSession', 'Snapshot failed: $e');
+      return;
+    }
+    await _startLiveAfterSnapshot();
+  }
+
+  /// Starts live monitoring once the loaded events are on screen. The service
+  /// answers one request of a client at a time, so this can wait for seconds
+  /// behind the first health snapshot. A failure leaves the events in place.
+  Future<void> _startLiveAfterSnapshot() async {
+    if (!settings.liveMonitoringEnabled || !_pageVisible) return;
+    try {
+      await ipc.startLiveMonitoring();
+      if (!settings.liveMonitoringEnabled || !_pageVisible) {
+        // Turned off, or the page was left, while the request waited.
+        await ipc.stopLiveMonitoring();
+        return;
+      }
+      _liveActive = true;
+      notifyListeners();
+    } catch (e) {
+      logger.warn('TimelineSession', 'Live start after snapshot failed: $e');
     }
   }
 

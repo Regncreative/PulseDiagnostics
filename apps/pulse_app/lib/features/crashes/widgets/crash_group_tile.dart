@@ -35,101 +35,106 @@ class _CrashGroupTileState extends State<CrashGroupTile> with SafeHoverState {
     final selected = widget.selected;
     final textTheme = Theme.of(context).textTheme;
 
-    return PulseFocus(
-      onPressed: widget.onTap,
-      borderRadius: BorderRadius.circular(_rowRadius),
-      child: AnimatedContainer(
-        duration: PulseTokens.motionFast,
-        curve: PulseTokens.motionCurve,
-        decoration: BoxDecoration(
-          color: selected || hover
-              ? PulseTokens.surfaceElevated
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(_rowRadius),
-          border: Border.all(
-            color: selected
-                ? PulseTokens.accent.withValues(alpha: 0.35)
+    return Semantics(
+      selected: selected,
+      child: PulseFocus(
+        onPressed: widget.onTap,
+        borderRadius: BorderRadius.circular(_rowRadius),
+        child: AnimatedContainer(
+          duration: PulseTokens.motionFast,
+          curve: PulseTokens.motionCurve,
+          decoration: BoxDecoration(
+            color: selected || hover
+                ? PulseTokens.surfaceElevated
                 : Colors.transparent,
-          ),
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: widget.onTap,
-            onHover: setHovered,
             borderRadius: BorderRadius.circular(_rowRadius),
-            splashColor: visual.color.withValues(alpha: 0.06),
-            highlightColor: visual.color.withValues(alpha: 0.03),
-            mouseCursor: SystemMouseCursors.click,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: _iconWell,
-                    height: _iconWell,
-                    decoration: BoxDecoration(
-                      color: visual.color.withValues(alpha: 0.12),
-                      borderRadius:
-                          BorderRadius.circular(PulseTokens.radiusIconWell),
+            border: Border.all(
+              color: selected
+                  ? PulseTokens.accent.withValues(alpha: 0.35)
+                  : Colors.transparent,
+            ),
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              canRequestFocus: false,
+              excludeFromSemantics: true,
+              onTap: widget.onTap,
+              onHover: setHovered,
+              borderRadius: BorderRadius.circular(_rowRadius),
+              splashColor: visual.color.withValues(alpha: 0.06),
+              highlightColor: visual.color.withValues(alpha: 0.03),
+              mouseCursor: SystemMouseCursors.click,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: _iconWell,
+                      height: _iconWell,
+                      decoration: BoxDecoration(
+                        color: visual.color.withValues(alpha: 0.12),
+                        borderRadius:
+                            BorderRadius.circular(PulseTokens.radiusIconWell),
+                      ),
+                      child: Icon(visual.icon, size: 18, color: visual.color),
                     ),
-                    child: Icon(visual.icon, size: 18, color: visual.color),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 4,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            Text(
-                              group.title.isNotEmpty ? group.title : visual.label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: textTheme.titleMedium?.copyWith(
-                                fontSize: 15,
-                                height: 1.3,
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                group.title.isNotEmpty ? group.title : visual.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: textTheme.titleMedium?.copyWith(
+                                  fontSize: 15,
+                                  height: 1.3,
+                                ),
                               ),
+                              if (group.subject.isNotEmpty &&
+                                  group.kind == CrashKind.blueScreen)
+                                PulseBadge(
+                                  label: group.subject,
+                                  tone: visual.tone,
+                                  compact: true,
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            group.summary,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.bodyMedium?.copyWith(
+                              color: PulseTokens.textSecondary,
+                              fontSize: 13.5,
+                              height: 1.4,
                             ),
-                            if (group.subject.isNotEmpty &&
-                                group.kind == CrashKind.blueScreen)
-                              PulseBadge(
-                                label: group.subject,
-                                tone: visual.tone,
-                                compact: true,
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          group.summary,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.bodyMedium?.copyWith(
-                            color: PulseTokens.textSecondary,
-                            fontSize: 13.5,
-                            height: 1.4,
                           ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          _metaLine(group, visual),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.bodySmall?.copyWith(
-                            color: PulseTokens.textTertiary,
+                          const SizedBox(height: 6),
+                          Text(
+                            _metaLine(group, visual),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.bodySmall?.copyWith(
+                              color: PulseTokens.textTertiary,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  _CountLabel(count: group.count, color: visual.color),
-                ],
+                    const SizedBox(width: 12),
+                    _CountLabel(count: group.count, color: visual.color),
+                  ],
+                ),
               ),
             ),
           ),

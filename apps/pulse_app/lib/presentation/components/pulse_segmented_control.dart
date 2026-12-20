@@ -133,34 +133,39 @@ class _SegmentButtonState<T> extends State<_SegmentButton<T>>
 
     return Material(
       color: Colors.transparent,
-      child: InkWell(
-        onTap: widget.onPressed,
-        onHover: enabled ? setHovered : null,
-        onHighlightChanged: enabled
-            ? (v) => setState(() => _pressed = v)
-            : null,
-        mouseCursor:
-            enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
-        borderRadius: BorderRadius.circular(PulseTokens.radiusPill),
-        child: AnimatedContainer(
-          duration: MediaQuery.disableAnimationsOf(context)
-              ? Duration.zero
-              : PulseTokens.motionFast,
-          curve: PulseTokens.motionCurve,
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(PulseTokens.radiusPill),
-            border: Border.all(color: border),
-          ),
-          child: Text(
-            widget.segment.label,
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: fg,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                  fontSize: 13,
-                ),
+      child: Semantics(
+        button: true,
+        enabled: enabled,
+        selected: selected,
+        child: InkWell(
+          onTap: widget.onPressed,
+          onHover: enabled ? setHovered : null,
+          onHighlightChanged: enabled
+              ? (v) => setState(() => _pressed = v)
+              : null,
+          mouseCursor:
+              enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
+          borderRadius: BorderRadius.circular(PulseTokens.radiusPill),
+          child: AnimatedContainer(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : PulseTokens.motionFast,
+            curve: PulseTokens.motionCurve,
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(PulseTokens.radiusPill),
+              border: Border.all(color: border),
+            ),
+            child: Text(
+              widget.segment.label,
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: fg,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                    fontSize: 13,
+                  ),
+            ),
           ),
         ),
       ),

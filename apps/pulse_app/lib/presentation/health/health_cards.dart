@@ -228,6 +228,7 @@ class HealthHeroCard extends StatelessWidget {
       button: onTap != null,
       selected: selected,
       label: '${metric.title}: $valueLabel',
+      onTap: onTap,
       excludeSemantics: true,
       child: PulseCard(
         elevated: true,
@@ -562,13 +563,17 @@ class HealthSparklineTile extends StatelessWidget {
           ? content
           : Material(
               color: Colors.transparent,
-              child: InkWell(
-                onTap: onTap,
-                borderRadius: BorderRadius.circular(PulseTokens.radiusCard),
-                splashColor: PulseTokens.accent.withValues(alpha: 0.08),
-                highlightColor: PulseTokens.accent.withValues(alpha: 0.04),
-                mouseCursor: SystemMouseCursors.click,
-                child: content,
+              child: Semantics(
+                button: true,
+                selected: selected,
+                child: InkWell(
+                  onTap: onTap,
+                  borderRadius: BorderRadius.circular(PulseTokens.radiusCard),
+                  splashColor: PulseTokens.accent.withValues(alpha: 0.08),
+                  highlightColor: PulseTokens.accent.withValues(alpha: 0.04),
+                  mouseCursor: SystemMouseCursors.click,
+                  child: content,
+                ),
               ),
             ),
     );

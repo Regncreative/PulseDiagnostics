@@ -933,19 +933,22 @@ class _EmptyChatHints extends StatelessWidget {
                 shape: StadiumBorder(
                   side: BorderSide(color: PulseTokens.strokeStrong),
                 ),
-                child: InkWell(
-                  onTap: () => onPrompt(prompt),
-                  customBorder: const StadiumBorder(),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 9,
-                    ),
-                    child: Text(
-                      prompt,
-                      style: textTheme.bodyMedium?.copyWith(
-                        color: PulseTokens.textPrimary,
-                        fontSize: 13.5,
+                child: Semantics(
+                  button: true,
+                  child: InkWell(
+                    onTap: () => onPrompt(prompt),
+                    customBorder: const StadiumBorder(),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 9,
+                      ),
+                      child: Text(
+                        prompt,
+                        style: textTheme.bodyMedium?.copyWith(
+                          color: PulseTokens.textPrimary,
+                          fontSize: 13.5,
+                        ),
                       ),
                     ),
                   ),

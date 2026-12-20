@@ -317,6 +317,8 @@ class _OccurrenceRow extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
+          canRequestFocus: false,
+          excludeFromSemantics: true,
           onTap: onTap,
           borderRadius: radius,
           mouseCursor: SystemMouseCursors.click,
