@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Pulse no longer uses a quarter of a processor core while idle. A loading spinner on the Crashes page, hidden until that page is opened, made the app draw 65 frames a second. Pages that are not on screen no longer animate.
 - Screen readers and other assistive tools can press every control. The page buttons in the navigation rail and the System Health cards did nothing when pressed that way, and events, filters, tabs and several buttons were announced as plain text. A control with a focus ring is now one Tab stop instead of two.
 - The Timeline shows its events as soon as they arrive. It kept the loading placeholder until live monitoring had started, which took 6.5 seconds once on the first start after an install. Live monitoring also stops again when the page is left while it is still starting.
 
