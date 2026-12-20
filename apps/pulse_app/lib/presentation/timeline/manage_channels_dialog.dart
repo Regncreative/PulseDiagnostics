@@ -434,14 +434,18 @@ class _DisabledHelp extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        InkWell(
-          onTap: onToggle,
-          borderRadius: BorderRadius.circular(PulseTokens.radiusSm),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 2),
-            child: Text(
-              shown ? 'Hide how to turn it on' : 'How to turn it on',
-              style: theme.labelSmall?.copyWith(color: PulseTokens.accent),
+        Semantics(
+          button: true,
+          expanded: shown,
+          child: InkWell(
+            onTap: onToggle,
+            borderRadius: BorderRadius.circular(PulseTokens.radiusSm),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Text(
+                shown ? 'Hide how to turn it on' : 'How to turn it on',
+                style: theme.labelSmall?.copyWith(color: PulseTokens.accent),
+              ),
             ),
           ),
         ),

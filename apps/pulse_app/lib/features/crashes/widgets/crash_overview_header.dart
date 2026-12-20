@@ -206,6 +206,7 @@ class _CategoryCounterState extends State<_CategoryCounter>
           onEnter: (_) => setHovered(true),
           onExit: (_) => setHovered(false),
           child: GestureDetector(
+            excludeFromSemantics: true,
             onTap: widget.onTap,
             child: AnimatedContainer(
               duration: PulseTokens.motionFast,

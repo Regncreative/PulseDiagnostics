@@ -162,6 +162,8 @@ class _BentoTile extends StatelessWidget {
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
+            canRequestFocus: false,
+            excludeFromSemantics: true,
             onTap: onTap,
             hoverColor: PulseTokens.surfaceElevated.withValues(alpha: 0.6),
             mouseCursor: onTap == null

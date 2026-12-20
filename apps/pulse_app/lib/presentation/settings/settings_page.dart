@@ -1318,30 +1318,34 @@ class _CategoryTileState extends State<_CategoryTile> {
       child: Material(
         color: bg,
         borderRadius: BorderRadius.circular(PulseTokens.radiusMd),
-        child: InkWell(
-          onTap: widget.onTap,
-          onHover: (v) => setState(() => _hover = v),
-          borderRadius: BorderRadius.circular(PulseTokens.radiusMd),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-            child: Row(
-              children: [
-                Icon(widget.category.icon, size: 16, color: fg),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    widget.category.label,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontSize: 13,
-                          fontWeight:
-                              selected ? FontWeight.w600 : FontWeight.w500,
-                          color: selected
-                              ? PulseTokens.textPrimary
-                              : PulseTokens.textSecondary,
-                        ),
+        child: Semantics(
+          button: true,
+          selected: selected,
+          child: InkWell(
+            onTap: widget.onTap,
+            onHover: (v) => setState(() => _hover = v),
+            borderRadius: BorderRadius.circular(PulseTokens.radiusMd),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+              child: Row(
+                children: [
+                  Icon(widget.category.icon, size: 16, color: fg),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      widget.category.label,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            fontSize: 13,
+                            fontWeight:
+                                selected ? FontWeight.w600 : FontWeight.w500,
+                            color: selected
+                                ? PulseTokens.textPrimary
+                                : PulseTokens.textSecondary,
+                          ),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -1365,39 +1369,43 @@ class _AccentChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(PulseTokens.radiusPill),
-      child: AnimatedContainer(
-        duration: PulseTokens.motionFast,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: selected ? PulseTokens.accentSoft : PulseTokens.surfaceHover,
-          borderRadius: BorderRadius.circular(PulseTokens.radiusPill),
-          border: Border.all(
-            color: selected ? PulseTokens.accent : PulseTokens.stroke,
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(PulseTokens.radiusPill),
+        child: AnimatedContainer(
+          duration: PulseTokens.motionFast,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: selected ? PulseTokens.accentSoft : PulseTokens.surfaceHover,
+            borderRadius: BorderRadius.circular(PulseTokens.radiusPill),
+            border: Border.all(
+              color: selected ? PulseTokens.accent : PulseTokens.stroke,
+            ),
           ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 14,
-              height: 14,
-              decoration: BoxDecoration(
-                color: color,
-                shape: BoxShape.circle,
-                border: Border.all(color: PulseTokens.strokeStrong),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 14,
+                height: 14,
+                decoration: BoxDecoration(
+                  color: color,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: PulseTokens.strokeStrong),
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              label[0].toUpperCase() + label.substring(1),
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                  ),
-            ),
-          ],
+              const SizedBox(width: 8),
+              Text(
+                label[0].toUpperCase() + label.substring(1),
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                    ),
+              ),
+            ],
+          ),
         ),
       ),
     );

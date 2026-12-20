@@ -151,60 +151,63 @@ class _TitleSearchButtonState extends State<_TitleSearchButton>
     return Tooltip(
       message: 'Search commands (Ctrl+K)',
       waitDuration: const Duration(milliseconds: 500),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: widget.onPressed,
-        child: MouseRegion(
-          onEnter: (_) => setHovered(true),
-          onExit: (_) => setHovered(false),
-          child: AnimatedContainer(
-            duration: PulseTokens.motionFast,
-            height: 32,
-            padding: const EdgeInsets.only(left: 14, right: 6),
-            decoration: BoxDecoration(
-              color: hover ? PulseTokens.surfaceHover : PulseTokens.surface,
-              borderRadius: BorderRadius.circular(PulseTokens.radiusPill),
-              border: Border.all(color: PulseTokens.stroke),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  LucideIcons.search,
-                  size: 14,
-                  color: PulseTokens.textSecondary,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Search or jump to…',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          color: PulseTokens.textTertiary,
-                          fontWeight: FontWeight.w400,
-                        ),
+      child: Semantics(
+        button: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onPressed,
+          child: MouseRegion(
+            onEnter: (_) => setHovered(true),
+            onExit: (_) => setHovered(false),
+            child: AnimatedContainer(
+              duration: PulseTokens.motionFast,
+              height: 32,
+              padding: const EdgeInsets.only(left: 14, right: 6),
+              decoration: BoxDecoration(
+                color: hover ? PulseTokens.surfaceHover : PulseTokens.surface,
+                borderRadius: BorderRadius.circular(PulseTokens.radiusPill),
+                border: Border.all(color: PulseTokens.stroke),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    LucideIcons.search,
+                    size: 14,
+                    color: PulseTokens.textSecondary,
                   ),
-                ),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(PulseTokens.radiusSm),
-                    border: Border.all(color: PulseTokens.strokeStrong),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Search or jump to…',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                            color: PulseTokens.textTertiary,
+                            fontWeight: FontWeight.w400,
+                          ),
+                    ),
                   ),
-                  child: Text(
-                    'Ctrl K',
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          fontFamily: PulseTheme.monoFont,
-                          fontFamilyFallback: PulseTheme.monoFallback,
-                          color: PulseTokens.textSecondary,
-                          fontWeight: FontWeight.w500,
-                          letterSpacing: 0,
-                          fontSize: 10.5,
-                        ),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(PulseTokens.radiusSm),
+                      border: Border.all(color: PulseTokens.strokeStrong),
+                    ),
+                    child: Text(
+                      'Ctrl K',
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            fontFamily: PulseTheme.monoFont,
+                            fontFamilyFallback: PulseTheme.monoFallback,
+                            color: PulseTokens.textSecondary,
+                            fontWeight: FontWeight.w500,
+                            letterSpacing: 0,
+                            fontSize: 10.5,
+                          ),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

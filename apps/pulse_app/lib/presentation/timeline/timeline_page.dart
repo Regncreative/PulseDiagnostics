@@ -1576,73 +1576,76 @@ class _FilterDropdown<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final active = value != items.first;
-    return PopupMenuButton<T>(
-      tooltip: label,
-      onSelected: onSelected,
-      itemBuilder: (context) => [
-        for (final item in items)
-          PopupMenuItem(
-            value: item,
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 18,
-                  child: item == value
-                      ? Icon(
-                          LucideIcons.check,
-                          size: 14,
-                          color: PulseTokens.accent,
-                        )
-                      : null,
-                ),
-                const SizedBox(width: 6),
-                // Menus are at most 280 px wide; long log names are cut.
-                Flexible(
-                  child: Text(
-                    itemLabel(item),
-                    overflow: TextOverflow.ellipsis,
-                    maxLines: 1,
+    return Semantics(
+      button: true,
+      child: PopupMenuButton<T>(
+        tooltip: label,
+        onSelected: onSelected,
+        itemBuilder: (context) => [
+          for (final item in items)
+            PopupMenuItem(
+              value: item,
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 18,
+                    child: item == value
+                        ? Icon(
+                            LucideIcons.check,
+                            size: 14,
+                            color: PulseTokens.accent,
+                          )
+                        : null,
                   ),
-                ),
-              ],
+                  const SizedBox(width: 6),
+                  // Menus are at most 280 px wide; long log names are cut.
+                  Flexible(
+                    child: Text(
+                      itemLabel(item),
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-      ],
-      child: AnimatedContainer(
-        duration: PulseTokens.motionFast,
-        constraints: const BoxConstraints(minHeight: 28),
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-        decoration: BoxDecoration(
-          color: active
-              ? PulseTokens.accentSoft
-              : PulseTokens.surface.withValues(alpha: 0.9),
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
+        ],
+        child: AnimatedContainer(
+          duration: PulseTokens.motionFast,
+          constraints: const BoxConstraints(minHeight: 28),
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+          decoration: BoxDecoration(
             color: active
-                ? PulseTokens.accent.withValues(alpha: 0.38)
-                : PulseTokens.stroke.withValues(alpha: 0.65),
+                ? PulseTokens.accentSoft
+                : PulseTokens.surface.withValues(alpha: 0.9),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(
+              color: active
+                  ? PulseTokens.accent.withValues(alpha: 0.38)
+                  : PulseTokens.stroke.withValues(alpha: 0.65),
+            ),
           ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              label,
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: active
-                        ? PulseTokens.accent
-                        : PulseTokens.textSecondary,
-                    fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-                    fontSize: 12.5,
-                  ),
-            ),
-            const SizedBox(width: 4),
-            Icon(
-              LucideIcons.chevronDown,
-              size: 12,
-              color: active ? PulseTokens.accent : PulseTokens.textTertiary,
-            ),
-          ],
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: active
+                          ? PulseTokens.accent
+                          : PulseTokens.textSecondary,
+                      fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                      fontSize: 12.5,
+                    ),
+              ),
+              const SizedBox(width: 4),
+              Icon(
+                LucideIcons.chevronDown,
+                size: 12,
+                color: active ? PulseTokens.accent : PulseTokens.textTertiary,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -1663,25 +1666,28 @@ class _RemovableFilterChip extends StatelessWidget {
     return Material(
       color: PulseTokens.accentSoft,
       borderRadius: BorderRadius.circular(999),
-      child: InkWell(
-        onTap: onRemove,
-        borderRadius: BorderRadius.circular(999),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 5, 6, 5),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                label,
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: PulseTokens.accent,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 12,
-                    ),
-              ),
-              const SizedBox(width: 4),
-              Icon(LucideIcons.x, size: 12, color: PulseTokens.accent),
-            ],
+      child: Semantics(
+        button: true,
+        child: InkWell(
+          onTap: onRemove,
+          borderRadius: BorderRadius.circular(999),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(10, 5, 6, 5),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: PulseTokens.accent,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12,
+                      ),
+                ),
+                const SizedBox(width: 4),
+                Icon(LucideIcons.x, size: 12, color: PulseTokens.accent),
+              ],
+            ),
           ),
         ),
       ),

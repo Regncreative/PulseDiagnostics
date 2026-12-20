@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Screen readers and other assistive tools can press every control. The page buttons in the navigation rail and the System Health cards did nothing when pressed that way, and events, filters, tabs and several buttons were announced as plain text. A control with a focus ring is now one Tab stop instead of two.
+
 ## [1.6.2] — 2026-12-20
 
 ### Added

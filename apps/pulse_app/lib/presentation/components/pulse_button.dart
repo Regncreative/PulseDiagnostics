@@ -74,6 +74,8 @@ class _PulseButtonState extends State<PulseButton> with SafeHoverState {
       ],
     );
 
+    // PulseFocus around a primary button is its focus stop and its action.
+    final primary = widget.variant == PulseButtonVariant.primary;
     final button = AnimatedContainer(
       duration: MediaQuery.disableAnimationsOf(context)
           ? Duration.zero
@@ -83,7 +85,7 @@ class _PulseButtonState extends State<PulseButton> with SafeHoverState {
         color: colors.$1,
         borderRadius: BorderRadius.circular(PulseTokens.radiusMd),
         border: Border.all(color: colors.$3),
-        boxShadow: widget.variant == PulseButtonVariant.primary && enabled
+        boxShadow: primary && enabled
             ? [
                 BoxShadow(
                   color: PulseTokens.accent.withValues(alpha: 0.18),
@@ -96,6 +98,8 @@ class _PulseButtonState extends State<PulseButton> with SafeHoverState {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
+          canRequestFocus: !primary,
+          excludeFromSemantics: primary,
           onTap: enabled ? widget.onPressed : null,
           onHover: enabled ? setHovered : null,
           borderRadius: BorderRadius.circular(PulseTokens.radiusMd),
@@ -115,7 +119,7 @@ class _PulseButtonState extends State<PulseButton> with SafeHoverState {
     );
 
     Widget result = button;
-    if (widget.variant == PulseButtonVariant.primary) {
+    if (primary) {
       result = PulseFocus(
         enabled: enabled,
         onPressed: enabled ? widget.onPressed : null,
@@ -123,6 +127,8 @@ class _PulseButtonState extends State<PulseButton> with SafeHoverState {
         child: button,
       );
     }
+
+    result = Semantics(button: true, enabled: enabled, child: result);
 
     final tip = widget.tooltip ?? (iconOnly ? widget.label : null);
     if (tip != null && tip.isNotEmpty) {
