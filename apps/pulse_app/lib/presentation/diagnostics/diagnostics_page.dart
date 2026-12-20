@@ -389,48 +389,52 @@ class _DiagnosticsNav extends StatelessWidget {
                     ? PulseTokens.accentSoft
                     : Colors.transparent,
                 borderRadius: BorderRadius.circular(PulseTokens.radiusSm),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(PulseTokens.radiusSm),
-                  onTap: () => onSelected(item.$1),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 9,
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          item.$2,
-                          size: 15,
-                          color: selected == item.$1
-                              ? PulseTokens.accent
-                              : PulseTokens.textSecondary,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            item.$3,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodyMedium
-                                ?.copyWith(
-                                  color: selected == item.$1
-                                      ? PulseTokens.accent
-                                      : PulseTokens.textPrimary,
-                                  fontWeight: selected == item.$1
-                                      ? FontWeight.w600
-                                      : FontWeight.w500,
-                                ),
-                          ),
-                        ),
-                        if (item.$1 == _DiagSectionId.advanced &&
-                            !advancedEnabled)
+                child: Semantics(
+                  button: true,
+                  selected: selected == item.$1,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(PulseTokens.radiusSm),
+                    onTap: () => onSelected(item.$1),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 9,
+                      ),
+                      child: Row(
+                        children: [
                           Icon(
-                            LucideIcons.lock,
-                            size: 12,
-                            color: PulseTokens.textTertiary,
+                            item.$2,
+                            size: 15,
+                            color: selected == item.$1
+                                ? PulseTokens.accent
+                                : PulseTokens.textSecondary,
                           ),
-                      ],
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              item.$3,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodyMedium
+                                  ?.copyWith(
+                                    color: selected == item.$1
+                                        ? PulseTokens.accent
+                                        : PulseTokens.textPrimary,
+                                    fontWeight: selected == item.$1
+                                        ? FontWeight.w600
+                                        : FontWeight.w500,
+                                  ),
+                            ),
+                          ),
+                          if (item.$1 == _DiagSectionId.advanced &&
+                              !advancedEnabled)
+                            Icon(
+                              LucideIcons.lock,
+                              size: 12,
+                              color: PulseTokens.textTertiary,
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

@@ -194,11 +194,10 @@ class _CategoryCounterState extends State<_CategoryCounter>
     final radius = BorderRadius.circular(PulseTokens.radiusLg);
     final selected = widget.selected;
     return Semantics(
-      button: true,
       selected: selected,
-      label: '${widget.category.label}: ${widget.count}. '
-          '${selected ? 'Showing only these. Tap to show all.' : 'Tap to show only these.'}',
       child: PulseFocus(
+        semanticsLabel: '${widget.category.label}: ${widget.count}. '
+            '${selected ? 'Showing only these. Tap to show all.' : 'Tap to show only these.'}',
         onPressed: widget.onTap,
         borderRadius: radius,
         child: MouseRegion(
@@ -206,6 +205,7 @@ class _CategoryCounterState extends State<_CategoryCounter>
           onEnter: (_) => setHovered(true),
           onExit: (_) => setHovered(false),
           child: GestureDetector(
+            excludeFromSemantics: true,
             onTap: widget.onTap,
             child: AnimatedContainer(
               duration: PulseTokens.motionFast,

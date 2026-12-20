@@ -308,6 +308,11 @@ void main() {
       final channels = ChannelsController(ipc: ipc, logger: AppLogger());
       await _pumpDialog(tester, channels, await _library());
 
+      // Plain tappable text is not a button for screen readers.
+      expect(
+        tester.getSemantics(find.text('How to turn it on')),
+        isSemantics(isButton: true, hasTapAction: true),
+      );
       await tester.tap(find.text('How to turn it on'));
       await tester.pumpAndSettle();
       expect(find.text(enableChannelCommand(_dns)), findsOneWidget);

@@ -197,6 +197,7 @@ Based on the current `service/pulse_service` implementation (not a request for a
 |------------------------|----------------------------|-------|
 | Open/query/subscribe **System** Event Log | **Yes** (required channel) | [`event_log_channels.cpp`](../../service/pulse_service/src/collectors/event_log_channels.cpp) |
 | Open **Application** / **Setup** / selected Operational logs | **Yes** when accessible (optional) | Skipped/warned if open fails at use time |
+| Open/query/subscribe logs the **user adds** in *Manage event logs* (up to 16) | **Yes**, Admin/Operational logs that every signed-in user may read | The service checks the log's own access rules first and refuses any other log ([`event_log_channel_catalog.cpp`](../../service/pulse_service/src/collectors/event_log_channel_catalog.cpp), [ADR-016](../architecture/decisions/ADR-016-user-selected-event-log-channels.md)). Pulse never enables or changes a log |
 | Open **Security** Event Log | **Often no** | `ProbeOpen`; ACL failure accepted—**not** used to justify LocalSystem |
 | PDH / health counters, process limited query | **Yes** | Health collectors |
 | SetupAPI / inventory reads; HKLM Uninstall **read** | **Yes** (read-oriented) | No `RegSet*` / `RegCreate*` / `RegDelete*` found in service `src` |

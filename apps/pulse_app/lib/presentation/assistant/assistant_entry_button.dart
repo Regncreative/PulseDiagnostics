@@ -49,6 +49,8 @@ class _AssistantEntryButtonState extends State<AssistantEntryButton>
           child: Material(
             color: Colors.transparent,
             child: InkWell(
+              canRequestFocus: false,
+              excludeFromSemantics: true,
               onTap: toggle,
               onHover: setHovered,
               borderRadius: radius,

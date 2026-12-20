@@ -112,6 +112,20 @@ void main() {
     expect(gpuAdapterSummaries(null), isEmpty);
   });
 
+  testWidgets('the panel has one close button', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await _pumpGpuPanel(tester, _twoGpus());
+    expect(
+      tester.getSemantics(find.byTooltip('Close')),
+      isSemantics(
+        label: 'Close details panel',
+        isButton: true,
+        hasTapAction: true,
+      ),
+    );
+    semantics.dispose();
+  });
+
   testWidgets('GPU panel lists every GPU when there is more than one',
       (tester) async {
     await _pumpGpuPanel(tester, _twoGpus());

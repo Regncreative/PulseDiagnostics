@@ -141,6 +141,8 @@ class _RailTileState extends State<_RailTile> with SafeHoverState {
           button: true,
           selected: selected,
           label: widget.item.tooltip ?? widget.item.label,
+          // The InkWell's own tap action is excluded with its subtree.
+          onTap: widget.onTap,
           excludeSemantics: true,
           child: Material(
             color: Colors.transparent,

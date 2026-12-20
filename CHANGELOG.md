@@ -7,16 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.2] — 2026-12-20
+
 ### Added
 
-- Follow more Event Logs: *Manage channels* lists every Admin and Operational log on the PC, with its state and record count. Up to 16 can be followed on top of the built-in ones, without restarting the service. Logs can be pinned as favorites, and the Timeline can be filtered to one log. Pulse follows only logs that every user on the PC may read. For a log that is turned off it shows the `wevtutil` command to turn it on, and never runs it. Contributed by Xlanders ([#61](https://github.com/Regncreative/PulseDiagnostics/issues/61), [#62](https://github.com/Regncreative/PulseDiagnostics/pull/62))
+- Follow more Event Logs: *Manage event logs* lists every Admin and Operational log on the PC, with its state and record count. Up to 16 can be followed on top of the built-in ones, without restarting the service. Logs can be pinned as favorites, and the Timeline can be filtered to one log. Pulse follows only logs that every user on the PC may read. For a log that is turned off it shows the `wevtutil` command to turn it on, and never runs it. Contributed by Xlanders ([#61](https://github.com/Regncreative/PulseDiagnostics/issues/61), [#62](https://github.com/Regncreative/PulseDiagnostics/pull/62))
 - Events Pulse cannot explain yet are titled with their provider and Event ID, instead of a generic title
 - System Health's GPU process list explains why its memory values can add up to more than the GPU uses: as in Task Manager, memory that processes share is counted in each of them
 
 ### Changed
 
 - The release workflow signs Pulse.exe, PulseService.exe and Setup.exe through SignPath Foundation. Releases stay unsigned until the release certificate is issued
-- Pulse.exe's file version information shows the release version (1.6.1) instead of the build number from pubspec (1.6.1+26), as PulseService.exe does
+- Pulse.exe's file version information shows the release version (1.6.2) without the internal build number (1.6.1 showed 1.6.1+26), as PulseService.exe does
 
 ### Fixed
 
@@ -24,10 +26,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - PulseService kept its live Event Log subscriptions open after Pulse was closed, reading and translating every new event for no one. They now close a minute after no window shows the live timeline, and reopen when one does
 - Closing the live subscriptions could hang PulseService if an event arrived at the same moment
 - Event details and single-log snapshots failed for a log whose name has non-ASCII characters
+- Pulse no longer uses a quarter of a processor core while idle. A loading spinner on the Crashes page, hidden until that page is opened, made the app draw 65 frames a second. Pages that are not on screen no longer animate.
+- Assistive tools such as screen readers could not press many controls. The page buttons in the navigation rail and the System Health cards did nothing when pressed that way, and Windows saw events, filters, tabs and several buttons as plain text. They are now buttons with an action. A control with a focus ring is now one Tab stop instead of two.
+- The Timeline shows its events as soon as they arrive. It kept the loading placeholder until live monitoring had started, which took 6.5 seconds once on the first start after an install. Live monitoring also stops again when the page is left while it is still starting.
 
 ### Security
 
-- Any user on the PC could ask PulseService for one log's events or for one event's details from any log the service could open, including logs only services may read. It now answers only for the built-in logs and the ones added in *Manage channels*
+- Any user on the PC could ask PulseService for one log's events or for one event's details from any log the service could open, including logs only services may read. It now answers only for the built-in logs and the ones added in *Manage event logs*
 
 ## [1.6.1] — 2026-10-27
 

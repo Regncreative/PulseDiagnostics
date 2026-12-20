@@ -67,14 +67,18 @@ class _PulseCardState extends State<PulseCard> with SafeHoverState {
       child: interactive
           ? Material(
               color: Colors.transparent,
-              child: InkWell(
-                onTap: widget.onTap,
-                onHover: setHovered,
-                borderRadius: BorderRadius.circular(PulseTokens.radiusCard),
-                splashColor: PulseTokens.accent.withValues(alpha: 0.08),
-                highlightColor: PulseTokens.accent.withValues(alpha: 0.04),
-                mouseCursor: SystemMouseCursors.click,
-                child: content,
+              child: Semantics(
+                button: true,
+                selected: widget.selected,
+                child: InkWell(
+                  onTap: widget.onTap,
+                  onHover: setHovered,
+                  borderRadius: BorderRadius.circular(PulseTokens.radiusCard),
+                  splashColor: PulseTokens.accent.withValues(alpha: 0.08),
+                  highlightColor: PulseTokens.accent.withValues(alpha: 0.04),
+                  mouseCursor: SystemMouseCursors.click,
+                  child: content,
+                ),
               ),
             )
           : content,

@@ -144,10 +144,9 @@ class _BentoTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(PulseTokens.radiusCard);
     return Semantics(
-      button: onTap != null,
       selected: selected,
-      label: semanticsLabel,
       child: PulseFocus(
+        semanticsLabel: semanticsLabel,
         onPressed: onTap,
         borderRadius: radius,
         child: Material(
@@ -162,6 +161,8 @@ class _BentoTile extends StatelessWidget {
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
+            canRequestFocus: false,
+            excludeFromSemantics: true,
             onTap: onTap,
             hoverColor: PulseTokens.surfaceElevated.withValues(alpha: 0.6),
             mouseCursor: onTap == null
@@ -232,9 +233,12 @@ class _PulseHeroTile extends StatelessWidget {
         ? '${sample.gpuPercent.toStringAsFixed(0)}%'
         : kUnavailableDash;
     final uptime = formatUptime(sample?.uptimeMs ?? 0);
+    final message = uptime == kUnavailableDash
+        ? summary.message
+        : '${summary.message} Up for $uptime.';
 
     return _BentoTile(
-      semanticsLabel: 'System pulse: ${summary.title}. ${summary.message} '
+      semanticsLabel: 'System pulse: ${summary.title}. $message '
           'Health score ${view.healthScore}.',
       selected: selected,
       onTap: onTap,
@@ -286,9 +290,7 @@ class _PulseHeroTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      uptime == kUnavailableDash
-                          ? summary.message
-                          : '${summary.message} Up for $uptime.',
+                      message,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: textTheme.bodyLarge?.copyWith(
@@ -403,7 +405,8 @@ class _MetricTile extends StatelessWidget {
     final unit = m?.unit ?? '';
     final sparkline = m?.sparkline ?? const <double>[];
     return _BentoTile(
-      semanticsLabel: '$title: $value$unit. $caption',
+      semanticsLabel: '$title: $value$unit. '
+          '${badge == null ? '' : '$badge. '}$caption',
       selected: selected,
       onTap: onTap,
       child: Column(

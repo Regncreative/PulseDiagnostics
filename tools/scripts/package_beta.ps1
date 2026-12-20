@@ -22,7 +22,7 @@ param(
   [string]$Stage = "All"
 )
 $ErrorActionPreference = "Stop"
-$Version = "1.6.1"
+$Version = "1.6.2"
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $dist = Join-Path $root "dist\Pulse"
 $flutterBin = @(

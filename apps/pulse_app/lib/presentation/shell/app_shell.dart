@@ -31,6 +31,7 @@ import '../settings/settings_page.dart';
 import '../timeline/timeline_page.dart';
 import '../utils/pulse_snack.dart';
 import 'command_palette.dart';
+import 'shell_page_stack.dart';
 
 /// Sidebar / shell page indices. Append new pages: indices are stable ids
 /// (the rail order and Ctrl+number shortcuts are set separately below).
@@ -60,7 +61,7 @@ class _AppShellState extends State<AppShell> {
   bool _paletteOpen = false;
   ShellNavigation? _shellNav;
 
-  /// Stable page instances — IndexedStack keeps state alive so Timeline ↔
+  /// Stable page instances — ShellPageStack keeps state alive so Timeline ↔
   /// Inventory never tears down Inventory (root cause of the open flash).
   late final List<Widget> _pages = [
     for (var i = 0; i < PulseShellPages.count; i++)
@@ -201,7 +202,7 @@ class _AppShellState extends State<AppShell> {
     _syncPageVisibility(index);
   }
 
-  /// IndexedStack keeps pages mounted — visibility side-effects must be driven
+  /// ShellPageStack keeps pages mounted — visibility side-effects must be driven
   /// by the shell, not by State.deactivate (which no longer fires on nav).
   void _syncPageVisibility(int index) {
     final timeline = context.read<TimelineSessionController>();
@@ -456,11 +457,7 @@ class _AppShellState extends State<AppShell> {
                             // Keep every page Element alive. AnimatedSwitcher was
                             // fading through a transparent frame (canvas flash)
                             // and disposing Inventory on every leave.
-                            child: IndexedStack(
-                              index: _index,
-                              sizing: StackFit.expand,
-                              children: _pages,
-                            ),
+                            child: ShellPageStack(index: _index, pages: _pages),
                           ),
                         ),
                       ),

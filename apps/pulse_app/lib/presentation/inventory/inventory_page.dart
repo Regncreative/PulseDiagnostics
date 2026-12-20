@@ -1143,30 +1143,34 @@ class _InventoryTree extends StatelessWidget {
             ),
           ),
           for (final group in kInventoryBrowserGroups) ...[
-            InkWell(
-              onTap: () => onToggleGroup(group.id),
-              child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                child: Row(
-                  children: [
-                    Icon(
-                      expandedGroups.contains(group.id)
-                          ? LucideIcons.chevronDown
-                          : LucideIcons.chevronRight,
-                      size: 14,
-                      color: PulseTokens.textSecondary,
-                    ),
-                    const SizedBox(width: 6),
-                    Icon(group.icon, size: 15, color: PulseTokens.textSecondary),
-                    const SizedBox(width: 8),
-                    Text(
-                      group.label,
-                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                    ),
-                  ],
+            Semantics(
+              button: true,
+              expanded: expandedGroups.contains(group.id),
+              child: InkWell(
+                onTap: () => onToggleGroup(group.id),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  child: Row(
+                    children: [
+                      Icon(
+                        expandedGroups.contains(group.id)
+                            ? LucideIcons.chevronDown
+                            : LucideIcons.chevronRight,
+                        size: 14,
+                        color: PulseTokens.textSecondary,
+                      ),
+                      const SizedBox(width: 6),
+                      Icon(group.icon, size: 15, color: PulseTokens.textSecondary),
+                      const SizedBox(width: 8),
+                      Text(
+                        group.label,
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -1199,38 +1203,42 @@ class _TreeLeaf extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: selected ? PulseTokens.accentSoft : Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(34, 7, 12, 7),
-          child: Row(
-            children: [
-              Icon(
-                node.icon,
-                size: 14,
-                color: selected ? PulseTokens.accent : PulseTokens.textSecondary,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  node.label,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: selected
-                            ? PulseTokens.accent
-                            : PulseTokens.textPrimary,
-                        fontWeight:
-                            selected ? FontWeight.w600 : FontWeight.w500,
-                      ),
+      child: Semantics(
+        button: true,
+        selected: selected,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(34, 7, 12, 7),
+            child: Row(
+              children: [
+                Icon(
+                  node.icon,
+                  size: 14,
+                  color: selected ? PulseTokens.accent : PulseTokens.textSecondary,
                 ),
-              ),
-              if (!node.implemented)
-                Text(
-                  'P2',
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: PulseTokens.textSecondary,
-                      ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    node.label,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: selected
+                              ? PulseTokens.accent
+                              : PulseTokens.textPrimary,
+                          fontWeight:
+                              selected ? FontWeight.w600 : FontWeight.w500,
+                        ),
+                  ),
                 ),
-            ],
+                if (!node.implemented)
+                  Text(
+                    'P2',
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: PulseTokens.textSecondary,
+                        ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),

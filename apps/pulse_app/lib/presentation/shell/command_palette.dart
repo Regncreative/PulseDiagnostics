@@ -316,53 +316,57 @@ class _CommandTile extends StatelessWidget {
             ? PulseTokens.accentSoft
             : Colors.transparent,
         borderRadius: BorderRadius.circular(PulseTokens.radiusMd),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(PulseTokens.radiusMd),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            child: Row(
-              children: [
-                Icon(
-                  command.icon,
-                  size: 16,
-                  color: selected
-                      ? PulseTokens.accent
-                      : PulseTokens.textTertiary,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        command.title,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: PulseTokens.textPrimary,
-                              fontWeight:
-                                  selected ? FontWeight.w600 : FontWeight.w500,
-                            ),
-                      ),
-                      if (command.subtitle != null) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          command.subtitle!,
-                          style:
-                              Theme.of(context).textTheme.labelSmall?.copyWith(
-                                    color: PulseTokens.textTertiary,
-                                  ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                if (selected)
+        child: Semantics(
+          button: true,
+          selected: selected,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(PulseTokens.radiusMd),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              child: Row(
+                children: [
                   Icon(
-                    LucideIcons.cornerDownLeft,
-                    size: 14,
-                    color: PulseTokens.textDisabled,
+                    command.icon,
+                    size: 16,
+                    color: selected
+                        ? PulseTokens.accent
+                        : PulseTokens.textTertiary,
                   ),
-              ],
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          command.title,
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                color: PulseTokens.textPrimary,
+                                fontWeight:
+                                    selected ? FontWeight.w600 : FontWeight.w500,
+                              ),
+                        ),
+                        if (command.subtitle != null) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            command.subtitle!,
+                            style:
+                                Theme.of(context).textTheme.labelSmall?.copyWith(
+                                      color: PulseTokens.textTertiary,
+                                    ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  if (selected)
+                    Icon(
+                      LucideIcons.cornerDownLeft,
+                      size: 14,
+                      color: PulseTokens.textDisabled,
+                    ),
+                ],
+              ),
             ),
           ),
         ),

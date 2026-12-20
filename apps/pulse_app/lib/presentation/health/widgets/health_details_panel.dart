@@ -2084,14 +2084,14 @@ class _DetailsHeader extends StatelessWidget {
               ],
             ),
           ),
-          Semantics(
-            button: true,
-            label: 'Close details panel',
-            child: IconButton(
-              tooltip: 'Close',
-              onPressed: onClose,
-              constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-              icon: const Icon(LucideIcons.x, size: 17),
+          IconButton(
+            tooltip: 'Close',
+            onPressed: onClose,
+            constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+            icon: const Icon(
+              LucideIcons.x,
+              size: 17,
+              semanticLabel: 'Close details panel',
             ),
           ),
         ],

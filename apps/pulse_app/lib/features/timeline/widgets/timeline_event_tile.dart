@@ -82,117 +82,122 @@ class _TimelineEventTileState extends State<TimelineEventTile>
                 curve: PulseTokens.motionEmphasized,
               ),
             ),
-        child: PulseFocus(
-          onPressed: widget.onTap,
-          borderRadius: BorderRadius.circular(_rowRadius),
-          child: AnimatedContainer(
-            duration: PulseTokens.motionFast,
-            curve: PulseTokens.motionCurve,
-            decoration: BoxDecoration(
-              color: selected || hover
-                  ? PulseTokens.surfaceElevated
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(_rowRadius),
-              border: Border.all(
-                color: selected
-                    ? PulseTokens.accent.withValues(alpha: 0.35)
+        child: Semantics(
+          selected: selected,
+          child: PulseFocus(
+            onPressed: widget.onTap,
+            borderRadius: BorderRadius.circular(_rowRadius),
+            child: AnimatedContainer(
+              duration: PulseTokens.motionFast,
+              curve: PulseTokens.motionCurve,
+              decoration: BoxDecoration(
+                color: selected || hover
+                    ? PulseTokens.surfaceElevated
                     : Colors.transparent,
-              ),
-            ),
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: widget.onTap,
-                onHover: setHovered,
                 borderRadius: BorderRadius.circular(_rowRadius),
-                splashColor: style.color.withValues(alpha: 0.06),
-                highlightColor: style.color.withValues(alpha: 0.03),
-                mouseCursor: SystemMouseCursors.click,
-                child: IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SizedBox(
-                        width: _timeColumnWidth,
-                        child: Padding(
-                          padding: const EdgeInsets.only(left: 8, top: 13),
-                          child: Text(
-                            event.clockLabel,
-                            style: textTheme.bodySmall?.copyWith(
-                              fontFamily: PulseTheme.monoFont,
-                              fontFamilyFallback: PulseTheme.monoFallback,
-                              color: PulseTokens.textTertiary,
-                              letterSpacing: 0,
+                border: Border.all(
+                  color: selected
+                      ? PulseTokens.accent.withValues(alpha: 0.35)
+                      : Colors.transparent,
+                ),
+              ),
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  canRequestFocus: false,
+                  excludeFromSemantics: true,
+                  onTap: widget.onTap,
+                  onHover: setHovered,
+                  borderRadius: BorderRadius.circular(_rowRadius),
+                  splashColor: style.color.withValues(alpha: 0.06),
+                  highlightColor: style.color.withValues(alpha: 0.03),
+                  mouseCursor: SystemMouseCursors.click,
+                  child: IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SizedBox(
+                          width: _timeColumnWidth,
+                          child: Padding(
+                            padding: const EdgeInsets.only(left: 8, top: 13),
+                            child: Text(
+                              event.clockLabel,
+                              style: textTheme.bodySmall?.copyWith(
+                                fontFamily: PulseTheme.monoFont,
+                                fontFamilyFallback: PulseTheme.monoFallback,
+                                color: PulseTokens.textTertiary,
+                                letterSpacing: 0,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      _EventRail(
-                        color: style.color,
-                        isFirst: widget.isFirst,
-                        isLast: widget.isLast,
-                        selected: selected,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(0, 11, 12, 12),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 4,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  Text(
-                                    event.displayTitle,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: textTheme.titleMedium?.copyWith(
-                                      fontSize: 15,
-                                      height: 1.3,
+                        _EventRail(
+                          color: style.color,
+                          isFirst: widget.isFirst,
+                          isLast: widget.isLast,
+                          selected: selected,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(0, 11, 12, 12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 4,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    Text(
+                                      event.displayTitle,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: textTheme.titleMedium?.copyWith(
+                                        fontSize: 15,
+                                        height: 1.3,
+                                      ),
                                     ),
+                                    if (event.actionRequired)
+                                      const PulseBadge(
+                                        label: 'Action needed',
+                                        tone: PulseBadgeTone.warning,
+                                        compact: true,
+                                      )
+                                    else if (widget.emphasize)
+                                      const PulseBadge(
+                                        label: 'Latest',
+                                        tone: PulseBadgeTone.accent,
+                                        compact: true,
+                                      ),
+                                  ],
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  event.displaySummary,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: textTheme.bodyMedium?.copyWith(
+                                    color: PulseTokens.textSecondary,
+                                    fontSize: 13.5,
+                                    height: 1.4,
                                   ),
-                                  if (event.actionRequired)
-                                    const PulseBadge(
-                                      label: 'Action needed',
-                                      tone: PulseBadgeTone.warning,
-                                      compact: true,
-                                    )
-                                  else if (widget.emphasize)
-                                    const PulseBadge(
-                                      label: 'Latest',
-                                      tone: PulseBadgeTone.accent,
-                                      compact: true,
-                                    ),
-                                ],
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                event.displaySummary,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: textTheme.bodyMedium?.copyWith(
-                                  color: PulseTokens.textSecondary,
-                                  fontSize: 13.5,
-                                  height: 1.4,
                                 ),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                _metaLine(event, style),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: textTheme.bodySmall?.copyWith(
-                                  color: PulseTokens.textTertiary,
+                                const SizedBox(height: 6),
+                                Text(
+                                  _metaLine(event, style),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: textTheme.bodySmall?.copyWith(
+                                    color: PulseTokens.textTertiary,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
