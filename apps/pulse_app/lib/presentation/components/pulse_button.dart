@@ -128,7 +128,12 @@ class _PulseButtonState extends State<PulseButton> with SafeHoverState {
       );
     }
 
-    result = Semantics(button: true, enabled: enabled, child: result);
+    // PulseFocus already says button while the primary button is enabled.
+    result = Semantics(
+      button: primary && enabled ? null : true,
+      enabled: enabled,
+      child: result,
+    );
 
     final tip = widget.tooltip ?? (iconOnly ? widget.label : null);
     if (tip != null && tip.isNotEmpty) {

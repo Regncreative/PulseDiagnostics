@@ -1,13 +1,18 @@
+import 'dart:ui' show Tristate;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pulse/features/crashes/crash_history_summary.dart';
+import 'package:pulse/features/crashes/widgets/crash_overview_header.dart';
 import 'package:pulse/features/timeline/widgets/timeline_event_tile.dart';
 import 'package:pulse/presentation/components/pulse_button.dart';
 import 'package:pulse/presentation/components/pulse_focus.dart';
 import 'package:pulse/presentation/components/pulse_nav_rail.dart';
 import 'package:pulse/presentation/components/pulse_segmented_control.dart';
 import 'package:pulse/presentation/health/health_cards.dart';
+import 'package:pulse/presentation/health/health_overview_bento.dart';
 import 'package:pulse/presentation/health/health_view_models.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
@@ -33,6 +38,37 @@ void main() {
         nodeId: node.id,
       ),
     );
+  }
+
+  /// Labels of all buttons on screen. Fails if an enabled one does nothing, or
+  /// if one sits inside another: Windows then lists the same control twice.
+  List<String> buttons(WidgetTester tester) {
+    final labels = <String>[];
+    void visit(SemanticsNode node, {required bool insideButton}) {
+      final data = node.getSemanticsData();
+      final isButton = data.flagsCollection.isButton;
+      if (isButton) {
+        expect(insideButton, isFalse, reason: 'nested button: ${data.label}');
+        if (data.flagsCollection.isEnabled != Tristate.isFalse) {
+          expect(
+            data.hasAction(SemanticsAction.tap),
+            isTrue,
+            reason: 'button without action: ${data.label}',
+          );
+        }
+        labels.add(data.label);
+      }
+      node.visitChildren((child) {
+        visit(child, insideButton: insideButton || isButton);
+        return true;
+      });
+    }
+
+    visit(
+      tester.getSemantics(find.byType(Scaffold)),
+      insideButton: false,
+    );
+    return labels;
   }
 
   testWidgets('navigation rail items open their page', (tester) async {
@@ -122,6 +158,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(buttons(tester), hasLength(5));
     press(tester, find.text('Export'));
     press(tester, find.text('Cancel'));
     press(tester, find.text('Favorites'));
@@ -131,6 +168,71 @@ void main() {
       tester.getSemantics(find.text('All')),
       isSemantics(isButton: true, isSelected: true),
     );
+    semantics.dispose();
+  });
+
+  testWidgets('each System Health tile is one button', (tester) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final semantics = tester.ensureSemantics();
+    final opened = <HealthPanelKind>[];
+    final view = HealthViewState()
+      ..applySample(
+        HealthSample(
+          cpuPercent: 12,
+          uptimeMs: 3600000,
+          gpuPercent: 3,
+          gpuTempC: 34,
+          hasGpuTempC: true,
+        ),
+      );
+    await pump(
+      tester,
+      HealthOverviewBento(
+        view: view,
+        selectedPanel: null,
+        onSelect: opened.add,
+        gap: 12,
+      ),
+    );
+
+    final labels = buttons(tester);
+    expect(labels, hasLength(5));
+    // What the tile shows besides its value is still read.
+    expect(labels, contains(allOf(startsWith('System pulse: '), contains('Up for'))));
+    expect(labels, contains(allOf(startsWith('GPU: '), contains('34'))));
+    press(tester, find.bySemanticsLabel(RegExp('^GPU: ')));
+    expect(opened, [HealthPanelKind.gpu]);
+    semantics.dispose();
+  });
+
+  testWidgets('each crash category is one button', (tester) async {
+    final semantics = tester.ensureSemantics();
+    CrashCategory? picked;
+    await pump(
+      tester,
+      SizedBox(
+        width: 780,
+        child: CrashOverviewHeader(
+          summary: CrashHistorySummary.from(
+            CrashHistory(days: 30),
+            now: DateTime(2026, 12, 20),
+          ),
+          selectedDays: 30,
+          selectedCategory: null,
+          onCategory: (category) => picked = category,
+          onDays: (_) {},
+        ),
+      ),
+    );
+
+    expect(
+      buttons(tester).where((label) => label.contains('show only these')),
+      hasLength(CrashCategory.values.length),
+    );
+    press(tester, find.bySemanticsLabel(RegExp('^Blue screens: ')));
+    expect(picked, CrashCategory.blueScreens);
     semantics.dispose();
   });
 

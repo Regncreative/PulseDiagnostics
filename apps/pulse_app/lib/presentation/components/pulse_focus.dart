@@ -8,7 +8,9 @@ import '../../app/theme/pulse_theme.dart';
 /// The one focus stop and the one screen reader button of its control. A tap
 /// widget inside must give up both (`canRequestFocus: false` and
 /// `excludeFromSemantics: true`): otherwise Windows gets two nodes, a button
-/// that does nothing and a plain text that has the action.
+/// that does nothing and a plain text that has the action. For the same reason
+/// do not wrap this in another `Semantics(button: true)`; pass
+/// [semanticsLabel] to describe the control.
 class PulseFocus extends StatefulWidget {
   const PulseFocus({
     super.key,
@@ -16,12 +18,16 @@ class PulseFocus extends StatefulWidget {
     this.onPressed,
     this.borderRadius,
     this.enabled = true,
+    this.semanticsLabel,
   });
 
   final Widget child;
   final VoidCallback? onPressed;
   final BorderRadius? borderRadius;
   final bool enabled;
+
+  /// What assistive tools read instead of the texts inside [child].
+  final String? semanticsLabel;
 
   @override
   State<PulseFocus> createState() => _PulseFocusState();
@@ -39,6 +45,7 @@ class _PulseFocusState extends State<PulseFocus> {
 
     return Semantics(
       button: active,
+      label: widget.semanticsLabel,
       onTap: active ? widget.onPressed : null,
       child: FocusableActionDetector(
         enabled: active,
@@ -83,7 +90,10 @@ class _PulseFocusState extends State<PulseFocus> {
                   ]
                 : null,
           ),
-          child: widget.child,
+          child: ExcludeSemantics(
+            excluding: widget.semanticsLabel != null,
+            child: widget.child,
+          ),
         ),
       ),
     );
