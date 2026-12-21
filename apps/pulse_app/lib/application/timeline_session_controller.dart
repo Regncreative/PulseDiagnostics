@@ -11,6 +11,11 @@ import '../presentation/utils/pulse_user_errors.dart';
 import 'settings_controller.dart';
 
 /// Shared Timeline session so Diagnostics tools can clear / restart live.
+///
+/// The one place that turns live monitoring on and off in the service. Two
+/// things need it: the Timeline while it is the open page, and notifications
+/// for critical events (BackgroundModeController), on any page and with the
+/// window in the tray. It stays off when neither does, so PulseService can rest.
 class TimelineSessionController extends ChangeNotifier {
   TimelineSessionController({
     required this.ipc,
@@ -58,9 +63,26 @@ class TimelineSessionController extends ChangeNotifier {
   int _snapshotEpoch = -1;
   int _connectionEpoch = 0;
 
-  /// When false (Timeline tab not visible), pause EvtSubscribe to idle CPU.
+  /// Whether the Timeline is the open page.
   bool _pageVisible = true;
   bool get pageVisible => _pageVisible;
+
+  /// Events arrived while another page was open; listeners have not been told.
+  bool _hasUnseenChanges = false;
+
+  /// The request that turns live monitoring on or off, while one is running.
+  Future<void>? _liveSync;
+  int _liveSyncEpoch = -1;
+
+  bool get _isConnected => ipc.status.state == IpcConnectionState.connected;
+
+  /// Notifications for critical events are made from live events.
+  bool get _notificationsNeedLive =>
+      settings.systemNotifications && !settings.notificationsPaused;
+
+  bool get _liveNeeded =>
+      settings.liveMonitoringEnabled &&
+      (_pageVisible || _notificationsNeedLive);
 
   double get clientEventsPerMinute {
     final cutoff = DateTime.now().subtract(const Duration(minutes: 1));
@@ -79,34 +101,66 @@ class TimelineSessionController extends ChangeNotifier {
     _syncConnection(forceSnapshotIfConnected: true);
   }
 
-  /// Pause live IPC when the Timeline page is not on screen.
+  /// Tells the session whether the Timeline is the open page.
   Future<void> setPageVisible(bool visible) async {
     if (_pageVisible == visible) return;
     _pageVisible = visible;
-    if (!visible) {
-      if (_liveActive) {
-        try {
-          await ipc.stopLiveMonitoring();
-        } catch (_) {}
-        _liveActive = false;
-        notifyListeners();
-      }
+    if (visible && _hasUnseenChanges) {
+      _hasUnseenChanges = false;
+      notifyListeners();
+    }
+    // Becoming visible: same path as Retry / startup — never start live alone.
+    if (visible && _isConnected && _needsSnapshot) {
+      await reloadSnapshot();
       return;
     }
+    unawaited(_syncLiveOrLog());
+  }
 
-    // Becoming visible: same path as Retry / startup — never start live alone.
-    if (ipc.status.state == IpcConnectionState.connected) {
-      if (_needsSnapshot) {
-        await reloadSnapshot();
-      } else if (settings.liveMonitoringEnabled) {
+  /// Asks the service for live events when something needs them, and stops them
+  /// when nothing does. Throws if the service refuses or does not answer.
+  ///
+  /// One run at a time: callers that arrive meanwhile share it, and it checks
+  /// again after each answer, because the page or a setting may have changed
+  /// while the request waited. A run belongs to its connection. After a
+  /// reconnect a new one starts, as the service never answers the old request.
+  Future<void> _syncLive() {
+    final running = _liveSync;
+    if (running != null && _liveSyncEpoch == _connectionEpoch) return running;
+    final epoch = _connectionEpoch;
+    late final Future<void> run;
+    run = _runLiveSync(epoch).whenComplete(() {
+      if (identical(_liveSync, run)) _liveSync = null;
+    });
+    _liveSyncEpoch = epoch;
+    return _liveSync = run;
+  }
+
+  Future<void> _runLiveSync(int epoch) async {
+    bool sameConnection() => _isConnected && epoch == _connectionEpoch;
+    while (sameConnection() && _liveNeeded != _liveActive) {
+      final turnOn = _liveNeeded;
+      if (turnOn) {
+        await ipc.startLiveMonitoring();
+      } else {
         try {
-          await ipc.startLiveMonitoring();
-          _liveActive = true;
-          notifyListeners();
+          await ipc.stopLiveMonitoring();
         } catch (e) {
-          logger.warn('TimelineSession', 'Resume live failed: $e');
+          logger.warn('TimelineSession', 'Live stop failed: $e');
         }
       }
+      if (!sameConnection()) return;
+      _liveActive = turnOn;
+      notifyListeners();
+    }
+  }
+
+  /// [_syncLive] for callers with no one to show an error to.
+  Future<void> _syncLiveOrLog() async {
+    try {
+      await _syncLive();
+    } catch (e) {
+      logger.warn('TimelineSession', 'Live start failed: $e');
     }
   }
 
@@ -134,7 +188,7 @@ class TimelineSessionController extends ChangeNotifier {
   }
 
   Future<void> restartLiveMonitoring() async {
-    if (ipc.status.state != IpcConnectionState.connected) {
+    if (!_isConnected) {
       throw StateError('Service is offline — cannot restart live monitoring.');
     }
     try {
@@ -153,24 +207,9 @@ class TimelineSessionController extends ChangeNotifier {
     logger.info('TimelineSession', 'Live monitoring restarted');
   }
 
-  Future<void> applyLiveMonitoringPreference() async {
-    if (ipc.status.state != IpcConnectionState.connected) return;
-    if (!_pageVisible) {
-      _liveActive = false;
-      notifyListeners();
-      return;
-    }
-    if (settings.liveMonitoringEnabled) {
-      await ipc.startLiveMonitoring();
-      _liveActive = true;
-    } else {
-      try {
-        await ipc.stopLiveMonitoring();
-      } catch (_) {}
-      _liveActive = false;
-    }
-    notifyListeners();
-  }
+  /// Applies the Live Monitoring setting now and throws if that fails, so
+  /// Settings can tell the user.
+  Future<void> applyLiveMonitoringPreference() => _syncLive();
 
   /// Historical snapshot + optional live subscribe.
   ///
@@ -184,7 +223,7 @@ class TimelineSessionController extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    if (ipc.status.state != IpcConnectionState.connected) return;
+    if (!_isConnected) return;
 
     final epoch = _connectionEpoch;
     final gen = ++_fetchGeneration;
@@ -212,28 +251,14 @@ class TimelineSessionController extends ChangeNotifier {
       _loadError = PulseUserErrors.fromObject(e);
       notifyListeners();
       logger.warn('TimelineSession', 'Snapshot failed: $e');
+      // Notifications do not need the Timeline's history.
+      if (_notificationsNeedLive) await _syncLiveOrLog();
       return;
     }
-    await _startLiveAfterSnapshot();
-  }
-
-  /// Starts live monitoring once the loaded events are on screen. The service
-  /// answers one request of a client at a time, so this can wait for seconds
-  /// behind the first health snapshot. A failure leaves the events in place.
-  Future<void> _startLiveAfterSnapshot() async {
-    if (!settings.liveMonitoringEnabled || !_pageVisible) return;
-    try {
-      await ipc.startLiveMonitoring();
-      if (!settings.liveMonitoringEnabled || !_pageVisible) {
-        // Turned off, or the page was left, while the request waited.
-        await ipc.stopLiveMonitoring();
-        return;
-      }
-      _liveActive = true;
-      notifyListeners();
-    } catch (e) {
-      logger.warn('TimelineSession', 'Live start after snapshot failed: $e');
-    }
+    // Only now: the service answers one request of a client at a time, so this
+    // can wait for seconds behind the first health snapshot while the loaded
+    // events are already on screen. A failure leaves them in place.
+    await _syncLiveOrLog();
   }
 
   bool get _needsSnapshot =>
@@ -253,7 +278,12 @@ class TimelineSessionController extends ChangeNotifier {
     _trim();
     _liveActive = true;
     if (!stick) _pendingNewCount += 1;
-    notifyListeners();
+    if (_pageVisible) {
+      notifyListeners();
+    } else {
+      // Live only for notifications: do not redraw a page nobody sees.
+      _hasUnseenChanges = true;
+    }
   }
 
   void _trim() {
@@ -264,10 +294,11 @@ class TimelineSessionController extends ChangeNotifier {
   }
 
   void _onSettings() {
-    // Trim only — live preference is applied explicitly from Settings /
-    // reload paths so unrelated prefs do not restart EvtSubscribe.
     _trim();
     notifyListeners();
+    // Notifications may have been turned on, off or paused. Does nothing for
+    // unrelated settings; a snapshot that is loading does this at its end.
+    if (!_loadingSnapshot) unawaited(_syncLiveOrLog());
   }
 
   void _onIpc() {
@@ -292,6 +323,8 @@ class TimelineSessionController extends ChangeNotifier {
       if (becameConnected) {
         _connectionEpoch++;
         _snapshotEpoch = -1;
+        // The service knows nothing about the previous connection.
+        _liveActive = false;
       }
       // Startup attach and connection edge share Retry's [reloadSnapshot].
       if (becameConnected ||
