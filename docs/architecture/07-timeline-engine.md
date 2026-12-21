@@ -39,6 +39,7 @@ List rows carry Level 1+2 plus compact Wevtapi system metadata (task, opcode, ke
 3. Prepend live summaries; dedupe by `event_id`
 4. Scroll back with cursor (when QueryRange lands)
 5. On reconnect: gap-fill snapshot then resubscribe
+6. Back on the Timeline after live monitoring was off (another page was open, or live did not start): `StartLiveMonitoring` first, then a snapshot of `startupSnapshotSize` events, merged in newest first and deduped by `event_id`. Live first, so no event falls between the two. The events stay on screen meanwhile. Each channel's oldest snapshot event must reach back before live stopped (minus a 5 s delivery margin), as the service gives each channel only a share of a snapshot; otherwise the session records a missed range (`TimelineSessionController.missedRanges`). A failed catch-up records one too
 
 ---
 

@@ -5,6 +5,7 @@ import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../app/dev_flags.dart';
 import '../features/timeline/mock_timeline_events.dart';
+import '../features/timeline/timeline_catch_up.dart';
 import '../ipc/pulse_ipc_client.dart';
 import '../logging/app_logger.dart';
 import '../presentation/utils/pulse_user_errors.dart';
@@ -16,7 +17,15 @@ import 'settings_controller.dart';
 /// things need it: the Timeline while it is the open page, and notifications
 /// for critical events (BackgroundModeController), on any page and with the
 /// window in the tray. It stays off when neither does, so PulseService can rest.
+///
+/// While it is off, Windows goes on logging and the service sends none of it
+/// later. When the Timeline is the open page again, the session catches up:
+/// it loads a snapshot and merges in what the list does not have.
 class TimelineSessionController extends ChangeNotifier {
+  /// How late a live event may reach the app after Windows logged it. A
+  /// catch-up must reach back this much before live monitoring stopped.
+  static const _liveDeliveryMargin = Duration(seconds: 5);
+
   TimelineSessionController({
     required this.ipc,
     required this.settings,
@@ -74,7 +83,27 @@ class TimelineSessionController extends ChangeNotifier {
   Future<void>? _liveSync;
   int _liveSyncEpoch = -1;
 
+  /// From this moment (Unix ms) on, Windows may have logged events that the
+  /// list does not have, because live monitoring was off. Null while live
+  /// monitoring has covered everything since the list was loaded.
+  int? _missedSinceUnixMs;
+
+  /// The catch-up that is loading, while one is running.
+  Future<void>? _catchUp;
+
+  List<TimelineMissedRange> _missedRanges = const [];
+
+  /// Times in which events may be missing from [events], newest first: more
+  /// were logged while live monitoring was off than a catch-up could load, or
+  /// the catch-up failed.
+  List<TimelineMissedRange> get missedRanges => _missedRanges;
+
   bool get _isConnected => ipc.status.state == IpcConnectionState.connected;
+
+  int get _nowUnixMs => DateTime.now().millisecondsSinceEpoch;
+
+  /// Whether the list follows the newest event rather than the user's place.
+  bool get _followsNewest => stickToTop && settings.autoScroll;
 
   /// Notifications for critical events are made from live events.
   bool get _notificationsNeedLive =>
@@ -114,7 +143,119 @@ class TimelineSessionController extends ChangeNotifier {
       await reloadSnapshot();
       return;
     }
+    // Back after live monitoring was off: load what Windows logged meanwhile.
+    if (visible && _canCatchUp) {
+      await _catchUpMissedEvents();
+      return;
+    }
     unawaited(_syncLiveOrLog());
+  }
+
+  /// Notes that the list may lack what Windows logs from [unixMs] on. An
+  /// earlier moment already noted stays.
+  void _markMissedSince(int unixMs) {
+    final noted = _missedSinceUnixMs;
+    if (noted == null || unixMs < noted) _missedSinceUnixMs = unixMs;
+  }
+
+  /// A catch-up needs live monitoring to go on from it; with Live Monitoring
+  /// turned off the user refreshes when they choose.
+  bool get _canCatchUp =>
+      _missedSinceUnixMs != null &&
+      _isConnected &&
+      settings.liveMonitoringEnabled &&
+      !_loadingSnapshot &&
+      _snapshotEpoch == _connectionEpoch &&
+      !kUseMockTimeline;
+
+  /// Merges what Windows logged while live monitoring was off into the list.
+  ///
+  /// The events stay on screen meanwhile ([loadingSnapshot] stays false), so
+  /// the Timeline keeps its scroll position and selection. One run at a time;
+  /// it goes on while the page was left and opened again during it.
+  Future<void> _catchUpMissedEvents() {
+    final running = _catchUp;
+    if (running != null) return running;
+    late final Future<void> run;
+    run = _runCatchUps().whenComplete(() {
+      if (identical(_catchUp, run)) _catchUp = null;
+    });
+    return _catchUp = run;
+  }
+
+  Future<void> _runCatchUps() async {
+    while (_pageVisible && _canCatchUp) {
+      if (!await _catchUpOnce()) return;
+    }
+  }
+
+  /// One catch-up. Returns false when another one would not help now: it
+  /// failed, was overtaken by a full reload, or live monitoring did not start.
+  Future<bool> _catchUpOnce() async {
+    final since = _missedSinceUnixMs!;
+    final coveredFrom = since - _liveDeliveryMargin.inMilliseconds;
+    final epoch = _connectionEpoch;
+    final gen = ++_fetchGeneration;
+    bool current() => gen == _fetchGeneration && epoch == _connectionEpoch;
+    _missedSinceUnixMs = null;
+
+    // Live first, then the snapshot: what Windows logs from now on comes live,
+    // so nothing falls between the two. An event in both shows once.
+    await _syncLiveOrLog();
+    if (!current()) return false;
+    final requestedAt = _nowUnixMs;
+    var caughtUp = false;
+    try {
+      final snap = await ipc.getTimelineSnapshot(
+        limit: settings.startupSnapshotSize,
+      );
+      if (!current()) return false;
+      final merged = mergeNewestFirst(_events, snap.events);
+      final missed = missedRangeOf(snap.events, sinceUnixMs: coveredFrom);
+      if (missed != null) {
+        _missedRanges = [missed, ..._missedRanges];
+        logger.warn(
+          'TimelineSession',
+          'Catch-up incomplete: more events than the snapshot of '
+              '${settings.startupSnapshotSize} holds; may miss $missed',
+        );
+      }
+      if (merged.added > 0 || missed != null) {
+        _events = merged.events;
+        if (!_followsNewest) _pendingNewCount += merged.added;
+        _trim();
+        _showChanges();
+      }
+      caughtUp = true;
+      logger.info(
+        'TimelineSession',
+        'Caught up events=${merged.added} since=$since epoch=$epoch',
+      );
+    } catch (e) {
+      if (!current()) return false;
+      // Not loaded: say so rather than show a list that looks complete.
+      _missedRanges = [
+        TimelineMissedRange(fromUnixMs: coveredFrom, toUnixMs: requestedAt),
+        ..._missedRanges,
+      ];
+      _trim();
+      _showChanges();
+      logger.warn('TimelineSession', 'Catch-up failed: $e');
+    }
+    if (_liveActive) return caughtUp;
+    // Live did not start, or the page was left: Windows goes on logging what
+    // the list will not get.
+    _markMissedSince(requestedAt);
+    return false;
+  }
+
+  /// Redraws the Timeline, or remembers to while another page is open.
+  void _showChanges() {
+    if (_pageVisible) {
+      notifyListeners();
+    } else {
+      _hasUnseenChanges = true;
+    }
   }
 
   /// Asks the service for live events when something needs them, and stops them
@@ -143,6 +284,8 @@ class TimelineSessionController extends ChangeNotifier {
       if (turnOn) {
         await ipc.startLiveMonitoring();
       } else {
+        // From here on Windows logs what the list will not get.
+        _markMissedSince(_nowUnixMs);
         try {
           await ipc.stopLiveMonitoring();
         } catch (e) {
@@ -181,6 +324,8 @@ class TimelineSessionController extends ChangeNotifier {
     _events = const [];
     _pendingNewCount = 0;
     _lastLiveEvent = null;
+    _missedSinceUnixMs = null;
+    _missedRanges = const [];
     // Allow the next ensure/reload to fetch again for this connection.
     _snapshotEpoch = -1;
     notifyListeners();
@@ -191,6 +336,7 @@ class TimelineSessionController extends ChangeNotifier {
     if (!_isConnected) {
       throw StateError('Service is offline — cannot restart live monitoring.');
     }
+    _markMissedSince(_nowUnixMs);
     try {
       await ipc.stopLiveMonitoring();
     } catch (_) {
@@ -227,6 +373,7 @@ class TimelineSessionController extends ChangeNotifier {
 
     final epoch = _connectionEpoch;
     final gen = ++_fetchGeneration;
+    final requestedAt = _nowUnixMs;
     _loadingSnapshot = true;
     _loadError = null;
     notifyListeners();
@@ -236,6 +383,9 @@ class TimelineSessionController extends ChangeNotifier {
       );
       if (gen != _fetchGeneration) return;
       _events = List<TimelineEvent>.from(snap.events);
+      // A new list: what the old one missed no longer matters.
+      _missedSinceUnixMs = null;
+      _missedRanges = const [];
       _trim();
       _loadingSnapshot = false;
       _loadError = null;
@@ -259,6 +409,11 @@ class TimelineSessionController extends ChangeNotifier {
     // can wait for seconds behind the first health snapshot while the loaded
     // events are already on screen. A failure leaves them in place.
     await _syncLiveOrLog();
+    // Loaded on another page, or live did not start: the list will lack what
+    // Windows logs from the snapshot on, until a catch-up.
+    if (gen == _fetchGeneration && epoch == _connectionEpoch && !_liveActive) {
+      _markMissedSince(requestedAt);
+    }
   }
 
   bool get _needsSnapshot =>
@@ -273,17 +428,13 @@ class TimelineSessionController extends ChangeNotifier {
     _clientLiveReceived++;
     _lastLiveEvent = event;
     _recentLiveTimestamps.add(DateTime.now());
-    final stick = stickToTop && settings.autoScroll;
+    final follow = _followsNewest;
     _events = [event, ..._events];
     _trim();
     _liveActive = true;
-    if (!stick) _pendingNewCount += 1;
-    if (_pageVisible) {
-      notifyListeners();
-    } else {
-      // Live only for notifications: do not redraw a page nobody sees.
-      _hasUnseenChanges = true;
-    }
+    if (!follow) _pendingNewCount += 1;
+    // Live only for notifications: do not redraw a page nobody sees.
+    _showChanges();
   }
 
   void _trim() {
@@ -291,6 +442,13 @@ class TimelineSessionController extends ChangeNotifier {
     if (_events.length > max) {
       _events = _events.sublist(0, max);
     }
+    if (_missedRanges.isEmpty) return;
+    // A range older than every event left is no longer part of the list.
+    final oldest = _events.isEmpty ? null : _events.last.timestampUnixMs;
+    _missedRanges = [
+      for (final range in _missedRanges)
+        if (oldest != null && range.toUnixMs >= oldest) range,
+    ];
   }
 
   void _onSettings() {

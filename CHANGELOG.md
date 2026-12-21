@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Notifications for critical Windows events arrive on every page and from the tray. Pulse received new events only while the Timeline was the open page, so with any other page open, or after closing the window to the tray from one, critical events raised no notification.
+- Events that Windows logged while another page was open now show when the Timeline is opened again. Live monitoring rests on other pages, and coming back only started it again, so those events never appeared until Refresh. The Timeline now loads them on return, while its events stay on screen, in the same place, with the same event selected.
 
 ## [1.6.2] — 2026-12-20
 
