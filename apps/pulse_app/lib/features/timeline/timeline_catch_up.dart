@@ -82,6 +82,29 @@ bool _isNewer(TimelineEvent a, TimelineEvent b) {
   return (events: merged, added: fresh.length);
 }
 
+/// The events of [read] that [ranges] may lack.
+///
+/// A read reaches back as far as its limit allows, often past the gap it is
+/// for. What is older was not missed: merged into the list, it would show as
+/// new, and push the events of other logs off its end.
+///
+/// Events newer than a range stay in: the list has them already, and
+/// [mergeNewestFirst] adds none twice. One it does not have was missed too.
+List<TimelineEvent> eventsMissedIn(
+  List<TimelineEvent> read,
+  Iterable<TimelineMissedRange> ranges,
+) =>
+    [
+      for (final event in read)
+        if (ranges.any(
+          (range) =>
+              event.timestampUnixMs >= range.fromUnixMs &&
+              (range.log.isEmpty ||
+                  sameChannel(range.log, event.displayChannel)),
+        ))
+          event,
+    ];
+
 /// What reading the newest events left out of the time after [sinceUnixMs]:
 /// one range for each log that was cut off, none when the read has it all.
 ///

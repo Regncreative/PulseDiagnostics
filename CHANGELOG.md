@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Events that Windows logged while another page was open now show when the Timeline is opened again. Live monitoring rests on other pages, and coming back only started it again, so those events never appeared until Refresh. The Timeline now loads them on return, while its events stay on screen, in the same place, with the same event selected. If Windows logged more than Pulse could load, a row in the list marks when events may be missing, and its Refresh loads them.
 - Events that Windows logged while the Timeline was loading its first events now show. When Pulse started or reconnected to PulseService, it read the existing events first and started live monitoring after that, so events logged in between never appeared until Refresh. Refresh itself could drop events that arrived while it was loading.
 - Refresh in the Timeline's row for missing events now closes a gap in the System log too. PulseService answered a request for System with a share of every log, so Refresh read the same few System events again and the row stayed. It can now read System alone, up to 500 events. With an older PulseService the row stays.
+- Lists from PulseService arrive faster, above all long ones such as the events the Timeline loads. Pulse read a reply 4 KB at a time with a pause after each part, so 500 events took more than a second.
+- Pulse connects again after PulseService stopped in the middle of a reply. The first part of that reply stayed in memory and was joined with what the restarted service sent, so Pulse did not recognize its greeting.
 
 ## [1.6.2] — 2026-12-20
 

@@ -690,6 +690,15 @@ void _ipcIsolateMain((SendPort, String) args) {
 class _IpcWorker {
   _IpcWorker(this.uiPort, this.pipeName);
 
+  static const _readPollInterval = Duration(milliseconds: 16);
+
+  /// The pipe buffer of PulseService (CreatePipeInstance in ipc_server.cpp).
+  static const _readChunkBytes = 64 * 1024;
+
+  /// The most one poll reads, so that a service that keeps sending cannot hold
+  /// up commands from the UI isolate. The largest frame fits.
+  static const _maxBytesPerPoll = 2 * kMaxFramePayloadBytes;
+
   final SendPort uiPort;
   final String pipeName;
   final cmd = ReceivePort();
@@ -754,6 +763,9 @@ class _IpcWorker {
       CloseHandle(handle!);
     }
     handle = null;
+    // The rest of a frame that was cut off never comes; what the next
+    // connection sends must not be taken for it.
+    buffer.clear();
   }
 
   bool writeAll(Uint8List bytes) {
@@ -783,64 +795,76 @@ class _IpcWorker {
   }
 
   void pumpReads() {
-    final h = handle;
-    if (h == null) return;
+    if (readAvailable()) sendFrames();
+  }
 
-    final avail = calloc<DWORD>();
+  /// Reads what the service has sent by now into [buffer]. Returns false when
+  /// there was nothing, or the pipe is gone.
+  ///
+  /// Reads until the pipe is empty: one small read per poll held a long reply
+  /// (500 events, about 300 KB) up for more than a second.
+  bool readAvailable() {
+    final chunk = calloc<Uint8>(_readChunkBytes);
+    final count = calloc<DWORD>();
+    var total = 0;
     try {
-      final peekOk = PeekNamedPipe(h, nullptr, 0, nullptr, avail, nullptr);
-      if (peekOk == 0) {
-        final err = GetLastError();
-        if (err == ERROR_BROKEN_PIPE || err == ERROR_PIPE_NOT_CONNECTED) {
-          closePipe();
-          setStatus('disconnected', message: 'Disconnected', error: 'Peek $err');
-          scheduleReconnect();
-        }
-        return;
-      }
-      if (avail.value == 0) return;
-    } finally {
-      calloc.free(avail);
-    }
-
-    final tmp = calloc<Uint8>(4096);
-    final read = calloc<DWORD>();
-    try {
-      final ok = ReadFile(h, tmp.cast(), 4096, read, nullptr);
-      if (ok == 0) {
-        final err = GetLastError();
-        closePipe();
-        setStatus('disconnected', message: 'Disconnected', error: 'ReadFile $err');
-        scheduleReconnect();
-        return;
-      }
-      if (read.value == 0) return;
-      buffer.add(tmp.asTypedList(read.value));
-      var data = Uint8List.fromList(buffer.takeBytes());
-      while (true) {
-        try {
-          final frame = tryDecodeFrame(data);
-          if (frame == null) {
-            buffer.add(data);
-            break;
+      while (total < _maxBytesPerPoll) {
+        final h = handle;
+        if (h == null) return false;
+        if (PeekNamedPipe(h, nullptr, 0, nullptr, count, nullptr) == 0) {
+          final err = GetLastError();
+          if (err == ERROR_BROKEN_PIPE || err == ERROR_PIPE_NOT_CONNECTED) {
+            onPipeLost('Peek $err');
+            return false;
           }
-          uiPort.send({'type': 'envelope', 'bytes': frame.payload});
-          data = data.sublist(frame.consumed);
-        } on FormatException catch (e) {
-          setStatus('error', message: 'Protocol error', error: e.message);
-          closePipe();
           break;
         }
+        if (count.value == 0) break;
+        if (ReadFile(h, chunk, _readChunkBytes, count, nullptr) == 0) {
+          onPipeLost('ReadFile ${GetLastError()}');
+          return false;
+        }
+        if (count.value == 0) break;
+        // A copy: [chunk] is used again for the next read.
+        buffer.add(Uint8List.fromList(chunk.asTypedList(count.value)));
+        total += count.value;
       }
+      return total > 0;
     } finally {
-      calloc.free(tmp);
-      calloc.free(read);
+      calloc.free(chunk);
+      calloc.free(count);
+    }
+  }
+
+  void onPipeLost(String error) {
+    closePipe();
+    setStatus('disconnected', message: 'Disconnected', error: error);
+    scheduleReconnect();
+  }
+
+  /// Sends the complete frames in [buffer] to the UI isolate and keeps the rest.
+  void sendFrames() {
+    var data = buffer.takeBytes();
+    while (true) {
+      try {
+        final frame = tryDecodeFrame(data);
+        if (frame == null) {
+          buffer.add(data);
+          break;
+        }
+        uiPort.send({'type': 'envelope', 'bytes': frame.payload});
+        data = Uint8List.sublistView(data, frame.consumed);
+      } on FormatException catch (e) {
+        setStatus('error', message: 'Protocol error', error: e.message);
+        closePipe();
+        break;
+      }
     }
   }
 
   void startReadPoll() {
     readPoll?.cancel();
-    readPoll = Timer.periodic(const Duration(milliseconds: 16), (_) => pumpReads());
+    readPoll = Timer.periodic(_readPollInterval, (_) => pumpReads());
   }
 
   /// [announce] — when false (background retry), keep the last offline UI

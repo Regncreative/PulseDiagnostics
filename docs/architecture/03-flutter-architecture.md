@@ -36,6 +36,8 @@ flowchart LR
 
 If IPC work is placed on the UI isolate, the architecture is non-compliant.
 
+The I/O isolate polls the pipe every 16 ms and reads until it is empty, in chunks of the service's 64 KB pipe buffer. The service cannot write the rest of a long reply until the client has read the part before it, so one small read per poll would set the speed of every reply. One poll stops after two frames of the maximum size, so commands from the UI isolate are never held up for long.
+
 ---
 
 ## Layers
