@@ -86,7 +86,7 @@ class ReportExporter {
   PersonalDataRedactor? redactorFor(ReportExportInput input) {
     if (!(settings?.maskPersonalDataInExports ?? true)) return null;
     return PersonalDataRedactor.forThisPc(
-      extraComputerNames: input.events.map((e) => e.computerName),
+      events: input.events,
       secrets: hardwareIdentifiers(input),
     );
   }

@@ -106,9 +106,7 @@ class DiagnosticsController extends ChangeNotifier {
 
   /// Settings → Privacy → Mask personal details in exports.
   PersonalDataRedactor? _redactor() => settings.maskPersonalDataInExports
-      ? PersonalDataRedactor.forThisPc(
-          extraComputerNames: timeline.events.map((e) => e.computerName),
-        )
+      ? PersonalDataRedactor.forThisPc(events: timeline.events)
       : null;
 
   String _masked(String text) => _redactor()?.redact(text) ?? text;
