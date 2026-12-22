@@ -88,7 +88,10 @@ class PersonalDataRedactor {
       'all users'};
 
   static final _accountSid = RegExp(r'S-1-5-21(?:-\d+){3,4}');
-  static final _email = RegExp(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+');
+
+  /// Starts only at the first character of a word. Trying every character
+  /// took 10 seconds for one PowerShell event with a long encoded command.
+  static final _email = RegExp(r'(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+');
   static final _mac = RegExp(r'\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b');
   static final _ipv4 = RegExp(r'\b(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\b');
 

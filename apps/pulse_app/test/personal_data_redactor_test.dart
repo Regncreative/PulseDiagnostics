@@ -50,6 +50,15 @@ void main() {
     );
   });
 
+  test('long encoded text without an address is read quickly', () {
+    final watch = Stopwatch()..start();
+    final encoded = 'QWxhZGRpbg' * 3000;
+    expect(redactor.redact('powershell -enc $encoded'), endsWith(encoded));
+    expect(redactor.redact('$encoded me@example.com'), endsWith(' [email]'));
+    // Used to take more than ten seconds.
+    expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
+  });
+
   test('keeps loopback IPs and version numbers', () {
     expect(redactor.redact('127.0.0.1 0.0.0.0'), '127.0.0.1 0.0.0.0');
     expect(redactor.redact('Windows 10.0.26200.9711'), 'Windows 10.0.26200.9711');
