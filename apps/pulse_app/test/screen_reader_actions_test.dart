@@ -270,10 +270,10 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     expect(refreshes, 3);
     // Nothing else to stop at: Tab comes back to the row.
+    final focused = FocusManager.instance.primaryFocus;
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pump();
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    expect(refreshes, 4);
+    expect(FocusManager.instance.primaryFocus, same(focused));
     semantics.dispose();
   });
 
