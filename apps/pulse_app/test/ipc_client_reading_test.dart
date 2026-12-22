@@ -52,5 +52,30 @@ void main() {
       // 4 KB for each 16 ms poll, as it was, takes at least 4 s.
       expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
     });
+
+    test('connects again after the service stopped in the middle of a reply',
+        () async {
+      final pipeName = PipeTestServer.uniqueName('IpcReconnectTest');
+      final first = PipeTestServer.open(pipeName);
+      addTearDown(first.close);
+      final client = PulseIpcClient(pipeName: pipeName);
+      addTearDown(client.disposeClient);
+      await client.start();
+      await greet(first);
+      await waitFor(() => connected(client));
+
+      final whole = encodeFrame(encodeEnvelope(
+        Envelope(requestId: 1000, body: snapshotOf(4, messageBytes: 1024)),
+      ));
+      await first.sendBytes(Uint8List.sublistView(whole, 0, whole.length ~/ 2));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      first.close();
+      await waitFor(() => !connected(client));
+
+      final second = PipeTestServer.open(pipeName);
+      addTearDown(second.close);
+      await greet(second);
+      await waitFor(() => connected(client));
+    });
   }, skip: Platform.isWindows ? false : 'Named pipes are Windows-only');
 }

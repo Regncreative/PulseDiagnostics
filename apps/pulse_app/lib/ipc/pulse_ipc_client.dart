@@ -750,6 +750,9 @@ class _IpcWorker {
       CloseHandle(handle!);
     }
     handle = null;
+    // The rest of a frame that was cut off never comes; what the next
+    // connection sends must not be taken for it.
+    buffer.clear();
   }
 
   bool writeAll(Uint8List bytes) {
