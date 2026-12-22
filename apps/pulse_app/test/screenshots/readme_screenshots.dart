@@ -102,6 +102,7 @@ class _SampleIpc extends PulseIpcClient {
   Future<TimelineSnapshot> getTimelineSnapshot({
     int limit = 100,
     String channel = 'System',
+    bool singleChannel = false,
   }) async =>
       TimelineSnapshot(
         events: sampleTimelineEvents(now),

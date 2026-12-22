@@ -299,6 +299,7 @@ add_test(NAME event_log_channel_catalog_tests
 add_executable(tracked_channels_tests
   test/tracked_channels_test.cpp
   src/collectors/tracked_channels.cpp
+  src/collectors/event_log_channels.cpp
   src/collectors/live_channel_subscriptions.cpp
   src/collectors/event_log_subscriber.cpp
   src/collectors/event_log_collector.cpp

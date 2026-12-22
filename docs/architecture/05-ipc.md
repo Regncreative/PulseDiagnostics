@@ -94,6 +94,24 @@ Live pushes: `request_id = 0`, `LiveEventBatch` of **summaries** (Level 1 fields
 
 `GetDiagnosticsSnapshot` includes cumulative IPC message/byte counters and rates (messages/sec, bytes/sec) derived from framed pipe I/O. Client ping RTT and reconnect history remain Flutter-owned (`IpcStatus` + ring buffer). See [29 — System Health quality](29-system-health-quality-milestone.md) Phase 5.
 
+### Timeline snapshot of one log
+
+`GetTimelineSnapshot { limit, channel, single_channel }` (Envelope field 20) → `TimelineSnapshot` (field 21), at most 500 events.
+
+| `channel` | `single_channel` false or absent | `single_channel` true |
+|---|---|---|
+| `""`, `*`, `Diagnostics` | Every followed log, each with a share of `limit` | Refused, code 2: names no log |
+| `System` | Every followed log, each with a share of `limit` | `System` alone, up to `limit` |
+| Another followed log | That log alone, up to `limit` | The same |
+| A log Pulse does not follow | Refused, code 2 ([ADR-016](decisions/ADR-016-user-selected-event-log-channels.md) 5a) | The same |
+
+`TimelineSnapshot.channel` says what was read: the name of one log, or all of them, comma-separated.
+
+The protocol version stays 1, and either side may be older:
+
+- **Older app:** never sends `single_channel`, so `System` keeps meaning every followed log.
+- **Older service:** skips the unknown field and answers `System` with every followed log. An app that needs one log alone must therefore compare `TimelineSnapshot.channel` with the name it asked for, and not take a shared answer for that log's newest events. Every service since 0.1.0 fills that field.
+
 ### Crash history (1.6)
 
 `GetCrashHistory { days }` (Envelope field 39) → `CrashHistory` (field 40): crash events of the last 1–90 days, grouped by cause and explained by the service. A service older than the client answers "Unsupported message". See [43 — Crash history](43-crash-history.md).

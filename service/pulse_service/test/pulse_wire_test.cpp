@@ -157,6 +157,50 @@ int main() {
   assert(std::holds_alternative<GetTimelineSnapshot>(req_decoded.body));
   assert(std::get<GetTimelineSnapshot>(req_decoded.body).limit == 100);
 
+  // GetTimelineSnapshot.single_channel (ADR-016). wire_test.dart checks the
+  // same bytes, so the app and the service agree on them.
+  const std::vector<uint8_t> system_alone_wire = {
+      0x08, 0x08,                                // request_id 8
+      0xA2, 0x01, 0x0D,                          // field 20, 13 bytes
+      0x08, 0xF4, 0x03,                          // limit 500
+      0x12, 0x06, 'S', 'y', 's', 't', 'e', 'm',  // channel
+      0x18, 0x01,                                // single_channel true
+  };
+  Envelope system_alone;
+  system_alone.request_id = 8;
+  system_alone.body = GetTimelineSnapshot{500, "System", true};
+  std::vector<uint8_t> system_alone_payload;
+  Envelope system_alone_decoded;
+  if (!EncodeEnvelope(system_alone, &system_alone_payload) ||
+      system_alone_payload != system_alone_wire ||
+      !DecodeEnvelope(system_alone_wire.data(), system_alone_wire.size(),
+                      &system_alone_decoded) ||
+      !std::holds_alternative<GetTimelineSnapshot>(system_alone_decoded.body) ||
+      !std::get<GetTimelineSnapshot>(system_alone_decoded.body)
+           .single_channel) {
+    std::cerr << "GetTimelineSnapshot single_channel mismatch\n";
+    return 14;
+  }
+
+  // An app from before the field sends the same request without it.
+  std::vector<uint8_t> older_app_wire(system_alone_wire.begin(),
+                                      system_alone_wire.end() - 2);
+  older_app_wire[4] = 0x0B;
+  Envelope older_app_decoded;
+  if (!DecodeEnvelope(older_app_wire.data(), older_app_wire.size(),
+                      &older_app_decoded) ||
+      !std::holds_alternative<GetTimelineSnapshot>(older_app_decoded.body)) {
+    std::cerr << "GetTimelineSnapshot from an older app decode failed\n";
+    return 15;
+  }
+  const auto& older_app_req =
+      std::get<GetTimelineSnapshot>(older_app_decoded.body);
+  if (older_app_req.single_channel || older_app_req.limit != 500 ||
+      older_app_req.channel != "System") {
+    std::cerr << "GetTimelineSnapshot from an older app mismatch\n";
+    return 16;
+  }
+
   // HealthSnapshot / HealthUpdate roundtrip (TASK-007 + issue #11).
   HealthSample sample;
   sample.unix_ms = 1722081602000;

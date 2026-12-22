@@ -10,7 +10,8 @@ package pulse.ipc;
 // TASK-006: Live Monitoring (EvtSubscribe push).
 // R2: additive TimelineEvent Wevtapi system fields + lazy GetTimelineEventDetail.
 // R3: additive Inventory Engine GetInventoryDomain / InventoryDomainSnapshot (ADR-011).
-// ADR-016: additive ListEventLogChannels / SetTrackedChannels.
+// ADR-016: additive ListEventLogChannels / SetTrackedChannels, and
+// GetTimelineSnapshot.single_channel.
 option csharp_namespace = "Pulse.Ipc";
 
 message ClientHello {
@@ -117,14 +118,20 @@ message TimelineEventDetail {
 
 // Client → Service: request a one-shot historical batch.
 message GetTimelineSnapshot {
-  uint32 limit = 1;     // default 100
-  string channel = 2;   // default "System" (TASK-002.2: System only)
+  uint32 limit = 1;     // default 100, at most 500
+  // Without single_channel, "", "System", "*" and "Diagnostics" stand for every
+  // log Pulse follows, each with a fair share of limit. Any other name is read
+  // alone.
+  string channel = 2;
+  // Read only the log named in channel, also when that is "System". A service
+  // that does not know this field ignores it; TimelineSnapshot.channel tells.
+  bool single_channel = 3;
 }
 
 // Service → Client: historical batch (newest first).
 message TimelineSnapshot {
   repeated TimelineEvent events = 1;
-  string channel = 2;
+  string channel = 2;   // the log that was read, or all of them, comma-separated
   uint32 requested_limit = 3;
   int64 collected_unix_ms = 4;
 }

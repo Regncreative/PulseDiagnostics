@@ -752,7 +752,7 @@ void IpcServer::HandleEnvelope(const std::shared_ptr<ClientConnection>& conn,
         CollectResult<std::vector<EventRecord>>::Failure("uninitialized");
     std::string snapshot_channel;
 
-    if (IsDiagnosticsChannelRequest(req.channel)) {
+    if (IsDiagnosticsSnapshotRequest(req.channel, req.single_channel)) {
       // Built-in channels plus the user's tracked ones (ADR-016).
       const std::vector<std::wstring> channels = TimelineChannels();
       if (channels.empty()) {
@@ -774,7 +774,8 @@ void IpcServer::HandleEnvelope(const std::shared_ptr<ClientConnection>& conn,
       }
       snapshot_channel = label.str();
     } else {
-      // Explicit single-channel request (UTF-8 channel name from client).
+      // One log (UTF-8 channel name from client). snapshot_channel names only
+      // it, which tells the app that it was read alone.
       if (RefuseUnfollowedChannel(conn, env.request_id, req.channel,
                                   "GetTimelineSnapshot")) {
         return;

@@ -285,14 +285,25 @@ class PulseIpcClient extends ChangeNotifier {
     await start();
   }
 
-  /// Historical System Event Log snapshot (newest first). TASK-002.2.
+  /// The newest events of the Event Logs, newest first, at most 500.
+  ///
+  /// By default every log Pulse follows, each with a share of [limit]:
+  /// 'System' stands for all of them. With [singleChannel] only the log named
+  /// in [channel], also when that is 'System'. A PulseService older than that
+  /// option still answers 'System' with every log;
+  /// [TimelineSnapshot.channel] names what was read.
   Future<TimelineSnapshot> getTimelineSnapshot({
     int limit = 100,
     String channel = 'System',
+    bool singleChannel = false,
   }) async {
     final env = Envelope(
       requestId: _nextRequestId++,
-      body: GetTimelineSnapshot(limit: limit, channel: channel),
+      body: GetTimelineSnapshot(
+        limit: limit,
+        channel: channel,
+        singleChannel: singleChannel,
+      ),
     );
     final reply = await _request(
       env,

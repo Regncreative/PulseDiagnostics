@@ -20,6 +20,7 @@ class _SlowLiveIpc extends PulseIpcClient {
   Future<TimelineSnapshot> getTimelineSnapshot({
     int limit = 100,
     String channel = '',
+    bool singleChannel = false,
   }) async =>
       TimelineSnapshot(
         events: [TimelineEvent(eventId: 'e1', title: 'Windows started')],

@@ -535,6 +535,7 @@ std::vector<uint8_t> EncodeGetTimelineSnapshot(const GetTimelineSnapshot& m) {
   std::vector<uint8_t> out;
   WriteU32(1, m.limit, &out);
   WriteString(2, m.channel, &out);
+  WriteBool(3, m.single_channel, &out);
   return out;
 }
 
@@ -2434,6 +2435,10 @@ bool DecodeGetTimelineSnapshot(const uint8_t* data, size_t len,
       m->limit = static_cast<uint32_t>(v);
     } else if (field == 2 && wire == 2) {
       if (!DecodeString(p, end, &m->channel)) return false;
+    } else if (field == 3 && wire == 0) {
+      uint64_t v = 0;
+      if (!ReadVarint(p, end, &v)) return false;
+      m->single_channel = v != 0;
     } else if (!SkipField(wire, p, end)) {
       return false;
     }

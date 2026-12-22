@@ -50,6 +50,10 @@ class _FakeEventLog extends PulseIpcClient {
   bool startFails = false;
   bool snapshotFails = false;
 
+  /// Whether the service is older than GetTimelineSnapshot.singleChannel. It
+  /// ignores that field, as it does every field it does not know.
+  bool isOlderService = false;
+
   /// Answers the next snapshot request late when set.
   Completer<void>? snapshotGate;
 
@@ -102,16 +106,18 @@ class _FakeEventLog extends PulseIpcClient {
     if (live) _live.add(event);
   }
 
-  /// For one log, its newest events. For 'System', which stands for every log
-  /// Pulse follows, what CollectLatestMulti returns: the newest events of each,
-  /// at most a fair share of [limit] (16 or more), then the newest [limit].
+  /// For one log, its newest events. For 'System' without [singleChannel],
+  /// which stands for every log Pulse follows, what CollectLatestMulti returns:
+  /// the newest events of each, at most a fair share of [limit] (16 or more),
+  /// then the newest [limit].
   @override
   Future<TimelineSnapshot> getTimelineSnapshot({
     int limit = 100,
     String channel = 'System',
+    bool singleChannel = false,
   }) async {
-    final one = channel != 'System';
-    requests.add(one ? 'snapshot $channel' : 'snapshot');
+    requests.add(singleChannel ? 'snapshot $channel' : 'snapshot');
+    final one = channel != 'System' || (singleChannel && !isOlderService);
     final gate = snapshotGate;
     snapshotGate = null;
     await gate?.future;
@@ -128,6 +134,7 @@ class _FakeEventLog extends PulseIpcClient {
     afterRead?.call();
     return TimelineSnapshot(
       events: events.take(limit).toList(),
+      channel: channels.join(','),
       requestedLimit: limit,
     );
   }
@@ -183,26 +190,46 @@ void main() {
     await pumpEventQueue();
   }
 
-  /// Five old events in System and [oldApplication] in Application, then [away]
-  /// new ones in Application while another page is open. A catch-up reads the
-  /// newest 250 of them: 500 events, shared between two logs.
-  Future<void> startWithBusyApplicationLog({
+  /// [oldSystem] old events in System and [oldApplication] in Application, then
+  /// [away] new ones in each of [busyLogs] while another page is open, with the ids
+  /// `<log>-<number>`. A catch-up reads the newest 250 of a log: 500 events,
+  /// shared between two. [quietLog] is one more log, with one old event.
+  Future<void> startWithBusyLogs(
+    Map<String, String> busyLogs, {
     int away = 260,
+    int oldSystem = 5,
     int oldApplication = 5,
+    String? quietLog,
   }) async {
     await settings.setStartupSnapshotSize(20);
-    await start(oldEvents: 5);
+    await start(oldEvents: oldSystem);
     for (var i = 0; i < oldApplication; i++) {
       service.logLongAgo('old-app-$i', minutesAfter: i, channel: 'Application');
     }
+    if (quietLog != null) service.logLongAgo('old-quiet', channel: quietLog);
     await session.reloadSnapshot();
     await leaveAndReturn(() {
       for (var i = 0; i < away; i++) {
-        service.log('app-$i', channel: 'Application');
+        for (final MapEntry(key: log, value: id) in busyLogs.entries) {
+          service.log('$id-$i', channel: log);
+        }
       }
     });
     service.requests.clear();
   }
+
+  Future<void> startWithBusyApplicationLog({
+    int away = 260,
+    int oldApplication = 5,
+  }) =>
+      startWithBusyLogs(
+        {'Application': 'app'},
+        away: away,
+        oldApplication: oldApplication,
+      );
+
+  Future<void> startWithBusySystemLog({int away = 260}) =>
+      startWithBusyLogs({'System': 'sys'}, away: away);
 
   Future<void> pumpTimeline(WidgetTester tester, {double height = 1000}) async {
     tester.view.physicalSize = Size(1400, height);
@@ -402,6 +429,84 @@ void main() {
     expect(session.pendingNewCount, 0);
   });
 
+  test('loading the missed events closes a gap in the System log', () async {
+    await startWithBusySystemLog();
+    expect(session.missedRanges.single.log, 'System');
+    expect(_ids(session), isNot(contains('sys-9')));
+
+    expect(await session.loadMissedEvents(), isTrue);
+
+    expect(service.requests, ['snapshot System']);
+    expect(session.missedRanges, isEmpty);
+    expect(_ids(session), containsAll(['sys-259', 'sys-9', 'sys-0', 'old-4']));
+    expect(session.events, List.of(session.events)..sort(_newestFirst));
+  });
+
+  test('a gap in System larger than one read stays, with what is left of it',
+      () async {
+    await settings.setMaxStoredEvents(2000);
+    await startWithBusySystemLog(away: 600);
+
+    expect(await session.loadMissedEvents(), isFalse);
+
+    // The newest 500 of the 600.
+    expect(_ids(session), contains('sys-100'));
+    expect(_ids(session), isNot(contains('sys-99')));
+    expect(session.missedRanges.single.log, 'System');
+    expect(
+      session.missedRanges.single.toUnixMs,
+      session.events.firstWhere((e) => e.eventId == 'sys-100').timestampUnixMs,
+    );
+  });
+
+  test('each log that was cut off is read alone, System too', () async {
+    // A third of a snapshot for each log: 167 events.
+    await startWithBusyLogs(
+      {'System': 'sys', 'Application': 'app'},
+      away: 200,
+      quietLog: 'Setup',
+    );
+    expect(session.missedRanges, hasLength(2));
+
+    expect(await session.loadMissedEvents(), isTrue);
+
+    expect(
+      service.requests,
+      unorderedEquals(['snapshot System', 'snapshot Application']),
+    );
+    expect(session.missedRanges, isEmpty);
+    expect(_ids(session), containsAll(['sys-0', 'app-0']));
+  });
+
+  group('with a PulseService that cannot read System alone', () {
+    test('a gap in System stays', () async {
+      await startWithBusySystemLog();
+      service.isOlderService = true;
+      final before = session.missedRanges.single;
+
+      // Its answer has fewer events than asked for. Of System alone that would
+      // mean the whole log, but it holds only a share of every log.
+      expect(await session.loadMissedEvents(), isFalse);
+
+      expect(service.requests, ['snapshot System']);
+      final missed = session.missedRanges.single;
+      expect(missed.log, 'System');
+      expect(missed.fromUnixMs, before.fromUnixMs);
+      expect(missed.toUnixMs, before.toUnixMs);
+      expect(_ids(session), isNot(contains('sys-9')));
+    });
+
+    test('a gap in another log still closes', () async {
+      await startWithBusyApplicationLog();
+      service.isOlderService = true;
+
+      expect(await session.loadMissedEvents(), isTrue);
+
+      expect(session.missedRanges, isEmpty);
+      expect(_ids(session), contains('app-0'));
+    });
+  });
+
   test('loading the missed events adds no older ones of that log', () async {
     // The log alone reaches back past the gap, to events the Timeline did not
     // load at the start.
@@ -414,6 +519,20 @@ void main() {
     expect(
       _ids(session).toSet().difference(before.toSet()),
       {for (var i = 0; i < 10; i++) 'app-$i'},
+    );
+  });
+
+  test('loading the missed events of System adds no older ones', () async {
+    await startWithBusyLogs({'System': 'sys'}, oldSystem: 40);
+    final before = _ids(session);
+    expect(before, isNot(contains('old-0')));
+
+    expect(await session.loadMissedEvents(), isTrue);
+
+    expect(service.requests, ['snapshot System']);
+    expect(
+      _ids(session).toSet().difference(before.toSet()),
+      {for (var i = 0; i < 10; i++) 'sys-$i'},
     );
   });
 
@@ -842,8 +961,11 @@ void main() {
     }
 
     /// Outside the fake clock of testWidgets, which pumpEventQueue needs.
-    Future<void> pumpWithGap(WidgetTester tester) async {
-      await tester.runAsync(startWithBusyApplicationLog);
+    Future<void> pumpWithGap(
+      WidgetTester tester, {
+      Future<void> Function()? startSession,
+    }) async {
+      await tester.runAsync(startSession ?? startWithBusyApplicationLog);
       // Tall enough to build every row.
       await pumpTimeline(tester, height: 40000);
     }
@@ -901,6 +1023,28 @@ void main() {
       expect(row, findsNothing);
       expect(top(tester, find.text('Event app-0')),
           lessThan(top(tester, find.text('Old event 4'))));
+    });
+
+    testWidgets('goes once Refresh has closed a gap in System', (tester) async {
+      await pumpWithGap(tester, startSession: startWithBusySystemLog);
+      expectRowBetween(tester, 'Event sys-10', 'Old event 4');
+      expect(find.textContaining('the System log'), findsOneWidget);
+
+      await tester.tap(find.descendant(of: row, matching: find.text('Refresh')));
+      await tester.pumpAndSettle();
+      await tester.pump(_rowEntrance);
+      expect(row, findsNothing);
+      expect(find.text('Event sys-0'), findsOneWidget);
+    });
+
+    testWidgets('stays when an older service cannot read System alone',
+        (tester) async {
+      await pumpWithGap(tester, startSession: startWithBusySystemLog);
+      service.isOlderService = true;
+      await tester.tap(find.descendant(of: row, matching: find.text('Refresh')));
+      await tester.pumpAndSettle();
+      expectRowBetween(tester, 'Event sys-10', 'Old event 4');
+      expect(find.textContaining('still missing'), findsOneWidget);
     });
 
     testWidgets('stays and says why when Refresh fails', (tester) async {

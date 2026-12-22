@@ -29,6 +29,12 @@ struct EventLogChannelSpec {
 /// True when the client asked for the default multi-channel diagnostics set.
 [[nodiscard]] bool IsDiagnosticsChannelRequest(const std::string& channel);
 
+/// True when a snapshot request is for every followed log rather than for the
+/// one it names. "System" alone needs `single_channel`: without it, the name
+/// stands for the diagnostics set, which is what older apps mean by it.
+[[nodiscard]] bool IsDiagnosticsSnapshotRequest(const std::string& channel,
+                                                bool single_channel);
+
 /// Returns channels that are readable right now (EvtOpenLog / light probe).
 /// Never invents channels — only catalog entries that open successfully.
 [[nodiscard]] std::vector<std::wstring> AccessibleDiagnosticsChannels();

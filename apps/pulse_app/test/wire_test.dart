@@ -153,6 +153,43 @@ void main() {
     expect(d.event.rawXml, '<Event/>');
   });
 
+  test('GetTimelineSnapshot asks for one log alone, as the service reads it',
+      () {
+    // pulse_wire_test.cpp checks the same bytes.
+    final wire = [
+      0x08, 0x08, // request id 8
+      0xA2, 0x01, 0x0D, // field 20, 13 bytes
+      0x08, 0xF4, 0x03, // limit 500
+      0x12, 0x06, ...'System'.codeUnits, // channel
+      0x18, 0x01, // single_channel true
+    ];
+
+    final encoded = encodeEnvelope(
+      Envelope(
+        requestId: 8,
+        body: GetTimelineSnapshot(
+          limit: 500,
+          channel: 'System',
+          singleChannel: true,
+        ),
+      ),
+    );
+    expect(encoded, wire);
+
+    final decoded = decodeEnvelope(encoded).body! as GetTimelineSnapshot;
+    expect(decoded.limit, 500);
+    expect(decoded.channel, 'System');
+    expect(decoded.singleChannel, isTrue);
+  });
+
+  test('GetTimelineSnapshot asks for every log by default', () {
+    final decoded = decodeEnvelope(
+      encodeEnvelope(Envelope(requestId: 8, body: GetTimelineSnapshot())),
+    ).body! as GetTimelineSnapshot;
+    expect(decoded.channel, 'System');
+    expect(decoded.singleChannel, isFalse);
+  });
+
   test('uint64 keywords high-bit varint roundtrip', () {
     final high = BigInt.parse('8000000000000011', radix: 16).toInt();
     final env = Envelope(
