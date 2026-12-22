@@ -120,9 +120,12 @@ class EvtHandle {
 /// SID → SDDL string; empty when null or conversion fails.
 [[nodiscard]] std::string SidToString(PSID sid);
 
-/// Best-effort process image basename for a live PID. Empty when unavailable.
-/// Never invents a name — OpenProcess / QueryFullProcessImageName only.
-[[nodiscard]] std::string TryProcessImageName(std::uint32_t process_id);
+/// Best-effort image basename of the process that had `process_id` at `time`.
+/// Only a process that still runs can be found. Windows gives the ID of an ended
+/// process to a new one, so a process created after `time` is another one: the
+/// result is empty then, as it is when Windows does not allow the lookup.
+[[nodiscard]] std::string TryProcessImageNameAt(std::uint32_t process_id,
+                                                const FILETIME& time);
 
 }  // namespace wevt
 }  // namespace pulse
