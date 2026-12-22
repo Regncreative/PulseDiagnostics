@@ -157,6 +157,15 @@ void main() {
       expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
     });
 
+    test('that are ordinary words are masked behind the dot of this PC', () {
+      expect(accounts.redact(r'.\test'), r'.\[user]');
+      expect(accounts.redact(r'a,.\test,b'), r'a,.\[user],b');
+      expect(accounts.redact(r'<td>.\Will</td>'), r'<td>.\[user]</td>');
+      // A relative path is no account.
+      const command = r'cmd /c .\test\run.cmd & .\test.exe & .\test';
+      expect(accounts.redact(command), command);
+    });
+
     test('and computers that are ordinary words are masked behind a label', () {
       expect(
         accounts.redact('Source Workstation:\tSERVER\r\nThe server stopped.'),

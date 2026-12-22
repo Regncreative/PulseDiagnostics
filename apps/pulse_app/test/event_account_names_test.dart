@@ -303,6 +303,47 @@ void main() {
     });
   });
 
+  group('service accounts', () {
+    EventAccountNames namesOf(String account) =>
+        EventAccountNames.of(const [], serviceAccounts: [account]);
+
+    test('name a user, with or without a domain', () {
+      for (final (account, user, domains) in [
+        (r'.\alice', 'alice', <String>{}),
+        (r'.\John Smith', 'John Smith', <String>{}),
+        (r'OTHERPC\alice', 'alice', {'OTHERPC'}),
+        (r'CONTOSO\alice', 'alice', {'CONTOSO'}),
+        ('alice@contoso.local', 'alice', <String>{}),
+        // A managed service account, not a computer.
+        (r'CONTOSO\svc-orders$', 'svc-orders', {'CONTOSO'}),
+      ]) {
+        final names = namesOf(account);
+        expect(names.users, {user}, reason: account);
+        expect(names.domains, domains, reason: account);
+      }
+    });
+
+    test('that are built in stay', () {
+      for (final account in [
+        '',
+        'LocalSystem',
+        r'NT AUTHORITY\LocalService',
+        r'NT Authority\NetworkService',
+        r'NT AUTHORITY\SYSTEM',
+        r'NT AUTHORITY\SERVIZIO DI RETE',
+        r'NT-AUTORITÄT\NETZWERKDIENST',
+        r'AUTORITE NT\SERVICE RÉSEAU',
+        r'NT SERVICE\MSSQL$PAYROLL',
+        r'.\Administrator',
+        r'\Driver\Xns',
+      ]) {
+        final names = namesOf(account);
+        expect(names.users, isEmpty, reason: account);
+        expect(names.domains, isEmpty, reason: account);
+      }
+    });
+  });
+
   group('messages', () {
     test('name accounts behind a known computer', () {
       expect(

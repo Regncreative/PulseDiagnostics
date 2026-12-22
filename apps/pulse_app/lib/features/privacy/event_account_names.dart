@@ -25,12 +25,15 @@ class EventAccountNames {
   const EventAccountNames._(this.users, this.domains);
 
   /// [knownDomains] are computers and domains whose accounts to look for, next
-  /// to the ones the events name themselves.
+  /// to the ones the events name themselves. [serviceAccounts] are the accounts
+  /// Windows services log on with, see [_AccountSearch.addServiceAccount].
   factory EventAccountNames.of(
     Iterable<TimelineEvent> events, {
     Iterable<String> knownDomains = const [],
+    Iterable<String> serviceAccounts = const [],
   }) {
     final search = _AccountSearch(knownDomains);
+    serviceAccounts.forEach(search.addServiceAccount);
     events.forEach(search.readFields);
     search.readQualifiedNames();
     return EventAccountNames._(search.users, search.domains);
@@ -308,6 +311,11 @@ class _AccountSearch {
     'nt service',
     'nt virtual machine',
     'window manager',
+    // NT AUTHORITY and BUILTIN of a German and a French Windows:
+    // https://learn.microsoft.com/sql/database-engine/configure-windows/configure-windows-service-accounts-and-permissions
+    'autorite nt',
+    'nt-autorität',
+    'vordefiniert',
     'hkcr',
     'hkcu',
     'hklm',
@@ -366,6 +374,20 @@ class _AccountSearch {
           multiLine: true);
   static final _labelledValue =
       RegExp(r'^[^:\r\n]+:[ \t]*([^\s:][^:\r\n]*)$', multiLine: true);
+
+  /// Adds the account a Windows service logs on with: `.\name`, `DOMAIN\name`
+  /// or `name@domain`. Built-in ones (LocalSystem, `NT SERVICE\name`) stay.
+  /// https://learn.microsoft.com/windows/win32/api/winsvc/ns-winsvc-query_service_configw
+  void addServiceAccount(String account) {
+    final value = account.trim();
+    // A driver has an object name instead: "\Driver\Xns".
+    if (value.startsWith(r'\')) return;
+    // A computer cannot be a service account, so "DOMAIN\name$" is a managed
+    // service account here.
+    _addAccount(
+      value.endsWith(r'$') ? value.substring(0, value.length - 1) : value,
+    );
+  }
 
   /// Reads the XML of [event] and remembers its texts.
   void readFields(TimelineEvent event) {

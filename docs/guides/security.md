@@ -37,7 +37,7 @@ Diagnostic data never leaves this PC, and there is no setting that changes that.
 ## Exports and shared reports
 
 - Reports, Timeline exports and diagnostics bundles are written to **Downloads\Pulse** (or a folder you choose). Nothing is uploaded.
-- **Settings → Privacy → Mask personal details in exports** (on by default) replaces user and computer names, profile paths, account SIDs, e-mail, IP and MAC addresses and hardware serial numbers with tokens such as `[user]` before the file is written. This includes the accounts and computers the exported events name, also those of another PC. Windows writes some names into free text, where they cannot be told from other words: look through a file before you publish it.
+- **Settings → Privacy → Mask personal details in exports** (on by default) replaces user and computer names, profile paths, account SIDs, e-mail, IP and MAC addresses and hardware serial numbers with tokens such as `[user]` before the file is written. This includes the accounts and computers the exported events name, also those of another PC, and the accounts services run under. Windows writes some names into free text, where they cannot be told from other words: look through a file before you publish it.
 
 ## Opening an .evtx from another PC
 

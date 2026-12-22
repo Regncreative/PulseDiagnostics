@@ -13,8 +13,8 @@ import 'ordinary_words.dart';
 /// - user names and the user part of `C:\Users\<name>\` paths → `[user]`
 /// - account names found in the exported events → `[user]`. A name that is
 ///   also an ordinary word ("test") is masked only where an account stands:
-///   behind `DOMAIN\`, behind a label ("Account Name: test") and in the account
-///   fields of Event XML
+///   behind `DOMAIN\` or `.\`, behind a label ("Account Name: test") and in the
+///   account fields of Event XML
 /// - computer names, also those the exported events name → `[computer]`. One
 ///   that is an ordinary word ("SERVER") is masked only in front of an
 ///   account, behind a label and in the computer fields of Event XML
@@ -62,6 +62,12 @@ class PersonalDataRedactor {
         caseSensitive: false,
       );
       _accountBehindLabel = _behindLabel(name);
+      // The whole value of a cell or label: ".\backup\run.cmd" is a path.
+      _accountBehindDot = RegExp(
+        '(?<=(?:^|[,">]|[:=][ \\t]*)\\.\\\\+)(?:$name)'
+        '(?=\\\$?[ \\t]*(?:[,;"<\\r\\n]|\$))',
+        caseSensitive: false,
+      );
       _ordinaryAccountNames = {for (final n in names) n.toLowerCase()};
     }
     final domains = _usable(accountDomains.where(isOrdinaryWord));
@@ -80,9 +86,11 @@ class PersonalDataRedactor {
 
   /// Uses this PC's user, profile folder and computer name, plus the accounts
   /// and computers named in the exported [events]: other people use this PC,
-  /// and an imported .evtx may come from another one.
+  /// and an imported .evtx may come from another one. [serviceAccounts] are
+  /// the accounts of exported Windows services.
   factory PersonalDataRedactor.forThisPc({
     Iterable<TimelineEvent> events = const [],
+    Iterable<String> serviceAccounts = const [],
     Iterable<String> secrets = const [],
   }) {
     final env = Platform.environment;
@@ -98,6 +106,7 @@ class PersonalDataRedactor {
     final accounts = EventAccountNames.of(
       events,
       knownDomains: [computer, domain],
+      serviceAccounts: serviceAccounts,
     );
     return PersonalDataRedactor(
       userNames: [env['USERNAME'] ?? '', profileName],
@@ -164,6 +173,7 @@ class PersonalDataRedactor {
   /// an account, and in lower case for the fields of Event XML.
   RegExp? _accountBehindDomain;
   RegExp? _accountBehindLabel;
+  RegExp? _accountBehindDot;
   RegExp? _domainBeforeAccount;
   RegExp? _domainBehindLabel;
   Set<String> _ordinaryAccountNames = const {};
@@ -185,6 +195,7 @@ class PersonalDataRedactor {
     });
     out = _replace(out, _accountBehindDomain, userToken);
     out = _replaceValue(out, _accountBehindLabel, userToken);
+    out = _replace(out, _accountBehindDot, userToken);
     out = _replace(out, _users, userToken);
     out = _replace(out, _domainBeforeAccount, computerToken);
     out = _replaceValue(out, _domainBehindLabel, computerToken);
