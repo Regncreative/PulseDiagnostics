@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:pulse_protocol/pulse_wire.dart';
 
 enum TimelineRcaConfidence { high, medium, low }
@@ -80,7 +82,7 @@ class TimelineIncident {
   int get memberCount => events.length;
 }
 
-/// Flat list item: either a lone event or a collapsed incident.
+/// Flat list item: a lone event, a collapsed incident, or a gap in the list.
 sealed class TimelineListItem {
   const TimelineListItem();
 }
@@ -93,6 +95,32 @@ class TimelineLoneEventItem extends TimelineListItem {
 class TimelineIncidentItem extends TimelineListItem {
   const TimelineIncidentItem(this.incident);
   final TimelineIncident incident;
+}
+
+/// A time in which events may be missing from the list. Never made by
+/// [TimelineIncidentEngine]; see `withMissedRanges`.
+class TimelineMissedRangeItem extends TimelineListItem {
+  const TimelineMissedRangeItem({
+    required this.fromUnixMs,
+    required this.toUnixMs,
+    required this.logs,
+  });
+
+  final int fromUnixMs;
+  final int toUnixMs;
+
+  /// The Event Logs with missing events; empty when it may be any of them.
+  final Set<String> logs;
+
+  /// This gap and [other] as one.
+  TimelineMissedRangeItem spanning(TimelineMissedRangeItem other) =>
+      TimelineMissedRangeItem(
+        fromUnixMs: math.min(fromUnixMs, other.fromUnixMs),
+        toUnixMs: math.max(toUnixMs, other.toUnixMs),
+        logs: logs.isEmpty || other.logs.isEmpty
+            ? const {}
+            : {...logs, ...other.logs},
+      );
 }
 
 /// Client-side deterministic incident builder. Never invents events.

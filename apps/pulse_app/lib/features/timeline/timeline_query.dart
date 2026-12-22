@@ -141,8 +141,8 @@ class TimelineQuery {
 
   bool matches(TimelineEvent e) {
     if (!_matchesSeverity(e)) return false;
-    if (!_matchesSource(e)) return false;
-    if (!_matchesChannel(e)) return false;
+    if (!_matchesSource(e.displayChannel)) return false;
+    if (!_matchesChannel(e.displayChannel)) return false;
     if (!_matchesCategory(e)) return false;
     if (!_matchesDateRange(e)) return false;
     if (!_matchesProvider(e)) return false;
@@ -150,6 +150,16 @@ class TimelineQuery {
     if (!_matchesProcess(e)) return false;
     if (!_matchesComputer(e)) return false;
     return _matchesSearch(e);
+  }
+
+  /// Whether an event of [log] (any log when empty) from between the two
+  /// moments could match. Only date and log can rule that out: what a missing
+  /// event says is not known.
+  bool mayMatchBetween(int fromUnixMs, int toUnixMs, {String log = ''}) {
+    final (:from, :to) = _dateBounds;
+    if (from != null && toUnixMs < from) return false;
+    if (to != null && fromUnixMs > to) return false;
+    return log.isEmpty || (_matchesSource(log) && _matchesChannel(log));
   }
 
   bool _matchesSeverity(TimelineEvent e) {
@@ -166,8 +176,8 @@ class TimelineQuery {
     };
   }
 
-  bool _matchesSource(TimelineEvent e) {
-    final ch = e.displayChannel.toLowerCase();
+  bool _matchesSource(String log) {
+    final ch = log.toLowerCase();
     return switch (source) {
       TimelineSourceFilter.all => true,
       TimelineSourceFilter.system => ch == 'system',
@@ -178,10 +188,10 @@ class TimelineQuery {
     };
   }
 
-  bool _matchesChannel(TimelineEvent e) {
+  bool _matchesChannel(String log) {
     final wanted = channel.trim();
     if (wanted.isEmpty) return true;
-    return sameChannel(e.displayChannel, wanted);
+    return sameChannel(log, wanted);
   }
 
   bool _matchesCategory(TimelineEvent e) {
@@ -199,25 +209,29 @@ class TimelineQuery {
     };
   }
 
+  /// Inclusive bounds of [dateRange]; null leaves that side open.
+  ({int? from, int? to}) get _dateBounds {
+    if (dateRange == TimelineDateRangeFilter.custom) {
+      return (from: customFromUnixMs, to: customToUnixMs);
+    }
+    final window = switch (dateRange) {
+      TimelineDateRangeFilter.last15Minutes => const Duration(minutes: 15),
+      TimelineDateRangeFilter.lastHour => const Duration(hours: 1),
+      TimelineDateRangeFilter.last24Hours => const Duration(hours: 24),
+      TimelineDateRangeFilter.last7Days => const Duration(days: 7),
+      TimelineDateRangeFilter.all || TimelineDateRangeFilter.custom => null,
+    };
+    if (window == null) return (from: null, to: null);
+    final now = nowUnixMs ?? DateTime.now().toUtc().millisecondsSinceEpoch;
+    return (from: now - window.inMilliseconds, to: null);
+  }
+
   bool _matchesDateRange(TimelineEvent e) {
     if (dateRange == TimelineDateRangeFilter.all) return true;
     if (e.timestampUnixMs <= 0) return false;
-    if (dateRange == TimelineDateRangeFilter.custom) {
-      final from = customFromUnixMs;
-      final to = customToUnixMs;
-      return (from == null || e.timestampUnixMs >= from) &&
-          (to == null || e.timestampUnixMs <= to);
-    }
-    final now = nowUnixMs ?? DateTime.now().toUtc().millisecondsSinceEpoch;
-    final windowMs = switch (dateRange) {
-      TimelineDateRangeFilter.all => 0,
-      TimelineDateRangeFilter.last15Minutes => 15 * 60 * 1000,
-      TimelineDateRangeFilter.lastHour => 60 * 60 * 1000,
-      TimelineDateRangeFilter.last24Hours => 24 * 60 * 60 * 1000,
-      TimelineDateRangeFilter.last7Days => 7 * 24 * 60 * 60 * 1000,
-      TimelineDateRangeFilter.custom => 0,
-    };
-    return e.timestampUnixMs >= now - windowMs;
+    final (:from, :to) = _dateBounds;
+    return (from == null || e.timestampUnixMs >= from) &&
+        (to == null || e.timestampUnixMs <= to);
   }
 
   bool _matchesProvider(TimelineEvent e) {
