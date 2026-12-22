@@ -183,13 +183,16 @@ void main() {
     await pumpEventQueue();
   }
 
-  /// Five old events in System and in Application, then [away] new ones in
-  /// Application while another page is open. A catch-up reads the newest 250 of
-  /// them: 500 events, shared between two logs.
-  Future<void> startWithBusyApplicationLog({int away = 260}) async {
+  /// Five old events in System and [oldApplication] in Application, then [away]
+  /// new ones in Application while another page is open. A catch-up reads the
+  /// newest 250 of them: 500 events, shared between two logs.
+  Future<void> startWithBusyApplicationLog({
+    int away = 260,
+    int oldApplication = 5,
+  }) async {
     await settings.setStartupSnapshotSize(20);
     await start(oldEvents: 5);
-    for (var i = 0; i < 5; i++) {
+    for (var i = 0; i < oldApplication; i++) {
       service.logLongAgo('old-app-$i', minutesAfter: i, channel: 'Application');
     }
     await session.reloadSnapshot();
@@ -397,6 +400,51 @@ void main() {
     expect(_ids(session).toSet(), hasLength(session.events.length));
     expect(session.events, List.of(session.events)..sort(_newestFirst));
     expect(session.pendingNewCount, 0);
+  });
+
+  test('loading the missed events adds no older ones of that log', () async {
+    // The log alone reaches back past the gap, to events the Timeline did not
+    // load at the start.
+    await startWithBusyApplicationLog(oldApplication: 40);
+    final before = _ids(session);
+    expect(before, isNot(contains('old-app-0')));
+
+    expect(await session.loadMissedEvents(), isTrue);
+
+    expect(
+      _ids(session).toSet().difference(before.toSet()),
+      {for (var i = 0; i < 10; i++) 'app-$i'},
+    );
+  });
+
+  test('loading the missed events keeps the events of other logs', () async {
+    await startWithBusyApplicationLog(oldApplication: 40);
+    final others = [
+      for (final event in session.events)
+        if (event.channel != 'Application') event.eventId,
+    ];
+    expect(others, isNotEmpty);
+    // Room for the 10 that are missing, and no more.
+    await settings.setMaxStoredEvents(session.events.length + 10);
+
+    expect(await session.loadMissedEvents(), isTrue);
+
+    expect(_ids(session), containsAll([...others, 'app-0']));
+  });
+
+  test('reading every log for the missed events adds no older ones', () async {
+    await settings.setStartupSnapshotSize(20);
+    await start(oldEvents: 60);
+    service.snapshotFails = true;
+    await leaveAndReturn(() => service.log('away'));
+    service.snapshotFails = false;
+    final before = _ids(session);
+    service.requests.clear();
+
+    expect(await session.loadMissedEvents(), isTrue);
+
+    expect(service.requests, ['snapshot']);
+    expect(_ids(session), ['away', ...before]);
   });
 
   test('a gap too large for one read stays, with what is left of it',
