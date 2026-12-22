@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../application/timeline_library_controller.dart';
+import '../privacy/personal_data_redactor.dart';
 import 'timeline_display.dart';
 import 'timeline_query.dart';
 
@@ -91,6 +92,7 @@ abstract final class TimelineExport {
     };
   }
 
+  /// Personal details are masked when a [redactor] is given.
   static String encodeEvents(
     List<TimelineEvent> events, {
     String? note,
@@ -98,6 +100,7 @@ abstract final class TimelineExport {
     Set<String>? bookmarkedEventIds,
     Set<String>? pinnedEventIds,
     Map<String, TimelineIncidentMeta>? incidentByEventId,
+    PersonalDataRedactor? redactor,
   }) {
     final bookmarks = bookmarkedEventIds ?? const <String>{};
     final pins = pinnedEventIds ?? const <String>{};
@@ -122,16 +125,19 @@ abstract final class TimelineExport {
           ),
       ],
     };
-    return const JsonEncoder.withIndent('  ').convert(payload);
+    return const JsonEncoder.withIndent('  ')
+        .convert(redactor == null ? payload : redactor.redactJson(payload));
   }
 
   /// CSV with header row. Applied filters are written as `#` comment lines.
+  /// Personal details are masked when a [redactor] is given.
   static String encodeCsv(
     List<TimelineEvent> events, {
     TimelineQuery? appliedFilters,
     Set<String>? bookmarkedEventIds,
     Set<String>? pinnedEventIds,
     Map<String, TimelineIncidentMeta>? incidentByEventId,
+    PersonalDataRedactor? redactor,
   }) {
     final bookmarks = bookmarkedEventIds ?? const <String>{};
     final pins = pinnedEventIds ?? const <String>{};
@@ -189,7 +195,8 @@ abstract final class TimelineExport {
         ].join(','),
       );
     }
-    return buf.toString();
+    final csv = buf.toString();
+    return redactor?.redact(csv) ?? csv;
   }
 
   static String csvCell(String value) {

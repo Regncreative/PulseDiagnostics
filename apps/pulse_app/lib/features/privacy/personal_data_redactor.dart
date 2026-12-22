@@ -1,10 +1,20 @@
 import 'dart:io';
 
+import 'package:pulse_protocol/pulse_wire.dart';
+
+import 'event_account_names.dart';
+import 'name_pattern.dart';
+import 'ordinary_words.dart';
+
 /// Masks details that identify a person or a machine in exported files, so a
 /// report can be shared (for example in a forum or support ticket).
 ///
 /// Masked:
 /// - user names and the user part of `C:\Users\<name>\` paths → `[user]`
+/// - account names found in the exported events → `[user]`. A name that is
+///   also an ordinary word ("test") is masked only where an account stands:
+///   behind `DOMAIN\`, behind a label ("Account Name: test") and in the account
+///   fields of Event XML
 /// - computer names → `[computer]`
 /// - account SIDs (`S-1-5-21-…`) → `S-1-5-21-[sid]`
 /// - e-mail addresses → `[email]`
@@ -15,21 +25,61 @@ import 'dart:io';
 /// Tokens use square brackets so they survive HTML, CSV, JSON and PDF.
 ///
 /// Kept: Event IDs, providers, timestamps, versions, hardware models — what
-/// is needed to understand a problem. Well-known SIDs (S-1-5-18 SYSTEM, …)
-/// and loopback / unspecified IPs are not personal and stay.
+/// is needed to understand a problem. Well-known accounts and SIDs (SYSTEM,
+/// S-1-5-18, …) and loopback / unspecified IPs are not personal and stay.
+///
+/// Mask JSON with [redactJson] before it is encoded: in encoded text the
+/// escape sequence in `\talice` hides where the name starts.
 class PersonalDataRedactor {
   PersonalDataRedactor({
     Iterable<String> userNames = const [],
     Iterable<String> computerNames = const [],
+    Iterable<String> accountNames = const [],
+    Iterable<String> accountDomains = const [],
     Iterable<String> secrets = const [],
-  })  : _userNames = _usable(userNames),
-        _computerNames = _usable(computerNames),
-        _secrets = _usable(secrets.where((s) => !_isPlaceholder(s)));
+  })  : _users = _anyWord([
+          ...userNames,
+          ...accountNames.where((name) => !isOrdinaryWord(name)),
+        ]),
+        _computers = _anyWord([
+          ...computerNames,
+          ...accountDomains.where((name) => !isOrdinaryWord(name)),
+        ]),
+        _secrets = _usable(secrets.where((s) => !_isPlaceholder(s))) {
+    final names = _usable(accountNames.where(isOrdinaryWord), minLength: 1);
+    if (names.isNotEmpty) {
+      final name = anyNamePattern(names);
+      final domain = anyNamePattern(_usable([
+        ...EventAccountNames.sharedDomains,
+        ...computerNames,
+        ...accountDomains,
+      ]));
+      // Not part of a longer path: "\\server\backup" is a share.
+      _accountBehindDomain = RegExp(
+        '(?<=(?<![\\w\\\\.-])(?:$domain)\\\\+)(?:$name)(?![\\w\\\\])',
+        caseSensitive: false,
+      );
+      _accountBehindLabel = RegExp(
+        '(?<=[:=][ \\t]*)(?:$name)(?=[ \\t]*(?:["<\\r\\n]|\$))',
+        caseSensitive: false,
+      );
+      _ordinaryAccountNames = {for (final n in names) n.toLowerCase()};
+    }
+    final domains = _usable(accountDomains.where(isOrdinaryWord));
+    if (domains.isNotEmpty) {
+      _domainBeforeAccount = RegExp(
+        '(?<![\\w\\\\.-])(?:${anyNamePattern(domains)})(?=\\\\+\\[user\\])',
+        caseSensitive: false,
+      );
+      _ordinaryDomainNames = {for (final d in domains) d.toLowerCase()};
+    }
+  }
 
-  /// Uses this PC's user, profile folder and computer name, plus any names
-  /// found in the exported data (an imported .evtx may come from another PC).
+  /// Uses this PC's user, profile folder and computer name, plus the accounts
+  /// and computers named in the exported [events]: other people use this PC,
+  /// and an imported .evtx may come from another one.
   factory PersonalDataRedactor.forThisPc({
-    Iterable<String> extraComputerNames = const [],
+    Iterable<TimelineEvent> events = const [],
     Iterable<String> secrets = const [],
   }) {
     final env = Platform.environment;
@@ -42,13 +92,17 @@ class PersonalDataRedactor {
             );
     final computer = env['COMPUTERNAME'] ?? '';
     final domain = env['USERDOMAIN'] ?? '';
+    final accounts =
+        EventAccountNames.of(events, knownDomains: [computer, domain]);
     return PersonalDataRedactor(
       userNames: [env['USERNAME'] ?? '', profileName],
       computerNames: [
         computer,
         if (domain.toUpperCase() != computer.toUpperCase()) domain,
-        ...extraComputerNames,
+        ...{for (final e in events) e.computerName},
       ],
+      accountNames: accounts.users,
+      accountDomains: accounts.domains,
       secrets: secrets,
     );
   }
@@ -88,13 +142,24 @@ class PersonalDataRedactor {
       'all users'};
 
   static final _accountSid = RegExp(r'S-1-5-21(?:-\d+){3,4}');
-  static final _email = RegExp(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+');
+
+  /// Starts only at the first character of a word. Trying every character
+  /// took 10 seconds for one PowerShell event with a long encoded command.
+  static final _email = RegExp(r'(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+');
   static final _mac = RegExp(r'\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b');
   static final _ipv4 = RegExp(r'\b(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\b');
 
-  final List<String> _userNames;
-  final List<String> _computerNames;
+  final RegExp? _users;
+  final RegExp? _computers;
   final List<String> _secrets;
+
+  /// Account names and domains that are ordinary words: where they stand as
+  /// an account, and in lower case for the fields of Event XML.
+  RegExp? _accountBehindDomain;
+  RegExp? _accountBehindLabel;
+  RegExp? _domainBeforeAccount;
+  Set<String> _ordinaryAccountNames = const {};
+  Set<String> _ordinaryDomainNames = const {};
 
   /// Masks [text]; returns it unchanged when nothing matches.
   String redact(String text) {
@@ -103,19 +168,29 @@ class PersonalDataRedactor {
     for (final secret in _secrets) {
       out = _replaceLiteral(out, secret, serialToken);
     }
+    // Before the names: of a masked "alice@contoso.com" the rest would stay.
+    out = out.replaceAll(_email, '[email]');
     out = out.replaceAllMapped(_profilePath, (m) {
       final name = m.group(2)!;
       if (_sharedProfiles.contains(name.toLowerCase())) return m.group(0)!;
       return '${m.group(1)}$userToken';
     });
-    for (final name in _userNames) {
-      out = _replaceWord(out, name, userToken);
-    }
-    for (final name in _computerNames) {
-      out = _replaceWord(out, name, computerToken);
+    out = _replace(out, _accountBehindDomain, userToken);
+    out = _replace(out, _accountBehindLabel, userToken);
+    out = _replace(out, _users, userToken);
+    out = _replace(out, _domainBeforeAccount, computerToken);
+    out = _replace(out, _computers, computerToken);
+    if (_ordinaryAccountNames.isNotEmpty || _ordinaryDomainNames.isNotEmpty) {
+      out = EventAccountNames.replaceFields(
+        out,
+        (value, {required isDomain}) {
+          final names = isDomain ? _ordinaryDomainNames : _ordinaryAccountNames;
+          if (!names.contains(value.toLowerCase())) return null;
+          return isDomain ? computerToken : userToken;
+        },
+      );
     }
     out = out.replaceAll(_accountSid, 'S-1-5-21-[sid]');
-    out = out.replaceAll(_email, '[email]');
     out = out.replaceAll(_mac, '[mac]');
     out = out.replaceAllMapped(_ipv4, (m) {
       final octets = [for (var i = 1; i <= 4; i++) int.parse(m.group(i)!)];
@@ -139,12 +214,15 @@ class PersonalDataRedactor {
     return value;
   }
 
-  static List<String> _usable(Iterable<String> values) {
+  static List<String> _usable(
+    Iterable<String> values, {
+    int minLength = _minNameLength,
+  }) {
     final seen = <String>{};
     final out = <String>[];
     for (final raw in values) {
       final v = raw.trim();
-      if (v.length < _minNameLength) continue;
+      if (v.length < minLength) continue;
       if (seen.add(v.toLowerCase())) out.add(v);
     }
     // Longest first, so "SHOP-PC-2" is masked before "SHOP-PC".
@@ -165,14 +243,17 @@ class PersonalDataRedactor {
         token,
       );
 
-  /// Whole-word, case-insensitive: "Sinan" masks "sinan\" and "sinan," but
-  /// not "Sinanoglu".
-  static String _replaceWord(String text, String value, String token) =>
-      text.replaceAll(
-        RegExp(
-          '(?<![A-Za-z0-9_])${RegExp.escape(value)}(?![A-Za-z0-9_])',
-          caseSensitive: false,
-        ),
-        token,
-      );
+  static String _replace(String text, RegExp? pattern, String token) =>
+      pattern == null ? text : text.replaceAll(pattern, token);
+
+  /// Matches any of [values] as a whole word, case-insensitive: "Sinan" is
+  /// found in "sinan\" and "sinan," but not in "Sinanoglu".
+  static RegExp? _anyWord(Iterable<String> values) {
+    final words = _usable(values);
+    if (words.isEmpty) return null;
+    return RegExp(
+      '(?<![A-Za-z0-9_])(?:${anyNamePattern(words)})(?![A-Za-z0-9_])',
+      caseSensitive: false,
+    );
+  }
 }

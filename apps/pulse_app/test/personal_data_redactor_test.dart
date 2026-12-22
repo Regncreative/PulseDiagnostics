@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse/features/privacy/personal_data_redactor.dart';
+import 'package:pulse_protocol/pulse_wire.dart';
 
 void main() {
   final redactor = PersonalDataRedactor(
@@ -50,6 +51,15 @@ void main() {
     );
   });
 
+  test('long encoded text without an address is read quickly', () {
+    final watch = Stopwatch()..start();
+    final encoded = 'QWxhZGRpbg' * 3000;
+    expect(redactor.redact('powershell -enc $encoded'), endsWith(encoded));
+    expect(redactor.redact('$encoded me@example.com'), endsWith(' [email]'));
+    // Used to take more than ten seconds.
+    expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
+  });
+
   test('keeps loopback IPs and version numbers', () {
     expect(redactor.redact('127.0.0.1 0.0.0.0'), '127.0.0.1 0.0.0.0');
     expect(redactor.redact('Windows 10.0.26200.9711'), 'Windows 10.0.26200.9711');
@@ -83,5 +93,83 @@ void main() {
   test('ignores names too short to mask safely', () {
     final short = PersonalDataRedactor(userNames: ['a'], computerNames: ['']);
     expect(short.redact('a cat'), 'a cat');
+  });
+
+  group('account names from events', () {
+    final accounts = PersonalDataRedactor(
+      accountNames: ['alice', "Tom & Ann O'Hara", 'test', 'IT', 'Will'],
+      accountDomains: ['OTHERPC', 'SERVER'],
+    );
+
+    test('are masked everywhere, with their domain', () {
+      expect(
+        accounts.redact(r'User OTHERPC\alice logged on. Alice, alicent.'),
+        r'User [computer]\[user] logged on. [user], alicent.',
+      );
+    });
+
+    test('are masked in escaped XML and HTML', () {
+      expect(
+        accounts.redact('<User>Tom &amp; Ann O&apos;Hara</User>'
+            '<td>Tom &amp; Ann O\'Hara</td>'),
+        '<User>[user]</User><td>[user]</td>',
+      );
+    });
+
+    test('that are ordinary words stay in ordinary text', () {
+      const text = 'The test will run on the server. IT can wait: it is a '
+          r'test of \\server\test and C:\test\it.log';
+      expect(accounts.redact(text), text);
+    });
+
+    test('that are ordinary words are masked where an account stands', () {
+      expect(
+        accounts.redact(r'on behalf of SERVER\test for a test'),
+        r'on behalf of [computer]\[user] for a test',
+      );
+      expect(
+        accounts.redact('Account Name:\t\tWill\r\nA new user will log on.'),
+        'Account Name:\t\t[user]\r\nA new user will log on.',
+      );
+      expect(
+        accounts.redact("<Data Name='TargetUserName'>test</Data>"
+            "<Data Name='TargetDomainName'>SERVER</Data>"
+            "<Data Name='TaskName'>test</Data>"),
+        "<Data Name='TargetUserName'>[user]</Data>"
+        "<Data Name='TargetDomainName'>[computer]</Data>"
+        "<Data Name='TaskName'>test</Data>",
+      );
+    });
+
+    test('leave no part of an e-mail address behind', () {
+      expect(accounts.redact('alice@contoso.com'), '[email]');
+    });
+
+    test('can be thousands, and the longest one wins', () {
+      final many = PersonalDataRedactor(
+        accountNames: [for (var i = 0; i < 5000; i++) 'user$i', 'user1 smith'],
+      );
+      final watch = Stopwatch()..start();
+      expect(
+        many.redact('user1 user1 smith user4999 user5000 ' * 2000),
+        '[user] [user] [user] user5000 ' * 2000,
+      );
+      expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
+    });
+
+    test('are collected by forThisPc', () {
+      final redactor = PersonalDataRedactor.forThisPc(
+        events: [
+          TimelineEvent(
+            computerName: 'OTHERPC',
+            message: r'User: OTHERPC\alice',
+          ),
+        ],
+      );
+      expect(
+        redactor.redact(r'alice, OTHERPC\alice, SYSTEM'),
+        r'[user], [computer]\[user], SYSTEM',
+      );
+    });
   });
 }

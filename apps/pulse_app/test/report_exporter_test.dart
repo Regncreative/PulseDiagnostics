@@ -83,6 +83,38 @@ void main() {
       expect(timelineJson, contains('[computer]'));
     });
 
+    test('masks accounts of other PCs in every text format', () {
+      final exporter = ReportExporter();
+      for (final format in [
+        ReportFormat.json,
+        ReportFormat.csv,
+        ReportFormat.html,
+      ]) {
+        final input = ReportExportInput(
+          template: ReportTemplate.timeline,
+          format: format,
+          events: [
+            TimelineEvent(
+              eventId: 'e1',
+              computerName: 'SHOP-PC',
+              summary: r'SHOP-PC\alice restarted the PC.',
+              message: 'Account Name:\t\talice\r\nAccount Domain:\tSHOP-PC',
+            ),
+          ],
+        );
+        final redactor = exporter.redactorFor(input)!;
+        final text = switch (format) {
+          ReportFormat.json =>
+            ReportExporter.buildJson(input, redactor: redactor),
+          ReportFormat.csv => redactor.redact(ReportExporter.buildCsv(input)),
+          _ => redactor.redact(ReportExporter.buildHtml(input)),
+        };
+        expect(text, isNot(contains('alice')), reason: format.name);
+        expect(text, isNot(contains('SHOP-PC')), reason: format.name);
+        expect(text, contains('[user] restarted the PC.'), reason: format.name);
+      }
+    });
+
     test('encodes timeline events', () {
       final events = [
         TimelineEvent(

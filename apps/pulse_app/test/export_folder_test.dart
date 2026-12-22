@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:archive/archive.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -49,6 +50,82 @@ class _SessionWithOneEvent extends TimelineSessionController {
       providerName: 'Service Control Manager',
       winEventId: 7031,
       title: 'A service stopped unexpectedly',
+    ),
+  ];
+}
+
+/// A logon and a restart from another PC. Field names and message layout are
+/// those of Windows (Security 4624 and System 1074).
+class _FileWithAccountNames implements EvtxFileReader {
+  @override
+  Future<EvtxImport> read(String path) async => EvtxImport(
+        filePath: path,
+        events: [
+          TimelineEvent(
+            eventId: 'evtx:logon-4624',
+            timestampUnixMs: DateTime.now().millisecondsSinceEpoch,
+            severity: Severity.info,
+            channel: 'Security',
+            providerName: 'Microsoft-Windows-Security-Auditing',
+            winEventId: 4624,
+            computerName: 'OTHERPC',
+            title: 'An account logged on',
+            message: 'An account was successfully logged on.\r\n\r\n'
+                'Subject:\r\n\tAccount Name:\t\tSYSTEM\r\n\r\n'
+                'New Logon:\r\n\tAccount Name:\t\talice\r\n'
+                '\tAccount Domain:\t\tOTHERPC\r\n',
+            rawXml: "<Event><EventData>"
+                "<Data Name='SubjectUserSid'>S-1-5-18</Data>"
+                "<Data Name='SubjectUserName'>SYSTEM</Data>"
+                "<Data Name='SubjectDomainName'>NT AUTHORITY</Data>"
+                "<Data Name='TargetUserSid'>S-1-5-21-1-2-3-1001</Data>"
+                "<Data Name='TargetUserName'>alice</Data>"
+                "<Data Name='TargetDomainName'>OTHERPC</Data>"
+                "</EventData></Event>",
+          ),
+          TimelineEvent(
+            eventId: 'evtx:restart-1074',
+            timestampUnixMs: DateTime.now().millisecondsSinceEpoch,
+            severity: Severity.info,
+            channel: 'System',
+            providerName: 'User32',
+            winEventId: 1074,
+            computerName: 'OTHERPC',
+            title: 'A restart was requested',
+            summary: r'Explorer.exe started a restart for OTHERPC\bob.',
+            message: 'The process Explorer.exe has initiated the restart of '
+                'computer OTHERPC on behalf of user OTHERPC\\bob for the '
+                'following reason: Other (Unplanned)',
+            rawXml: "<Event><EventData>"
+                "<Data Name='param2'>OTHERPC</Data>"
+                r"<Data Name='param7'>OTHERPC\bob</Data>"
+                "</EventData></Event>",
+          ),
+        ],
+        eventLimit: 0,
+      );
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// An event of this PC about another account of it.
+class _SessionWithAccountName extends TimelineSessionController {
+  _SessionWithAccountName({
+    required super.ipc,
+    required super.settings,
+    required super.logger,
+  });
+
+  @override
+  final List<TimelineEvent> events = [
+    TimelineEvent(
+      eventId: 'user32-1074',
+      computerName: 'SHOP-PC',
+      channel: 'System',
+      providerName: 'User32',
+      winEventId: 1074,
+      summary: r'Explorer.exe started a restart for SHOP-PC\alice.',
     ),
   ];
 }
@@ -151,6 +228,29 @@ void main() {
       await diagnostics.exportReport();
       expectOnlyExportIn(chosen.path, extension: '.zip');
     });
+
+    for (final masked in [true, false]) {
+      test('report ${masked ? 'hides' : 'keeps'} account names when masking '
+          'is ${masked ? 'on' : 'off'}', () async {
+        await settings.setMaskPersonalDataInExports(masked);
+        final controller = DiagnosticsController(
+          ipc: ipc,
+          timeline: _SessionWithAccountName(
+            ipc: ipc,
+            settings: settings,
+            logger: logger,
+          ),
+          settings: settings,
+          logger: logger,
+          frameMetrics: ClientFrameMetrics(),
+        );
+        final report = await controller.exportReport();
+        final zip = ZipDecoder().decodeBytes(File(report.path).readAsBytesSync());
+        final text = utf8.decode(zip.files.single.content as List<int>);
+        expect(text.contains('alice'), !masked);
+        expect(text.contains('SHOP-PC'), !masked);
+      });
+    }
 
     test('logs go to the folder chosen in Settings', () async {
       await settings.setExportDirectory(chosen.path);
@@ -330,6 +430,44 @@ void main() {
         await export(tester, 'Export visible as CSV');
         expect(exportedEventIds(), ['scm-7031']);
       });
+    });
+
+    group('with account names of another PC', () {
+      setUp(() async {
+        imports = EvtxImportController(
+          logger: logger,
+          reader: _FileWithAccountNames(),
+        );
+        await imports.open(r'C:\logs\other-pc.evtx');
+      });
+
+      for (final format in ['CSV', 'JSON']) {
+        testWidgets('$format hides them in the file and the copy',
+            (tester) async {
+          await openTimeline(tester);
+          await export(tester, 'Export visible as $format');
+          final text = exportedFiles().single.readAsStringSync();
+          expect(copied, text);
+          for (final name in ['alice', 'bob', 'OTHERPC']) {
+            expect(text, isNot(contains(name)));
+          }
+          expect(text, contains('[user]'));
+          expect(text, contains('SYSTEM'));
+          expect(text, contains('on behalf of user'));
+        });
+
+        testWidgets('$format keeps them when masking is off', (tester) async {
+          await settings.setMaskPersonalDataInExports(false);
+          await openTimeline(tester);
+          await export(tester, 'Export visible as $format');
+          final text = exportedFiles().single.readAsStringSync();
+          expect(copied, text);
+          for (final name in ['alice', 'bob', 'OTHERPC']) {
+            expect(text, contains(name));
+          }
+          expect(text, isNot(contains('[user]')));
+        });
+      }
     });
   });
 }

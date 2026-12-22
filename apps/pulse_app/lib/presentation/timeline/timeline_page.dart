@@ -447,13 +447,20 @@ class _TimelinePageState extends State<TimelinePage> {
           : (_filtersActive ? 'filtered_visible' : 'visible_all');
       final library = context.read<TimelineLibraryController>();
       final incidentMeta = _incidentMetaFor(visible);
-      final raw = asCsv
+      // Settings → Privacy: mask user / computer names, SIDs and addresses
+      // (the clipboard copy is masked too).
+      final settings = context.read<SettingsController>();
+      final redactor = settings.maskPersonalDataInExports
+          ? PersonalDataRedactor.forThisPc(events: toExport)
+          : null;
+      final body = asCsv
           ? TimelineExport.encodeCsv(
               toExport,
               appliedFilters: _query,
               bookmarkedEventIds: library.bookmarkedEventIds,
               pinnedEventIds: library.pinnedEventIds,
               incidentByEventId: incidentMeta,
+              redactor: redactor,
             )
           : TimelineExport.encodeEvents(
               toExport,
@@ -462,15 +469,8 @@ class _TimelinePageState extends State<TimelinePage> {
               bookmarkedEventIds: library.bookmarkedEventIds,
               pinnedEventIds: library.pinnedEventIds,
               incidentByEventId: incidentMeta,
+              redactor: redactor,
             );
-      // Settings → Privacy: mask user / computer names, SIDs and addresses
-      // (the clipboard copy is masked too).
-      final settings = context.read<SettingsController>();
-      final body = settings.maskPersonalDataInExports
-          ? PersonalDataRedactor.forThisPc(
-              extraComputerNames: toExport.map((e) => e.computerName),
-            ).redact(raw)
-          : raw;
       final stamp = DateTime.now()
           .toIso8601String()
           .replaceAll(':', '-')
