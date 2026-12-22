@@ -472,7 +472,8 @@ class _TimelinePageState extends State<TimelinePage> {
             );
       // Settings → Privacy: mask user / computer names, SIDs and addresses
       // (the clipboard copy is masked too).
-      final body = context.read<SettingsController>().maskPersonalDataInExports
+      final settings = context.read<SettingsController>();
+      final body = settings.maskPersonalDataInExports
           ? PersonalDataRedactor.forThisPc(
               extraComputerNames: toExport.map((e) => e.computerName),
             ).redact(raw)
@@ -486,6 +487,7 @@ class _TimelinePageState extends State<TimelinePage> {
         fileName: 'timeline_$stamp.$ext',
         bytes: utf8.encode(body),
         defaultSubfolder: const ['Pulse', 'exports'],
+        customDirectory: settings.exportDirectory,
       );
       await Clipboard.setData(ClipboardData(text: body));
       if (!mounted) return;

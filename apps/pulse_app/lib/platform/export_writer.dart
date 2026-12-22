@@ -40,13 +40,16 @@ class ExportWriter {
   /// Default export root (Downloads), or null when Windows reports none.
   Future<Directory?> defaultRoot() => _downloads();
 
-  /// Writes [bytes] as [fileName] under [customDirectory] when set, else
-  /// under Downloads/[defaultSubfolder].
+  /// Writes [bytes] as [fileName] under [customDirectory] when it is not
+  /// empty, else under Downloads/[defaultSubfolder].
+  ///
+  /// [customDirectory] is the export folder from Settings. It is required so
+  /// that no export can leave the user's choice out by accident.
   Future<ExportResult> write({
     required String fileName,
     required List<int> bytes,
     required List<String> defaultSubfolder,
-    String customDirectory = '',
+    required String customDirectory,
   }) async {
     final custom = customDirectory.trim();
     if (custom.isNotEmpty) {

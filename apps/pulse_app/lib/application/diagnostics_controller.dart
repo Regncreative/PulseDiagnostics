@@ -415,6 +415,7 @@ class DiagnosticsController extends ChangeNotifier {
           fileName: zipName,
           bytes: zipBytes,
           defaultSubfolder: const ['Pulse', 'exports'],
+          customDirectory: settings.exportDirectory,
         );
         logger.info('Diagnostics', 'Exported diagnostics');
         notifyListeners();
@@ -431,6 +432,7 @@ class DiagnosticsController extends ChangeNotifier {
           fileName: 'pulse-logs-$stamp.txt',
           bytes: utf8.encode(_masked(logger.lines.join('\n'))),
           defaultSubfolder: const ['Pulse', 'exports'],
+          customDirectory: settings.exportDirectory,
         );
       });
 

@@ -25,6 +25,7 @@ void main() {
       fileName: 'a.json',
       bytes: utf8.encode('{}'),
       defaultSubfolder: const ['Pulse', 'exports'],
+      customDirectory: '',
     );
     expect(
       saved.path,
@@ -72,6 +73,7 @@ void main() {
         fileName: 'a.json',
         bytes: utf8.encode('{}'),
         defaultSubfolder: const ['Pulse', 'exports'],
+        customDirectory: '',
       ),
       throwsA(isA<ExportWriteException>()),
     );
