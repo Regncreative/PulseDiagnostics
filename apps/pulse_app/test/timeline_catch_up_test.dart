@@ -190,18 +190,19 @@ void main() {
     await pumpEventQueue();
   }
 
-  /// Five old events in System and [oldApplication] in Application, then [away]
-  /// new ones in each of [busyLogs] while another page is open, with the ids
+  /// [oldSystem] old events in System and [oldApplication] in Application, then
+  /// [away] new ones in each of [busyLogs] while another page is open, with the ids
   /// `<log>-<number>`. A catch-up reads the newest 250 of a log: 500 events,
   /// shared between two. [quietLog] is one more log, with one old event.
   Future<void> startWithBusyLogs(
     Map<String, String> busyLogs, {
     int away = 260,
+    int oldSystem = 5,
     int oldApplication = 5,
     String? quietLog,
   }) async {
     await settings.setStartupSnapshotSize(20);
-    await start(oldEvents: 5);
+    await start(oldEvents: oldSystem);
     for (var i = 0; i < oldApplication; i++) {
       service.logLongAgo('old-app-$i', minutesAfter: i, channel: 'Application');
     }
@@ -518,6 +519,20 @@ void main() {
     expect(
       _ids(session).toSet().difference(before.toSet()),
       {for (var i = 0; i < 10; i++) 'app-$i'},
+    );
+  });
+
+  test('loading the missed events of System adds no older ones', () async {
+    await startWithBusyLogs({'System': 'sys'}, oldSystem: 40);
+    final before = _ids(session);
+    expect(before, isNot(contains('old-0')));
+
+    expect(await session.loadMissedEvents(), isTrue);
+
+    expect(service.requests, ['snapshot System']);
+    expect(
+      _ids(session).toSet().difference(before.toSet()),
+      {for (var i = 0; i < 10; i++) 'sys-$i'},
     );
   });
 
