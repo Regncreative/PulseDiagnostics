@@ -111,10 +111,13 @@ struct TimelineEventDetail {
 struct GetTimelineSnapshot {
   uint32_t limit = 100;
   std::string channel = "System";
+  /// Read only the log named in channel, also when that is "System".
+  bool single_channel = false;
 };
 
 struct TimelineSnapshot {
   std::vector<TimelineEvent> events;
+  /// The log that was read, or all of them, comma-separated.
   std::string channel;
   uint32_t requested_limit = 0;
   int64_t collected_unix_ms = 0;

@@ -38,7 +38,7 @@ When the Timeline **Source** filter is set to Security and the retained session 
 
 Probe/skip behavior in the collector is unchanged ([ADR-002](decisions/ADR-002-windows-service.md) LocalService account).
 
-Clients that send `channel=System` (historical default) receive the **diagnostics multi-channel set**. Explicit non-default channel names remain reserved for single-channel requests on snapshot.
+Clients that send `channel=System` (historical default) receive the **diagnostics multi-channel set**. Explicit non-default channel names remain reserved for single-channel requests on snapshot. A snapshot of `System` alone needs `single_channel` ([05](05-ipc.md)).
 
 **Not supported:** Analytic / Debug subscribe ([EvtSubscribe](https://learn.microsoft.com/en-us/windows/win32/api/winevt/nf-winevt-evtsubscribe) limitation).
 

@@ -1,3 +1,4 @@
+#include "collectors/event_log_channels.hpp"
 #include "collectors/live_channel_subscriptions.hpp"
 #include "collectors/tracked_channels.hpp"
 
@@ -129,6 +130,26 @@ void TestBuiltInOrTrackedChannel() {
                                    tracked));
   CHECK(!IsBuiltInOrTrackedChannel("Microsoft-Windows-PowerShell/Operational",
                                    built_in, {}));
+}
+
+void TestSnapshotRequestScope() {
+  // Apps from before single_channel: these names stand for every log.
+  for (const char* every_log : {"", "System", "*", "Diagnostics"}) {
+    CHECK(IsDiagnosticsSnapshotRequest(every_log, false));
+  }
+  CHECK(!IsDiagnosticsSnapshotRequest("Application", false));
+
+  // With it, a request is for the log it names, System too.
+  CHECK(!IsDiagnosticsSnapshotRequest("System", true));
+  CHECK(!IsDiagnosticsSnapshotRequest("Application", true));
+
+  // "", "*" and "Diagnostics" name no log. Asked for alone, they go to the
+  // check for followed logs, which refuses them.
+  const std::vector<std::string> built_in = {"System", "Application"};
+  for (const char* no_log : {"", "*", "Diagnostics"}) {
+    CHECK(!IsDiagnosticsSnapshotRequest(no_log, true));
+    CHECK(!IsBuiltInOrTrackedChannel(no_log, built_in, {}));
+  }
 }
 
 void TestValidationStatuses() {
@@ -305,6 +326,7 @@ void TestRestartAndFailures() {
 int main() {
   TestRequestBounds();
   TestBuiltInOrTrackedChannel();
+  TestSnapshotRequestScope();
   TestValidationStatuses();
   TestValidationDropsDuplicatesAndBlanks();
   TestValidationCap();

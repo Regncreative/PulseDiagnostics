@@ -40,6 +40,11 @@ bool IsDiagnosticsChannelRequest(const std::string& channel) {
   return channel == "System" || channel == "*" || channel == "Diagnostics";
 }
 
+bool IsDiagnosticsSnapshotRequest(const std::string& channel,
+                                  bool single_channel) {
+  return !single_channel && IsDiagnosticsChannelRequest(channel);
+}
+
 bool IsEventLogChannelAccessible(const std::wstring& channel,
                                  EventLogChannelKind kind,
                                  std::string* out_detail) {

@@ -715,9 +715,16 @@ class InventoryDomainSnapshot {
 }
 
 class GetTimelineSnapshot {
-  GetTimelineSnapshot({this.limit = 100, this.channel = 'System'});
+  GetTimelineSnapshot({
+    this.limit = 100,
+    this.channel = 'System',
+    this.singleChannel = false,
+  });
   int limit;
   String channel;
+
+  /// Read only the log named in [channel], also when that is 'System'.
+  bool singleChannel;
 }
 
 class TimelineSnapshot {
@@ -728,6 +735,8 @@ class TimelineSnapshot {
     this.collectedUnixMs = 0,
   }) : events = events ?? <TimelineEvent>[];
   List<TimelineEvent> events;
+
+  /// The log that was read, or all of them, comma-separated.
   String channel;
   int requestedLimit;
   int collectedUnixMs;
@@ -2335,6 +2344,7 @@ Uint8List _encodeGetTimelineSnapshot(GetTimelineSnapshot m) {
   final out = BytesBuilder();
   _writeU64(1, m.limit, out);
   _writeString(2, m.channel, out);
+  _writeBool(3, m.singleChannel, out);
   return out.toBytes();
 }
 
@@ -4048,6 +4058,8 @@ GetTimelineSnapshot _decodeGetTimelineSnapshot(Uint8List data) {
       m.limit = r.readVarint();
     } else if (field == 2 && wire == 2) {
       m.channel = r.readString();
+    } else if (field == 3 && wire == 0) {
+      m.singleChannel = r.readVarint() != 0;
     } else {
       r.skip(wire);
     }
