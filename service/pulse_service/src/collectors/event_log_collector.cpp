@@ -48,8 +48,10 @@ EventLevel LevelFromVariant(const EVT_VARIANT& variant) {
 EventRecord ParseSystemProperties(const EVT_VARIANT* properties,
                                   DWORD property_count,
                                   EVT_HANDLE event_handle,
-                                  bool format_message) {
+                                  bool format_message,
+                                  EventOrigin origin) {
   EventRecord record;
+  std::optional<FILETIME> created_at;
 
   auto at = [&](EVT_SYSTEM_PROPERTY_ID id) -> const EVT_VARIANT* {
     const auto index = static_cast<DWORD>(id);
@@ -84,6 +86,7 @@ EventRecord ParseSystemProperties(const EVT_VARIANT* properties,
           static_cast<DWORD>(created->FileTimeVal & 0xFFFFFFFFull);
       ft.dwHighDateTime =
           static_cast<DWORD>((created->FileTimeVal >> 32) & 0xFFFFFFFFull);
+      created_at = ft;
       const std::string iso = wevt::FileTimeToIso8601Utc(ft);
       if (!iso.empty()) {
         record.timestamp_utc = iso;
@@ -173,8 +176,10 @@ EventRecord ParseSystemProperties(const EVT_VARIANT* properties,
     record.message = wevt::FormatEventMessage(event_handle, provider_wide);
   }
 
-  if (record.process_id.has_value() && *record.process_id != 0) {
-    record.process_name = wevt::TryProcessImageName(*record.process_id);
+  if (origin == EventOrigin::ThisPc && created_at.has_value() &&
+      record.process_id.has_value() && *record.process_id != 0) {
+    record.process_name =
+        wevt::TryProcessImageNameAt(*record.process_id, *created_at);
   }
 
   return record;
@@ -278,7 +283,7 @@ CollectResult<std::vector<EventRecord>> EventLogCollector::CollectLatest(
       try {
         EventRecord record = ParseSystemProperties(
             properties, property_count, event_handle.get(),
-            /*format_message=*/true);
+            /*format_message=*/true, EventOrigin::ThisPc);
         AttachDiagnosticXml(event_handle.get(), &record);
         events.push_back(std::move(record));
       } catch (...) {
@@ -417,7 +422,8 @@ CollectResult<std::optional<EventRecord>> EventLogCollector::CollectByRecordId(
 std::optional<EventRecord> EventLogCollector::ParseEvtHandle(
     void* event_handle,
     void* system_render_context,
-    bool format_message) {
+    bool format_message,
+    EventOrigin origin) {
   if (event_handle == nullptr || system_render_context == nullptr) {
     return std::nullopt;
   }
@@ -439,7 +445,7 @@ std::optional<EventRecord> EventLogCollector::ParseEvtHandle(
     EventRecord record =
         ParseSystemProperties(properties, property_count,
                               static_cast<EVT_HANDLE>(event_handle),
-                              format_message);
+                              format_message, origin);
     AttachDiagnosticXml(static_cast<EVT_HANDLE>(event_handle), &record);
     return record;
   } catch (...) {

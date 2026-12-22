@@ -323,6 +323,29 @@ target_link_libraries(tracked_channels_tests PRIVATE
 )
 add_test(NAME tracked_channels_tests COMMAND tracked_channels_tests)
 
+add_executable(event_process_name_tests
+  test/event_process_name_test.cpp
+  src/collectors/evtx_file_reader.cpp
+  src/collectors/event_log_collector.cpp
+  src/intelligence/event_intelligence.cpp
+  src/intelligence/crash_explainer.cpp
+  src/intelligence/wake_explainer.cpp
+  src/intelligence/bugcheck_catalog.cpp
+  src/intelligence/app_crash_explainer.cpp
+  src/intelligence/exception_catalog.cpp
+  src/windows/wevt_helpers.cpp
+  src/logging/logger.cpp
+)
+target_include_directories(event_process_name_tests PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}/src"
+  "${PULSE_ROOT}/shared/pulse_protocol/cpp"
+  "${PULSE_ROOT}/shared/pulse_common/include"
+)
+target_link_libraries(event_process_name_tests PRIVATE
+  pulse_wire wevtapi ole32 advapi32
+)
+add_test(NAME event_process_name_tests COMMAND event_process_name_tests)
+
 add_executable(gpu_engine_load_tests
   test/gpu_engine_load_test.cpp
   src/collectors/gpu_engine_load.cpp
