@@ -94,6 +94,27 @@ void main() {
     });
   });
 
+  test('only events a range may lack count as missed', () {
+    TimelineEvent event(String id, int ms, String log) =>
+        TimelineEvent(eventId: id, channel: log, timestampUnixMs: ms);
+    final read = [
+      event('system', 90, 'System'),
+      event('app', 80, 'application'),
+      event('system-old', 60, 'System'),
+      event('app-old', 40, 'Application'),
+    ];
+    List<String> missedIn(List<TimelineMissedRange> ranges) =>
+        [for (final e in eventsMissedIn(read, ranges)) e.eventId];
+
+    const any = TimelineMissedRange(fromUnixMs: 80, toUnixMs: 100);
+    const app =
+        TimelineMissedRange(fromUnixMs: 50, toUnixMs: 85, log: 'Application');
+    expect(missedIn([any]), ['system', 'app']);
+    expect(missedIn([app]), ['app']);
+    expect(missedIn([any, app]), ['system', 'app']);
+    expect(missedIn(const []), isEmpty);
+  });
+
   test('a filter shows a gap only if it could match what is missing', () {
     bool shown(TimelineQuery query, {String log = 'Application'}) =>
         query.mayMatchBetween(100, 200, log: log);
