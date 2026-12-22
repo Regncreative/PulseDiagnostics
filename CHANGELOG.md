@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Timeline, diagnostics and log exports go to the export directory chosen in Settings. They were always written to Downloads.
 - While an event log file (.evtx) is open, Export writes the events of that file, or the one selected in it. It wrote this PC's events instead. Changing a filter also no longer clears the selected event when the filter still shows it.
 - *Mask personal details in exports* also hides the account names in the exported events: accounts of other PCs in an opened event log file, and other accounts of this PC. Only the user running Pulse was hidden, so names such as `OTHERPC\alice` stayed readable in Timeline exports, reports and diagnostics.
+- An event no longer shows the name of a process that did not write it. Pulse looked up the process ID of an event among the processes running now, but Windows gives the ID of an ended process to a new one. Older events and the events of an opened .evtx file from another PC could therefore name the wrong process. Pulse now shows a name only when that process already ran at the time of the event, and none for .evtx files.
 
 ## [1.6.2] — 2026-12-20
 

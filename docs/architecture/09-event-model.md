@@ -54,7 +54,7 @@ IPC carries Level 1 title/summary from the Event Intelligence Engine, plus chann
 
 **R2 additive system fields** (empty / `has_* = false` when Windows does not provide them — never invented):
 
-task, opcode, keywords, process_id, process_name (best-effort image name when PID still resolvable), thread_id, user_sid, activity_id, related_activity_id, level_name.
+task, opcode, keywords, process_id, process_name (best-effort image name of the process that had the PID when the event was logged; empty once that process has ended, and always for events of an opened .evtx file), thread_id, user_sid, activity_id, related_activity_id, level_name.
 
 **Level 3 raw XML:** not on list rows; fetched via `GetTimelineEventDetail` and may populate `raw_xml` on the detail response only.
 

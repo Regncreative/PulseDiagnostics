@@ -58,7 +58,9 @@ CollectResult<EvtxFileContents> ReadEvtxFile(const std::wstring& path,
       return CollectResult<EvtxFileContents>::Success(std::move(contents));
     }
     for (const auto& handle : batch) {
-      auto record = EventLogCollector::ParseEvtHandle(handle.get(), context.get());
+      auto record = EventLogCollector::ParseEvtHandle(
+          handle.get(), context.get(), /*format_message=*/true,
+          EventOrigin::LogFile);
       if (!record) {
         continue;  // One unreadable record must not hide the rest.
       }

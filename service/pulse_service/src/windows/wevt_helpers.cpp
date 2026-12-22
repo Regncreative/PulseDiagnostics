@@ -466,7 +466,8 @@ std::string SidToString(PSID sid) {
   return out;
 }
 
-std::string TryProcessImageName(std::uint32_t process_id) {
+std::string TryProcessImageNameAt(std::uint32_t process_id,
+                                  const FILETIME& time) {
   if (process_id == 0) {
     return {};
   }
@@ -476,10 +477,21 @@ std::string TryProcessImageName(std::uint32_t process_id) {
     return {};
   }
 
+  // A process keeps its ID until it ends. So one that was there at `time` is
+  // the one that had the ID then.
+  FILETIME created{};
+  FILETIME exited{};
+  FILETIME kernel{};
+  FILETIME user{};
+  const bool existed_at_time =
+      GetProcessTimes(process, &created, &exited, &kernel, &user) &&
+      CompareFileTime(&created, &time) <= 0;
+
   wchar_t path[MAX_PATH] = {};
   DWORD size = MAX_PATH;
   std::string name;
-  if (QueryFullProcessImageNameW(process, 0, path, &size) && size > 0) {
+  if (existed_at_time &&
+      QueryFullProcessImageNameW(process, 0, path, &size) && size > 0) {
     const wchar_t* base = path;
     for (const wchar_t* p = path; *p != L'\0'; ++p) {
       if (*p == L'\\' || *p == L'/') {
