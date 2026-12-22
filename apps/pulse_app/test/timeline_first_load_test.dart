@@ -8,7 +8,7 @@ import 'package:pulse/logging/app_logger.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 /// A connected service whose answer to StartLiveMonitoring the test controls.
-/// The real one can be seconds late: it waits behind the health snapshot.
+/// The real one can be seconds late: it waits behind earlier requests.
 class _SlowLiveIpc extends PulseIpcClient {
   final liveStart = Completer<void>();
   int liveStops = 0;

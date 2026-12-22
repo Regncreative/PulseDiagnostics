@@ -21,8 +21,9 @@ import 'settings_controller.dart';
 /// window in the tray. It stays off when neither does, so PulseService can rest.
 ///
 /// While it is off, Windows goes on logging and the service sends none of it
-/// later. When the Timeline is the open page again, the session catches up:
-/// it loads a snapshot and merges in what the list does not have.
+/// later. So live monitoring always starts before a snapshot is read. When the
+/// Timeline is the open page again, the session catches up: it loads a snapshot
+/// and merges in what the list does not have.
 class TimelineSessionController extends ChangeNotifier {
   /// How late a live event may reach the app after Windows logged it. A
   /// catch-up must reach back this much before live monitoring stopped.
@@ -91,6 +92,14 @@ class TimelineSessionController extends ChangeNotifier {
   /// The request that turns live monitoring on or off, while one is running.
   Future<void>? _liveSync;
   int _liveSyncEpoch = -1;
+
+  /// How often live monitoring was asked to start or stop. Unchanged between
+  /// two moments means that nothing interrupted it in between.
+  int _liveRequests = 0;
+
+  /// Live events that came since the last full snapshot was asked for, newest
+  /// first. That snapshot may have been read before Windows logged them.
+  List<TimelineEvent> _liveSinceSnapshotRequest = const [];
 
   /// From this moment (Unix ms) on, Windows may have logged events that the
   /// list does not have, because live monitoring was off. Null while live
@@ -398,6 +407,7 @@ class TimelineSessionController extends ChangeNotifier {
     bool sameConnection() => _isConnected && epoch == _connectionEpoch;
     while (sameConnection() && _liveNeeded != _liveActive) {
       final turnOn = _liveNeeded;
+      _liveRequests++;
       if (turnOn) {
         await ipc.startLiveMonitoring();
       } else {
@@ -454,6 +464,7 @@ class TimelineSessionController extends ChangeNotifier {
       throw StateError('Service is offline — cannot restart live monitoring.');
     }
     _markMissedSince(_nowUnixMs);
+    _liveRequests++;
     try {
       await ipc.stopLiveMonitoring();
     } catch (_) {
@@ -474,9 +485,13 @@ class TimelineSessionController extends ChangeNotifier {
   /// Settings can tell the user.
   Future<void> applyLiveMonitoringPreference() => _syncLive();
 
-  /// Historical snapshot + optional live subscribe.
+  /// Live monitoring, if something needs it, and the historical snapshot.
   ///
   /// Startup, attach, tab-visible, and the Retry button all call this.
+  ///
+  /// Live is asked for first: what Windows logs after the service has read the
+  /// snapshot then comes live, so nothing falls between the two. An event in
+  /// both shows once.
   Future<void> reloadSnapshot() async {
     if (kUseMockTimeline) {
       _events = mockTimelineEvents();
@@ -493,13 +508,21 @@ class TimelineSessionController extends ChangeNotifier {
     final requestedAt = _nowUnixMs;
     _loadingSnapshot = true;
     _loadError = null;
+    _liveSinceSnapshotRequest = const [];
     notifyListeners();
+    // Not awaited: the service answers the requests of a client in order, so
+    // live is on before it reads the snapshot. Waiting here would let another
+    // request in between, such as the first health snapshot, which can take
+    // seconds, and the events would show that much later.
+    final liveSynced = _syncLiveOrLog();
+    final liveRequests = _liveRequests;
     try {
       final snap = await ipc.getTimelineSnapshot(
         limit: settings.startupSnapshotSize,
       );
       if (gen != _fetchGeneration) return;
-      _events = List<TimelineEvent>.from(snap.events);
+      _events =
+          mergeNewestFirst(_liveSinceSnapshotRequest, snap.events).events;
       // A new list. A gap noted before is closed only if this snapshot covers
       // it; [_trim] drops it if the list now ends above it.
       _missedSinceUnixMs = null;
@@ -527,19 +550,17 @@ class TimelineSessionController extends ChangeNotifier {
       _loadError = PulseUserErrors.fromObject(e);
       notifyListeners();
       logger.warn('TimelineSession', 'Snapshot failed: $e');
-      // Notifications do not need the Timeline's history.
-      if (_notificationsNeedLive) await _syncLiveOrLog();
       return;
     }
-    // Only now: the service answers one request of a client at a time, so this
-    // can wait for seconds behind the first health snapshot while the loaded
-    // events are already on screen. A failure leaves them in place.
-    await _syncLiveOrLog();
-    // Loaded on another page, or live did not start: the list will lack what
-    // Windows logs from the snapshot on, until a catch-up.
-    if (gen == _fetchGeneration && epoch == _connectionEpoch && !_liveActive) {
-      _markMissedSince(requestedAt);
-    }
+    await liveSynced;
+    // The page or a setting changed meanwhile: wait for that request too.
+    if (_liveSync != null) await _syncLiveOrLog();
+    if (gen != _fetchGeneration || epoch != _connectionEpoch) return;
+    if (_liveActive && liveRequests == _liveRequests) return;
+    // Loaded on another page, or live did not start, or it was interrupted
+    // meanwhile: the list lacks what Windows logged since, until a catch-up.
+    _markMissedSince(requestedAt);
+    if (_liveActive) await _catchUpMissedEvents();
   }
 
   bool get _needsSnapshot =>
@@ -556,6 +577,9 @@ class TimelineSessionController extends ChangeNotifier {
     _recentLiveTimestamps.add(DateTime.now());
     final follow = _followsNewest;
     _events = [event, ..._events];
+    if (_loadingSnapshot) {
+      _liveSinceSnapshotRequest = [event, ..._liveSinceSnapshotRequest];
+    }
     _trim();
     _liveActive = true;
     if (!follow) _pendingNewCount += 1;
@@ -582,8 +606,8 @@ class TimelineSessionController extends ChangeNotifier {
     _trim();
     notifyListeners();
     // Notifications may have been turned on, off or paused. Does nothing for
-    // unrelated settings; a snapshot that is loading does this at its end.
-    if (!_loadingSnapshot) unawaited(_syncLiveOrLog());
+    // unrelated settings.
+    unawaited(_syncLiveOrLog());
   }
 
   void _onIpc() {
