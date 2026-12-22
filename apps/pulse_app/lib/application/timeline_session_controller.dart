@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
@@ -234,16 +233,14 @@ class TimelineSessionController extends ChangeNotifier {
       final snap = await ipc.getTimelineSnapshot(limit: _maxSnapshotEvents);
       if (!current()) return false;
       final limit = _limitOf(snap, _maxSnapshotEvents);
-      // The read reaches back further than the list may do. Only what was
-      // missed belongs in it, now or before; older events are not new.
-      final missedFrom = _missedRanges.fold(
-        coveredFrom,
-        (from, range) => math.min(from, range.fromUnixMs),
+      // What was missed now or before.
+      final merged = mergeNewestFirst(
+        _events,
+        eventsMissedIn(snap.events, [
+          TimelineMissedRange(fromUnixMs: coveredFrom, toUnixMs: requestedAt),
+          ..._missedRanges,
+        ]),
       );
-      final merged = mergeNewestFirst(_events, [
-        for (final event in snap.events)
-          if (event.timestampUnixMs >= missedFrom) event,
-      ]);
       final missed =
           missedRangesOf(snap.events, sinceUnixMs: coveredFrom, limit: limit);
       final before = _missedRanges;
@@ -339,32 +336,35 @@ class TimelineSessionController extends ChangeNotifier {
       log.isNotEmpty && !sameChannel(log, _systemLog);
 
   /// Reads the newest events of [log], or of every log when empty, and merges
-  /// them into the list.
+  /// those from the missed times into the list.
   Future<void> _readMissedLog(String log) async {
     if (!_isConnected) throw StateError('Service is offline.');
     final epoch = _connectionEpoch;
-    final before = _missedRanges.toSet();
+    // Not another log's, nor a gap noted while this read is running.
+    final readFor = {
+      for (final range in _missedRanges)
+        if (log.isEmpty || sameChannel(range.log, log)) range,
+    };
     final snap = await ipc.getTimelineSnapshot(
       limit: _maxSnapshotEvents,
       channel: log.isEmpty ? _systemLog : log,
     );
     // Cleared, or loaded anew over another connection: not this list's events.
     if (epoch != _connectionEpoch || epoch != _snapshotEpoch) return;
-    final merged = mergeNewestFirst(_events, snap.events);
+    final merged =
+        mergeNewestFirst(_events, eventsMissedIn(snap.events, readFor));
     _events = merged.events;
     _missedRanges = [
       for (final range in _missedRanges)
-        // Another log, or a gap noted while this read was running.
-        if ((log.isNotEmpty && !sameChannel(range.log, log)) ||
-            !before.contains(range))
-          range
-        else
+        if (readFor.contains(range))
           ...stillMissingOf(
             range,
             snap.events,
             limit: _limitOf(snap, _maxSnapshotEvents),
             log: log,
-          ),
+          )
+        else
+          range,
     ];
     _trim();
     _showChanges();
