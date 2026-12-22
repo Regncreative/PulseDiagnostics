@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Lists from PulseService arrive faster, above all long ones such as the events the Timeline loads. Pulse read a reply 4 KB at a time with a pause after each part, so 500 events took more than a second.
 - Pulse connects again after PulseService stopped in the middle of a reply. The first part of that reply stayed in memory and was joined with what the restarted service sent, so Pulse did not recognize its greeting.
 - Timeline, diagnostics and log exports go to the export directory chosen in Settings. They were always written to Downloads.
+- While an event log file (.evtx) is open, Export writes the events of that file, or the one selected in it. It wrote this PC's events instead. Changing a filter also no longer clears the selected event when the filter still shows it.
 
 ## [1.6.2] — 2026-12-20
 
