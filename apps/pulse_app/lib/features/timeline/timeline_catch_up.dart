@@ -2,24 +2,40 @@
 ///
 /// The service subscribes with EvtSubscribeToFutureEvents, so it never sends
 /// what Windows logged while live monitoring was off. A snapshot reads the
-/// newest events of each channel instead; these helpers merge it into the
-/// events on screen and tell whether it reached back far enough.
+/// newest events of each log instead; these helpers merge it into the events on
+/// screen, tell which logs it did not read far enough back, and put a row where
+/// that leaves a gap in the list.
 library;
+
+import 'dart:math' as math;
 
 import 'package:pulse_protocol/pulse_wire.dart';
 
-/// A time in which Windows may have logged events the Timeline does not have.
+import 'timeline_display.dart';
+import 'timeline_incident_engine.dart';
+import 'timeline_query.dart';
+
+/// A time in which an Event Log may have events the Timeline does not have.
 class TimelineMissedRange {
-  const TimelineMissedRange({required this.fromUnixMs, required this.toUnixMs});
+  const TimelineMissedRange({
+    required this.fromUnixMs,
+    required this.toUnixMs,
+    this.log = '',
+  });
 
   /// Live monitoring was off from here on.
   final int fromUnixMs;
 
-  /// The Timeline has every event logged after this moment.
+  /// The Timeline has every event of [log] from this moment on.
   final int toUnixMs;
 
+  /// The Event Log that was not read far enough back. Empty when it may be any
+  /// of them.
+  final String log;
+
   @override
-  String toString() => 'TimelineMissedRange($fromUnixMs..$toUnixMs)';
+  String toString() =>
+      'TimelineMissedRange($fromUnixMs..$toUnixMs ${log.isEmpty ? '*' : log})';
 }
 
 /// Whether [a] is newer than [b], in the order PulseService sorts a
@@ -66,34 +82,131 @@ bool _isNewer(TimelineEvent a, TimelineEvent b) {
   return (events: merged, added: fresh.length);
 }
 
-/// What a catch-up [snapshot] may have left out of the time after
-/// [sinceUnixMs], or null when it has every event of that time.
+/// What reading the newest events left out of the time after [sinceUnixMs]:
+/// one range for each log that was cut off, none when the read has it all.
 ///
-/// The service gives each channel a share of the snapshot, so a busy channel
-/// can be cut off while a quiet one reaches back hours. Each channel is
-/// checked on its own: it is complete when its oldest event in the snapshot is
-/// not newer than [sinceUnixMs]. A channel with no older events at all (a log
-/// cleared while the page was away) is reported too, as nothing can tell it
-/// apart from one that was cut off.
-TimelineMissedRange? missedRangeOf(
-  List<TimelineEvent> snapshot, {
+/// [read] is a snapshot of [limit] events at most: of every log, or of [log]
+/// alone. The service gives each log a share of a snapshot of every log, so a
+/// busy one can be cut off while a quiet one reaches back hours. Each log is
+/// therefore checked on its own: it is complete when its oldest event in [read]
+/// is not newer than [sinceUnixMs]. A log that has no older events at all
+/// (cleared meanwhile) looks cut off too; only reading it alone tells.
+List<TimelineMissedRange> missedRangesOf(
+  List<TimelineEvent> read, {
   required int sinceUnixMs,
+  required int limit,
+  String log = '',
 }) {
-  final oldestByChannel = <String, int>{};
-  for (final event in snapshot) {
-    final at = event.timestampUnixMs;
-    if (at <= 0) continue;
-    final channel = event.channel.toLowerCase();
-    final oldest = oldestByChannel[channel];
-    if (oldest == null || at < oldest) oldestByChannel[channel] = at;
-  }
-  int? completeAfter;
-  for (final oldest in oldestByChannel.values) {
-    if (oldest > sinceUnixMs &&
-        (completeAfter == null || oldest > completeAfter)) {
-      completeAfter = oldest;
+  final oldestByLog = <String, TimelineEvent>{};
+  for (final event in read) {
+    if (event.timestampUnixMs <= 0) continue;
+    final key = event.displayChannel.toLowerCase();
+    final oldest = oldestByLog[key];
+    if (oldest == null || event.timestampUnixMs < oldest.timestampUnixMs) {
+      oldestByLog[key] = event;
     }
   }
-  if (completeAfter == null) return null;
-  return TimelineMissedRange(fromUnixMs: sinceUnixMs, toUnixMs: completeAfter);
+  final cutOff = [
+    for (final oldest in oldestByLog.values)
+      if (oldest.timestampUnixMs > sinceUnixMs) oldest,
+  ];
+  if (cutOff.isEmpty) return const [];
+
+  final full = read.length >= limit;
+  // Fewer events than asked for: that was the whole log.
+  if (log.isNotEmpty && !full) return const [];
+  // Full without reaching back in any log: the events of a log that is not in
+  // it at all may have been cut off too.
+  if (log.isNotEmpty || (full && cutOff.length == oldestByLog.length)) {
+    return [
+      TimelineMissedRange(
+        fromUnixMs: sinceUnixMs,
+        toUnixMs: cutOff.map((e) => e.timestampUnixMs).reduce(math.max),
+        log: log,
+      ),
+    ];
+  }
+  return [
+    for (final oldest in cutOff)
+      TimelineMissedRange(
+        fromUnixMs: sinceUnixMs,
+        toUnixMs: oldest.timestampUnixMs,
+        log: oldest.displayChannel,
+      ),
+  ];
 }
+
+/// What is left of [range] after another read. Arguments as in
+/// [missedRangesOf]. A range of any log becomes one for each log cut off.
+List<TimelineMissedRange> stillMissingOf(
+  TimelineMissedRange range,
+  List<TimelineEvent> read, {
+  required int limit,
+  String log = '',
+}) =>
+    [
+      for (final left in missedRangesOf(
+        read,
+        sinceUnixMs: range.fromUnixMs,
+        limit: limit,
+        log: log,
+      ))
+        if (range.log.isEmpty ||
+            left.log.isEmpty ||
+            sameChannel(range.log, left.log))
+          TimelineMissedRange(
+            fromUnixMs: range.fromUnixMs,
+            toUnixMs: math.min(range.toUnixMs, left.toUnixMs),
+            log: range.log.isEmpty ? left.log : range.log,
+          ),
+    ];
+
+/// [items] with a row where each gap is: below everything the list has
+/// completely, above the first event the gap may hide something from.
+///
+/// One catch-up can leave a range for several logs; that is one gap and gets
+/// one row. So do gaps with nothing to show between them. Events [isPinned]
+/// lists first, whatever their time, stay above the rows.
+List<TimelineListItem> withMissedRanges(
+  List<TimelineListItem> items,
+  List<TimelineMissedRange> ranges, {
+  required bool Function(TimelineEvent event) isPinned,
+}) {
+  if (ranges.isEmpty) return items;
+
+  final gaps = <int, TimelineMissedRangeItem>{};
+  for (final range in ranges) {
+    final gap = TimelineMissedRangeItem(
+      fromUnixMs: range.fromUnixMs,
+      toUnixMs: range.toUnixMs,
+      logs: {if (range.log.isNotEmpty) range.log},
+    );
+    gaps.update(range.fromUnixMs, gap.spanning, ifAbsent: () => gap);
+  }
+
+  final pinned =
+      items.takeWhile((item) => _eventsOf(item).any(isPinned)).length;
+  final rows = <int, TimelineMissedRangeItem>{};
+  for (final gap in gaps.values) {
+    var index = items.length;
+    while (index > pinned && _newestOf(items[index - 1]) < gap.toUnixMs) {
+      index--;
+    }
+    rows.update(index, gap.spanning, ifAbsent: () => gap);
+  }
+  return [
+    for (var i = 0; i <= items.length; i++) ...[
+      ?rows[i],
+      if (i < items.length) items[i],
+    ],
+  ];
+}
+
+List<TimelineEvent> _eventsOf(TimelineListItem item) => switch (item) {
+      TimelineLoneEventItem(:final event) => [event],
+      TimelineIncidentItem(:final incident) => incident.events,
+      TimelineMissedRangeItem() => const [],
+    };
+
+int _newestOf(TimelineListItem item) =>
+    _eventsOf(item).fold(0, (at, e) => math.max(at, e.timestampUnixMs));

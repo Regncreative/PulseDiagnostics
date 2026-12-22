@@ -10,6 +10,7 @@ import 'package:pulse/application/settings_controller.dart';
 import 'package:pulse/application/timeline_library_controller.dart';
 import 'package:pulse/application/timeline_session_controller.dart';
 import 'package:pulse/features/timeline/widgets/timeline_details_panel.dart';
+import 'package:pulse/features/timeline/widgets/timeline_missed_range_row.dart';
 import 'package:pulse/ipc/pulse_ipc_client.dart';
 import 'package:pulse/logging/app_logger.dart';
 import 'package:pulse/presentation/timeline/timeline_page.dart';
@@ -19,6 +20,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Events logged before the test starts: older than any moment the test
 /// stops live monitoring, so a snapshot that reaches them covers a gap.
 final _longAgo = DateTime.now().subtract(const Duration(hours: 1));
+
+/// Longer than a new row waits before it fades in.
+const _rowEntrance = Duration(seconds: 1);
 
 /// Newest first, as PulseService orders a snapshot.
 int _newestFirst(TimelineEvent a, TimelineEvent b) {
@@ -87,19 +91,21 @@ class _FakeEventLog extends PulseIpcClient {
     if (live) _live.add(event);
   }
 
-  /// What CollectLatestMulti returns: the newest events of each channel, at
-  /// most a fair share of [limit] (16 or more) each, then the newest [limit].
+  /// For one log, its newest events. For 'System', which stands for every log
+  /// Pulse follows, what CollectLatestMulti returns: the newest events of each,
+  /// at most a fair share of [limit] (16 or more), then the newest [limit].
   @override
   Future<TimelineSnapshot> getTimelineSnapshot({
     int limit = 100,
-    String channel = '',
+    String channel = 'System',
   }) async {
-    requests.add('snapshot');
+    final one = channel != 'System';
+    requests.add(one ? 'snapshot $channel' : 'snapshot');
     final gate = snapshotGate;
     snapshotGate = null;
     await gate?.future;
     if (snapshotFails) throw TimeoutException('GetTimelineSnapshot');
-    final channels = _log.map((e) => e.channel).toSet();
+    final channels = one ? {channel} : _log.map((e) => e.channel).toSet();
     final perChannel = (limit / channels.length).ceil().clamp(16, limit);
     final events = [
       for (final name in channels)
@@ -157,6 +163,55 @@ void main() {
     whileAway();
     await session.setPageVisible(true);
     await pumpEventQueue();
+  }
+
+  /// Five old events in System and in Application, then [away] new ones in
+  /// Application while another page is open. A snapshot of 20 holds 16 of them.
+  Future<void> startWithBusyApplicationLog({int away = 18}) async {
+    await settings.setStartupSnapshotSize(20);
+    await start(oldEvents: 5);
+    for (var i = 0; i < 5; i++) {
+      service.logLongAgo('old-app-$i', minutesAfter: i, channel: 'Application');
+    }
+    await session.reloadSnapshot();
+    await leaveAndReturn(() {
+      for (var i = 0; i < away; i++) {
+        service.log('app-$i', channel: 'Application');
+      }
+    });
+    service.requests.clear();
+  }
+
+  Future<void> pumpTimeline(WidgetTester tester, {double height = 1000}) async {
+    tester.view.physicalSize = Size(1400, height);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final logger = AppLogger();
+    await settings.completeWelcome();
+    final library = TimelineLibraryController(logger: logger);
+    await library.load();
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<PulseIpcClient>.value(value: service),
+          ChangeNotifierProvider.value(
+            value: ConnectionController(ipc: service, logger: logger),
+          ),
+          ChangeNotifierProvider.value(value: settings),
+          ChangeNotifierProvider.value(value: session),
+          ChangeNotifierProvider.value(value: library),
+          ChangeNotifierProvider.value(
+            value: EvtxImportController(logger: logger),
+          ),
+        ],
+        child: MaterialApp(
+          theme: PulseTheme.dark(),
+          home: const Scaffold(body: TimelinePage(title: 'Timeline')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
   }
 
   setUp(() async {
@@ -266,27 +321,116 @@ void main() {
     expect(missed.fromUnixMs, lessThan(missed.toUnixMs));
   });
 
-  test('a busy channel is checked on its own', () async {
-    // The service shares a snapshot between channels, so a quiet channel's
-    // old events do not prove that a busy one was read far enough back.
-    await settings.setStartupSnapshotSize(20);
-    await start(oldEvents: 5);
-    for (var i = 0; i < 5; i++) {
-      service.logLongAgo('old-app-$i', minutesAfter: i, channel: 'Application');
-    }
-    await session.reloadSnapshot();
+  test('a busy log is checked on its own', () async {
+    // The service shares a snapshot between logs, so a quiet log's old events
+    // do not prove that a busy one was read far enough back.
+    await startWithBusyApplicationLog();
 
-    await leaveAndReturn(() {
-      for (var i = 0; i < 18; i++) {
-        service.log('app-$i', channel: 'Application');
-      }
-    });
-
-    // 16 of the 18 fit in Application's share; the snapshot still reaches
-    // old System events.
     expect(_ids(session), containsAll(['app-17', 'app-2', 'old-4']));
     expect(_ids(session), isNot(contains('app-1')));
+    final missed = session.missedRanges.single;
+    expect(missed.log, 'Application');
+    expect(
+      missed.toUnixMs,
+      session.events.firstWhere((e) => e.eventId == 'app-2').timestampUnixMs,
+    );
+  });
+
+  test('loading the missed events reads the log that was cut off, alone',
+      () async {
+    await startWithBusyApplicationLog();
+    final before = _ids(session);
+
+    expect(await session.loadMissedEvents(), isTrue);
+
+    expect(service.requests, ['snapshot Application']);
+    expect(session.missedRanges, isEmpty);
+    expect(session.loadingMissedEvents, isFalse);
+    expect(_ids(session), containsAll([...before, 'app-1', 'app-0']));
+    expect(_ids(session).toSet(), hasLength(session.events.length));
+    expect(session.events, List.of(session.events)..sort(_newestFirst));
+    expect(session.pendingNewCount, 0);
+  });
+
+  test('a gap too large for one read stays, with what is left of it',
+      () async {
+    await settings.setMaxStoredEvents(2000);
+    await startWithBusyApplicationLog(away: 600);
+
+    expect(await session.loadMissedEvents(), isFalse);
+
+    // The newest 500 of the 600.
+    expect(_ids(session), contains('app-100'));
+    expect(_ids(session), isNot(contains('app-99')));
+    expect(
+      session.missedRanges.single.toUnixMs,
+      session.events.firstWhere((e) => e.eventId == 'app-100').timestampUnixMs,
+    );
+  });
+
+  test('a failed load keeps the gap and says so', () async {
+    await startWithBusyApplicationLog();
+    final before = _ids(session);
+    service.snapshotFails = true;
+
+    await expectLater(session.loadMissedEvents(), throwsA(isA<TimeoutException>()));
+
     expect(session.missedRanges, hasLength(1));
+    expect(session.loadingMissedEvents, isFalse);
+    expect(_ids(session), before);
+  });
+
+  test('what a failed catch-up missed can be loaded', () async {
+    await start();
+    service.snapshotFails = true;
+    await leaveAndReturn(() => service.log('away'));
+    service.snapshotFails = false;
+
+    expect(await session.loadMissedEvents(), isTrue);
+    expect(_ids(session), ['away', 'old-0']);
+    expect(session.missedRanges, isEmpty);
+  });
+
+  test('clearing the Timeline while missed events load keeps it clear',
+      () async {
+    await startWithBusyApplicationLog();
+    final gate = service.snapshotGate = Completer<void>();
+    final load = session.loadMissedEvents();
+    await session.clearTimeline();
+    gate.complete();
+    await load;
+    expect(session.events, isEmpty);
+  });
+
+  test('a reload that does not cover the gap does not hide it', () async {
+    await startWithBusyApplicationLog();
+    await session.reloadSnapshot();
+    // Application gets the same share again, and older System events follow.
+    expect(_ids(session), isNot(contains('app-1')));
+    expect(session.missedRanges, hasLength(1));
+  });
+
+  test('a reload that covers the gap closes it', () async {
+    await startWithBusyApplicationLog();
+    await settings.setStartupSnapshotSize(100);
+    await session.reloadSnapshot();
+    expect(_ids(session), contains('app-0'));
+    expect(session.missedRanges, isEmpty);
+  });
+
+  test('a list that ends above the gap has none', () async {
+    await settings.setStartupSnapshotSize(20);
+    await start();
+    await leaveAndReturn(() {
+      for (var i = 0; i < 30; i++) {
+        service.log('away-$i');
+      }
+    });
+    expect(session.missedRanges, hasLength(1));
+
+    await session.reloadSnapshot();
+    expect(_ids(session).last, 'away-10');
+    expect(session.missedRanges, isEmpty);
   });
 
   test('a snapshot that reaches back before the gap misses nothing',
@@ -393,44 +537,15 @@ void main() {
 
   testWidgets('the Timeline keeps its place and selection while catching up',
       (tester) async {
-    tester.view.physicalSize = const Size(1400, 1000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-
-    final logger = AppLogger();
-    await settings.completeWelcome();
-    final library = TimelineLibraryController(logger: logger);
-    await library.load();
     service = _FakeEventLog(oldEvents: 40);
     session = TimelineSessionController(
       ipc: service,
       settings: settings,
-      logger: logger,
+      logger: AppLogger(),
     );
     session.attach();
     service.connect();
-
-    await tester.pumpWidget(
-      MultiProvider(
-        providers: [
-          ChangeNotifierProvider<PulseIpcClient>.value(value: service),
-          ChangeNotifierProvider.value(
-            value: ConnectionController(ipc: service, logger: logger),
-          ),
-          ChangeNotifierProvider.value(value: settings),
-          ChangeNotifierProvider.value(value: session),
-          ChangeNotifierProvider.value(value: library),
-          ChangeNotifierProvider.value(
-            value: EvtxImportController(logger: logger),
-          ),
-        ],
-        child: MaterialApp(
-          theme: PulseTheme.dark(),
-          home: const Scaffold(body: TimelinePage(title: 'Timeline')),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
+    await pumpTimeline(tester);
 
     await tester.tap(find.text('Old event 39'));
     await tester.pumpAndSettle();
@@ -471,5 +586,89 @@ void main() {
       'old-39',
     );
     expect(find.text('2 new events'), findsOneWidget);
+  });
+
+  group('the row where events may be missing', () {
+    final row = find.byType(TimelineMissedRangeRow);
+
+    double top(WidgetTester tester, Finder finder) =>
+        tester.getTopLeft(finder).dy;
+
+    /// The row is below [above] and above [below].
+    void expectRowBetween(WidgetTester tester, String above, String below) {
+      expect(row, findsOneWidget);
+      expect(top(tester, row), greaterThan(top(tester, find.text(above))));
+      expect(top(tester, row), lessThan(top(tester, find.text(below))));
+    }
+
+    /// Outside the fake clock of testWidgets, which pumpEventQueue needs.
+    Future<void> pumpWithGap(WidgetTester tester) async {
+      await tester.runAsync(startWithBusyApplicationLog);
+      await pumpTimeline(tester, height: 3200);
+    }
+
+    testWidgets('sits where the gap is, also after new events',
+        (tester) async {
+      await pumpWithGap(tester);
+      expectRowBetween(tester, 'Event app-2', 'Old event 4');
+      expect(find.textContaining('may be missing'), findsOneWidget);
+      expect(find.textContaining('the Application log'), findsOneWidget);
+
+      service
+        ..log('new-1')
+        ..log('new-2', channel: 'Application');
+      await tester.pumpAndSettle();
+      expect(top(tester, find.text('Event new-2')),
+          lessThan(top(tester, find.text('Event app-17'))));
+      expectRowBetween(tester, 'Event app-2', 'Old event 4');
+    });
+
+    testWidgets('keeps its place while searching', (tester) async {
+      await pumpWithGap(tester);
+
+      Future<void> search(String text) async {
+        await tester.enterText(find.byType(TextField).first, text);
+        await tester.pumpAndSettle(const Duration(milliseconds: 500));
+      }
+
+      await search('app-5');
+      expect(find.text('Event app-6'), findsNothing);
+      expect(top(tester, row), greaterThan(top(tester, find.text('Event app-5'))));
+
+      await search('OLD EVENT 3');
+      expect(find.text('Event app-5'), findsNothing);
+      expect(top(tester, row), lessThan(top(tester, find.text('Old event 3'))));
+
+      // Nothing found, but it may be among the missing ones.
+      await search('no such event');
+      expect(find.text('Nothing matches'), findsOneWidget);
+      expect(row, findsOneWidget);
+    });
+
+    testWidgets('goes once Refresh has closed the gap', (tester) async {
+      await pumpWithGap(tester);
+      final gate = service.snapshotGate = Completer<void>();
+      await tester.tap(find.descendant(of: row, matching: find.text('Refresh')));
+      await tester.pump();
+      expect(session.loadingMissedEvents, isTrue);
+      expect(row, findsOneWidget);
+      expect(find.text('Event app-2'), findsOneWidget);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+      await tester.pump(_rowEntrance);
+      expect(row, findsNothing);
+      expect(top(tester, find.text('Event app-0')),
+          lessThan(top(tester, find.text('Old event 4'))));
+    });
+
+    testWidgets('stays and says why when Refresh fails', (tester) async {
+      await pumpWithGap(tester);
+      service.snapshotFails = true;
+      await tester.tap(find.descendant(of: row, matching: find.text('Refresh')));
+      await tester.pumpAndSettle();
+      expect(row, findsOneWidget);
+      expect(find.byType(SnackBar), findsOneWidget);
+    });
   });
 }

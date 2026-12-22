@@ -19,6 +19,7 @@ import '../../features/channels/channel_display.dart';
 import '../../features/timeline/timeline_activity.dart';
 import '../../features/privacy/personal_data_redactor.dart';
 import '../../features/timeline/evtx_import.dart';
+import '../../features/timeline/timeline_catch_up.dart';
 import '../../features/timeline/timeline_display.dart';
 import '../../features/timeline/timeline_export.dart';
 import '../../features/timeline/timeline_incident_engine.dart';
@@ -26,6 +27,7 @@ import '../../features/timeline/timeline_empty_copy.dart';
 import '../../features/timeline/timeline_query.dart';
 import '../../features/timeline/widgets/timeline_details_panel.dart';
 import '../../features/timeline/widgets/timeline_event_tile.dart';
+import '../../features/timeline/widgets/timeline_missed_range_row.dart';
 import '../../features/timeline/widgets/timeline_overview_header.dart';
 import '../../ipc/pulse_ipc_client.dart';
 import '../../platform/evtx_file_reader.dart';
@@ -154,6 +156,22 @@ class _TimelinePageState extends State<TimelinePage> {
         duration: PulseTokens.motionSlow,
         curve: PulseTokens.motionEmphasized,
       );
+    }
+  }
+
+  /// Refresh on the row that marks a gap in the list.
+  Future<void> _loadMissedEvents() async {
+    try {
+      final complete =
+          await context.read<TimelineSessionController>().loadMissedEvents();
+      if (complete || !mounted) return;
+      PulseSnack.info(
+        context,
+        'Some events are still missing. Windows logged more than Pulse can '
+        'load at once.',
+      );
+    } catch (e) {
+      if (mounted) PulseSnack.error(context, PulseUserErrors.fromObject(e));
     }
   }
 
@@ -558,7 +576,21 @@ class _TimelinePageState extends State<TimelinePage> {
         ? events
         : events.where((e) => !library.isHiddenType(e)).toList();
     final selectedEvent = _selectedEvent(events);
-    final listItems = _incidentEngine.buildItems(visible);
+    final listItems = withMissedRanges(
+      _incidentEngine.buildItems(visible),
+      // An opened file has no gaps; a filter may rule out what is missing.
+      [
+        if (!viewingFile)
+          for (final range in session.missedRanges)
+            if (_query.mayMatchBetween(
+              range.fromUnixMs,
+              range.toUnixMs,
+              log: range.log,
+            ))
+              range,
+      ],
+      isPinned: (e) => library.isPinned(e.eventId),
+    );
     final selectedRca = selectedEvent == null
         ? null
         : _incidentEngine.hintFromItems(selectedEvent, listItems);
@@ -650,6 +682,8 @@ class _TimelinePageState extends State<TimelinePage> {
                           selectedRca: selectedRca,
                           allVisibleEvents: visible,
                           listItems: listItems,
+                          loadingMissedEvents: session.loadingMissedEvents,
+                          onLoadMissedEvents: _loadMissedEvents,
                           liveActive: liveActive,
                           expandedIncidents: _expandedIncidents,
                           onToggleIncident: (id) {
@@ -753,6 +787,8 @@ class _TimelineBody extends StatelessWidget {
     required this.selectedRca,
     required this.allVisibleEvents,
     required this.listItems,
+    required this.loadingMissedEvents,
+    required this.onLoadMissedEvents,
     required this.liveActive,
     required this.expandedIncidents,
     required this.onToggleIncident,
@@ -802,6 +838,8 @@ class _TimelineBody extends StatelessWidget {
   final TimelineRcaHint? selectedRca;
   final List<TimelineEvent> allVisibleEvents;
   final List<TimelineListItem> listItems;
+  final bool loadingMissedEvents;
+  final VoidCallback onLoadMissedEvents;
   final bool liveActive;
   final Set<String> expandedIncidents;
   final ValueChanged<String> onToggleIncident;
@@ -842,6 +880,13 @@ class _TimelineBody extends StatelessWidget {
 
   /// Inspector width including its 32 px right gutter.
   static const double _detailsPanelWidth = 452;
+
+  Widget _missedRangeRow(TimelineMissedRangeItem gap) => TimelineMissedRangeRow(
+        key: ValueKey('missed|${gap.fromUnixMs}'),
+        gap: gap,
+        loading: loadingMissedEvents,
+        onRefresh: onLoadMissedEvents,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -941,22 +986,30 @@ class _TimelineBody extends StatelessWidget {
                     ? SliverToBoxAdapter(
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 48),
-                          child: PulseEmptyState(
-                            useBrandIllustration: true,
-                            title: hasStoredEvents
-                                ? 'Nothing matches'
-                                : 'Waiting for Windows',
-                            message: hiddenCount > 0
-                                ? '$emptyMessage\n\n'
-                                    '${_hiddenCountLabel(hiddenCount)} '
-                                    'not shown because you hid their type.'
-                                : emptyMessage,
-                            actionLabel: hiddenCount > 0
-                                ? 'Show hidden events'
-                                : (filtersActive ? 'Clear filters' : null),
-                            onAction: hiddenCount > 0
-                                ? onToggleShowHiddenTypes
-                                : (filtersActive ? onClearFilters : null),
+                          child: Column(
+                            children: [
+                              PulseEmptyState(
+                                useBrandIllustration: true,
+                                title: hasStoredEvents
+                                    ? 'Nothing matches'
+                                    : 'Waiting for Windows',
+                                message: hiddenCount > 0
+                                    ? '$emptyMessage\n\n'
+                                        '${_hiddenCountLabel(hiddenCount)} '
+                                        'not shown because you hid their type.'
+                                    : emptyMessage,
+                                actionLabel: hiddenCount > 0
+                                    ? 'Show hidden events'
+                                    : (filtersActive ? 'Clear filters' : null),
+                                onAction: hiddenCount > 0
+                                    ? onToggleShowHiddenTypes
+                                    : (filtersActive ? onClearFilters : null),
+                              ),
+                              // What was looked for may be in a gap.
+                              for (final gap in listItems
+                                  .whereType<TimelineMissedRangeItem>())
+                                _missedRangeRow(gap),
+                            ],
                           ),
                         ),
                       )
@@ -991,6 +1044,9 @@ class _TimelineBody extends StatelessWidget {
                                     event.eventId == selectedEventId,
                                 onTap: () => onSelect(event),
                               );
+                            }
+                            if (item is TimelineMissedRangeItem) {
+                              return _missedRangeRow(item);
                             }
                             final incident =
                                 (item as TimelineIncidentItem).incident;

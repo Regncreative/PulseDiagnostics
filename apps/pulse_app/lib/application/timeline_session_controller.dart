@@ -6,6 +6,7 @@ import 'package:pulse_protocol/pulse_wire.dart';
 import '../app/dev_flags.dart';
 import '../features/timeline/mock_timeline_events.dart';
 import '../features/timeline/timeline_catch_up.dart';
+import '../features/timeline/timeline_query.dart' show sameChannel;
 import '../ipc/pulse_ipc_client.dart';
 import '../logging/app_logger.dart';
 import '../presentation/utils/pulse_user_errors.dart';
@@ -25,6 +26,13 @@ class TimelineSessionController extends ChangeNotifier {
   /// How late a live event may reach the app after Windows logged it. A
   /// catch-up must reach back this much before live monitoring stopped.
   static const _liveDeliveryMargin = Duration(seconds: 5);
+
+  /// The most events PulseService returns for one snapshot (ipc_server.cpp).
+  static const _maxSnapshotEvents = 500;
+
+  /// PulseService answers a snapshot of this log with every log it follows
+  /// (IsDiagnosticsChannelRequest), so it cannot be read alone.
+  static const _systemLog = 'System';
 
   TimelineSessionController({
     required this.ipc,
@@ -93,10 +101,15 @@ class TimelineSessionController extends ChangeNotifier {
 
   List<TimelineMissedRange> _missedRanges = const [];
 
-  /// Times in which events may be missing from [events], newest first: more
-  /// were logged while live monitoring was off than a catch-up could load, or
-  /// the catch-up failed.
+  /// Times in which events may be missing from [events], one for each log: it
+  /// logged more while live monitoring was off than a catch-up could load, or
+  /// the catch-up failed. [loadMissedEvents] tries again.
   List<TimelineMissedRange> get missedRanges => _missedRanges;
+
+  Future<bool>? _missedLoad;
+
+  /// Whether [loadMissedEvents] is running.
+  bool get loadingMissedEvents => _missedLoad != null;
 
   bool get _isConnected => ipc.status.state == IpcConnectionState.connected;
 
@@ -211,16 +224,20 @@ class TimelineSessionController extends ChangeNotifier {
       );
       if (!current()) return false;
       final merged = mergeNewestFirst(_events, snap.events);
-      final missed = missedRangeOf(snap.events, sinceUnixMs: coveredFrom);
-      if (missed != null) {
-        _missedRanges = [missed, ..._missedRanges];
+      final missed = missedRangesOf(
+        snap.events,
+        sinceUnixMs: coveredFrom,
+        limit: _limitOf(snap, settings.startupSnapshotSize),
+      );
+      if (missed.isNotEmpty) {
+        _missedRanges = [...missed, ..._missedRanges];
         logger.warn(
           'TimelineSession',
           'Catch-up incomplete: more events than the snapshot of '
               '${settings.startupSnapshotSize} holds; may miss $missed',
         );
       }
-      if (merged.added > 0 || missed != null) {
+      if (merged.added > 0 || missed.isNotEmpty) {
         _events = merged.events;
         if (!_followsNewest) _pendingNewCount += merged.added;
         _trim();
@@ -247,6 +264,93 @@ class TimelineSessionController extends ChangeNotifier {
     // the list will not get.
     _markMissedSince(requestedAt);
     return false;
+  }
+
+  /// The number of events [snap] could hold: PulseService may lower [asked].
+  static int _limitOf(TimelineSnapshot snap, int asked) =>
+      snap.requestedLimit > 0 ? snap.requestedLimit : asked;
+
+  /// Loads what [missedRanges] lack into the list, and says whether nothing is
+  /// missing any more. Throws if a log could not be read.
+  ///
+  /// A plain reload would not do: it gives each log the same small share again
+  /// and drops the older events. This reads only the logs that were cut off,
+  /// each alone and as far back as the service allows. A range that is still
+  /// not covered stays, with what is left of it.
+  Future<bool> loadMissedEvents() {
+    final running = _missedLoad;
+    if (running != null) return running;
+    final run = _loadMissedEvents().whenComplete(() {
+      _missedLoad = null;
+      _showChanges();
+    });
+    _missedLoad = run;
+    _showChanges();
+    return run;
+  }
+
+  Future<bool> _loadMissedEvents() async {
+    Object? failure;
+    Future<void> read(String log) async {
+      try {
+        await _readMissedLog(log);
+      } catch (e) {
+        failure ??= e;
+        logger.warn('TimelineSession', 'Loading missed events failed: $e');
+      }
+    }
+
+    // Every log at once first when it is not known which ones were cut off.
+    if (_missedRanges.any((r) => !_canReadAlone(r.log))) await read('');
+    final cutOff = {
+      for (final range in _missedRanges)
+        if (_canReadAlone(range.log)) range.log,
+    };
+    for (final log in cutOff) {
+      await read(log);
+    }
+    if (failure case final error?) throw error;
+    return _missedRanges.isEmpty;
+  }
+
+  static bool _canReadAlone(String log) =>
+      log.isNotEmpty && !sameChannel(log, _systemLog);
+
+  /// Reads the newest events of [log], or of every log when empty, and merges
+  /// them into the list.
+  Future<void> _readMissedLog(String log) async {
+    if (!_isConnected) throw StateError('Service is offline.');
+    final epoch = _connectionEpoch;
+    final before = _missedRanges.toSet();
+    final snap = await ipc.getTimelineSnapshot(
+      limit: _maxSnapshotEvents,
+      channel: log.isEmpty ? _systemLog : log,
+    );
+    // Cleared, or loaded anew over another connection: not this list's events.
+    if (epoch != _connectionEpoch || epoch != _snapshotEpoch) return;
+    final merged = mergeNewestFirst(_events, snap.events);
+    _events = merged.events;
+    _missedRanges = [
+      for (final range in _missedRanges)
+        // Another log, or a gap noted while this read was running.
+        if ((log.isNotEmpty && !sameChannel(range.log, log)) ||
+            !before.contains(range))
+          range
+        else
+          ...stillMissingOf(
+            range,
+            snap.events,
+            limit: _limitOf(snap, _maxSnapshotEvents),
+            log: log,
+          ),
+    ];
+    _trim();
+    _showChanges();
+    logger.info(
+      'TimelineSession',
+      'Loaded missed events=${merged.added} log=${log.isEmpty ? '*' : log} '
+          'still missing=${_missedRanges.length}',
+    );
   }
 
   /// Redraws the Timeline, or remembers to while another page is open.
@@ -383,9 +487,17 @@ class TimelineSessionController extends ChangeNotifier {
       );
       if (gen != _fetchGeneration) return;
       _events = List<TimelineEvent>.from(snap.events);
-      // A new list: what the old one missed no longer matters.
+      // A new list. A gap noted before is closed only if this snapshot covers
+      // it; [_trim] drops it if the list now ends above it.
       _missedSinceUnixMs = null;
-      _missedRanges = const [];
+      _missedRanges = [
+        for (final range in _missedRanges)
+          ...stillMissingOf(
+            range,
+            snap.events,
+            limit: _limitOf(snap, settings.startupSnapshotSize),
+          ),
+      ];
       _trim();
       _loadingSnapshot = false;
       _loadError = null;
@@ -443,11 +555,12 @@ class TimelineSessionController extends ChangeNotifier {
       _events = _events.sublist(0, max);
     }
     if (_missedRanges.isEmpty) return;
-    // A range older than every event left is no longer part of the list.
-    final oldest = _events.isEmpty ? null : _events.last.timestampUnixMs;
+    // Nothing older than a range: the list ends there, so it has no gap.
     _missedRanges = [
       for (final range in _missedRanges)
-        if (oldest != null && range.toUnixMs >= oldest) range,
+        if (_events.isNotEmpty &&
+            _events.last.timestampUnixMs < range.toUnixMs)
+          range,
     ];
   }
 

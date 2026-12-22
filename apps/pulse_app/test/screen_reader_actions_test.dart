@@ -6,7 +6,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse/features/crashes/crash_history_summary.dart';
 import 'package:pulse/features/crashes/widgets/crash_overview_header.dart';
+import 'package:pulse/features/timeline/timeline_incident_engine.dart';
 import 'package:pulse/features/timeline/widgets/timeline_event_tile.dart';
+import 'package:pulse/features/timeline/widgets/timeline_missed_range_row.dart';
 import 'package:pulse/presentation/components/pulse_button.dart';
 import 'package:pulse/presentation/components/pulse_focus.dart';
 import 'package:pulse/presentation/components/pulse_nav_rail.dart';
@@ -233,6 +235,45 @@ void main() {
     );
     press(tester, find.bySemanticsLabel(RegExp('^Blue screens: ')));
     expect(picked, CrashCategory.blueScreens);
+    semantics.dispose();
+  });
+
+  testWidgets('the row for missing events is one labelled button',
+      (tester) async {
+    final semantics = tester.ensureSemantics();
+    var refreshes = 0;
+    await pump(
+      tester,
+      TimelineMissedRangeRow(
+        gap: TimelineMissedRangeItem(
+          fromUnixMs: DateTime(2026, 12, 20, 14, 2).millisecondsSinceEpoch,
+          toUnixMs: DateTime(2026, 12, 20, 14, 19).millisecondsSinceEpoch,
+          logs: const {'Application'},
+        ),
+        loading: false,
+        onRefresh: () => refreshes++,
+      ),
+    );
+
+    // The visible Refresh button is not a second control.
+    expect(buttons(tester), [
+      'Events between 20 Dec 14:02 and 20 Dec 14:19 may be missing. '
+          'Live monitoring was off, and Windows wrote more to the Application '
+          'log than Pulse loaded. Refresh',
+    ]);
+    press(tester, find.bySemanticsLabel(RegExp('may be missing')));
+    expect(refreshes, 1);
+    await tester.tap(find.text('Refresh'));
+    expect(refreshes, 2);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    expect(refreshes, 3);
+    // Nothing else to stop at: Tab comes back to the row.
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    expect(refreshes, 4);
     semantics.dispose();
   });
 
