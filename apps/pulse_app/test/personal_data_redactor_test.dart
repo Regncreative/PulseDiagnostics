@@ -205,6 +205,45 @@ void main() {
       expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
     });
 
+    test('stay apart from the "Null" Windows writes for no name', () {
+      // The message of NTLM 4023 is not translated.
+      const message = 'Remote Client Information:\r\n\tUsername: Null\r\n'
+          '\tDomain: Null\r\n\tClient Machine: OTHERPC\r\n'
+          '\tClient Network Name: Null\r\n';
+      const xml = "<Event><EventData><Data Name='Username'>Null</Data>"
+          "<Data Name='DomainName'>Null</Data>"
+          "<Data Name='RemoteClientMachine'>OTHERPC</Data>"
+          "<Data Name='ClientNetworkName'>Null</Data></EventData></Event>";
+      const logon = "<Event><EventData><Data Name='TargetUserName'>bob</Data>"
+          "<Data Name='TargetDomainName'>SERVER</Data></EventData></Event>";
+      final redactor = PersonalDataRedactor.forThisPc(
+        events: [
+          TimelineEvent(
+            providerName: 'Microsoft-Windows-NTLM',
+            winEventId: 4023,
+            message: message,
+            rawXml: xml,
+          ),
+          TimelineEvent(
+            providerName: 'Microsoft-Windows-Security-Auditing',
+            winEventId: 4624,
+            rawXml: logon,
+          ),
+        ],
+      );
+      expect(redactor.redact(message), message.replaceAll('OTHERPC', '[computer]'));
+      expect(redactor.redact(xml), xml.replaceAll('OTHERPC', '[computer]'));
+      // A real domain of the same export, here one that is an ordinary word.
+      expect(
+        redactor.redact('Account Domain:\t\tSERVER\r\n'),
+        'Account Domain:\t\t[computer]\r\n',
+      );
+      expect(
+        redactor.redact(logon),
+        logon.replaceAll('bob', '[user]').replaceAll('SERVER', '[computer]'),
+      );
+    });
+
     test('are collected by forThisPc', () {
       final redactor = PersonalDataRedactor.forThisPc(
         events: [

@@ -299,6 +299,8 @@ class _AccountSearch {
     // Not an account: the default instance name of SQL Server Express, which
     // its events write as COMPUTER\SQLEXPRESS.
     'sqlexpress',
+    // What NTLM events write when there is no user name.
+    'null',
   };
 
   /// Authorities whose accounts are built in, and roots of registry, WMI and
@@ -334,9 +336,9 @@ class _AccountSearch {
     caseSensitive: false,
   );
 
-  /// What Windows writes into a computer field when there is no computer, or
+  /// What Windows writes into a computer or domain field when there is none, or
   /// only an IP address, which is masked as one.
-  static final _notAComputer = RegExp(
+  static final _noDomainName = RegExp(
     r'^(?:local|localhost|none|null|unknown|[\d.]+)$',
     caseSensitive: false,
   );
@@ -573,8 +575,7 @@ class _AccountSearch {
       final name = part.trim().replaceFirst(_leadingBackslashes, '');
       if (name.endsWith(r'$')) {
         _addAccount(name);
-      } else if (!_notAComputer.hasMatch(name) &&
-          !_notAnAccount.hasMatch(name)) {
+      } else if (!_notAnAccount.hasMatch(name)) {
         _addComputer(name);
       }
     }
@@ -595,6 +596,7 @@ class _AccountSearch {
     final domain = value.trim();
     if (domain.length < 2 ||
         domain.startsWith('-') ||
+        _noDomainName.hasMatch(domain) ||
         _notADomain.hasMatch(domain) ||
         _isOtherAuthority(domain)) {
       return;

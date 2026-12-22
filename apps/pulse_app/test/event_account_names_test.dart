@@ -268,6 +268,24 @@ void main() {
       }
     });
 
+    test('and account fields can say that there is no name', () {
+      final names = EventAccountNames.of([
+        event(
+          provider: 'Microsoft-Windows-NTLM',
+          id: 4023,
+          data: {
+            'Username': 'Null',
+            'DomainName': 'Null',
+            'RemoteClientMachine': 'OTHERPC',
+            'ClientNetworkName': 'Null',
+          },
+        ),
+        event(data: {'TargetUserName': 'bob', 'TargetDomainName': 'CONTOSO'}),
+      ]);
+      expect(names.users, {'bob'});
+      expect(names.domains, {'OTHERPC', 'CONTOSO'});
+    });
+
     test('of the same name hold something else in other events', () {
       for (final e in [
         // The user of an application, and a RADIUS client.
