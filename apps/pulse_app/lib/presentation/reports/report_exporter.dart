@@ -87,6 +87,9 @@ class ReportExporter {
     if (!(settings?.maskPersonalDataInExports ?? true)) return null;
     return PersonalDataRedactor.forThisPc(
       events: input.events,
+      serviceAccounts: [
+        for (final e in input.inventory?.services ?? const []) e.account,
+      ],
       secrets: hardwareIdentifiers(input),
     );
   }

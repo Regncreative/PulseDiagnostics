@@ -1,7 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pulse/application/settings_controller.dart';
+import 'package:pulse/logging/app_logger.dart';
 import 'package:pulse/presentation/reports/report_exporter.dart';
 import 'package:pulse/presentation/reports/report_models.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   group('ReportExporter JSON', () {
@@ -113,6 +116,117 @@ void main() {
         expect(text, isNot(contains('SHOP-PC')), reason: format.name);
         expect(text, contains('[user] restarted the PC.'), reason: format.name);
       }
+    });
+
+    /// The report as text, masked the way [ReportExporter.export] does it.
+    String exported(ReportExportInput input, {ReportExporter? exporter}) {
+      final redactor = (exporter ?? ReportExporter()).redactorFor(input);
+      String clean(String text) => redactor?.redact(text) ?? text;
+      return switch (input.format) {
+        ReportFormat.json =>
+          ReportExporter.buildJson(input, redactor: redactor),
+        ReportFormat.csv => clean(ReportExporter.buildCsv(input)),
+        _ => clean(ReportExporter.buildHtml(input)),
+      };
+    }
+
+    const textFormats = [ReportFormat.json, ReportFormat.csv, ReportFormat.html];
+
+    test('masks computers that only an event field names', () {
+      for (final format in textFormats) {
+        final text = exported(ReportExportInput(
+          template: ReportTemplate.timeline,
+          format: format,
+          events: [
+            TimelineEvent(
+              eventId: 'e1',
+              computerName: 'SHOP-PC',
+              providerName: 'Microsoft-Windows-Security-Auditing',
+              winEventId: 4776,
+              summary: 'FRONTDESK checked the credentials of an account.',
+              message: 'Source Workstation:\tFRONTDESK\r\nError Code:\t0x0',
+              rawXml: '<Event><EventData>'
+                  "<Data Name='Workstation'>FRONTDESK</Data>"
+                  '</EventData></Event>',
+            ),
+          ],
+        ));
+        expect(text, isNot(contains('FRONTDESK')), reason: format.name);
+        expect(text, contains('[computer] checked'), reason: format.name);
+      }
+    });
+
+    group('of services', () {
+      ReportExportInput services(ReportFormat format) => ReportExportInput(
+            template: ReportTemplate.serviceInventory,
+            format: format,
+            inventory: InventoryDomainSnapshot(
+              domain: InventoryDomainId.services,
+              services: [
+                for (final (id, account) in [
+                  ('Orders', r'.\alice'),
+                  ('Archive', r'SHOP-PC\bob'),
+                  ('Mirror', r'CONTOSO\carol'),
+                  ('Nightly', r'.\backup'),
+                  ('Farm', r'CONTOSO\svc-farm$'),
+                  ('Spooler', 'LocalSystem'),
+                  ('Dhcp', r'NT AUTHORITY\LocalService'),
+                  ('Dnscache', r'NT Authority\NetworkService'),
+                  ('MSSQLSERVER', r'NT SERVICE\MSSQLSERVER'),
+                ])
+                  InventoryServiceEntry(
+                    id: id,
+                    displayName: '$id service',
+                    account: account,
+                    description: 'Makes a backup.',
+                  ),
+              ],
+            ),
+          );
+
+      test('masks their accounts, not the built-in ones', () {
+        for (final format in textFormats) {
+          final text = exported(services(format));
+          for (final name in [
+            'alice',
+            'SHOP-PC',
+            'bob',
+            'CONTOSO',
+            'carol',
+            r'\backup',
+            'svc-farm',
+          ]) {
+            expect(text, isNot(contains(name)), reason: '${format.name} $name');
+          }
+          final slash = format == ReportFormat.json ? r'\\' : r'\';
+          for (final kept in [
+            '.$slash[user]',
+            '[computer]$slash[user]',
+            'LocalSystem',
+            'NT AUTHORITY${slash}LocalService',
+            'NT Authority${slash}NetworkService',
+            'NT SERVICE${slash}MSSQLSERVER',
+            'Orders service',
+            if (format != ReportFormat.html) 'Makes a backup.',
+          ]) {
+            expect(text, contains(kept), reason: '${format.name} $kept');
+          }
+        }
+      });
+
+      test('keeps their accounts when masking is off', () async {
+        SharedPreferences.setMockInitialValues({});
+        final settings = SettingsController(logger: AppLogger());
+        await settings.load();
+        await settings.setMaskPersonalDataInExports(false);
+        final exporter = ReportExporter(settings: settings);
+        for (final format in textFormats) {
+          final text = exported(services(format), exporter: exporter);
+          for (final name in ['alice', 'SHOP-PC', 'carol', 'svc-farm']) {
+            expect(text, contains(name), reason: '${format.name} $name');
+          }
+        }
+      });
     });
 
     test('encodes timeline events', () {

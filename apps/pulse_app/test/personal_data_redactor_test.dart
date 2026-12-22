@@ -157,6 +157,93 @@ void main() {
       expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
     });
 
+    test('that are ordinary words are masked behind the dot of this PC', () {
+      expect(accounts.redact(r'.\test'), r'.\[user]');
+      expect(accounts.redact(r'a,.\test,b'), r'a,.\[user],b');
+      expect(accounts.redact(r'<td>.\Will</td>'), r'<td>.\[user]</td>');
+      // A relative path is no account.
+      const command = r'cmd /c .\test\run.cmd & .\test.exe & .\test';
+      expect(accounts.redact(command), command);
+    });
+
+    test('and computers that are ordinary words are masked behind a label', () {
+      expect(
+        accounts.redact('Source Workstation:\tSERVER\r\nThe server stopped.'),
+        'Source Workstation:\t[computer]\r\nThe server stopped.',
+      );
+      expect(
+        accounts.redact(r'ClientMachine = SERVER; Path = \\server\share'),
+        r'ClientMachine = [computer]; Path = \\server\share',
+      );
+      expect(
+        accounts.redact('Server name: \\\\SERVER\r\nPath: C:\\server'),
+        'Server name: \\\\[computer]\r\nPath: C:\\server',
+      );
+      expect(
+        accounts.redact("<Data Name='Workstation'>\\\\SERVER</Data>"
+            "<Data Name='UserWorkstations'>SERVER,OTHERPC</Data>"
+            "<Data Name='TaskName'>server</Data>"),
+        "<Data Name='Workstation'>\\\\[computer]</Data>"
+        "<Data Name='UserWorkstations'>[computer],[computer]</Data>"
+        "<Data Name='TaskName'>server</Data>",
+      );
+    });
+
+    test('are looked for in linear time', () {
+      final watch = Stopwatch()..start();
+      for (final text in [
+        'a' * 30000,
+        ' ' * 30000,
+        ':${' ' * 30000}x',
+        r'\' * 30000,
+        r'.\' * 15000,
+        ':=' * 15000,
+        "<Data Name='Workstation'>${'SERVER,' * 5000}x y</Data>",
+      ]) {
+        accounts.redact(text);
+      }
+      expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
+    });
+
+    test('stay apart from the "Null" Windows writes for no name', () {
+      // The message of NTLM 4023 is not translated.
+      const message = 'Remote Client Information:\r\n\tUsername: Null\r\n'
+          '\tDomain: Null\r\n\tClient Machine: OTHERPC\r\n'
+          '\tClient Network Name: Null\r\n';
+      const xml = "<Event><EventData><Data Name='Username'>Null</Data>"
+          "<Data Name='DomainName'>Null</Data>"
+          "<Data Name='RemoteClientMachine'>OTHERPC</Data>"
+          "<Data Name='ClientNetworkName'>Null</Data></EventData></Event>";
+      const logon = "<Event><EventData><Data Name='TargetUserName'>bob</Data>"
+          "<Data Name='TargetDomainName'>SERVER</Data></EventData></Event>";
+      final redactor = PersonalDataRedactor.forThisPc(
+        events: [
+          TimelineEvent(
+            providerName: 'Microsoft-Windows-NTLM',
+            winEventId: 4023,
+            message: message,
+            rawXml: xml,
+          ),
+          TimelineEvent(
+            providerName: 'Microsoft-Windows-Security-Auditing',
+            winEventId: 4624,
+            rawXml: logon,
+          ),
+        ],
+      );
+      expect(redactor.redact(message), message.replaceAll('OTHERPC', '[computer]'));
+      expect(redactor.redact(xml), xml.replaceAll('OTHERPC', '[computer]'));
+      // A real domain of the same export, here one that is an ordinary word.
+      expect(
+        redactor.redact('Account Domain:\t\tSERVER\r\n'),
+        'Account Domain:\t\t[computer]\r\n',
+      );
+      expect(
+        redactor.redact(logon),
+        logon.replaceAll('bob', '[user]').replaceAll('SERVER', '[computer]'),
+      );
+    });
+
     test('are collected by forThisPc', () {
       final redactor = PersonalDataRedactor.forThisPc(
         events: [

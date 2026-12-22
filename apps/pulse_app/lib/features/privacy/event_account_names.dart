@@ -12,22 +12,28 @@ import 'name_pattern.dart';
 ///   names come from the event templates Windows ships
 ///   (`Get-WinEvent -ListProvider`) and the Security event reference:
 ///   https://learn.microsoft.com/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4624
+/// - Event XML fields that hold only a computer, such as `WorkstationName`.
+///   Their names come from the same event templates.
 /// - `COMPUTER\name` and `DOMAIN\name` in messages and XML values. Labels are
 ///   not used, because Windows translates them ("Account Name:").
 ///
 /// Limits: live events carry no XML until their details are opened. There, a
 /// name is found only behind its computer or domain, and only the first word
-/// of a name with spaces when text follows it on the same line.
+/// of a name with spaces when text follows it on the same line. A computer
+/// that stands alone in such a message is not found.
 class EventAccountNames {
   const EventAccountNames._(this.users, this.domains);
 
   /// [knownDomains] are computers and domains whose accounts to look for, next
-  /// to the ones the events name themselves.
+  /// to the ones the events name themselves. [serviceAccounts] are the accounts
+  /// Windows services log on with, see [_AccountSearch.addServiceAccount].
   factory EventAccountNames.of(
     Iterable<TimelineEvent> events, {
     Iterable<String> knownDomains = const [],
+    Iterable<String> serviceAccounts = const [],
   }) {
     final search = _AccountSearch(knownDomains);
+    serviceAccounts.forEach(search.addServiceAccount);
     events.forEach(search.readFields);
     search.readQualifiedNames();
     return EventAccountNames._(search.users, search.domains);
@@ -46,22 +52,26 @@ class EventAccountNames {
   static final _nameAttribute = RegExp('Name=(?:\'([^\']*)\'|"([^"]*)")');
   static final _numberedField = RegExp(r'^param\d+$');
 
-  /// Replaces the account and domain values in Event [xml] for which
-  /// [replacement] returns a text.
+  /// Replaces the account, computer and domain values in Event [xml] for which
+  /// [replacement] returns a text. A computer counts as a domain. A numbered
+  /// field can hold either, so it is tried as both.
   static String replaceFields(
     String xml,
     String? Function(String value, {required bool isDomain}) replacement,
   ) =>
       xml.replaceAllMapped(_element, (m) {
         final field = _fieldName(m);
-        final isDomain = _isDomainField(field);
-        if (!isDomain &&
-            !_isAccountField(field) &&
-            !_numberedField.hasMatch(field)) {
+        final isNumbered = _numberedField.hasMatch(field);
+        final isDomain = _isDomainField(field) ||
+            _computerFields.contains(field) ||
+            _sharedComputerFields.containsKey(field);
+        if (!isDomain && !isNumbered && !_isAccountField(field)) {
           return m.group(0)!;
         }
         final value = m.group(3)!;
-        final text = replacement(_unescape(value).trim(), isDomain: isDomain);
+        final name = _unescape(value).trim();
+        final text = replacement(name, isDomain: isDomain) ??
+            (isNumbered ? replacement(name, isDomain: true) : null);
         if (text == null) return m.group(0)!;
         final start = m.group(0)!.length - '</'.length - value.length;
         return '${m.group(0)!.substring(0, start)}$text</';
@@ -106,6 +116,56 @@ class EventAccountNames {
   static bool _isDomainField(String name) =>
       _domainFields.contains(name) ||
       (name.endsWith('domainname') && name != 'appdomainname');
+
+  /// Fields that hold a computer in every event template that has them.
+  static const _computerFields = {
+    'accountmachine',
+    'clientcomputername',
+    'clientmachine',
+    'clientmachinefqdn',
+    'clientmachinename',
+    'clientnetbiosname',
+    'computer name',
+    'computername',
+    'dcdnsname',
+    'dcname',
+    'dnshostname',
+    'machinename',
+    'recoveryserver',
+    'remoteclientmachine',
+    'remotehost',
+    'subjectmachinename',
+    'targetmachine',
+    'targetservername',
+    'userworkstations',
+    'workstation',
+    'workstationname',
+  };
+
+  /// Fields that hold a computer only in some events, by provider and Event
+  /// ID (null: all of the provider). Elsewhere a `ClientName` is the user of
+  /// an application or a Windows component, and a `ServerName` a COM server.
+  static const _sharedComputerFields = <String, Map<String, Set<int>?>>{
+    'clientname': {
+      'microsoft-windows-security-auditing': {4778, 4779},
+      'microsoft-windows-smbserver': null,
+    },
+    'servername': {
+      'microsoft-windows-security-netlogon': null,
+      'microsoft-windows-smbclient': null,
+    },
+    // "RDP ClientActiveX is trying to connect to the server (%2)".
+    'value': {
+      'microsoft-windows-terminalservices-clientactivexcore': {1024, 1102},
+    },
+  };
+
+  static bool _isComputerField(String name, String provider, int eventId) {
+    if (_computerFields.contains(name)) return true;
+    final providers = _sharedComputerFields[name];
+    if (providers == null || !providers.containsKey(provider)) return false;
+    return providers[provider]?.contains(eventId) ?? true;
+  }
 
   static final _entity = RegExp('&(lt|gt|quot|apos|amp|#[0-9]+|#x[0-9a-f]+);',
       caseSensitive: false);
@@ -166,6 +226,22 @@ const _numberedAccountFields = <String, Map<int, ({String user, String? domain})
   },
 };
 
+/// Computer fields that Windows only numbers, for example "DCOM was unable to
+/// communicate with the computer %1" in 10028. For PrintService 307 see
+/// pMachineName in https://learn.microsoft.com/openspecs/windows_protocols/ms-rprn/b4a22048-7837-460e-b1bd-8d34f4270f29
+const _numberedComputerFields = <String, Map<int, String>>{
+  'microsoft-windows-distributedcom': {
+    10006: 'param2',
+    10008: 'param2',
+    10009: 'param1',
+    10028: 'param1',
+  },
+  'microsoft-windows-printservice': {
+    307: 'param4',
+    372: 'param9',
+  },
+};
+
 /// "User authentication succeeded": its message lists the user, the domain
 /// and the address, each on its own line behind a label.
 const _rdpAuthenticated = 1149;
@@ -223,6 +299,8 @@ class _AccountSearch {
     // Not an account: the default instance name of SQL Server Express, which
     // its events write as COMPUTER\SQLEXPRESS.
     'sqlexpress',
+    // What NTLM events write when there is no user name.
+    'null',
   };
 
   /// Authorities whose accounts are built in, and roots of registry, WMI and
@@ -235,6 +313,11 @@ class _AccountSearch {
     'nt service',
     'nt virtual machine',
     'window manager',
+    // NT AUTHORITY and BUILTIN of a German and a French Windows:
+    // https://learn.microsoft.com/sql/database-engine/configure-windows/configure-windows-service-accounts-and-permissions
+    'autorite nt',
+    'nt-autorität',
+    'vordefiniert',
     'hkcr',
     'hkcu',
     'hklm',
@@ -252,6 +335,15 @@ class _AccountSearch {
     r'[\\/\[\]:;|=,+*?<>"\r\n\t]|^(?:-+|0x[0-9a-f]+|\{.*\}|S-1-[\d-]+|%.*)$',
     caseSensitive: false,
   );
+
+  /// What Windows writes into a computer or domain field when there is none, or
+  /// only an IP address, which is masked as one.
+  static final _noDomainName = RegExp(
+    r'^(?:local|localhost|none|null|unknown|[\d.]+)$',
+    caseSensitive: false,
+  );
+
+  static final _leadingBackslashes = RegExp(r'^\\+');
 
   static final _notADomain = RegExp(r'[\\/\s:;,*?"<>|]');
 
@@ -285,6 +377,20 @@ class _AccountSearch {
   static final _labelledValue =
       RegExp(r'^[^:\r\n]+:[ \t]*([^\s:][^:\r\n]*)$', multiLine: true);
 
+  /// Adds the account a Windows service logs on with: `.\name`, `DOMAIN\name`
+  /// or `name@domain`. Built-in ones (LocalSystem, `NT SERVICE\name`) stay.
+  /// https://learn.microsoft.com/windows/win32/api/winsvc/ns-winsvc-query_service_configw
+  void addServiceAccount(String account) {
+    final value = account.trim();
+    // A driver has an object name instead: "\Driver\Xns".
+    if (value.startsWith(r'\')) return;
+    // A computer cannot be a service account, so "DOMAIN\name$" is a managed
+    // service account here.
+    _addAccount(
+      value.endsWith(r'$') ? value.substring(0, value.length - 1) : value,
+    );
+  }
+
   /// Reads the XML of [event] and remembers its texts.
   void readFields(TimelineEvent event) {
     _addComputer(event.computerName);
@@ -296,8 +402,16 @@ class _AccountSearch {
       fields.add((EventAccountNames._fieldName(m), value));
       _addText(value, isValue: true);
     }
+    final provider = event.providerName.toLowerCase();
     final values = {for (final (field, value) in fields) field: value};
     for (final (field, value) in fields) {
+      if (EventAccountNames._isComputerField(
+        field,
+        provider,
+        event.winEventId,
+      )) {
+        _addComputerValue(value);
+      }
       if (EventAccountNames._isAccountField(field) ||
           // Applications and services have a display name too.
           (field == 'displayname' && values.containsKey('samaccountname'))) {
@@ -306,7 +420,9 @@ class _AccountSearch {
       }
     }
 
-    final provider = event.providerName.toLowerCase();
+    _addComputerValue(
+      values[_numberedComputerFields[provider]?[event.winEventId]] ?? '',
+    );
     final numbered = _numberedAccountFields[provider]?[event.winEventId];
     if (numbered != null) {
       _addAccount(
@@ -452,6 +568,19 @@ class _AccountSearch {
   static bool _isOtherAuthority(String domain) =>
       _otherAuthorities.contains(domain.trim().toLowerCase());
 
+  /// Adds what a computer field holds: `NAME`, `\\NAME`, a full DNS name, the
+  /// account `DOMAIN\NAME$` or, for UserWorkstations, a list of names.
+  void _addComputerValue(String value) {
+    for (final part in value.split(',')) {
+      final name = part.trim().replaceFirst(_leadingBackslashes, '');
+      if (name.endsWith(r'$')) {
+        _addAccount(name);
+      } else if (!_notAnAccount.hasMatch(name)) {
+        _addComputer(name);
+      }
+    }
+  }
+
   /// Adds a computer by its full, host and NetBIOS name. Windows cuts the
   /// last one, which stands in front of account names, to 15 characters.
   void _addComputer(String name) {
@@ -467,6 +596,7 @@ class _AccountSearch {
     final domain = value.trim();
     if (domain.length < 2 ||
         domain.startsWith('-') ||
+        _noDomainName.hasMatch(domain) ||
         _notADomain.hasMatch(domain) ||
         _isOtherAuthority(domain)) {
       return;
