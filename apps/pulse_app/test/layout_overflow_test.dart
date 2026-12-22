@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -174,6 +175,30 @@ void main() {
     expect(find.text('1234'), findsOneWidget);
     // There is no field for an address, only the fixed 127.0.0.1 prefix.
     expect(find.text('127.0.0.1 : '), findsNWidgets(2));
+  });
+
+  testWidgets('The masking setting shows its whole warning', (tester) async {
+    // A subtitle is cut off after three lines, and the warning comes last.
+    await tester.binding.setSurfaceSize(
+      const Size(PulseTokens.windowMinWidth, PulseTokens.windowMinHeight),
+    );
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(await _harness(const SettingsPage(title: 'Settings')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Privacy').first);
+    await tester.pumpAndSettle();
+    final warning = find.textContaining('look through a file before you share it');
+    await tester.dragUntilVisible(
+      warning,
+      find.byType(ListView).last,
+      const Offset(0, -200),
+    );
+
+    final paragraph = tester.renderObject<RenderParagraph>(
+      find.descendant(of: warning, matching: find.byType(RichText)),
+    );
+    expect(paragraph.didExceedMaxLines, isFalse);
   });
 
   testWidgets('Reports page has no overflow at narrow width', (tester) async {
