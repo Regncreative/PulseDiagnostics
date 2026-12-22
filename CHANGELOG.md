@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Events that Windows logged while another page was open now show when the Timeline is opened again. Live monitoring rests on other pages, and coming back only started it again, so those events never appeared until Refresh. The Timeline now loads them on return, while its events stay on screen, in the same place, with the same event selected. If Windows logged more than Pulse could load, a row in the list marks when events may be missing, and its Refresh loads them.
 - Events that Windows logged while the Timeline was loading its first events now show. When Pulse started or reconnected to PulseService, it read the existing events first and started live monitoring after that, so events logged in between never appeared until Refresh. Refresh itself could drop events that arrived while it was loading.
 - Timeline, diagnostics and log exports go to the export directory chosen in Settings. They were always written to Downloads.
+- While an event log file (.evtx) is open, Export writes the events of that file, or the one selected in it. It wrote this PC's events instead. Changing a filter also no longer clears the selected event when the filter still shows it.
 
 ## [1.6.2] — 2026-12-20
 

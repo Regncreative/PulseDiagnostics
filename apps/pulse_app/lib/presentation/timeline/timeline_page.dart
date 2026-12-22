@@ -175,9 +175,15 @@ class _TimelinePageState extends State<TimelinePage> {
     }
   }
 
-  void _pruneSelection(List<TimelineEvent> events) {
+  /// What the page shows, before filters: the opened .evtx file's events, or
+  /// this PC's while no file is open.
+  List<TimelineEvent> get _shownEvents =>
+      context.read<EvtxImportController>().current?.events ??
+      context.read<TimelineSessionController>().events;
+
+  void _pruneSelection() {
     if (_selectedEventId == null) return;
-    final stillVisible = events.any(
+    final stillVisible = _shownEvents.any(
       (e) => e.eventId == _selectedEventId && _query.matches(e),
     );
     if (!stillVisible) {
@@ -186,26 +192,23 @@ class _TimelinePageState extends State<TimelinePage> {
   }
 
   void _onSeverity(TimelineSeverityFilter f) {
-    final events = context.read<TimelineSessionController>().events;
     setState(() {
       _query = _query.copyWith(severity: f);
-      _pruneSelection(events);
+      _pruneSelection();
     });
   }
 
   void _onSource(TimelineSourceFilter f) {
-    final events = context.read<TimelineSessionController>().events;
     setState(() {
       _query = _query.copyWith(source: f);
-      _pruneSelection(events);
+      _pruneSelection();
     });
   }
 
   void _onChannel(String channel) {
-    final events = context.read<TimelineSessionController>().events;
     setState(() {
       _query = _query.copyWith(channel: channel);
-      _pruneSelection(events);
+      _pruneSelection();
     });
   }
 
@@ -220,10 +223,9 @@ class _TimelinePageState extends State<TimelinePage> {
   }
 
   void _onCategory(TimelineCategoryFilter f) {
-    final events = context.read<TimelineSessionController>().events;
     setState(() {
       _query = _query.copyWith(category: f);
-      _pruneSelection(events);
+      _pruneSelection();
     });
   }
 
@@ -232,10 +234,9 @@ class _TimelinePageState extends State<TimelinePage> {
       unawaited(_pickCustomDateRange());
       return;
     }
-    final events = context.read<TimelineSessionController>().events;
     setState(() {
       _query = _query.copyWith(dateRange: f);
-      _pruneSelection(events);
+      _pruneSelection();
     });
   }
 
@@ -252,7 +253,6 @@ class _TimelinePageState extends State<TimelinePage> {
       initialTo: to != null ? DateTime.fromMillisecondsSinceEpoch(to) : now,
     );
     if (picked == null || !mounted) return;
-    final events = context.read<TimelineSessionController>().events;
     setState(() {
       _query = _query.copyWith(
         dateRange: TimelineDateRangeFilter.custom,
@@ -263,50 +263,45 @@ class _TimelinePageState extends State<TimelinePage> {
                 .millisecondsSinceEpoch -
             1,
       );
-      _pruneSelection(events);
+      _pruneSelection();
     });
   }
 
   void _onSearch(String q) {
-    final events = context.read<TimelineSessionController>().events;
     setState(() {
       _query = _query.copyWith(searchQuery: q);
-      _pruneSelection(events);
+      _pruneSelection();
     });
   }
 
   void _onProviderFilter(String v) {
-    final events = context.read<TimelineSessionController>().events;
     setState(() {
       _query = _query.copyWith(providerContains: v);
-      _pruneSelection(events);
+      _pruneSelection();
     });
   }
 
   void _onEventIdFilter(String v) {
-    final events = context.read<TimelineSessionController>().events;
     setState(() {
       _query = _query.copyWith(eventIdEquals: v);
-      _pruneSelection(events);
+      _pruneSelection();
     });
   }
 
   void _onProcessFilter(String v) {
-    final events = context.read<TimelineSessionController>().events;
     setState(() {
       _query = _query.copyWith(processContains: v);
-      _pruneSelection(events);
+      _pruneSelection();
     });
   }
 
   void _clearFilters() {
-    final events = context.read<TimelineSessionController>().events;
     setState(() {
       _query = const TimelineQuery();
       _providerFilterController.clear();
       _eventIdFilterController.clear();
       _processFilterController.clear();
-      _pruneSelection(events);
+      _pruneSelection();
     });
   }
 
@@ -412,13 +407,12 @@ class _TimelinePageState extends State<TimelinePage> {
   void _applySavedSearch(SavedTimelineSearch saved) {
     final q = context.read<TimelineLibraryController>().queryFromSaved(saved);
     if (q == null) return;
-    final events = context.read<TimelineSessionController>().events;
     setState(() {
       _query = q;
       _providerFilterController.text = q.providerContains;
       _eventIdFilterController.text = q.eventIdEquals;
       _processFilterController.text = q.processContains;
-      _pruneSelection(events);
+      _pruneSelection();
     });
   }
 
@@ -440,8 +434,7 @@ class _TimelinePageState extends State<TimelinePage> {
   }
 
   Future<void> _exportVisible({required bool asCsv}) async {
-    final events = context.read<TimelineSessionController>().events;
-    final visible = _visible(events);
+    final visible = _visible(_shownEvents);
     final selected = _selectedEvent(visible);
     final toExport = selected != null ? [selected] : visible;
     if (toExport.isEmpty) {
@@ -562,7 +555,7 @@ class _TimelinePageState extends State<TimelinePage> {
     final viewingFile = imported != null;
     if (!viewingFile) _handleEventsChanged(session);
 
-    final events = imported?.events ?? session.events;
+    final events = _shownEvents;
     final liveActive = !viewingFile && session.liveActive;
     final loadingSnapshot = !viewingFile && session.loadingSnapshot;
     final loadError = viewingFile ? null : session.loadError;

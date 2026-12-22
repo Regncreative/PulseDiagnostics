@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -13,8 +14,10 @@ import 'package:pulse/application/evtx_import_controller.dart';
 import 'package:pulse/application/settings_controller.dart';
 import 'package:pulse/application/timeline_library_controller.dart';
 import 'package:pulse/application/timeline_session_controller.dart';
+import 'package:pulse/features/timeline/evtx_import.dart';
 import 'package:pulse/ipc/pulse_ipc_client.dart';
 import 'package:pulse/logging/app_logger.dart';
+import 'package:pulse/platform/evtx_file_reader.dart';
 import 'package:pulse/presentation/timeline/timeline_page.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -48,6 +51,38 @@ class _SessionWithOneEvent extends TimelineSessionController {
       title: 'A service stopped unexpectedly',
     ),
   ];
+}
+
+/// Two events of an .evtx file from another PC.
+class _FileWithTwoEvents implements EvtxFileReader {
+  @override
+  Future<EvtxImport> read(String path) async => EvtxImport(
+        filePath: path,
+        events: [
+          TimelineEvent(
+            eventId: 'evtx:disk-7',
+            timestampUnixMs: DateTime.now().millisecondsSinceEpoch,
+            severity: Severity.error,
+            channel: 'System',
+            providerName: 'disk',
+            winEventId: 7,
+            title: 'A disk has a bad block',
+          ),
+          TimelineEvent(
+            eventId: 'evtx:dns-1014',
+            timestampUnixMs: DateTime.now().millisecondsSinceEpoch,
+            severity: Severity.warning,
+            channel: 'System',
+            providerName: 'Microsoft-Windows-DNS-Client',
+            winEventId: 1014,
+            title: 'A name lookup timed out',
+          ),
+        ],
+        eventLimit: 0,
+      );
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 void main() {
@@ -132,13 +167,29 @@ void main() {
   });
 
   group('Timeline', () {
-    Future<void> exportVisible(WidgetTester tester, String format) async {
+    late EvtxImportController imports;
+    late String? copied;
+
+    setUp(() {
+      imports = EvtxImportController(
+        logger: logger,
+        reader: _FileWithTwoEvents(),
+      );
+      copied = null;
+    });
+
+    Future<void> openTimeline(WidgetTester tester) async {
       tester.view.physicalSize = const Size(1600, 1000);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         SystemChannels.platform,
-        (_) async => null,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied = (call.arguments as Map)['text'] as String;
+          }
+          return null;
+        },
       );
       addTearDown(
         () => tester.binding.defaultBinaryMessenger
@@ -167,9 +218,7 @@ void main() {
               ),
             ),
             ChangeNotifierProvider.value(value: library),
-            ChangeNotifierProvider.value(
-              value: EvtxImportController(logger: logger),
-            ),
+            ChangeNotifierProvider.value(value: imports),
           ],
           child: MaterialApp(
             theme: PulseTheme.dark(),
@@ -178,10 +227,12 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+    }
 
+    Future<void> export(WidgetTester tester, String menuItem) async {
       await tester.tap(find.byTooltip('Export timeline'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Export visible as $format'));
+      await tester.tap(find.text(menuItem));
 
       // The file is written with real I/O, which only runs in runAsync.
       final done = find.textContaining('Saved to');
@@ -200,7 +251,8 @@ void main() {
       testWidgets('$format goes to the folder chosen in Settings',
           (tester) async {
         await settings.setExportDirectory(chosen.path);
-        await exportVisible(tester, format);
+        await openTimeline(tester);
+        await export(tester, 'Export visible as $format');
         expectOnlyExportIn(
           chosen.path,
           extension: '.${format.toLowerCase()}',
@@ -209,8 +261,75 @@ void main() {
     }
 
     testWidgets('goes to Downloads when no folder is chosen', (tester) async {
-      await exportVisible(tester, 'CSV');
+      await openTimeline(tester);
+      await export(tester, 'Export visible as CSV');
       expectOnlyExportIn(defaultFolder(), extension: '.csv');
+    });
+
+    /// Ids of the events in the only exported file, which was copied too.
+    List<String> exportedEventIds() {
+      final text = exportedFiles().single.readAsStringSync();
+      expect(copied, text);
+      if (text.startsWith('{')) {
+        final events = (jsonDecode(text) as Map)['events'] as List;
+        return [for (final event in events) (event as Map)['event_id'] as String];
+      }
+      return const LineSplitter()
+          .convert(text)
+          .where((line) => !line.startsWith('#'))
+          .skip(1) // Column names.
+          .map((line) => line.split(',').first)
+          .toList();
+    }
+
+    group('with an event log file open', () {
+      setUp(() => imports.open(r'C:\logs\other-pc.evtx'));
+
+      for (final format in ['CSV', 'JSON']) {
+        testWidgets('$format holds the events of the file', (tester) async {
+          await openTimeline(tester);
+          await export(tester, 'Export visible as $format');
+          expect(exportedEventIds(), ['evtx:disk-7', 'evtx:dns-1014']);
+        });
+
+        testWidgets('$format holds only the selected event', (tester) async {
+          await openTimeline(tester);
+          await tester.tap(find.text('A name lookup timed out'));
+          await tester.pumpAndSettle();
+          await export(tester, 'Export selected as $format');
+          expect(exportedEventIds(), ['evtx:dns-1014']);
+        });
+      }
+
+      testWidgets('a filter keeps the selected event while it matches',
+          (tester) async {
+        await openTimeline(tester);
+        await tester.tap(find.text('A name lookup timed out'));
+        await tester.pumpAndSettle();
+        final search = find.byType(TextField).first;
+
+        await tester.enterText(search, 'DNS-Client');
+        await tester.pumpAndSettle(const Duration(seconds: 1));
+        expect(find.text('A disk has a bad block'), findsNothing);
+        await export(tester, 'Export selected as CSV');
+        expect(exportedEventIds(), ['evtx:dns-1014']);
+
+        await tester.enterText(search, 'disk');
+        await tester.pumpAndSettle(const Duration(seconds: 1));
+        expect(find.text('A name lookup timed out'), findsNothing);
+        await tester.tap(find.byTooltip('Export timeline'));
+        await tester.pumpAndSettle();
+        expect(find.text('Export visible as CSV'), findsOneWidget);
+      });
+
+      testWidgets('closing the file exports the events of this PC again',
+          (tester) async {
+        await openTimeline(tester);
+        imports.close();
+        await tester.pumpAndSettle();
+        await export(tester, 'Export visible as CSV');
+        expect(exportedEventIds(), ['scm-7031']);
+      });
     });
   });
 }
