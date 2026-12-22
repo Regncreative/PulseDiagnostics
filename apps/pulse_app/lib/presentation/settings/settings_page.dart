@@ -898,7 +898,9 @@ class _SettingsPageState extends State<SettingsPage> {
               _SettingsRow(
                 icon: LucideIcons.fileText,
                 title: 'Export logs',
-                subtitle: 'Write recent app log lines to Downloads/Pulse',
+                subtitle: settings.exportDirectory.isEmpty
+                    ? 'Write recent app log lines to Downloads/Pulse'
+                    : 'Write recent app log lines to the export directory',
                 trailing: PulseButton(
                   label: 'Export',
                   icon: LucideIcons.download,
