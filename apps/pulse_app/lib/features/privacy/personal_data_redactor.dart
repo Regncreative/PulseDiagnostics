@@ -15,7 +15,9 @@ import 'ordinary_words.dart';
 ///   also an ordinary word ("test") is masked only where an account stands:
 ///   behind `DOMAIN\`, behind a label ("Account Name: test") and in the account
 ///   fields of Event XML
-/// - computer names → `[computer]`
+/// - computer names, also those the exported events name → `[computer]`. One
+///   that is an ordinary word ("SERVER") is masked only in front of an
+///   account, behind a label and in the computer fields of Event XML
 /// - account SIDs (`S-1-5-21-…`) → `S-1-5-21-[sid]`
 /// - e-mail addresses → `[email]`
 /// - IPv4 and MAC addresses → `[ip]` / `[mac]`
@@ -59,18 +61,19 @@ class PersonalDataRedactor {
         '(?<=(?<![\\w\\\\.-])(?:$domain)\\\\+)(?:$name)(?![\\w\\\\])',
         caseSensitive: false,
       );
-      _accountBehindLabel = RegExp(
-        '(?<=[:=][ \\t]*)(?:$name)(?=[ \\t]*(?:["<\\r\\n]|\$))',
-        caseSensitive: false,
-      );
+      _accountBehindLabel = _behindLabel(name);
       _ordinaryAccountNames = {for (final n in names) n.toLowerCase()};
     }
     final domains = _usable(accountDomains.where(isOrdinaryWord));
     if (domains.isNotEmpty) {
+      final domain = anyNamePattern(domains);
       _domainBeforeAccount = RegExp(
-        '(?<![\\w\\\\.-])(?:${anyNamePattern(domains)})(?=\\\\+\\[user\\])',
+        '(?<![\\w\\\\.-])(?:$domain)(?=\\\\+\\[user\\])',
         caseSensitive: false,
       );
+      // Also "Server name: \\SERVER", but not the end of "Path: C:\server".
+      _domainBehindLabel =
+          _behindLabel(domain, prefix: r'(?:(?<=[ \t])\\{1,2})?');
       _ordinaryDomainNames = {for (final d in domains) d.toLowerCase()};
     }
   }
@@ -92,8 +95,10 @@ class PersonalDataRedactor {
             );
     final computer = env['COMPUTERNAME'] ?? '';
     final domain = env['USERDOMAIN'] ?? '';
-    final accounts =
-        EventAccountNames.of(events, knownDomains: [computer, domain]);
+    final accounts = EventAccountNames.of(
+      events,
+      knownDomains: [computer, domain],
+    );
     return PersonalDataRedactor(
       userNames: [env['USERNAME'] ?? '', profileName],
       computerNames: [
@@ -141,6 +146,8 @@ class PersonalDataRedactor {
   static const _sharedProfiles = {'public', 'default', 'default user',
       'all users'};
 
+  static final _leadingBackslashes = RegExp(r'^\\+');
+
   static final _accountSid = RegExp(r'S-1-5-21(?:-\d+){3,4}');
 
   /// Starts only at the first character of a word. Trying every character
@@ -158,6 +165,7 @@ class PersonalDataRedactor {
   RegExp? _accountBehindDomain;
   RegExp? _accountBehindLabel;
   RegExp? _domainBeforeAccount;
+  RegExp? _domainBehindLabel;
   Set<String> _ordinaryAccountNames = const {};
   Set<String> _ordinaryDomainNames = const {};
 
@@ -176,17 +184,19 @@ class PersonalDataRedactor {
       return '${m.group(1)}$userToken';
     });
     out = _replace(out, _accountBehindDomain, userToken);
-    out = _replace(out, _accountBehindLabel, userToken);
+    out = _replaceValue(out, _accountBehindLabel, userToken);
     out = _replace(out, _users, userToken);
     out = _replace(out, _domainBeforeAccount, computerToken);
+    out = _replaceValue(out, _domainBehindLabel, computerToken);
     out = _replace(out, _computers, computerToken);
     if (_ordinaryAccountNames.isNotEmpty || _ordinaryDomainNames.isNotEmpty) {
       out = EventAccountNames.replaceFields(
         out,
         (value, {required isDomain}) {
-          final names = isDomain ? _ordinaryDomainNames : _ordinaryAccountNames;
-          if (!names.contains(value.toLowerCase())) return null;
-          return isDomain ? computerToken : userToken;
+          if (isDomain) return _maskOrdinaryDomains(value);
+          return _ordinaryAccountNames.contains(value.toLowerCase())
+              ? userToken
+              : null;
         },
       );
     }
@@ -199,6 +209,17 @@ class PersonalDataRedactor {
       return '[ip]';
     });
     return out;
+  }
+
+  /// One computer or domain, `\\NAME`, or a list of them. Null: nothing masked.
+  String? _maskOrdinaryDomains(String value) {
+    final masked = value.split(',').map((part) {
+      final name = part.replaceFirst(_leadingBackslashes, '');
+      return _ordinaryDomainNames.contains(name.toLowerCase())
+          ? part.substring(0, part.length - name.length) + computerToken
+          : part;
+    }).join(',');
+    return masked == value ? null : masked;
   }
 
   /// Masks every string inside decoded JSON (maps, lists, strings).
@@ -242,6 +263,19 @@ class PersonalDataRedactor {
         RegExp(RegExp.escape(value), caseSensitive: false),
         token,
       );
+
+  /// Matches [names] as the whole value behind a label, as in "Name: test".
+  /// The first group is what stays in front of the name. A lookbehind would
+  /// read a long run of spaces again at every position.
+  static RegExp _behindLabel(String names, {String prefix = ''}) => RegExp(
+        '([:=][ \\t]*$prefix)(?:$names)(?=[ \\t]*(?:[;"<\\r\\n]|\$))',
+        caseSensitive: false,
+      );
+
+  static String _replaceValue(String text, RegExp? pattern, String token) =>
+      pattern == null
+          ? text
+          : text.replaceAllMapped(pattern, (m) => '${m.group(1)}$token');
 
   static String _replace(String text, RegExp? pattern, String token) =>
       pattern == null ? text : text.replaceAll(pattern, token);

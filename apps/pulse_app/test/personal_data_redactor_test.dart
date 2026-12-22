@@ -157,6 +157,45 @@ void main() {
       expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
     });
 
+    test('and computers that are ordinary words are masked behind a label', () {
+      expect(
+        accounts.redact('Source Workstation:\tSERVER\r\nThe server stopped.'),
+        'Source Workstation:\t[computer]\r\nThe server stopped.',
+      );
+      expect(
+        accounts.redact(r'ClientMachine = SERVER; Path = \\server\share'),
+        r'ClientMachine = [computer]; Path = \\server\share',
+      );
+      expect(
+        accounts.redact('Server name: \\\\SERVER\r\nPath: C:\\server'),
+        'Server name: \\\\[computer]\r\nPath: C:\\server',
+      );
+      expect(
+        accounts.redact("<Data Name='Workstation'>\\\\SERVER</Data>"
+            "<Data Name='UserWorkstations'>SERVER,OTHERPC</Data>"
+            "<Data Name='TaskName'>server</Data>"),
+        "<Data Name='Workstation'>\\\\[computer]</Data>"
+        "<Data Name='UserWorkstations'>[computer],[computer]</Data>"
+        "<Data Name='TaskName'>server</Data>",
+      );
+    });
+
+    test('are looked for in linear time', () {
+      final watch = Stopwatch()..start();
+      for (final text in [
+        'a' * 30000,
+        ' ' * 30000,
+        ':${' ' * 30000}x',
+        r'\' * 30000,
+        r'.\' * 15000,
+        ':=' * 15000,
+        "<Data Name='Workstation'>${'SERVER,' * 5000}x y</Data>",
+      ]) {
+        accounts.redact(text);
+      }
+      expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
+    });
+
     test('are collected by forThisPc', () {
       final redactor = PersonalDataRedactor.forThisPc(
         events: [

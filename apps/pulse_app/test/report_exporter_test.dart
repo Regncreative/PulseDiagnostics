@@ -115,6 +115,44 @@ void main() {
       }
     });
 
+    /// The report as text, masked the way [ReportExporter.export] does it.
+    String exported(ReportExportInput input, {ReportExporter? exporter}) {
+      final redactor = (exporter ?? ReportExporter()).redactorFor(input);
+      String clean(String text) => redactor?.redact(text) ?? text;
+      return switch (input.format) {
+        ReportFormat.json =>
+          ReportExporter.buildJson(input, redactor: redactor),
+        ReportFormat.csv => clean(ReportExporter.buildCsv(input)),
+        _ => clean(ReportExporter.buildHtml(input)),
+      };
+    }
+
+    const textFormats = [ReportFormat.json, ReportFormat.csv, ReportFormat.html];
+
+    test('masks computers that only an event field names', () {
+      for (final format in textFormats) {
+        final text = exported(ReportExportInput(
+          template: ReportTemplate.timeline,
+          format: format,
+          events: [
+            TimelineEvent(
+              eventId: 'e1',
+              computerName: 'SHOP-PC',
+              providerName: 'Microsoft-Windows-Security-Auditing',
+              winEventId: 4776,
+              summary: 'FRONTDESK checked the credentials of an account.',
+              message: 'Source Workstation:\tFRONTDESK\r\nError Code:\t0x0',
+              rawXml: '<Event><EventData>'
+                  "<Data Name='Workstation'>FRONTDESK</Data>"
+                  '</EventData></Event>',
+            ),
+          ],
+        ));
+        expect(text, isNot(contains('FRONTDESK')), reason: format.name);
+        expect(text, contains('[computer] checked'), reason: format.name);
+      }
+    });
+
     test('encodes timeline events', () {
       final events = [
         TimelineEvent(

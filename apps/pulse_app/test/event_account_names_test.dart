@@ -165,6 +165,144 @@ void main() {
     });
   });
 
+  group('computer fields', () {
+    Set<String> computersOf(TimelineEvent e) =>
+        EventAccountNames.of([e]).domains;
+
+    test('name the other computer', () {
+      const wmi = 'Microsoft-Windows-WMI-Activity';
+      for (final e in [
+        event(data: {'WorkstationName': 'OTHERPC'}),
+        event(id: 4648, data: {'TargetServerName': 'OTHERPC'}),
+        event(id: 4776, data: {'Workstation': r'\\OTHERPC'}),
+        event(id: 4778, data: {'ClientName': 'OTHERPC'}),
+        event(id: 4779, data: {'ClientName': 'OTHERPC'}),
+        event(provider: wmi, id: 5858, data: {'ClientMachine': 'OTHERPC'}),
+        event(
+          provider: 'Microsoft-Windows-NTLM',
+          id: 4022,
+          data: {'RemoteClientMachine': 'OTHERPC', 'ClientNetworkName': 'Null'},
+        ),
+        event(
+          provider: 'Microsoft-Windows-SMBClient',
+          id: 30803,
+          data: {'ServerName': r'\OTHERPC'},
+        ),
+        event(
+          provider: 'Microsoft-Windows-SMBServer',
+          id: 1006,
+          data: {'ClientName': r'\\OTHERPC'},
+        ),
+        event(
+          provider: 'Microsoft-Windows-TerminalServices-ClientActiveXCore',
+          id: 1024,
+          data: {'Name': 'ServerAddress', 'Value': 'OTHERPC'},
+        ),
+        event(
+          provider: 'Microsoft-Windows-DistributedCOM',
+          id: 10028,
+          data: {'param1': 'OTHERPC', 'param2': '1a2c'},
+        ),
+      ]) {
+        expect(
+          computersOf(e),
+          {'OTHERPC'},
+          reason: '${e.providerName} ${e.winEventId}',
+        );
+      }
+    });
+
+    test('hold a full name, a computer account or a list', () {
+      expect(
+        computersOf(event(
+          id: 4742,
+          data: {'DnsHostName': 'reception-desk-left.contoso.local'},
+        )),
+        {
+          'reception-desk-left.contoso.local',
+          'reception-desk-left',
+          'reception-desk-',
+        },
+      );
+      final npsLogon = EventAccountNames.of([
+        event(id: 6272, data: {'SubjectMachineName': r'CONTOSO\OTHERPC$'}),
+      ]);
+      expect(npsLogon.domains, {'CONTOSO', 'OTHERPC'});
+      expect(npsLogon.users, isEmpty);
+      expect(
+        computersOf(event(
+          id: 4738,
+          data: {'UserWorkstations': 'FRONTDESK,OTHERPC'},
+        )),
+        {'FRONTDESK', 'OTHERPC'},
+      );
+    });
+
+    test('lead to accounts of that computer in other events', () {
+      expect(
+        EventAccountNames.of([
+          event(data: {'WorkstationName': 'OTHERPC'}),
+          event(message: r'on behalf of user OTHERPC\bob for a reason'),
+        ]).users,
+        {'bob'},
+      );
+    });
+
+    test('hold values that name no computer', () {
+      for (final value in [
+        '-',
+        'Unknown',
+        'LOCAL',
+        'localhost',
+        'Null',
+        '%%1793',
+        '192.0.2.7',
+        '2001:db8::7',
+        'host/files',
+      ]) {
+        expect(
+          computersOf(event(data: {'WorkstationName': value})),
+          isEmpty,
+          reason: value,
+        );
+      }
+    });
+
+    test('of the same name hold something else in other events', () {
+      for (final e in [
+        // The user of an application, and a RADIUS client.
+        event(id: 4665, data: {'ClientName': 'something'}),
+        event(id: 6272, data: {'ClientName': 'something'}),
+        event(
+          provider: 'Microsoft-Windows-PDC',
+          id: 1,
+          data: {'ClientName': 'something'},
+        ),
+        event(
+          provider: 'Microsoft-Windows-AppXDeployment-Server',
+          id: 6209,
+          data: {'ServerName': 'something'},
+        ),
+        event(
+          provider: 'Microsoft-Windows-DistributedCOM',
+          id: 10010,
+          data: {'param1': 'something'},
+        ),
+        event(
+          provider: 'Some Service',
+          id: 1024,
+          data: {'Value': 'something'},
+        ),
+      ]) {
+        expect(
+          computersOf(e),
+          isEmpty,
+          reason: '${e.providerName} ${e.winEventId}',
+        );
+      }
+    });
+  });
+
   group('messages', () {
     test('name accounts behind a known computer', () {
       expect(
