@@ -32,10 +32,6 @@ class TimelineSessionController extends ChangeNotifier {
   /// The most events PulseService returns for one snapshot (ipc_server.cpp).
   static const _maxSnapshotEvents = 500;
 
-  /// PulseService answers a snapshot of this log with every log it follows
-  /// (IsDiagnosticsChannelRequest), so it cannot be read alone.
-  static const _systemLog = 'System';
-
   TimelineSessionController({
     required this.ipc,
     required this.settings,
@@ -323,10 +319,10 @@ class TimelineSessionController extends ChangeNotifier {
     }
 
     // Every log at once first when it is not known which ones were cut off.
-    if (_missedRanges.any((r) => !_canReadAlone(r.log))) await read('');
+    if (_missedRanges.any((r) => r.log.isEmpty)) await read('');
     final cutOff = {
       for (final range in _missedRanges)
-        if (_canReadAlone(range.log)) range.log,
+        if (range.log.isNotEmpty) range.log,
     };
     for (final log in cutOff) {
       await read(log);
@@ -335,27 +331,37 @@ class TimelineSessionController extends ChangeNotifier {
     return _missedRanges.isEmpty;
   }
 
-  static bool _canReadAlone(String log) =>
-      log.isNotEmpty && !sameChannel(log, _systemLog);
-
   /// Reads the newest events of [log], or of every log when empty, and merges
   /// them into the list.
   Future<void> _readMissedLog(String log) async {
     if (!_isConnected) throw StateError('Service is offline.');
     final epoch = _connectionEpoch;
     final before = _missedRanges.toSet();
-    final snap = await ipc.getTimelineSnapshot(
-      limit: _maxSnapshotEvents,
-      channel: log.isEmpty ? _systemLog : log,
-    );
+    final snap = log.isEmpty
+        ? await ipc.getTimelineSnapshot(limit: _maxSnapshotEvents)
+        : await ipc.getTimelineSnapshot(
+            limit: _maxSnapshotEvents,
+            channel: log,
+            singleChannel: true,
+          );
     // Cleared, or loaded anew over another connection: not this list's events.
     if (epoch != _connectionEpoch || epoch != _snapshotEpoch) return;
+    // An older PulseService cannot read System alone and answers with a share
+    // of every log. That is no proof that it read System far enough back.
+    final readLog = sameChannel(snap.channel, log) ? log : '';
+    if (log.isNotEmpty && readLog.isEmpty) {
+      logger.warn(
+        'TimelineSession',
+        'Asked PulseService for $log alone, but it read ${snap.channel}; '
+            'it may be older than this app',
+      );
+    }
     final merged = mergeNewestFirst(_events, snap.events);
     _events = merged.events;
     _missedRanges = [
       for (final range in _missedRanges)
         // Another log, or a gap noted while this read was running.
-        if ((log.isNotEmpty && !sameChannel(range.log, log)) ||
+        if ((readLog.isNotEmpty && !sameChannel(range.log, readLog)) ||
             !before.contains(range))
           range
         else
@@ -363,14 +369,15 @@ class TimelineSessionController extends ChangeNotifier {
             range,
             snap.events,
             limit: _limitOf(snap, _maxSnapshotEvents),
-            log: log,
+            log: readLog,
           ),
     ];
     _trim();
     _showChanges();
     logger.info(
       'TimelineSession',
-      'Loaded missed events=${merged.added} log=${log.isEmpty ? '*' : log} '
+      'Loaded missed events=${merged.added} '
+          'log=${readLog.isEmpty ? '*' : readLog} '
           'still missing=${_missedRanges.length}',
     );
   }

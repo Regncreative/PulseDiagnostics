@@ -49,6 +49,7 @@ class _FakeService extends PulseIpcClient {
   Future<TimelineSnapshot> getTimelineSnapshot({
     int limit = 100,
     String channel = '',
+    bool singleChannel = false,
   }) async {
     if (snapshotFails) throw TimeoutException('GetTimelineSnapshot');
     return TimelineSnapshot(
