@@ -82,7 +82,7 @@ Live pushes: `request_id = 0`, `LiveEventBatch` of **summaries** (Level 1 fields
 |-----------|----------|
 | Slow client | Per-connection drops; ingest unaffected |
 | Disconnect | Destroy connection queue |
-| Reconnect | Gap fill via `QueryRange`, then `SubscribeLive` |
+| Reconnect | `SubscribeLive`, then gap fill via `QueryRange`, so nothing falls between the two |
 
 ---
 

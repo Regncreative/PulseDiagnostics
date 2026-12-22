@@ -34,11 +34,11 @@ List rows carry Level 1+2 plus compact Wevtapi system metadata (task, opcode, ke
 
 ## Live + Historical Merge (UI)
 
-1. Initial snapshot (multi-channel diagnostics set; clients may still send `channel=System`)
-2. `StartLiveMonitoring`
-3. Prepend live summaries; dedupe by `event_id`
+1. `StartLiveMonitoring`, when the Timeline is the open page or notifications for critical events need it, and Live Monitoring is on in Settings. Always before the snapshot: the service sends only what Windows logs after it subscribed (`EvtSubscribeToFutureEvents`), so events logged between a snapshot and a later live start would never arrive
+2. Initial snapshot (multi-channel diagnostics set; clients may still send `channel=System`), requested right behind it without waiting for the answer. The service handles the requests of a client in order, so live is on before it reads the logs. Waiting would let another request in between, such as the first health snapshot, which can take seconds
+3. Live summaries that arrive while the snapshot loads are merged with it, newest first; later ones are prepended. Both dedupe by `event_id`
 4. Scroll back with cursor (when QueryRange lands)
-5. On reconnect: gap-fill snapshot then resubscribe
+5. On reconnect, Retry and toolbar Refresh: the same steps. If live does not start, or stops while the snapshot loads, the session notes that the list lacks what came since, and step 6 loads it
 6. Back on the Timeline after live monitoring was off (another page was open, or live did not start): `StartLiveMonitoring` first, then a snapshot of 500 events, the most the service returns, merged in newest first and deduped by `event_id`. Only events from the missed time are merged, so the list does not grow into the past. Live first, so no event falls between the two. The events stay on screen meanwhile. The service gives each log only a share of a snapshot (63 events with 8 logs), so each log is checked on its own: its oldest snapshot event must reach back before live stopped (minus a 5 s delivery margin). Otherwise the session notes a missed range for that log (`TimelineSessionController.missedRanges`). A failed catch-up notes one for every log
 7. A missed range shows as one row in the list, above the first event older than what the list has completely, also under filters and search. A filter by log or date that rules out the missing events hides it. **Refresh** in that row (`loadMissedEvents`) reads each cut-off log alone, up to the service's 500 events, and merges the result; `System` can only be read together with the others, because the service answers a request for it with every followed log. The row goes when nothing is missing any more, or when the list ends above the gap. What one read cannot reach stays marked. A full reload (toolbar Refresh) keeps the row too if its snapshot does not cover the gap
 

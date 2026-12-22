@@ -814,8 +814,8 @@ void IpcServer::HandleEnvelope(const std::shared_ptr<ClientConnection>& conn,
         "TimelineSnapshot events=" + std::to_string(collected.value().size()) +
             " channel=" + snapshot_channel);
 
-    // Live subscribe is explicit (StartLiveMonitoring) so snapshot always
-    // completes before live pushes are enabled for this client.
+    // Live subscribe is explicit (StartLiveMonitoring). Clients send it before
+    // this request, so no event falls between the snapshot and live pushes.
     return;
   }
 
