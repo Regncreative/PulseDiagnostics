@@ -419,7 +419,9 @@ class PulseIpcClient extends ChangeNotifier {
     return body;
   }
 
-  /// Explicit live subscribe — call only after the historical snapshot finishes.
+  /// Explicit live subscribe. The service sends only what Windows logs from
+  /// then on: call it before [getTimelineSnapshot], so that nothing is lost
+  /// between the two.
   Future<void> startLiveMonitoring({String channel = 'System'}) async {
     final env = Envelope(
       requestId: _nextRequestId++,

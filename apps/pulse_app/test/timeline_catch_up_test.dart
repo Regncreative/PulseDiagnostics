@@ -53,12 +53,23 @@ class _FakeEventLog extends PulseIpcClient {
   /// Answers the next snapshot request late when set.
   Completer<void>? snapshotGate;
 
+  /// Runs once, after the service has read the next snapshot and before its
+  /// answer is back.
+  void Function()? afterSnapshotRead;
+
   @override
   Stream<TimelineEvent> get liveEvents => _live.stream;
 
   void connect() => debugSetStatusForTest(
         const IpcStatus(state: IpcConnectionState.connected),
       );
+
+  void disconnect() {
+    live = false;
+    debugSetStatusForTest(
+      const IpcStatus(state: IpcConnectionState.disconnected),
+    );
+  }
 
   /// An event Windows logged before the test started.
   void logLongAgo(String id, {int minutesAfter = 0, String channel = 'System'}) {
@@ -112,6 +123,9 @@ class _FakeEventLog extends PulseIpcClient {
         ...(_log.where((e) => e.channel == name).toList()..sort(_newestFirst))
             .take(perChannel),
     ]..sort(_newestFirst);
+    final afterRead = afterSnapshotRead;
+    afterSnapshotRead = null;
+    afterRead?.call();
     return TimelineSnapshot(
       events: events.take(limit).toList(),
       requestedLimit: limit,
@@ -142,13 +156,17 @@ void main() {
   late SettingsController settings;
   late TimelineSessionController session;
 
-  Future<void> start({int oldEvents = 1}) async {
+  void createSession({int oldEvents = 1}) {
     service = _FakeEventLog(oldEvents: oldEvents);
     session = TimelineSessionController(
       ipc: service,
       settings: settings,
       logger: AppLogger(),
     );
+  }
+
+  Future<void> start({int oldEvents = 1}) async {
+    createSession(oldEvents: oldEvents);
     session.attach();
     service.connect();
     await pumpEventQueue();
@@ -272,7 +290,7 @@ void main() {
     gate.complete();
     await pumpEventQueue();
 
-    expect(service.requests, ['snapshot', 'start', 'stop', 'start', 'snapshot']);
+    expect(service.requests, ['start', 'snapshot', 'stop', 'start', 'snapshot']);
     expect(_ids(session), ['while loading', 'away', 'old-0']);
   });
 
@@ -547,7 +565,7 @@ void main() {
     await session.setPageVisible(true);
     await pumpEventQueue();
 
-    expect(service.requests, ['snapshot', 'start']);
+    expect(service.requests, ['start', 'snapshot']);
     expect(_ids(session), ['away', 'old-0']);
   });
 
@@ -561,24 +579,19 @@ void main() {
     await session.setPageVisible(true);
     await pumpEventQueue();
 
-    expect(service.requests, ['snapshot', 'start', 'stop']);
+    expect(service.requests, ['start', 'snapshot', 'stop']);
     expect(_ids(session), ['old-0']);
   });
 
   test('a snapshot loaded on another page is caught up on return', () async {
     // PulseService restarted while another page was open: the new
     // connection loads a snapshot, and live rests until the Timeline is back.
-    service = _FakeEventLog();
-    session = TimelineSessionController(
-      ipc: service,
-      settings: settings,
-      logger: AppLogger(),
-    );
+    createSession();
     await session.setPageVisible(false);
     session.attach();
     service.connect();
     await pumpEventQueue();
-    expect(service.live, isFalse);
+    expect(service.requests, ['snapshot']);
     service.log('away');
 
     await session.setPageVisible(true);
@@ -587,14 +600,141 @@ void main() {
     expect(_ids(session), ['away', 'old-0']);
   });
 
+  group('while the first snapshot loads', () {
+    /// Connects, and runs [afterRead] once the service has read the snapshot:
+    /// what Windows logs from then on is not in it.
+    Future<void> connectAnd(void Function() afterRead) async {
+      service.afterSnapshotRead = afterRead;
+      session.attach();
+      service.connect();
+      await pumpEventQueue();
+    }
+
+    test('events logged at start-up show, once and newest first', () async {
+      createSession();
+      final gate = service.snapshotGate = Completer<void>();
+      session.attach();
+      service.connect();
+      await pumpEventQueue();
+      expect(session.loadingSnapshot, isTrue);
+      // Comes live and is in the snapshot too.
+      service
+        ..log('before the read')
+        ..afterSnapshotRead = () => service
+          ..log('after the read-1')
+          ..log('after the read-2');
+      gate.complete();
+      await pumpEventQueue();
+      service.log('later');
+
+      expect(_ids(session), [
+        'later', 'after the read-2', 'after the read-1', 'before the read',
+        'old-0', //
+      ]);
+      expect(service.requests, ['start', 'snapshot']);
+      expect(session.missedRanges, isEmpty);
+    });
+
+    test('events logged during a reconnect show', () async {
+      await start();
+      service.disconnect();
+      await pumpEventQueue();
+      service.log('offline');
+
+      await connectAnd(() => service.log('reconnecting'));
+
+      expect(_ids(session), ['reconnecting', 'offline', 'old-0']);
+      expect(session.missedRanges, isEmpty);
+    });
+
+    test('a refresh keeps what comes live meanwhile', () async {
+      await start();
+      service.afterSnapshotRead = () => service.log('refreshing');
+
+      await session.reloadSnapshot();
+
+      expect(_ids(session), ['refreshing', 'old-0']);
+      expect(service.requests, ['start', 'snapshot', 'snapshot']);
+    });
+
+    test('the list keeps at most Max stored events', () async {
+      await settings.setMaxStoredEvents(50);
+      createSession(oldEvents: 50);
+
+      await connectAnd(() => service
+        ..log('new-1')
+        ..log('new-2'));
+
+      expect(session.events, hasLength(50));
+      expect(_ids(session).take(3), ['new-2', 'new-1', 'old-49']);
+      expect(_ids(session).last, 'old-2');
+    });
+
+    test('with Live Monitoring turned off, only the snapshot loads', () async {
+      await settings.setLiveMonitoringEnabled(false);
+      createSession();
+
+      await connectAnd(() {});
+
+      expect(service.requests, ['snapshot']);
+      expect(session.liveActive, isFalse);
+      expect(_ids(session), ['old-0']);
+    });
+
+    test('when live does not start, the next return loads what came since',
+        () async {
+      createSession();
+      service.startFails = true;
+      await connectAnd(() => service.log('missed'));
+
+      expect(service.requests, ['start', 'snapshot']);
+      expect(session.loadError, isNull);
+      expect(_ids(session), ['old-0']);
+
+      service.startFails = false;
+      await leaveAndReturn(() {});
+      expect(_ids(session), ['missed', 'old-0']);
+    });
+
+    test('when it fails, Retry loads everything', () async {
+      createSession();
+      service.snapshotFails = true;
+      session.attach();
+      service.connect();
+      await pumpEventQueue();
+      expect(session.loadError, isNotNull);
+      expect(session.loadingSnapshot, isFalse);
+      service
+        ..log('failed')
+        ..snapshotFails = false
+        ..afterSnapshotRead = () => service.log('retrying');
+
+      await session.reloadSnapshot();
+
+      expect(session.loadError, isNull);
+      expect(_ids(session), ['retrying', 'failed', 'old-0']);
+      expect(service.requests, ['start', 'snapshot', 'snapshot']);
+    });
+
+    test('leaving the page and coming back misses nothing', () async {
+      createSession();
+
+      await connectAnd(() {
+        unawaited(session.setPageVisible(false));
+        expect(service.live, isFalse);
+        service.log('away');
+        unawaited(session.setPageVisible(true));
+      });
+
+      expect(service.live, isTrue);
+      expect(_ids(session), ['away', 'old-0']);
+      expect(session.missedRanges, isEmpty);
+    });
+  });
+
   testWidgets('the Timeline keeps its place and selection while catching up',
       (tester) async {
-    service = _FakeEventLog(oldEvents: 40);
-    session = TimelineSessionController(
-      ipc: service,
-      settings: settings,
-      logger: AppLogger(),
-    );
+    createSession(oldEvents: 40);
     session.attach();
     service.connect();
     await pumpTimeline(tester);
