@@ -1009,8 +1009,9 @@ class _SettingsPageState extends State<SettingsPage> {
                 title: 'Mask personal details in exports',
                 subtitle:
                     'Hide user and computer names, account SIDs, IP and MAC '
-                    'addresses and serial numbers in reports and exports, so '
-                    'they are safe to share',
+                    'addresses and serial numbers in reports and exports. Some '
+                    'names can remain, so look through a file before you share '
+                    'it',
                 trailing: Switch(
                   value: settings.maskPersonalDataInExports,
                   onChanged: settings.setMaskPersonalDataInExports,

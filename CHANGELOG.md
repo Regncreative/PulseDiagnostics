@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- *Mask personal details in exports* no longer says that masked files are safe to share. Windows writes names into the text of messages, where Pulse cannot always tell them from other words, so the setting now asks to look through a file first.
+
 ### Fixed
 
 - Notifications for critical Windows events arrive on every page and from the tray. Pulse received new events only while the Timeline was the open page, so with any other page open, or after closing the window to the tray from one, critical events raised no notification.
