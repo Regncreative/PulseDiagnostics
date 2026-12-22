@@ -166,8 +166,9 @@ void main() {
   }
 
   /// Five old events in System and in Application, then [away] new ones in
-  /// Application while another page is open. A snapshot of 20 holds 16 of them.
-  Future<void> startWithBusyApplicationLog({int away = 18}) async {
+  /// Application while another page is open. A catch-up reads the newest 250 of
+  /// them: 500 events, shared between two logs.
+  Future<void> startWithBusyApplicationLog({int away = 260}) async {
     await settings.setStartupSnapshotSize(20);
     await start(oldEvents: 5);
     for (var i = 0; i < 5; i++) {
@@ -304,20 +305,48 @@ void main() {
     expect(session.pendingNewCount, 2);
   });
 
-  test('more missed events than one snapshot holds are not hidden', () async {
+  test('a catch-up reads more than the startup snapshot', () async {
     await settings.setStartupSnapshotSize(20);
     await start();
 
     await leaveAndReturn(() {
-      for (var i = 0; i < 30; i++) {
+      for (var i = 0; i < 100; i++) {
         service.log('away-$i');
       }
     });
 
-    expect(_ids(session).first, 'away-29');
+    expect(_ids(session), [for (var i = 99; i >= 0; i--) 'away-$i', 'old-0']);
+    expect(session.missedRanges, isEmpty);
+  });
+
+  test('a catch-up adds what was missed, not older events', () async {
+    await settings.setStartupSnapshotSize(20);
+    await start(oldEvents: 60);
+    session.setStickToTop(false);
+
+    await leaveAndReturn(() => service.log('away'));
+
+    expect(_ids(session), [
+      'away', for (var i = 59; i >= 40; i--) 'old-$i', //
+    ]);
+    expect(session.pendingNewCount, 1);
+  });
+
+  test('more missed events than one snapshot holds are not hidden', () async {
+    await settings.setMaxStoredEvents(2000);
+    await start();
+
+    await leaveAndReturn(() {
+      for (var i = 0; i < 510; i++) {
+        service.log('away-$i');
+      }
+    });
+
+    expect(_ids(session).first, 'away-509');
+    expect(_ids(session), contains('away-10'));
     expect(_ids(session), isNot(contains('away-9')));
     final missed = session.missedRanges.single;
-    expect(missed.toUnixMs, session.events[19].timestampUnixMs);
+    expect(missed.toUnixMs, session.events[499].timestampUnixMs);
     expect(missed.fromUnixMs, lessThan(missed.toUnixMs));
   });
 
@@ -326,13 +355,13 @@ void main() {
     // do not prove that a busy one was read far enough back.
     await startWithBusyApplicationLog();
 
-    expect(_ids(session), containsAll(['app-17', 'app-2', 'old-4']));
-    expect(_ids(session), isNot(contains('app-1')));
+    expect(_ids(session), containsAll(['app-259', 'app-10', 'old-4']));
+    expect(_ids(session), isNot(contains('app-9')));
     final missed = session.missedRanges.single;
     expect(missed.log, 'Application');
     expect(
       missed.toUnixMs,
-      session.events.firstWhere((e) => e.eventId == 'app-2').timestampUnixMs,
+      session.events.firstWhere((e) => e.eventId == 'app-10').timestampUnixMs,
     );
   });
 
@@ -346,7 +375,7 @@ void main() {
     expect(service.requests, ['snapshot Application']);
     expect(session.missedRanges, isEmpty);
     expect(session.loadingMissedEvents, isFalse);
-    expect(_ids(session), containsAll([...before, 'app-1', 'app-0']));
+    expect(_ids(session), containsAll([...before, 'app-9', 'app-0']));
     expect(_ids(session).toSet(), hasLength(session.events.length));
     expect(session.events, List.of(session.events)..sort(_newestFirst));
     expect(session.pendingNewCount, 0);
@@ -402,34 +431,57 @@ void main() {
     expect(session.events, isEmpty);
   });
 
+  test('the next catch-up closes the gap a failed one left', () async {
+    await start();
+    service.snapshotFails = true;
+    await leaveAndReturn(() => service.log('away-1'));
+    expect(session.missedRanges, hasLength(1));
+    service.snapshotFails = false;
+
+    await leaveAndReturn(() => service.log('away-2'));
+
+    expect(_ids(session), ['away-2', 'away-1', 'old-0']);
+    expect(session.missedRanges, isEmpty);
+  });
+
   test('a reload that does not cover the gap does not hide it', () async {
     await startWithBusyApplicationLog();
     await session.reloadSnapshot();
-    // Application gets the same share again, and older System events follow.
-    expect(_ids(session), isNot(contains('app-1')));
-    expect(session.missedRanges, hasLength(1));
+    // A new list with the 16 newest of Application, and older System events:
+    // more is missing now than before.
+    expect(_ids(session), containsAll(['app-244', 'old-4']));
+    expect(_ids(session), isNot(contains('app-243')));
+    expect(
+      session.missedRanges.single.toUnixMs,
+      session.events.firstWhere((e) => e.eventId == 'app-244').timestampUnixMs,
+    );
   });
 
   test('a reload that covers the gap closes it', () async {
-    await startWithBusyApplicationLog();
-    await settings.setStartupSnapshotSize(100);
+    await start();
+    service.snapshotFails = true;
+    await leaveAndReturn(() => service.log('away'));
+    service.snapshotFails = false;
+    expect(session.missedRanges, hasLength(1));
+
     await session.reloadSnapshot();
-    expect(_ids(session), contains('app-0'));
+    expect(_ids(session), ['away', 'old-0']);
     expect(session.missedRanges, isEmpty);
   });
 
   test('a list that ends above the gap has none', () async {
     await settings.setStartupSnapshotSize(20);
+    await settings.setMaxStoredEvents(2000);
     await start();
     await leaveAndReturn(() {
-      for (var i = 0; i < 30; i++) {
+      for (var i = 0; i < 510; i++) {
         service.log('away-$i');
       }
     });
     expect(session.missedRanges, hasLength(1));
 
     await session.reloadSnapshot();
-    expect(_ids(session).last, 'away-10');
+    expect(_ids(session).last, 'away-490');
     expect(session.missedRanges, isEmpty);
   });
 
@@ -604,13 +656,14 @@ void main() {
     /// Outside the fake clock of testWidgets, which pumpEventQueue needs.
     Future<void> pumpWithGap(WidgetTester tester) async {
       await tester.runAsync(startWithBusyApplicationLog);
-      await pumpTimeline(tester, height: 3200);
+      // Tall enough to build every row.
+      await pumpTimeline(tester, height: 40000);
     }
 
     testWidgets('sits where the gap is, also after new events',
         (tester) async {
       await pumpWithGap(tester);
-      expectRowBetween(tester, 'Event app-2', 'Old event 4');
+      expectRowBetween(tester, 'Event app-10', 'Old event 4');
       expect(find.textContaining('may be missing'), findsOneWidget);
       expect(find.textContaining('the Application log'), findsOneWidget);
 
@@ -619,8 +672,8 @@ void main() {
         ..log('new-2', channel: 'Application');
       await tester.pumpAndSettle();
       expect(top(tester, find.text('Event new-2')),
-          lessThan(top(tester, find.text('Event app-17'))));
-      expectRowBetween(tester, 'Event app-2', 'Old event 4');
+          lessThan(top(tester, find.text('Event app-259'))));
+      expectRowBetween(tester, 'Event app-10', 'Old event 4');
     });
 
     testWidgets('keeps its place while searching', (tester) async {
@@ -631,12 +684,12 @@ void main() {
         await tester.pumpAndSettle(const Duration(milliseconds: 500));
       }
 
-      await search('app-5');
-      expect(find.text('Event app-6'), findsNothing);
-      expect(top(tester, row), greaterThan(top(tester, find.text('Event app-5'))));
+      await search('EVENT APP-25');
+      expect(find.text('Event app-26'), findsNothing);
+      expect(top(tester, row), greaterThan(top(tester, find.text('Event app-25'))));
 
       await search('OLD EVENT 3');
-      expect(find.text('Event app-5'), findsNothing);
+      expect(find.text('Event app-25'), findsNothing);
       expect(top(tester, row), lessThan(top(tester, find.text('Old event 3'))));
 
       // Nothing found, but it may be among the missing ones.
@@ -652,7 +705,7 @@ void main() {
       await tester.pump();
       expect(session.loadingMissedEvents, isTrue);
       expect(row, findsOneWidget);
-      expect(find.text('Event app-2'), findsOneWidget);
+      expect(find.text('Event app-10'), findsOneWidget);
 
       gate.complete();
       await tester.pumpAndSettle();

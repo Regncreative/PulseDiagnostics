@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
@@ -219,25 +220,37 @@ class TimelineSessionController extends ChangeNotifier {
     final requestedAt = _nowUnixMs;
     var caughtUp = false;
     try {
-      final snap = await ipc.getTimelineSnapshot(
-        limit: settings.startupSnapshotSize,
-      );
+      // As much as the service allows, not the startup size: a log gets only
+      // its share of it, and a busy one soon logs more than a small share.
+      final snap = await ipc.getTimelineSnapshot(limit: _maxSnapshotEvents);
       if (!current()) return false;
-      final merged = mergeNewestFirst(_events, snap.events);
-      final missed = missedRangesOf(
-        snap.events,
-        sinceUnixMs: coveredFrom,
-        limit: _limitOf(snap, settings.startupSnapshotSize),
+      final limit = _limitOf(snap, _maxSnapshotEvents);
+      // The read reaches back further than the list may do. Only what was
+      // missed belongs in it, now or before; older events are not new.
+      final missedFrom = _missedRanges.fold(
+        coveredFrom,
+        (from, range) => math.min(from, range.fromUnixMs),
       );
+      final merged = mergeNewestFirst(_events, [
+        for (final event in snap.events)
+          if (event.timestampUnixMs >= missedFrom) event,
+      ]);
+      final missed =
+          missedRangesOf(snap.events, sinceUnixMs: coveredFrom, limit: limit);
+      final before = _missedRanges;
+      _missedRanges = [
+        ...missed,
+        for (final range in before)
+          ...stillMissingOf(range, snap.events, limit: limit),
+      ];
       if (missed.isNotEmpty) {
-        _missedRanges = [...missed, ..._missedRanges];
         logger.warn(
           'TimelineSession',
-          'Catch-up incomplete: more events than the snapshot of '
-              '${settings.startupSnapshotSize} holds; may miss $missed',
+          'Catch-up incomplete: more events than the snapshot of $limit '
+              'holds; may miss $missed',
         );
       }
-      if (merged.added > 0 || missed.isNotEmpty) {
+      if (merged.added > 0 || missed.isNotEmpty || before.isNotEmpty) {
         _events = merged.events;
         if (!_followsNewest) _pendingNewCount += merged.added;
         _trim();
@@ -496,6 +509,7 @@ class TimelineSessionController extends ChangeNotifier {
             range,
             snap.events,
             limit: _limitOf(snap, settings.startupSnapshotSize),
+            replacesList: true,
           ),
       ];
       _trim();

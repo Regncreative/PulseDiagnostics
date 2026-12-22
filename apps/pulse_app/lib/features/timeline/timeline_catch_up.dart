@@ -138,11 +138,15 @@ List<TimelineMissedRange> missedRangesOf(
 
 /// What is left of [range] after another read. Arguments as in
 /// [missedRangesOf]. A range of any log becomes one for each log cut off.
+///
+/// With [replacesList] the events of [read] are the whole list from now on, so
+/// what was loaded before no longer makes the range shorter.
 List<TimelineMissedRange> stillMissingOf(
   TimelineMissedRange range,
   List<TimelineEvent> read, {
   required int limit,
   String log = '',
+  bool replacesList = false,
 }) =>
     [
       for (final left in missedRangesOf(
@@ -156,7 +160,9 @@ List<TimelineMissedRange> stillMissingOf(
             sameChannel(range.log, left.log))
           TimelineMissedRange(
             fromUnixMs: range.fromUnixMs,
-            toUnixMs: math.min(range.toUnixMs, left.toUnixMs),
+            toUnixMs: replacesList
+                ? left.toUnixMs
+                : math.min(range.toUnixMs, left.toUnixMs),
             log: range.log.isEmpty ? left.log : range.log,
           ),
     ];
