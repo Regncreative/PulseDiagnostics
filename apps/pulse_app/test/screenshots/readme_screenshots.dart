@@ -75,6 +75,7 @@ const _outputs = <String, (String?, String?)>{
   'reports': ('reports', 'reports'),
   'diagnostics': ('diagnostics', null),
   'assistant': ('assistant', 'assistant'),
+  'settings': ('settings', null),
 };
 
 const _readmeDir = '../../docs/readme';
@@ -451,8 +452,6 @@ void main() {
     moment.backToNow();
 
     await _openPage(tester, 'Crashes');
-    await tester.tap(find.text('Discord Crashed').first);
-    await _settle(tester);
     await _capture(tester, 'crashes');
 
     await _openPage(tester, 'System Health');
@@ -468,13 +467,9 @@ void main() {
     await _capture(tester, 'history');
 
     await _openPage(tester, 'Inventory');
-    await tester.tap(find.text('PulseService · running · automatic').first);
-    await _settle(tester);
     await _capture(tester, 'inventory');
 
     await _openPage(tester, 'Reports');
-    await tester.tap(find.text('Crash history').first);
-    await _settle(tester);
     await _capture(tester, 'reports');
 
     await _openPage(tester, 'Diagnostics');
@@ -492,6 +487,16 @@ void main() {
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await _settle(tester, seconds: 3);
     await _capture(tester, 'assistant');
+
+    await tester.tap(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Tooltip &&
+            (widget.message ?? '').startsWith('Settings'),
+      ),
+    );
+    await _settle(tester);
+    await _capture(tester, 'settings');
 
     // Tear the app down so its timers stop before the test ends.
     await tester.pumpWidget(const SizedBox.shrink());

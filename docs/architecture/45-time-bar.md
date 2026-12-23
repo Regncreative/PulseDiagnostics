@@ -41,7 +41,7 @@ The controllers live as long as the app. They ask PulseService only while a page
 | Page | Content |
 |------|---------|
 | Timeline (Ctrl+1) | Sentence, chart of the window, *What Windows reported*, the apps of the moment, time bar. An event opens in place |
-| System Health | Five columns, one per resource. *All apps and services* for now; for a past minute the apps that used the most |
+| System Health | Now: five columns, one per resource, and *All apps and services*. A past minute: five rows around one line, half an hour before and after, with the apps that used the most |
 | History (Ctrl+8) | Seven days, one row each: a sentence, the chart, the problems. An event or a day opens on the Timeline |
 
 ## Rules

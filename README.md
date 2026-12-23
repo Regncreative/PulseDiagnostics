@@ -163,7 +163,7 @@ Full notes: [v1.4.3](docs/releases/v1.4.3.md) · [v1.4.2](docs/releases/v1.4.2.m
 - Software: installed programs, drivers and Windows services
 
 **Reports and diagnostics**
-- Health, Timeline, crash history, Diagnostics and inventory reports as JSON, CSV, HTML or PDF, saved locally
+- Crash history, Timeline, health, Diagnostics and inventory reports as PDF, HTML, CSV or JSON. You see the file before it is saved
 - Service and IPC diagnostics with a support bundle you can attach to an issue
 
 **Assistant (optional)**
@@ -172,7 +172,7 @@ Full notes: [v1.4.3](docs/releases/v1.4.3.md) · [v1.4.2](docs/releases/v1.4.2.m
 
 **App**
 - Dark-first Midnight design, Ctrl+K command search, custom title bar, DPI aware
-- Settings for appearance, background mode, System Health, Timeline, diagnostics, performance, privacy and updates; all stored locally
+- Settings with a live preview of the look, and one page that lists everything Pulse keeps on this PC and for how long
 
 <p align="center">
   <img src="docs/readme/history.png" alt="History: the last seven days" width="99%" />

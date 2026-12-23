@@ -163,10 +163,10 @@ Wire codecs hand-maintained (`pulse.proto` + C++/Dart `pulse_wire`).
 ## 6. UI
 
 - New **Inventory** shell destination.
-- Hierarchical inventory browser (System / Devices / Software); all P0/P1/P2 leaves implemented.
-- Virtualized lists; search client-side; refresh control; last-updated + generation.
+- Starts with the whole PC on one page (`InventorySummary`, `inventory_overview.dart`): one line per part and whether every device works. All P0/P1/P2 domains are implemented.
+- A line opens its list (`inventory_table.dart`) with filters and sorting; an item opens in place. Virtualized; the search is client-side and covers every domain at once.
 - Status banners for unsupported / denied / truncated.
-- P2 detail panel is **sectioned** (Identity / Chassis / Topology / Capabilities /
+- P2 details are **sectioned** (Identity / Chassis / Topology / Capabilities /
   Hardware / Network / Driver, per domain) via `inventory_detail_model.dart` —
   not a flat key/value dump.
 
