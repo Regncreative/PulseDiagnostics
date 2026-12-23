@@ -95,8 +95,9 @@ Windows ships two tools for this. Pulse does not replace them; it sits between t
 - **Crash history report** and a crash history tool for the local Assistant.
 - **1.6.1:** the app is now called Pulse Diagnostics. PulseService starts on Windows Server without the Wireless LAN Service feature, and on PCs with two GPUs System Health shows the dedicated one.
 - **1.6.2:** follow up to 16 more event logs, pin favorites and filter the Timeline to one log. Pulse uses far less processor time while idle, the Start menu shows one entry instead of two, and PulseService stops reading events when no window shows the live Timeline.
+- **1.6.3:** the Timeline shows events Windows logged while another page was open or while Pulse was starting, and notifications for critical events arrive on every page and from the tray. Exports go to the folder you choose, contain the events of an opened `.evtx` file, and hide the names of other accounts and computers.
 
-Full notes: [v1.6.2](docs/releases/v1.6.2.md) · [v1.6.1](docs/releases/v1.6.1.md) · [v1.6.0](docs/releases/v1.6.0.md) · [CHANGELOG](CHANGELOG.md)
+Full notes: [v1.6.3](docs/releases/v1.6.3.md) · [v1.6.2](docs/releases/v1.6.2.md) · [v1.6.1](docs/releases/v1.6.1.md) · [v1.6.0](docs/releases/v1.6.0.md) · [CHANGELOG](CHANGELOG.md)
 
 ## What's new in 1.5
 
@@ -205,7 +206,7 @@ The release also has a payload ZIP. It still needs PulseService and is not a por
 Each release lists SHA-256 checksums in `SHA256SUMS.txt`:
 
 ```powershell
-Get-FileHash .\PulseDiagnostics-Setup-1.6.2-windows-x64.exe -Algorithm SHA256
+Get-FileHash .\PulseDiagnostics-Setup-1.6.3-windows-x64.exe -Algorithm SHA256
 ```
 
 Releases are not code-signed yet (see [Code signing policy](#code-signing-policy)), so SmartScreen or some antivirus tools may warn about a new file. More help: [installation guide](docs/guides/installation.md) · [troubleshooting](docs/guides/troubleshooting.md) · [upgrade notes](docs/guides/upgrade-notes.md)
@@ -320,7 +321,7 @@ Every feature should answer one question: **"What is Windows doing right now?"**
 | [AGENTS.md](AGENTS.md) | Product principles and development rules |
 | [docs/architecture](docs/architecture/README.md) | Architecture package and ADRs |
 | [docs/guides](docs/guides/installation.md) | Installation, troubleshooting, upgrade notes, security |
-| [docs/releases](docs/releases/v1.6.2.md) | Release notes |
+| [docs/releases](docs/releases/v1.6.3.md) | Release notes |
 | [CHANGELOG.md](CHANGELOG.md) | Version history |
 | [BUILD.md](BUILD.md) · [DEVELOPMENT.md](DEVELOPMENT.md) | Building and local workflow |
 | [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) | Contributing and vulnerability reports |

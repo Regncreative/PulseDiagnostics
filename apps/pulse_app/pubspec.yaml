@@ -1,7 +1,7 @@
 name: pulse
 description: Pulse — Windows diagnostics
 publish_to: "none"
-version: 1.6.2+27
+version: 1.6.3+28
 
 environment:
   sdk: ^3.12.2
@@ -70,7 +70,7 @@ msix_config:
   publisher_display_name: Regncreative
   identity_name: Regncreative.PulseDiagnostics
   publisher: CN=72B69D57-C9E8-4280-AF56-B142286B0D20
-  msix_version: 1.6.2.0
+  msix_version: 1.6.3.0
   logo_path: assets/branding/app_icon_512.png
   trim_logo: false
   languages: en-us
@@ -81,7 +81,7 @@ msix_config:
   sign_msix: false
   install_certificate: false
   output_path: ../../dist/msix
-  output_name: PulseDiagnostics-1.6.2-Store
+  output_name: PulseDiagnostics-1.6.3-Store
   # Desktop bridge client + LocalService packaged PulseService (desktop6:Service).
   # Partner Center must approve the packagedServices restricted capability.
   capabilities: runFullTrust, internetClient, packagedServices
