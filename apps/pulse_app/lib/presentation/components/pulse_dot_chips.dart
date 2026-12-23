@@ -37,12 +37,12 @@ class PulseDotChips extends StatelessWidget {
   }
 }
 
-/// A choice with the colour it has in the chart below it, its name and
-/// optionally its amount.
+/// A choice with its name and optionally its amount and the colour it has in
+/// the chart below it.
 class PulseDotChip extends StatelessWidget {
   const PulseDotChip({
     super.key,
-    required this.color,
+    this.color,
     required this.label,
     required this.selected,
     required this.onPressed,
@@ -55,7 +55,8 @@ class PulseDotChip extends StatelessWidget {
   static const double _height = 34;
   static const double _dotSize = 9;
 
-  final Color color;
+  /// Null for a choice without a dot.
+  final Color? color;
   final String label;
   final bool selected;
   final VoidCallback onPressed;
@@ -102,15 +103,17 @@ class PulseDotChip extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    width: _dotSize,
-                    height: _dotSize,
-                    decoration: BoxDecoration(
-                      color: color,
-                      shape: BoxShape.circle,
+                  if (color != null) ...[
+                    Container(
+                      width: _dotSize,
+                      height: _dotSize,
+                      decoration: BoxDecoration(
+                        color: color,
+                        shape: BoxShape.circle,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
+                    const SizedBox(width: 8),
+                  ],
                   Text(
                     label,
                     style: selected

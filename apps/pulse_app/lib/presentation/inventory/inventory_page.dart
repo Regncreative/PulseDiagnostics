@@ -1,1531 +1,312 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
-import 'inventory_catalog.dart';
-import 'inventory_detail_model.dart';
-
 import '../../app/theme/pulse_theme.dart';
-import '../../features/timeline/widgets/detail_section.dart';
+import '../../application/inventory_controller.dart';
+import '../../application/shell_navigation.dart';
+import '../../features/inventory/inventory_items.dart';
+import '../../features/inventory/inventory_summary.dart';
+import '../../features/inventory/widgets/inventory_overview.dart';
+import '../../features/inventory/widgets/inventory_table.dart';
 import '../../ipc/pulse_ipc_client.dart';
-import '../../logging/app_logger.dart';
 import '../components/pulse_app_bar.dart';
-import '../components/pulse_badge.dart';
-import '../components/pulse_page_columns.dart';
-import '../components/pulse_side_nav.dart';
-import '../components/pulse_side_panel.dart';
+import '../components/pulse_button.dart';
+import '../components/pulse_dot_chips.dart';
 import '../components/pulse_empty_state.dart';
+import '../components/pulse_link.dart';
+import '../components/pulse_page_headline.dart';
+import '../components/pulse_refresh_button.dart';
+import '../components/pulse_search_field.dart';
 import '../components/service_lifecycle_controls.dart';
-import '../health/health_view_models.dart' show formatBytesBinary;
+import '../reports/report_models.dart';
 import '../utils/pulse_snack.dart';
-import '../utils/pulse_user_errors.dart';
 
-enum _SortField { title, id, subtitle }
-
-/// Professional inventory browser (ADR-011) — tree nav + virtualized catalog.
+/// What is built in, connected and installed (ADR-011). Starts with the whole
+/// PC on one page; a line of it, or a result of the search, opens the list.
 class InventoryPage extends StatefulWidget {
   const InventoryPage({super.key, required this.title});
 
   final String title;
 
-  /// Bumped by AppShell when Inventory becomes the visible IndexedStack child
-  /// so a page that mounted before IPC was ready can load once visible.
-  static final ValueNotifier<int> visibilityTick = ValueNotifier<int>(0);
-
   @override
   State<InventoryPage> createState() => _InventoryPageState();
 }
 
-/// Space beside the texts of the middle column.
-const double _columnPadX = 24;
+class _InventoryPageState extends State<InventoryPage> {
+  /// The list that is open; null shows the whole PC.
+  InventoryDomainId? _domain;
 
-class _InventoryPageState extends State<InventoryPage>
-    with AutomaticKeepAliveClientMixin {
-  InventoryDomainId _domain = InventoryDomainId.services;
+  /// The search of the whole PC; kept while one of its results is open.
+  String _pcQuery = '';
+  String _listQuery = '';
 
-  /// Per-domain snapshots from InventoryEngine (IPC / service cache).
-  final Map<InventoryDomainId, InventoryDomainSnapshot> _domainCache = {};
+  /// Null until the user picks one: the first that the list offers.
+  String? _choice;
 
-  /// Last painted catalog held across in-flight loads (previous frame).
-  InventoryDomainSnapshot? _holdSnapshot;
+  /// Null until the user opens or closes one, empty when all are closed.
+  String? _openId;
 
-  String? _error;
-  bool _loading = false;
-  int _loadSeq = 0;
-  InventoryDomainId? _inFlightDomain;
-  IpcConnectionState? _lastIpcState;
-  String? _lastBuildSig;
-  String _filter = '';
-  String? _selectedId;
-  _SortField _sortField = _SortField.title;
-  bool _sortAscending = true;
-  String? _stateFilter;
-  final Set<String> _expandedGroups = {
-    for (final g in kInventoryBrowserGroups) g.id,
-  };
-
-  @override
-  bool get wantKeepAlive => true;
-
-  /// Snapshot used for painting: prefer selected-domain cache, else hold frame.
-  InventoryDomainSnapshot? get _displaySnapshot {
-    final cached = _domainCache[_domain];
-    if (cached != null) return cached;
-    if (_holdSnapshot != null) return _holdSnapshot;
-    return null;
-  }
-
-  void _log(String message) {
-    // State traces (one per build): debug level, so they reach the on-disk
-    // app log only when Settings → Diagnostics → Debug logging is on.
-    try {
-      context.read<AppLogger>().debug('inventory', message);
-    } catch (_) {
-      // ignore: avoid_print
-      print('[pulse.inventory] $message');
-    }
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _log('initState domain=${_domain.name}');
-    InventoryPage.visibilityTick.addListener(_onShellVisibility);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _log('postFrame ensureLoaded');
-      _ensureLoaded(reason: 'initState');
-    });
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final state = context.read<PulseIpcClient>().status.state;
-    _log('didChangeDependencies ipc=$state domain=${_domain.name}');
-    if (_lastIpcState != state) {
-      final prev = _lastIpcState;
-      _lastIpcState = state;
-      if (state == IpcConnectionState.connected &&
-          prev != IpcConnectionState.connected) {
-        _log('ipc became connected — ensureLoaded');
-        _ensureLoaded(reason: 'ipc_connected');
-      }
-    }
-  }
-
-  @override
-  void dispose() {
-    InventoryPage.visibilityTick.removeListener(_onShellVisibility);
-    _log('dispose');
-    super.dispose();
-  }
-
-  void _onShellVisibility() {
-    if (!mounted) return;
-    _log('shell visibilityTick=${InventoryPage.visibilityTick.value}');
-    _ensureLoaded(reason: 'shell_visible');
-  }
-
-  void _ensureLoaded({required String reason}) {
-    final ipc = context.read<PulseIpcClient>();
-    final state = ipc.status.state;
-    _log(
-      'ensureLoaded reason=$reason ipc=$state loading=$_loading '
-      'cache=${_domainCache.containsKey(_domain)} domain=${_domain.name}',
-    );
-    if (state != IpcConnectionState.connected) {
-      _log('ensureLoaded skip — not connected');
-      return;
-    }
-    final node = inventoryNodeFor(_domain);
-    if (node == null || !node.implemented) {
-      _log('ensureLoaded skip — domain not implemented');
-      return;
-    }
-    // Always fetch when we have no cache for the selected domain.
-    if (!_domainCache.containsKey(_domain) || _error != null) {
-      unawaited(_load(forceRefresh: false, reason: reason));
-    }
-  }
-
-  Future<void> _load({
-    required bool forceRefresh,
-    String reason = 'load',
-  }) async {
-    final seq = ++_loadSeq;
-    final ipc = context.read<PulseIpcClient>();
-    final requested = _domain;
-    // Coalesce only while this domain still owns the in-flight slot.
-    // forceRefresh always bypasses (Retry must never no-op).
-    if (!forceRefresh &&
-        _inFlightDomain == requested &&
-        _loading) {
-      _log('loadDomain#$seq coalesce — already in flight for ${requested.name}');
-      return;
-    }
-    _log(
-      'loadDomain#$seq start reason=$reason domain=${requested.name} '
-      'forceRefresh=$forceRefresh mounted=$mounted',
-    );
-
-    if (ipc.status.state != IpcConnectionState.connected) {
-      _log('loadDomain#$seq abort — ipc not connected');
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _inFlightDomain = null;
-        _error = 'PulseService is offline.';
+  void _openList(InventoryDomainId domain, {String? itemId}) => setState(() {
+        _domain = domain;
+        _listQuery = '';
+        _openId = itemId;
+        // The item can be outside of the first choice.
+        _choice = itemId == null ? null : InventoryChoices.all;
       });
-      return;
-    }
 
-    final node = inventoryNodeFor(requested);
-    if (node == null || !node.implemented) {
-      _log('loadDomain#$seq abort — not implemented');
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _inFlightDomain = null;
-        _error = null;
-      });
-      return;
-    }
-
-    final cacheHit = _domainCache.containsKey(requested);
-    _log(cacheHit ? 'cache hit ${requested.name}' : 'cache miss ${requested.name}');
-
-    if (!mounted) {
-      _log('loadDomain#$seq abort — not mounted before setState');
-      return;
-    }
-    setState(() {
-      _inFlightDomain = requested;
-      if (!cacheHit) _loading = true;
-      _error = null;
-    });
-    _log('loading=true/keep inFlight=${requested.name} cacheHit=$cacheHit');
-
-    var completedOk = false;
-    try {
-      _log('RPC request GetInventoryDomain domain=${requested.name}');
-      final sw = Stopwatch()..start();
-      final snap = await ipc.getInventoryDomain(
-        domain: requested,
-        forceRefresh: forceRefresh,
-      );
-      sw.stop();
-      final count = _snapshotItemCount(snap);
-      _log(
-        'RPC response domain=${snap.domain.name} status=${snap.status.name} '
-        'items=$count gen=${snap.generation} ms=${sw.elapsedMilliseconds} '
-        'seq=$seq stillMounted=$mounted selected=${_domain.name}',
-      );
-      if (!mounted) {
-        _log('loadDomain#$seq drop — unmounted after RPC');
-        return;
-      }
-      setState(() {
-        _domainCache[requested] = snap;
-        if (_domain == requested) {
-          _holdSnapshot = snap;
-          _loading = false;
-          _error = null;
-        } else {
-          _log(
-            'loadDomain#$seq warm-cache only (selected=${_domain.name})',
-          );
-        }
-      });
-      completedOk = true;
-      _log(
-        'loadDomain#$seq done loading=$_loading '
-        'selectedCached=${_domainCache.containsKey(_domain)} '
-        'selectedItems=${_domainCache[_domain] == null ? 0 : _snapshotItemCount(_domainCache[_domain]!)}',
-      );
-    } catch (e, st) {
-      _log('loadDomain#$seq ERROR $e');
-      _log('loadDomain#$seq stack $st');
-      if (!mounted) {
-        _log('loadDomain#$seq drop error — unmounted');
-        return;
-      }
-      setState(() {
-        if (_domain == requested) {
-          _error = PulseUserErrors.fromObject(e);
-          _loading = false;
-        }
-      });
-    } finally {
-      // Always release the in-flight slot for this request so coalesce cannot
-      // permanently block later ensureLoaded/Retry after a dropped setState.
-      if (_inFlightDomain == requested) {
-        _inFlightDomain = null;
-      }
-      if (mounted &&
-          _domain == requested &&
-          _loading &&
-          !completedOk &&
-          !_domainCache.containsKey(requested)) {
-        _log(
-          'loadDomain#$seq finally — clearing stuck loading '
-          '(no cache, request ended)',
-        );
-        setState(() {
-          _loading = false;
-          _error ??= 'Inventory load did not complete.';
-        });
-      }
-      _log(
-        'loadDomain#$seq finally ok=$completedOk loading=$_loading '
-        'inFlight=$_inFlightDomain',
-      );
-    }
+  Future<void> _copy(InventoryItem item) async {
+    await Clipboard.setData(ClipboardData(text: item.asText()));
+    if (mounted) PulseSnack.success(context, 'Copied.');
   }
 
-  static int _snapshotItemCount(InventoryDomainSnapshot snap) {
-    return switch (snap.domain) {
-      InventoryDomainId.services => snap.services.length,
-      InventoryDomainId.drivers => snap.drivers.length,
-      InventoryDomainId.software => snap.software.length,
-      InventoryDomainId.usb => snap.usb.length,
-      InventoryDomainId.pci => snap.pci.length,
-      InventoryDomainId.displays => snap.displays.length,
-      InventoryDomainId.audio => snap.audio.length,
-      InventoryDomainId.bluetooth => snap.bluetooth.length,
-      InventoryDomainId.printers => snap.printers.length,
-      InventoryDomainId.battery => snap.batteries.length,
-      InventoryDomainId.motherboard => snap.motherboard.length,
-      InventoryDomainId.bios => snap.bios.length,
-      InventoryDomainId.cpu => snap.cpu.length,
-      InventoryDomainId.memoryModules => snap.memoryModules.length,
-      InventoryDomainId.storage => snap.storage.length,
-      InventoryDomainId.networkAdapters => snap.networkAdapters.length,
-      _ => 0,
-    };
-  }
-
-  void _selectDomain(InventoryDomainId domain) {
-    if (_domain == domain) return;
-    final cached = _domainCache[domain];
-    _log(
-      'selectDomain ${_domain.name} → ${domain.name} '
-      'cache=${cached != null}',
-    );
-    setState(() {
-      if (_domainCache[_domain] != null) {
-        _holdSnapshot = _domainCache[_domain];
-      }
-      _domain = domain;
-      _selectedId = null;
-      _filter = '';
-      _stateFilter = null;
-      _error = null;
-      if (cached != null) {
-        _holdSnapshot = cached;
-        _loading = false;
-      } else {
-        _loading = true;
-      }
-    });
-    final node = inventoryNodeFor(domain);
-    if (node != null && node.implemented) {
-      unawaited(_load(forceRefresh: false, reason: 'selectDomain'));
-    } else {
-      setState(() => _loading = false);
-    }
-  }
-
-  List<_InventoryRow> _allRows() {
-    final snap = _displaySnapshot;
-    // Growable empty list — callers may sort/mutate (const [] is unmodifiable).
-    if (snap == null) return <_InventoryRow>[];
-    // While holding the previous domain, still render its rows (prior frame).
-    // Once the selected domain is cached, rows match _domain.
-    final rows = <_InventoryRow>[];
-    switch (snap.domain) {
-      case InventoryDomainId.services:
-        for (final e in snap.services) {
-          rows.add(_InventoryRow(
-            id: e.id,
-            title: e.displayName.isEmpty ? e.id : e.displayName,
-            subtitle: '${e.id} · ${e.state} · ${e.startType}',
-            filterKey: e.state,
-            details: {
-              'id': e.id,
-              'display_name': e.displayName,
-              'state': e.state,
-              'start_type': e.startType,
-              'account': e.account,
-              'binary_path': e.binaryPath,
-              'description': e.description,
-            },
-          ));
-        }
-      case InventoryDomainId.drivers:
-        for (final e in snap.drivers) {
-          rows.add(_InventoryRow(
-            id: e.id,
-            title: e.displayName.isEmpty ? e.id : e.displayName,
-            subtitle: '${e.id} · ${e.state} · ${e.driverType}',
-            filterKey: e.state,
-            details: {
-              'id': e.id,
-              'display_name': e.displayName,
-              'state': e.state,
-              'start_type': e.startType,
-              'driver_type': e.driverType,
-              'binary_path': e.binaryPath,
-              'description': e.description,
-            },
-          ));
-        }
-      case InventoryDomainId.software:
-        for (final e in snap.software) {
-          rows.add(_InventoryRow(
-            id: e.id,
-            title: e.displayName,
-            subtitle: [
-              if (e.version.isNotEmpty) e.version,
-              if (e.publisher.isNotEmpty) e.publisher,
-              if (e.architecture.isNotEmpty) e.architecture,
-            ].join(' · '),
-            filterKey: e.architecture,
-            details: {
-              'id': e.id,
-              'display_name': e.displayName,
-              'version': e.version,
-              'publisher': e.publisher,
-              'install_date': e.installDate,
-              'install_location': e.installLocation,
-              if (e.hasEstimatedSize)
-                'estimated_size_bytes': '${e.estimatedSizeBytes}',
-              'system_component': e.systemComponent ? 'true' : 'false',
-              'architecture': e.architecture,
-            },
-          ));
-        }
-      case InventoryDomainId.usb:
-        for (final e in snap.usb) {
-          rows.add(_pnpRow(
-            id: e.id,
-            description: e.description,
-            manufacturer: e.manufacturer,
-            className: e.className,
-            hardwareId: e.hardwareId,
-            details: {
-              'id': e.id,
-              'description': e.description,
-              'hardware_id': e.hardwareId,
-              'manufacturer': e.manufacturer,
-              'service': e.service,
-              'class_name': e.className,
-              'class_guid': e.classGuid,
-              if (e.hasProblemCode) 'problem_code': '${e.problemCode}',
-            },
-          ));
-        }
-      case InventoryDomainId.pci:
-        for (final e in snap.pci) {
-          rows.add(_pnpRow(
-            id: e.id,
-            description: e.description,
-            manufacturer: e.manufacturer,
-            className: e.className,
-            hardwareId: e.locationInfo.isNotEmpty ? e.locationInfo : e.hardwareId,
-            details: {
-              'id': e.id,
-              'description': e.description,
-              'hardware_id': e.hardwareId,
-              'manufacturer': e.manufacturer,
-              'service': e.service,
-              'class_name': e.className,
-              'class_guid': e.classGuid,
-              'location_info': e.locationInfo,
-              if (e.hasProblemCode) 'problem_code': '${e.problemCode}',
-            },
-          ));
-        }
-      case InventoryDomainId.displays:
-        for (final e in snap.displays) {
-          rows.add(_pnpRow(
-            id: e.id,
-            description: e.description,
-            manufacturer: e.manufacturer,
-            className: e.className,
-            hardwareId: e.adapterName.isNotEmpty ? e.adapterName : e.hardwareId,
-            details: {
-              'id': e.id,
-              'description': e.description,
-              'hardware_id': e.hardwareId,
-              'manufacturer': e.manufacturer,
-              'service': e.service,
-              'class_name': e.className,
-              'class_guid': e.classGuid,
-              'location_info': e.locationInfo,
-              'adapter_name': e.adapterName,
-              'description_from_enum_display':
-                  e.descriptionFromEnumDisplay ? 'true' : 'false',
-              if (e.hasProblemCode) 'problem_code': '${e.problemCode}',
-            },
-          ));
-        }
-      case InventoryDomainId.audio:
-        for (final e in snap.audio) {
-          rows.add(_pnpRow(
-            id: e.id,
-            description: e.description,
-            manufacturer: e.manufacturer,
-            className: e.className,
-            hardwareId: e.hardwareId,
-            details: {
-              'id': e.id,
-              'description': e.description,
-              'hardware_id': e.hardwareId,
-              'manufacturer': e.manufacturer,
-              'service': e.service,
-              'class_name': e.className,
-              'class_guid': e.classGuid,
-              'location_info': e.locationInfo,
-              if (e.hasProblemCode) 'problem_code': '${e.problemCode}',
-            },
-          ));
-        }
-      case InventoryDomainId.bluetooth:
-        for (final e in snap.bluetooth) {
-          rows.add(_pnpRow(
-            id: e.id,
-            description: e.description,
-            manufacturer: e.manufacturer,
-            className: e.className,
-            hardwareId: e.hardwareId,
-            details: {
-              'id': e.id,
-              'description': e.description,
-              'hardware_id': e.hardwareId,
-              'manufacturer': e.manufacturer,
-              'service': e.service,
-              'class_name': e.className,
-              'class_guid': e.classGuid,
-              'location_info': e.locationInfo,
-              if (e.hasProblemCode) 'problem_code': '${e.problemCode}',
-            },
-          ));
-        }
-      case InventoryDomainId.printers:
-        for (final e in snap.printers) {
-          rows.add(_InventoryRow(
-            id: e.id,
-            title: e.id,
-            subtitle: [
-              if (e.driverName.isNotEmpty) e.driverName,
-              if (e.portName.isNotEmpty) e.portName,
-              if (e.isDefault) 'default',
-              if (e.isShared) 'shared',
-              if (e.isNetwork) 'network',
-            ].join(' · '),
-            filterKey: e.isDefault
-                ? 'default'
-                : (e.isNetwork ? 'network' : 'local'),
-            details: {
-              'id': e.id,
-              'port_name': e.portName,
-              'driver_name': e.driverName,
-              'location': e.location,
-              'comment': e.comment,
-              'is_shared': e.isShared ? 'true' : 'false',
-              'is_default': e.isDefault ? 'true' : 'false',
-              'is_network': e.isNetwork ? 'true' : 'false',
-              if (e.hasAttributes) 'attributes': '${e.attributes}',
-            },
-          ));
-        }
-      case InventoryDomainId.battery:
-        for (final e in snap.batteries) {
-          rows.add(_InventoryRow(
-            id: e.id,
-            title: e.description.isEmpty ? e.id : e.description,
-            subtitle: [
-              if (e.hasCapacityPercent) '${e.capacityPercent}%',
-              if (e.powerState.isNotEmpty) e.powerState,
-              if (e.chemistry.isNotEmpty) e.chemistry,
-              if (e.fromSystemPowerFallback) 'system_power',
-            ].join(' · '),
-            filterKey: e.powerState,
-            details: {
-              'id': e.id,
-              'description': e.description,
-              'manufacturer': e.manufacturer,
-              'chemistry': e.chemistry,
-              if (e.hasDesignCapacity)
-                'design_capacity_mwh': '${e.designCapacityMwh}',
-              if (e.hasFullChargedCapacity)
-                'full_charged_capacity_mwh': '${e.fullChargedCapacityMwh}',
-              if (e.hasCycleCount) 'cycle_count': '${e.cycleCount}',
-              if (e.hasCapacityPercent)
-                'capacity_percent': '${e.capacityPercent}',
-              'power_state': e.powerState,
-              'from_system_power_fallback':
-                  e.fromSystemPowerFallback ? 'true' : 'false',
-            },
-          ));
-        }
-      case InventoryDomainId.motherboard:
-        for (final e in snap.motherboard) {
-          final sections = motherboardDetailSections(e);
-          rows.add(_InventoryRow(
-            id: e.id.isEmpty ? 'motherboard' : e.id,
-            title: e.product.isEmpty ? 'Motherboard' : e.product,
-            subtitle: [
-              if (e.manufacturer.isNotEmpty) e.manufacturer,
-              if (e.version.isNotEmpty) e.version,
-            ].join(' · '),
-            details: _flattenSections(sections),
-            sections: sections,
-          ));
-        }
-      case InventoryDomainId.bios:
-        for (final e in snap.bios) {
-          final sections = biosDetailSections(e);
-          rows.add(_InventoryRow(
-            id: e.id.isEmpty ? 'bios' : e.id,
-            title: e.vendor.isEmpty ? 'System BIOS' : e.vendor,
-            subtitle: [
-              if (e.version.isNotEmpty) e.version,
-              if (e.releaseDate.isNotEmpty) e.releaseDate,
-            ].join(' · '),
-            details: _flattenSections(sections),
-            sections: sections,
-          ));
-        }
-      case InventoryDomainId.cpu:
-        for (final e in snap.cpu) {
-          final sections = cpuDetailSections(e);
-          rows.add(_InventoryRow(
-            id: e.id.isEmpty ? 'cpu' : e.id,
-            title: e.name.isEmpty ? 'CPU' : e.name,
-            subtitle: [
-              if (e.manufacturer.isNotEmpty) e.manufacturer,
-              if (e.hasPhysicalCores && e.hasLogicalProcessors)
-                '${e.physicalCores}C / ${e.logicalProcessors}T',
-              if (e.architecture.isNotEmpty) e.architecture,
-            ].join(' · '),
-            filterKey: e.architecture,
-            details: _flattenSections(sections),
-            sections: sections,
-          ));
-        }
-      case InventoryDomainId.memoryModules:
-        for (final e in snap.memoryModules) {
-          final sections = memoryModuleDetailSections(e);
-          rows.add(_InventoryRow(
-            id: e.id,
-            title: e.bankLocator.isEmpty ? e.id : e.bankLocator,
-            subtitle: [
-              if (e.hasSizeBytes)
-                formatBytesBinary(e.sizeBytes, fractionDigits: 0),
-              if (e.memoryType.isNotEmpty) e.memoryType,
-              if (e.hasSpeedMts) '${e.speedMts} MT/s',
-              if (!e.populated) 'empty slot',
-            ].join(' · '),
-            filterKey: e.populated ? e.memoryType : 'empty',
-            details: _flattenSections(sections),
-            sections: sections,
-          ));
-        }
-      case InventoryDomainId.storage:
-        for (final e in snap.storage) {
-          final sections = storageDetailSections(e);
-          rows.add(_InventoryRow(
-            id: e.id,
-            title: e.model.isEmpty ? e.id : e.model,
-            subtitle: [
-              if (e.vendor.isNotEmpty) e.vendor,
-              if (e.busType.isNotEmpty) e.busType,
-              if (e.hasSizeBytes)
-                formatBytesBinary(e.sizeBytes, fractionDigits: 0),
-            ].join(' · '),
-            filterKey: e.busType,
-            details: _flattenSections(sections),
-            sections: sections,
-          ));
-        }
-      case InventoryDomainId.networkAdapters:
-        for (final e in snap.networkAdapters) {
-          final sections = networkAdapterDetailSections(e);
-          rows.add(_InventoryRow(
-            id: e.id,
-            title: e.friendlyName.isEmpty
-                ? (e.description.isEmpty ? e.id : e.description)
-                : e.friendlyName,
-            subtitle: [
-              if (e.macAddress.isNotEmpty) e.macAddress,
-              if (e.connectionType.isNotEmpty) e.connectionType,
-              if (e.operationalStatus.isNotEmpty) e.operationalStatus,
-            ].join(' · '),
-            filterKey: e.connectionType,
-            details: _flattenSections(sections),
-            sections: sections,
-          ));
-        }
-      default:
-        break;
-    }
-    return rows;
-  }
-
-  Map<String, String> _flattenSections(List<InventoryDetailSection> sections) {
-    final map = <String, String>{};
-    for (final section in sections) {
-      for (final field in section.fields) {
-        map[field.$1] = field.$2;
-      }
-    }
-    return map;
-  }
-
-  _InventoryRow _pnpRow({
-    required String id,
-    required String description,
-    required String manufacturer,
-    required String className,
-    required String hardwareId,
-    required Map<String, String> details,
-  }) {
-    return _InventoryRow(
-      id: id,
-      title: description.isEmpty ? id : description,
-      subtitle: [
-        if (manufacturer.isNotEmpty) manufacturer,
-        if (className.isNotEmpty) className,
-        if (hardwareId.isNotEmpty) hardwareId,
-      ].join(' · '),
-      filterKey: className,
-      details: details,
-    );
-  }
-
-  List<_InventoryRow> _visibleRows() {
-    var rows = List<_InventoryRow>.of(_allRows());
-    final q = _filter.trim().toLowerCase();
-    if (q.isNotEmpty) {
-      rows = rows
-          .where((r) =>
-              r.title.toLowerCase().contains(q) ||
-              r.subtitle.toLowerCase().contains(q) ||
-              r.id.toLowerCase().contains(q) ||
-              r.details.values.any((v) => v.toLowerCase().contains(q)))
-          .toList();
-    }
-    final sf = _stateFilter;
-    if (sf != null && sf.isNotEmpty) {
-      rows = rows.where((r) => r.filterKey.toLowerCase() == sf).toList();
-    }
-    rows.sort((a, b) {
-      final cmp = switch (_sortField) {
-        _SortField.title =>
-          a.title.toLowerCase().compareTo(b.title.toLowerCase()),
-        _SortField.id => a.id.toLowerCase().compareTo(b.id.toLowerCase()),
-        _SortField.subtitle =>
-          a.subtitle.toLowerCase().compareTo(b.subtitle.toLowerCase()),
+  static ReportTemplate _reportFor(InventoryDomainId? domain) =>
+      switch (domain) {
+        InventoryDomainId.services => ReportTemplate.serviceInventory,
+        InventoryDomainId.drivers => ReportTemplate.driverInventory,
+        InventoryDomainId.software => ReportTemplate.softwareInventory,
+        final domain when InventorySummary.connected.contains(domain) =>
+          ReportTemplate.hardwareInventory,
+        _ => ReportTemplate.systemInventory,
       };
-      return _sortAscending ? cmp : -cmp;
-    });
-    return rows;
-  }
-
-  List<String> _filterOptions() {
-    final keys = _allRows()
-        .map((r) => r.filterKey.trim().toLowerCase())
-        .where((k) => k.isNotEmpty)
-        .toSet()
-        .toList()
-      ..sort();
-    return keys;
-  }
-
-  Future<void> _copySelected(_InventoryRow? row) async {
-    if (row == null) return;
-    final buffer = StringBuffer()
-      ..writeln(row.title)
-      ..writeln(row.id);
-    for (final e in row.details.entries) {
-      if (e.value.isEmpty) continue;
-      buffer.writeln('${e.key}=${e.value}');
-    }
-    await Clipboard.setData(ClipboardData(text: buffer.toString()));
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Copied item to clipboard')),
-    );
-  }
-
-  Future<void> _exportVisible(List<_InventoryRow> rows) async {
-    final buffer = StringBuffer();
-    buffer.writeln('# Pulse Inventory export');
-    buffer.writeln('domain=${_domain.name}');
-    final snap = _domainCache[_domain];
-    if (snap != null) {
-      buffer.writeln('status=${snap.status.name}');
-      buffer.writeln('generation=${snap.generation}');
-      buffer.writeln('status_detail=${snap.statusDetail}');
-    }
-    buffer.writeln('items=${rows.length}');
-    buffer.writeln('---');
-    for (final row in rows) {
-      buffer.writeln('id=${row.id}');
-      buffer.writeln('title=${row.title}');
-      for (final e in row.details.entries) {
-        if (e.value.isEmpty) continue;
-        buffer.writeln('${e.key}=${e.value}');
-      }
-      buffer.writeln('---');
-    }
-    await Clipboard.setData(ClipboardData(text: buffer.toString()));
-    if (!mounted) return;
-    PulseSnack.success(context, 'Exported ${rows.length} items to clipboard');
-  }
 
   @override
   Widget build(BuildContext context) {
-    super.build(context); // AutomaticKeepAliveClientMixin
-    Theme.of(context); // keep Inventory on Material theme animation ticks
-    final state = context.select<PulseIpcClient, IpcConnectionState>(
-      (c) => c.status.state,
+    final controller = context.watch<InventoryController>();
+    final isConnected = context.select<PulseIpcClient, bool>(
+      (c) => c.status.state == IpcConnectionState.connected,
     );
-    // IndexedStack mounts us early — reload when IPC connects after first build.
-    if (_lastIpcState != state) {
-      final prev = _lastIpcState;
-      _lastIpcState = state;
-      if (state == IpcConnectionState.connected &&
-          prev != null &&
-          prev != IpcConnectionState.connected) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _ensureLoaded(reason: 'build_ipc_edge');
-        });
-      }
-    }
-    final offline = state != IpcConnectionState.connected;
-    final node = inventoryNodeFor(_domain);
-    final displaySnap = _displaySnapshot;
-    final showingHold =
-        _loading && _domainCache[_domain] == null && _holdSnapshot != null;
-    final rows = _visibleRows();
-    final buildSig =
-        '${_domain.name}|$state|$_loading|${_domainCache.containsKey(_domain)}|'
-        '${rows.length}|${_error != null}|$showingHold';
-    if (buildSig != _lastBuildSig) {
-      _lastBuildSig = buildSig;
-      _log(
-        'build domain=${_domain.name} ipc=$state loading=$_loading '
-        'cache=${_domainCache.containsKey(_domain)} hold=${_holdSnapshot != null} '
-        'rows=${rows.length} error=${_error != null} showingHold=$showingHold',
-      );
-    }
-    final selected = rows.cast<_InventoryRow?>().firstWhere(
-          (r) => r!.id == _selectedId,
-          orElse: () => null,
-        );
-
-    return Column(
-      children: [
-        PulseAppBar(
-          title: widget.title,
-          searchEnabled: !offline && (node?.implemented ?? false),
-          searchHint: 'Search this domain…',
-          searchQuery: _filter,
-          onSearchChanged: (v) => setState(() => _filter = v),
-          headerActions: [
-            PulseHeaderAction(
-              label: 'Copy',
-              icon: LucideIcons.copy,
-              tooltip: 'Copy selected item',
-              collapseFirst: true,
-              onPressed: offline || selected == null
-                  ? null
-                  : () => _copySelected(selected),
-            ),
-            PulseHeaderAction(
-              label: 'Export',
-              icon: LucideIcons.download,
-              tooltip: 'Export visible items',
-              onPressed: offline || rows.isEmpty
-                  ? null
-                  : () => _exportVisible(rows),
-            ),
-            PulseHeaderAction(
-              label: 'Refresh',
-              icon: LucideIcons.refreshCw,
-              tooltip: 'Refresh domain',
-              onPressed: offline ||
-                      _loading ||
-                      !(node?.implemented ?? false)
-                  ? null
-                  : () => _load(forceRefresh: true, reason: 'refresh'),
-            ),
-          ],
-        ),
-        Expanded(
-          child: offline
-              ? const ServiceOfflineRecovery(
-                  titleFallback: 'Connect to PulseService to browse inventory.',
-                )
-              : PulsePageColumns(
-                    children: [
-                      _InventoryTree(
-                          selected: _domain,
-                          expandedGroups: _expandedGroups,
-                          onToggleGroup: (id) {
-                            setState(() {
-                              if (_expandedGroups.contains(id)) {
-                                _expandedGroups.remove(id);
-                              } else {
-                                _expandedGroups.add(id);
-                              }
-                            });
-                          },
-                          onSelected: _selectDomain,
-                        ),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _DomainHeader(
-                              node: node,
-                              snapshot: _domainCache[_domain],
-                              loading: _loading,
-                              holdingPrevious: showingHold,
-                              filterOptions: _filterOptions(),
-                              stateFilter: _stateFilter,
-                              sortField: _sortField,
-                              sortAscending: _sortAscending,
-                              onStateFilter: (v) =>
-                                  setState(() => _stateFilter = v),
-                              onSortField: (v) =>
-                                  setState(() => _sortField = v),
-                              onToggleSortDir: () => setState(
-                                  () => _sortAscending = !_sortAscending),
-                            ),
-                            if (_error != null) ...[
-                              Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  _columnPadX,
-                                  0,
-                                  _columnPadX,
-                                  12,
-                                ),
-                                child: Text(
-                                  _error!,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodyMedium
-                                      ?.copyWith(color: PulseTokens.error),
-                                ),
-                              ),
-                            ],
-                            Expanded(
-                              child: _buildCatalog(
-                                context,
-                                node: node,
-                                rows: rows,
-                                selected: selected,
-                                displaySnap: displaySnap,
-                                showingHold: showingHold,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildCatalog(
-    BuildContext context, {
-    required InventoryDomainNode? node,
-    required List<_InventoryRow> rows,
-    required _InventoryRow? selected,
-    required InventoryDomainSnapshot? displaySnap,
-    required bool showingHold,
-  }) {
-    if (node == null) {
-      return const PulseEmptyState(
-        icon: LucideIcons.packageSearch,
-        title: 'Select a domain',
-        message: 'Choose a domain from the inventory browser tree.',
-      );
-    }
-    if (!node.implemented) {
-      return PulseEmptyState(
-        icon: LucideIcons.clock,
-        title: '${node.label} — not available',
-        message:
-            'This inventory domain is not implemented on this build.',
-      );
-    }
-    final snap = _domainCache[_domain] ?? displaySnap;
-    if (snap != null &&
-        !showingHold &&
-        snap.domain == _domain &&
-        snap.status != InventoryStatus.available &&
-        snap.status != InventoryStatus.partial) {
-      return PulseEmptyState(
-        icon: _statusIcon(snap.status),
-        title: inventoryStatusLabel(snap.status),
-        message: snap.statusDetail.isEmpty
-            ? 'This inventory domain could not be collected.'
-            : snap.statusDetail,
-        actionLabel: 'Retry',
-        onAction: () => _load(forceRefresh: true, reason: 'retry_status'),
-      );
-    }
-    // Never paint a blank canvas. Always cached content, fresh content, or
-    // an explicit empty/error state with Retry.
-    if (rows.isEmpty) {
-      if (_error != null) {
-        return PulseEmptyState(
-          icon: LucideIcons.triangleAlert,
-          title: 'Inventory load failed',
-          message: _error!,
-          actionLabel: 'Retry',
-          onAction: () => _load(forceRefresh: true, reason: 'retry_error'),
-        );
-      }
-      if (_loading || displaySnap == null) {
-        return PulseEmptyState(
-          icon: LucideIcons.loader,
-          title: 'Loading ${_domain.name}…',
-          message:
-              'Waiting for InventoryEngine over IPC. If this persists, retry.',
-          actionLabel: 'Retry',
-          onAction: () => _load(forceRefresh: true, reason: 'retry_waiting'),
-        );
-      }
-      return PulseEmptyState(
-        icon: LucideIcons.search,
-        title: 'No matching items',
-        message: _filter.isEmpty && (_stateFilter == null)
-            ? 'The collector returned an empty catalog for this domain.'
-            : 'No items match the current search/filter.',
-        actionLabel: 'Refresh',
-        onAction: () => _load(forceRefresh: true, reason: 'retry_empty'),
-      );
-    }
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 720;
-        final list = _InventoryList(
-          rows: rows,
-          selectedId: _selectedId,
-          loading: _loading,
-          onSelected: (id) => setState(() => _selectedId = id),
-        );
-        final detail = _InventoryDetail(
-          row: selected,
-          onCopyValue: (v) async {
-            await Clipboard.setData(ClipboardData(text: v));
-            if (!context.mounted) return;
-            PulseSnack.success(context, 'Copied value');
-          },
-        );
-        if (!wide) {
-          return Column(
-            children: [
-              Expanded(child: list),
-              if (selected != null) SizedBox(height: 240, child: detail),
-            ],
-          );
-        }
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(child: list),
-            SizedBox(width: 380, child: detail),
-          ],
-        );
-      },
-    );
-  }
-}
-
-class _InventoryRow {
-  const _InventoryRow({
-    required this.id,
-    required this.title,
-    required this.subtitle,
-    required this.details,
-    this.filterKey = '',
-    this.sections = const [],
-  });
-  final String id;
-  final String title;
-  final String subtitle;
-  final String filterKey;
-  final Map<String, String> details;
-
-  /// Rich sectioned fields (P2 domains). Falls back to [details] as a flat
-  /// "Details" section for domains that haven't migrated yet.
-  final List<InventoryDetailSection> sections;
-
-  List<InventoryDetailSection> get displaySections =>
-      sections.isNotEmpty ? sections : sectionsFromFlatDetails(details);
-}
-
-class _InventoryTree extends StatelessWidget {
-  const _InventoryTree({
-    required this.selected,
-    required this.expandedGroups,
-    required this.onToggleGroup,
-    required this.onSelected,
-  });
-
-  final InventoryDomainId selected;
-  final Set<String> expandedGroups;
-  final ValueChanged<String> onToggleGroup;
-  final ValueChanged<InventoryDomainId> onSelected;
-
-  @override
-  Widget build(BuildContext context) => PulseSideNav(
-        children: [
-          for (final group in kInventoryBrowserGroups) ...[
-            PulseSideNavItem(
-              label: group.label,
-              expanded: expandedGroups.contains(group.id),
-              trailing: Icon(
-                expandedGroups.contains(group.id)
-                    ? LucideIcons.chevronDown
-                    : LucideIcons.chevronRight,
-                size: 14,
-                color: PulseTokens.textTertiary,
-              ),
-              onPressed: () => onToggleGroup(group.id),
-            ),
-            if (expandedGroups.contains(group.id)) ...[
-              for (final node in group.domains)
-                PulseSideNavItem(
-                  label: node.label,
-                  icon: node.icon,
-                  selected: node.id == selected,
-                  trailing: node.implemented
-                      ? null
-                      : Text(
-                          'P2',
-                          style:
-                              Theme.of(context).textTheme.labelSmall?.copyWith(
-                                    color: PulseTokens.textSecondary,
-                                  ),
-                        ),
-                  onPressed: () => onSelected(node.id),
-                ),
-              const SizedBox(height: 10),
-            ],
-          ],
-        ],
-      );
-}
-
-class _DomainHeader extends StatelessWidget {
-  const _DomainHeader({
-    required this.node,
-    required this.snapshot,
-    required this.loading,
-    required this.holdingPrevious,
-    required this.filterOptions,
-    required this.stateFilter,
-    required this.sortField,
-    required this.sortAscending,
-    required this.onStateFilter,
-    required this.onSortField,
-    required this.onToggleSortDir,
-  });
-
-  final InventoryDomainNode? node;
-  final InventoryDomainSnapshot? snapshot;
-  final bool loading;
-  final bool holdingPrevious;
-  final List<String> filterOptions;
-  final String? stateFilter;
-  final _SortField sortField;
-  final bool sortAscending;
-  final ValueChanged<String?> onStateFilter;
-  final ValueChanged<_SortField> onSortField;
-  final VoidCallback onToggleSortDir;
-
-  @override
-  Widget build(BuildContext context) {
-    // Only show counts for the selected domain's own cache (not hold frame).
-    final snap = (snapshot != null &&
-            node != null &&
-            snapshot!.domain == node!.id)
-        ? snapshot
-        : null;
-    final count = snap == null
-        ? 0
-        : switch (snap.domain) {
-            InventoryDomainId.services => snap.services.length,
-            InventoryDomainId.drivers => snap.drivers.length,
-            InventoryDomainId.software => snap.software.length,
-            InventoryDomainId.usb => snap.usb.length,
-            InventoryDomainId.pci => snap.pci.length,
-            InventoryDomainId.displays => snap.displays.length,
-            InventoryDomainId.audio => snap.audio.length,
-            InventoryDomainId.bluetooth => snap.bluetooth.length,
-            InventoryDomainId.printers => snap.printers.length,
-            InventoryDomainId.battery => snap.batteries.length,
-            InventoryDomainId.motherboard => snap.motherboard.length,
-            InventoryDomainId.bios => snap.bios.length,
-            InventoryDomainId.cpu => snap.cpu.length,
-            InventoryDomainId.memoryModules => snap.memoryModules.length,
-            InventoryDomainId.storage => snap.storage.length,
-            InventoryDomainId.networkAdapters =>
-              snap.networkAdapters.length,
-            _ => 0,
-          };
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(_columnPadX, 18, _columnPadX, 16),
-      child: Column(
+    if (!isConnected) {
+      return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              if (node != null) ...[
-                Text(
-                  node!.label,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(width: 10),
-              ],
-              // Only worth a word when something is missing.
-              if (snap != null && snap.status != InventoryStatus.available)
-                PulseBadge(
-                  label: inventoryStatusLabel(snap.status),
-                  tone: inventoryStatusTone(snap.status),
-                  compact: true,
-                ),
-              if (loading) ...[
-                const SizedBox(width: 10),
-                const SizedBox(
-                  width: 14,
-                  height: 14,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              ],
-              const Spacer(),
-              Text(
-                holdingPrevious
-                    ? 'Loading…'
-                    : snap == null
-                        ? (loading ? 'Loading…' : 'Not loaded')
-                        : [
-                            count == 1 ? '1 item' : '$count items',
-                            if (snap.truncated) 'not all of them',
-                          ].join(', '),
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: PulseTokens.textSecondary,
-                    ),
-              ),
-            ],
-          ),
-          if (snap != null && snap.statusDetail.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Text(
-              snap.statusDetail,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: PulseTokens.textSecondary,
-                  ),
-            ),
-          ],
-          if (node?.implemented == true) ...[
-            const SizedBox(height: 14),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                SizedBox(
-                  width: 160,
-                  child: DropdownButtonFormField<String?>(
-                    initialValue: stateFilter,
-                    isDense: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Filter',
-                      isDense: true,
-                      border: OutlineInputBorder(),
-                    ),
-                    items: [
-                      const DropdownMenuItem<String?>(
-                        value: null,
-                        child: Text('All'),
-                      ),
-                      for (final opt in filterOptions)
-                        DropdownMenuItem<String?>(
-                          value: opt,
-                          child: Text(opt),
-                        ),
-                    ],
-                    onChanged: onStateFilter,
-                  ),
-                ),
-                SizedBox(
-                  width: 140,
-                  child: DropdownButtonFormField<_SortField>(
-                    initialValue: sortField,
-                    isDense: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Sort',
-                      isDense: true,
-                      border: OutlineInputBorder(),
-                    ),
-                    items: const [
-                      DropdownMenuItem(
-                        value: _SortField.title,
-                        child: Text('Title'),
-                      ),
-                      DropdownMenuItem(
-                        value: _SortField.id,
-                        child: Text('Id'),
-                      ),
-                      DropdownMenuItem(
-                        value: _SortField.subtitle,
-                        child: Text('Subtitle'),
-                      ),
-                    ],
-                    onChanged: (v) {
-                      if (v != null) onSortField(v);
-                    },
-                  ),
-                ),
-                IconButton(
-                  tooltip: sortAscending ? 'Ascending' : 'Descending',
-                  onPressed: onToggleSortDir,
-                  icon: Icon(
-                    sortAscending ? LucideIcons.arrowUp : LucideIcons.arrowDown,
-                    size: 18,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _InventoryList extends StatelessWidget {
-  const _InventoryList({
-    required this.rows,
-    required this.selectedId,
-    required this.onSelected,
-    required this.loading,
-  });
-
-  final List<_InventoryRow> rows;
-  final String? selectedId;
-  final ValueChanged<String> onSelected;
-  final bool loading;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return Stack(
-      children: [
-        ListView.builder(
-          padding: const EdgeInsets.only(bottom: PulseTokens.spaceMd),
-          itemCount: rows.length,
-          itemBuilder: (context, index) {
-            final row = rows[index];
-            final selected = row.id == selectedId;
-            return MergeSemantics(
-              child: Semantics(
-                button: true,
-                selected: selected,
-                child: Material(
-                  color: selected
-                      ? PulseTokens.surfaceElevated
-                      : Colors.transparent,
-                  shape: Border(top: BorderSide(color: PulseTokens.stroke)),
-                  child: InkWell(
-                    onTap: () => onSelected(row.id),
-                    hoverColor: PulseTokens.surface,
-                    focusColor: PulseTokens.surfaceHover,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: _columnPadX,
-                        vertical: 11,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(
-                            row.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.bodyLarge?.copyWith(
-                              color: PulseTokens.textPrimary,
-                              fontWeight: FontWeight.w500,
-                              height: 1.35,
-                              letterSpacing: 0,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            row.subtitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.bodySmall?.copyWith(
-                              color: PulseTokens.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
-        if (loading)
-          const Positioned(
-            top: 12,
-            right: 12,
-            child: SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-class _InventoryDetail extends StatelessWidget {
-  const _InventoryDetail({required this.row, required this.onCopyValue});
-
-  /// Null until the user selects one.
-  final _InventoryRow? row;
-  final ValueChanged<String> onCopyValue;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final small = textTheme.bodySmall?.copyWith(
-      color: PulseTokens.textTertiary,
-    );
-    final row = this.row;
-    if (row == null) {
-      return PulseSidePanel(
-        label: 'Details',
-        topLine: true,
-        children: [
-          Text(
-            'Select an item to see everything Windows knows about it.',
-            style: textTheme.bodyMedium?.copyWith(
-              color: PulseTokens.textSecondary,
+          PulseAppBar(title: widget.title),
+          const Expanded(
+            child: ServiceOfflineRecovery(
+              titleFallback: 'Ready when Windows is',
             ),
           ),
         ],
       );
     }
-    final sections = row.displaySections;
-    return PulseSidePanel(
-      label: 'Details',
-      topLine: true,
+    final domain = _domain;
+    return domain == null
+        ? _overview(controller)
+        : _list(controller, domain);
+  }
+
+  List<Widget> _actions(
+    InventoryController controller, {
+    required String? searchHint,
+    required String query,
+    required ValueChanged<String> onSearch,
+  }) =>
+      [
+        if (searchHint != null)
+          PulseSearchField(hint: searchHint, query: query, onChanged: onSearch),
+        PulseButton(
+          label: 'Export',
+          icon: LucideIcons.download,
+          variant: PulseButtonVariant.secondary,
+          tooltip: 'Save as a report',
+          onPressed: () =>
+              context.read<ShellNavigation>().openReport(_reportFor(_domain)),
+        ),
+        PulseRefreshButton(
+          tooltip: 'Read everything again',
+          onPressed: controller.loading ? null : controller.refresh,
+        ),
+      ];
+
+  /// Why something is missing, below the headline.
+  Widget _notice(String text) => Padding(
+        padding: const EdgeInsets.fromLTRB(
+          PulseTokens.pagePadX,
+          0,
+          PulseTokens.pagePadX,
+          12,
+        ),
+        child: Text(
+          text,
+          style: Theme.of(context)
+              .textTheme
+              .bodyMedium
+              ?.copyWith(color: PulseTokens.warning),
+        ),
+      );
+
+  Widget _overview(InventoryController controller) {
+    final summary = controller.summary;
+    final query = _pcQuery.trim();
+    final error = controller.error;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(row.title, style: textTheme.headlineSmall),
-        const SizedBox(height: 4),
-        SelectableText(
-          row.id,
-          style: small?.copyWith(
-            fontFamily: PulseTheme.monoFont,
-            fontFamilyFallback: PulseTheme.monoFallback,
+        PulsePageHeadline(
+          title: summary.headline,
+          detail: summary.detail,
+          icon: summary.hasProblem ? LucideIcons.triangleAlert : null,
+          iconColor: PulseTokens.warning,
+          actions: _actions(
+            controller,
+            searchHint: 'Search the whole PC',
+            query: _pcQuery,
+            onSearch: (text) => setState(() => _pcQuery = text),
           ),
         ),
-        if (sections.isEmpty) ...[
-          const SizedBox(height: PulseTokens.spaceMd),
-          Text('No structured fields returned for this item.', style: small),
-        ],
-        for (final section in sections)
-          DetailSection(
-            title: section.title,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final (name, value) in section.fields)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Text(name, style: small),
-                              const SizedBox(height: 1),
-                              SelectableText(
-                                value,
-                                style: textTheme.bodyMedium?.copyWith(
-                                  color: PulseTokens.textPrimary,
-                                  letterSpacing: 0,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'Copy value',
-                          visualDensity: VisualDensity.compact,
-                          iconSize: 14,
-                          color: PulseTokens.textTertiary,
-                          onPressed: () => onCopyValue(value),
-                          icon: const Icon(LucideIcons.copy),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
+        if (error != null) _notice('Not everything could be read. $error'),
+        const SizedBox(height: 6),
+        Expanded(
+          child: query.isEmpty
+              ? InventoryOverview(summary: summary, onOpen: _openList)
+              : _results(summary, query),
+        ),
       ],
     );
   }
+
+  Widget _results(InventorySummary summary, String query) {
+    final found = summary.search(query);
+    if (found.isEmpty) return _nothingFound(query);
+    return InventoryTable(
+      key: ValueKey(query),
+      columns: const ['About it', '', 'Found in'],
+      items: [
+        for (final item in found)
+          InventoryItem(
+            domain: item.domain,
+            id: item.id,
+            name: item.name,
+            tag: item.tag,
+            cells: [
+              item.cells.first,
+              const InventoryCell(''),
+              InventoryCell(item.domain.label),
+            ],
+            facts: item.facts,
+          ),
+      ],
+      openId: null,
+      onOpen: (item) => _openList(item.domain, itemId: item.id),
+      onCopy: _copy,
+    );
+  }
+
+  Widget _nothingFound(String query) => PulseEmptyState(
+        icon: LucideIcons.search,
+        title: 'Nothing found',
+        message: 'Nothing here contains “$query”.',
+      );
+
+  Widget _list(InventoryController controller, InventoryDomainId domain) {
+    final summary = controller.summary;
+    final (headline, detail) = summary.listHeadline(domain);
+    final query = _listQuery.trim();
+    final all = summary.itemsOf(domain);
+    final matching = query.isEmpty
+        ? all
+        : all.where((item) => item.matches(query)).toList();
+    final choices = inventoryChoices(domain, matching);
+    final wanted = _choice ?? firstInventoryChoice(inventoryChoices(domain, all));
+    final choice =
+        choices.any((c) => c.$1 == wanted) ? wanted : InventoryChoices.all;
+    final items = choice == InventoryChoices.all
+        ? matching
+        : matching.where((item) => item.choices.contains(choice)).toList();
+    // A single thing has nothing to choose from.
+    final openId = _openId ?? (all.length == 1 ? all.single.id : null);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Padding(
+            // The arrow is in line with the text of the page.
+            padding: const EdgeInsets.only(left: PulseTokens.pagePadX - 4),
+            child: PulseLink(
+              label: 'This PC',
+              icon: LucideIcons.chevronLeft,
+              onPressed: () => setState(() => _domain = null),
+            ),
+          ),
+        ),
+        PulsePageHeadline(
+          title: headline,
+          detail: detail,
+          actions: _actions(
+            controller,
+            searchHint: all.length > 1 ? 'Search in ${domain.label}' : null,
+            query: _listQuery,
+            onSearch: (text) => setState(() {
+              // Whoever searches does not know which choice holds it.
+              if (_listQuery.isEmpty) _choice = InventoryChoices.all;
+              _listQuery = text;
+            }),
+          ),
+        ),
+        if (controller.snapshot(domain)?.truncated ?? false)
+          _notice(
+            'There is more than Pulse reads at once, so this list is not '
+            'complete.',
+          ),
+        if (choices.isNotEmpty)
+          PulseDotChips(
+            children: [
+              for (final (name, count) in choices)
+                PulseDotChip(
+                  label: name,
+                  detail: '$count',
+                  selected: name == choice,
+                  onPressed: () => setState(() => _choice = name),
+                ),
+            ],
+          ),
+        Expanded(
+          child: items.isEmpty
+              ? (query.isEmpty
+                  ? _emptyList(controller, domain)
+                  : _nothingFound(query))
+              : InventoryTable(
+                  key: ValueKey((domain, choice)),
+                  columns: domain.columns,
+                  items: items,
+                  openId: openId,
+                  onOpen: (item) => setState(
+                    () => _openId = item.id == openId ? '' : item.id,
+                  ),
+                  onCopy: _copy,
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _emptyList(InventoryController controller, InventoryDomainId domain) {
+    final snapshot = controller.snapshot(domain);
+    final failed = snapshot == null
+        ? controller.error != null
+        : snapshot.status == InventoryStatus.error ||
+            snapshot.status == InventoryStatus.accessDenied;
+    if (snapshot == null && !failed) {
+      return const PulseEmptyState(
+        icon: LucideIcons.loader,
+        title: 'Reading this list…',
+        message: 'PulseService is asking Windows.',
+      );
+    }
+    return PulseEmptyState(
+      icon: failed ? LucideIcons.triangleAlert : LucideIcons.packageSearch,
+      title: failed ? 'Could not read this list' : 'Nothing here',
+      message: failed
+          ? controller.error ??
+              (snapshot?.status == InventoryStatus.accessDenied
+                  ? 'Windows did not let Pulse read it.'
+                  : 'Windows did not answer. Try again in a moment.')
+          : 'Windows lists nothing of this kind.',
+      actionLabel: 'Try again',
+      onAction: controller.refresh,
+    );
+  }
 }
-
-String inventoryStatusLabel(InventoryStatus status) => switch (status) {
-      InventoryStatus.available => 'Available',
-      InventoryStatus.unsupported => 'Unsupported',
-      InventoryStatus.accessDenied => 'Access denied',
-      InventoryStatus.partial => 'Partial',
-      InventoryStatus.error => 'Error',
-      InventoryStatus.unspecified => 'Unknown',
-    };
-
-PulseBadgeTone inventoryStatusTone(InventoryStatus status) => switch (status) {
-      InventoryStatus.available => PulseBadgeTone.success,
-      InventoryStatus.partial => PulseBadgeTone.warning,
-      InventoryStatus.unsupported => PulseBadgeTone.neutral,
-      InventoryStatus.accessDenied => PulseBadgeTone.error,
-      InventoryStatus.error => PulseBadgeTone.error,
-      InventoryStatus.unspecified => PulseBadgeTone.neutral,
-    };
-
-IconData _statusIcon(InventoryStatus status) => switch (status) {
-      InventoryStatus.accessDenied => LucideIcons.lock,
-      InventoryStatus.unsupported => LucideIcons.circleMinus,
-      InventoryStatus.error => LucideIcons.triangleAlert,
-      _ => LucideIcons.packageSearch,
-    };

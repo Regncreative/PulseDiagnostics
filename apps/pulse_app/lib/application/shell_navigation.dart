@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../presentation/health/health_view_models.dart';
+import '../presentation/reports/report_models.dart';
 import '../presentation/settings/settings_category.dart';
 import '../presentation/shell/app_shell.dart';
 import 'alert_state_engine.dart';
@@ -11,11 +12,13 @@ class ShellNavigation extends ChangeNotifier {
   HealthPanelKind? _pendingHealthPanel;
   bool _clearHealthPanel = false;
   SettingsCategoryId? _pendingSettingsCategory;
+  ReportTemplate? _pendingReport;
 
   int? get pendingShellPage => _pendingShellPage;
   HealthPanelKind? get pendingHealthPanel => _pendingHealthPanel;
   bool get clearHealthPanel => _clearHealthPanel;
   SettingsCategoryId? get pendingSettingsCategory => _pendingSettingsCategory;
+  ReportTemplate? get pendingReport => _pendingReport;
 
   void open(PulseNavTarget target) {
     switch (target) {
@@ -67,6 +70,15 @@ class ShellNavigation extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Opens the Reports page with [report] chosen.
+  void openReport(ReportTemplate report) {
+    _pendingShellPage = PulseShellPages.reports;
+    _pendingHealthPanel = null;
+    _clearHealthPanel = false;
+    _pendingReport = report;
+    notifyListeners();
+  }
+
   void openForAlert(AlertKind kind) {
     switch (kind) {
       case AlertKind.cpu:
@@ -89,6 +101,9 @@ class ShellNavigation extends ChangeNotifier {
     _pendingHealthPanel = null;
     _clearHealthPanel = false;
   }
+
+  /// Clears the chosen report after the Reports page applies it.
+  void consumeReport() => _pendingReport = null;
 
   /// Clears settings deep-link after [SettingsPage] applies it.
   void consumeSettingsCategory() {

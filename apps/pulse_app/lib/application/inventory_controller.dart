@@ -1,0 +1,159 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:pulse_protocol/pulse_wire.dart';
+
+import '../features/inventory/inventory_summary.dart';
+import '../ipc/pulse_ipc_client.dart';
+import '../logging/app_logger.dart';
+import '../presentation/utils/pulse_user_errors.dart';
+
+/// What is built in, connected and installed (ADR-011), for the Inventory
+/// page. Nothing is read until the page is shown; a shown page reads the parts
+/// again that PulseService no longer keeps in its cache.
+class InventoryController extends ChangeNotifier {
+  InventoryController({
+    required this.ipc,
+    required this.logger,
+    String? windowsName,
+  }) : windowsName = windowsName ??
+            windowsNameOf(Platform.operatingSystemVersion) {
+    ipc.addListener(_onIpcChanged);
+  }
+
+  static const String _scope = 'Inventory';
+
+  /// One after the other in this order: PulseService reads one part at a time
+  /// anyway, and other requests get their turn in between. Devices come first
+  /// because the headline needs them; printers can take long.
+  static const List<InventoryDomainId> _order = [
+    InventoryDomainId.cpu,
+    InventoryDomainId.memoryModules,
+    InventoryDomainId.motherboard,
+    InventoryDomainId.bios,
+    InventoryDomainId.pci,
+    InventoryDomainId.usb,
+    InventoryDomainId.displays,
+    InventoryDomainId.audio,
+    InventoryDomainId.bluetooth,
+    InventoryDomainId.storage,
+    InventoryDomainId.networkAdapters,
+    InventoryDomainId.battery,
+    InventoryDomainId.software,
+    InventoryDomainId.services,
+    InventoryDomainId.drivers,
+    InventoryDomainId.printers,
+  ];
+
+  final PulseIpcClient ipc;
+  final AppLogger logger;
+
+  /// `Windows 11 Pro, build 26100`; empty when unknown.
+  final String windowsName;
+
+  final Map<InventoryDomainId, InventoryDomainSnapshot> _snapshots = {};
+  final Map<InventoryDomainId, DateTime> _loadedAt = {};
+  late InventorySummary _summary =
+      InventorySummary(const {}, windowsName: windowsName);
+  bool _loading = false;
+  bool _pageVisible = false;
+  bool _disposed = false;
+  String? _error;
+  IpcConnectionState _lastState = IpcConnectionState.disconnected;
+
+  InventorySummary get summary => _summary;
+  bool get loading => _loading;
+
+  /// Why the last attempt stopped; null when it did not.
+  String? get error => _error;
+
+  InventoryDomainSnapshot? snapshot(InventoryDomainId domain) =>
+      _snapshots[domain];
+
+  /// Called by the shell when the Inventory page shows or hides.
+  void setPageVisible(bool visible) {
+    _pageVisible = visible;
+    if (visible) unawaited(_load());
+  }
+
+  /// Reads everything again, also what PulseService still has in its cache.
+  Future<void> refresh() => _load(force: true);
+
+  bool _isStale(InventoryDomainId domain) {
+    final loadedAt = _loadedAt[domain];
+    if (loadedAt == null) return true;
+    final keeps = Duration(milliseconds: _snapshots[domain]?.cacheTtlMs ?? 0);
+    return DateTime.now().difference(loadedAt) > keeps;
+  }
+
+  Future<void> _load({bool force = false}) async {
+    if (_loading || ipc.status.state != IpcConnectionState.connected) return;
+    final domains = _order.where((d) => force || _isStale(d)).toList();
+    if (domains.isEmpty) return;
+    _loading = true;
+    _error = null;
+    notifyListeners();
+    final watch = Stopwatch()..start();
+    try {
+      for (final domain in domains) {
+        final snapshot = await ipc.getInventoryDomain(
+          domain: domain,
+          forceRefresh: force,
+        );
+        if (_disposed) return;
+        _snapshots[domain] = snapshot;
+        _loadedAt[domain] = DateTime.now();
+        _summary = InventorySummary(
+          Map.of(_snapshots),
+          windowsName: windowsName,
+        );
+        if (snapshot.status == InventoryStatus.error ||
+            snapshot.status == InventoryStatus.accessDenied) {
+          logger.warn(
+            _scope,
+            '${domain.name}: ${snapshot.status.name} ${snapshot.statusDetail}',
+          );
+        }
+        notifyListeners();
+      }
+      logger.info(
+        _scope,
+        'Loaded parts=${domains.length} force=$force '
+            'ms=${watch.elapsedMilliseconds}',
+      );
+    } catch (e) {
+      if (_disposed) return;
+      _error = PulseUserErrors.fromObject(e);
+      logger.warn(_scope, 'Load failed: $e');
+    } finally {
+      _loading = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  /// Loads as soon as the service connects while the page is shown.
+  void _onIpcChanged() {
+    final state = ipc.status.state;
+    if (state == _lastState) return;
+    _lastState = state;
+    if (state == IpcConnectionState.connected && _pageVisible) {
+      unawaited(_load());
+    }
+  }
+
+  /// `Windows 11 Pro, build 26100` from `"Windows 11 Pro" 10.0 (Build 26100)`,
+  /// as `Platform.operatingSystemVersion` has it.
+  static String windowsNameOf(String version) {
+    final match =
+        RegExp(r'^"([^"]+)".*\(Build (\d+)\)').firstMatch(version);
+    return match == null ? '' : '${match[1]}, build ${match[2]}';
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    ipc.removeListener(_onIpcChanged);
+    super.dispose();
+  }
+}

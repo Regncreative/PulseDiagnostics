@@ -19,6 +19,7 @@ import '../components/pulse_app_bar.dart';
 import '../components/pulse_empty_state.dart';
 import '../components/pulse_loading.dart';
 import '../components/pulse_page_headline.dart';
+import '../components/pulse_refresh_button.dart';
 import '../components/pulse_segmented_control.dart';
 import '../components/service_lifecycle_controls.dart';
 import '../utils/pulse_snack.dart';
@@ -264,10 +265,9 @@ class _CrashesPageState extends State<CrashesPage> {
             selected: controller.days,
             onChanged: (days) => _setDays(controller, days),
           ),
-          IconButton(
+          PulseRefreshButton(
             tooltip: 'Read the crash history again',
             onPressed: controller.loading ? null : controller.load,
-            icon: const Icon(LucideIcons.refreshCw, size: 16),
           ),
         ],
       );

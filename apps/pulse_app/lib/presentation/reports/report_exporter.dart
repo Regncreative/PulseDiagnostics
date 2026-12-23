@@ -14,7 +14,7 @@ import '../../features/timeline/timeline_display.dart';
 import '../../features/timeline/timeline_export.dart';
 import '../../ipc/pulse_ipc_client.dart';
 import '../../platform/export_writer.dart';
-import '../inventory/inventory_detail_model.dart';
+import '../../features/inventory/inventory_facts.dart';
 import 'report_models.dart';
 
 /// Bundled inputs for a single Reports export.
@@ -1408,38 +1408,38 @@ class ReportExporter {
   }
 
   /// System Inventory HTML — one sub-section per P2 entry, reusing the same
-  /// [InventoryDetailSection] builders as the Inventory detail panel so the
+  /// [InventoryFacts] as the Inventory detail panel so the
   /// report and the UI never disagree on fields.
   static String _systemInventoryHtml(ReportExportInput input) {
     final buf = StringBuffer()..writeln('<section><h2>System inventory</h2>');
     for (final e in input.inventoryMotherboard?.motherboard ?? const []) {
       buf.writeln(
         '<h3>Motherboard — ${_escapeHtml(e.product.isEmpty ? e.id : e.product)}</h3>'
-        '${_sectionsHtml(motherboardDetailSections(e))}',
+        '${_factsHtml(motherboardFacts(e))}',
       );
     }
     for (final e in input.inventoryBios?.bios ?? const []) {
       buf.writeln(
         '<h3>BIOS — ${_escapeHtml(e.vendor.isEmpty ? e.id : e.vendor)}</h3>'
-        '${_sectionsHtml(biosDetailSections(e))}',
+        '${_factsHtml(biosFacts(e))}',
       );
     }
     for (final e in input.inventoryCpu?.cpu ?? const []) {
       buf.writeln(
         '<h3>CPU — ${_escapeHtml(e.name.isEmpty ? e.id : e.name)}</h3>'
-        '${_sectionsHtml(cpuDetailSections(e))}',
+        '${_factsHtml(cpuFacts(e))}',
       );
     }
     for (final e in input.inventoryMemoryModules?.memoryModules ?? const []) {
       buf.writeln(
         '<h3>Memory — ${_escapeHtml(e.bankLocator.isEmpty ? e.id : e.bankLocator)}</h3>'
-        '${_sectionsHtml(memoryModuleDetailSections(e))}',
+        '${_factsHtml(memoryModuleFacts(e))}',
       );
     }
     for (final e in input.inventoryStorage?.storage ?? const []) {
       buf.writeln(
         '<h3>Storage — ${_escapeHtml(e.model.isEmpty ? e.id : e.model)}</h3>'
-        '${_sectionsHtml(storageDetailSections(e))}',
+        '${_factsHtml(storageFacts(e))}',
       );
     }
     for (final e
@@ -1447,30 +1447,23 @@ class ReportExporter {
       buf.writeln(
         '<h3>Network adapter — '
         '${_escapeHtml(e.friendlyName.isEmpty ? e.id : e.friendlyName)}</h3>'
-        '${_sectionsHtml(networkAdapterDetailSections(e))}',
+        '${_factsHtml(networkAdapterFacts(e))}',
       );
     }
     buf.writeln('</section>');
     return buf.toString();
   }
 
-  static String _sectionsHtml(List<InventoryDetailSection> sections) {
-    if (sections.isEmpty) return '<p>No structured fields returned.</p>';
-    final buf = StringBuffer();
-    for (final section in sections) {
+  static String _factsHtml(InventoryFacts facts) {
+    if (facts.isEmpty) return '<p>No structured fields returned.</p>';
+    final buf = StringBuffer()..writeln('<table>');
+    for (final (name, value) in facts) {
       buf.writeln(
-        '<div style="font-weight:600;font-size:12px;margin:8px 0 4px;">'
-        '${_escapeHtml(section.title)}</div>',
+        '<tr><th>${_escapeHtml(name)}</th>'
+        '<td>${_escapeHtml(value)}</td></tr>',
       );
-      buf.writeln('<table>');
-      for (final field in section.fields) {
-        buf.writeln(
-          '<tr><th>${_escapeHtml(field.$1)}</th>'
-          '<td>${_escapeHtml(field.$2)}</td></tr>',
-        );
-      }
-      buf.writeln('</table>');
     }
+    buf.writeln('</table>');
     return buf.toString();
   }
 
@@ -1595,20 +1588,20 @@ class ReportExporter {
   }
 
   /// System Inventory PDF widgets — mirrors [_systemInventoryHtml], reusing
-  /// the shared [InventoryDetailSection] builders per P2 entry.
+  /// the shared [InventoryFacts] per P2 entry.
   static List<pw.Widget> _systemInventoryPdfWidgets(
     ReportExportInput input,
     String Function(String text) clean,
   ) {
     final widgets = <pw.Widget>[];
-    void addEntry(String heading, List<InventoryDetailSection> sections) {
+    void addEntry(String heading, InventoryFacts facts) {
       widgets.addAll([
         pw.Text(
           heading,
           style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
         ),
         pw.SizedBox(height: 4),
-        ..._sectionsPdfWidgets(sections, clean),
+        _pdfKeyValueTable(facts, clean),
         pw.SizedBox(height: 10),
       ]);
     }
@@ -1616,62 +1609,39 @@ class ReportExporter {
     for (final e in input.inventoryMotherboard?.motherboard ?? const []) {
       addEntry(
         'Motherboard — ${e.product.isEmpty ? e.id : e.product}',
-        motherboardDetailSections(e),
+        motherboardFacts(e),
       );
     }
     for (final e in input.inventoryBios?.bios ?? const []) {
       addEntry(
         'BIOS — ${e.vendor.isEmpty ? e.id : e.vendor}',
-        biosDetailSections(e),
+        biosFacts(e),
       );
     }
     for (final e in input.inventoryCpu?.cpu ?? const []) {
-      addEntry('CPU — ${e.name.isEmpty ? e.id : e.name}', cpuDetailSections(e));
+      addEntry('CPU — ${e.name.isEmpty ? e.id : e.name}', cpuFacts(e));
     }
     for (final e in input.inventoryMemoryModules?.memoryModules ?? const []) {
       addEntry(
         'Memory — ${e.bankLocator.isEmpty ? e.id : e.bankLocator}',
-        memoryModuleDetailSections(e),
+        memoryModuleFacts(e),
       );
     }
     for (final e in input.inventoryStorage?.storage ?? const []) {
       addEntry(
         'Storage — ${e.model.isEmpty ? e.id : e.model}',
-        storageDetailSections(e),
+        storageFacts(e),
       );
     }
     for (final e
         in input.inventoryNetworkAdapters?.networkAdapters ?? const []) {
       addEntry(
         'Network adapter — ${e.friendlyName.isEmpty ? e.id : e.friendlyName}',
-        networkAdapterDetailSections(e),
+        networkAdapterFacts(e),
       );
     }
     if (widgets.isEmpty) {
       widgets.add(pw.Text('No system inventory snapshot available.'));
-    }
-    return widgets;
-  }
-
-  static List<pw.Widget> _sectionsPdfWidgets(
-    List<InventoryDetailSection> sections,
-    String Function(String text) clean,
-  ) {
-    final widgets = <pw.Widget>[];
-    for (final section in sections) {
-      widgets.addAll([
-        pw.Text(
-          section.title,
-          style: pw.TextStyle(
-            fontSize: 9,
-            fontWeight: pw.FontWeight.bold,
-            color: PdfColors.grey700,
-          ),
-        ),
-        pw.SizedBox(height: 2),
-        _pdfKeyValueTable(section.fields, clean),
-        pw.SizedBox(height: 4),
-      ]);
     }
     return widgets;
   }

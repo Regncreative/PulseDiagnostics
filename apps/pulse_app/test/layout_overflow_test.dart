@@ -8,6 +8,7 @@ import 'package:pulse/application/connection_controller.dart';
 import 'package:pulse/application/crash_history_controller.dart';
 import 'package:pulse/application/diagnostics_controller.dart';
 import 'package:pulse/application/health_navigation.dart';
+import 'package:pulse/application/inventory_controller.dart';
 import 'package:pulse/application/service_lifecycle_controller.dart';
 import 'package:pulse/application/settings_controller.dart';
 import 'package:pulse/application/shell_navigation.dart';
@@ -80,6 +81,13 @@ Future<Widget> _harness(Widget page) async {
       ChangeNotifierProvider(create: (_) => HealthNavigation()),
       ChangeNotifierProvider(
         create: (_) => CrashHistoryController(ipc: ipc, logger: logger),
+      ),
+      ChangeNotifierProvider(
+        create: (_) => InventoryController(
+          ipc: ipc,
+          logger: logger,
+          windowsName: 'Windows 11 Pro',
+        ),
       ),
       ChangeNotifierProvider(create: (_) => ShellNavigation()),
       ...historyProviders(

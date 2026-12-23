@@ -29,6 +29,7 @@ import 'package:pulse/application/crash_history_controller.dart';
 import 'package:pulse/application/diagnostics_controller.dart';
 import 'package:pulse/application/evtx_import_controller.dart';
 import 'package:pulse/application/health_navigation.dart';
+import 'package:pulse/application/inventory_controller.dart';
 import 'package:pulse/application/moment_controller.dart';
 import 'package:pulse/application/service_lifecycle_controller.dart';
 import 'package:pulse/application/settings_controller.dart';
@@ -355,6 +356,13 @@ Future<Widget> _app(_SampleIpc ipc) async {
         ),
       ),
       ChangeNotifierProvider(create: (_) => CrashHistoryController(ipc: ipc, logger: logger)),
+      ChangeNotifierProvider(
+        create: (_) => InventoryController(
+          ipc: ipc,
+          logger: logger,
+          windowsName: 'Windows 11 Pro, build 26100',
+        ),
+      ),
       ...historyProviders(
         ipc: ipc,
         session: timeline,

@@ -7,6 +7,7 @@ import '../../application/client_frame_metrics.dart';
 import '../../application/crash_history_controller.dart';
 import '../../application/diagnostics_controller.dart';
 import '../../application/settings_controller.dart';
+import '../../application/shell_navigation.dart';
 import '../../application/timeline_session_controller.dart';
 import '../../app/theme/pulse_theme.dart';
 import '../../ipc/pulse_ipc_client.dart';
@@ -37,6 +38,30 @@ class _ReportsPageState extends State<ReportsPage> {
   ReportFormat _format = ReportFormat.json;
   bool _exporting = false;
   String? _lastExportPath;
+  ShellNavigation? _shellNav;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_shellNav != null) return;
+    _shellNav = context.read<ShellNavigation>()
+      ..addListener(_takePendingReport);
+    _takePendingReport();
+  }
+
+  @override
+  void dispose() {
+    _shellNav?.removeListener(_takePendingReport);
+    super.dispose();
+  }
+
+  /// Another page asked for one report, such as Inventory for its list.
+  void _takePendingReport() {
+    final report = _shellNav?.pendingReport;
+    if (report == null) return;
+    setState(() => _template = report);
+    _shellNav?.consumeReport();
+  }
 
   Future<void> _export() async {
     if (_exporting) return;

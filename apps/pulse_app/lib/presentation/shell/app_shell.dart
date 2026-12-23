@@ -11,6 +11,7 @@ import '../../app/theme/pulse_window_chrome.dart';
 import '../../application/crash_history_controller.dart';
 import '../../application/diagnostics_controller.dart';
 import '../../application/health_navigation.dart';
+import '../../application/inventory_controller.dart';
 import '../../application/evtx_import_controller.dart';
 import '../../application/metric_recording_controller.dart';
 import '../../application/moment_controller.dart';
@@ -240,10 +241,9 @@ class _AppShellState extends State<AppShell> {
       // Both show whether the history is recorded and how large it is.
       unawaited(context.read<MetricRecordingController>().refresh());
     }
-    if (index == PulseShellPages.inventory) {
-      // Inventory may have mounted before IPC was ready — nudge a load.
-      InventoryPage.visibilityTick.value++;
-    }
+    context
+        .read<InventoryController>()
+        .setPageVisible(index == PulseShellPages.inventory);
   }
 
   Future<void> _openCommandPalette({String initialQuery = ''}) async {

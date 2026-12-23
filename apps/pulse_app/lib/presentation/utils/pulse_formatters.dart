@@ -37,6 +37,10 @@ abstract final class PulseFormatters {
   static String dayAndMonth(DateTime local) =>
       '${local.day} ${_short(_months[local.month - 1])}';
 
+  /// `18 Oct 2026`, in local time.
+  static String dayMonthYear(DateTime local) =>
+      '${dayAndMonth(local)} ${local.year}';
+
   /// `18 Oct 14:00`, in local time.
   static String dateAndTime(DateTime local) =>
       '${dayAndMonth(local)} ${clockTime(local)}';

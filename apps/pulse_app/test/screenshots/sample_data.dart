@@ -574,30 +574,154 @@ HealthProcessInventoryUpdate sampleProcesses(HealthSample sample, int i) {
 }
 
 InventoryDomainSnapshot sampleInventory(DateTime now, InventoryDomainId domain) {
+  String day(int daysAgo) {
+    final date = now.subtract(Duration(days: daysAgo));
+    String two(int value) => value.toString().padLeft(2, '0');
+    return '${date.year}${two(date.month)}${two(date.day)}';
+  }
+
   final base = InventoryDomainSnapshot(
     domain: domain,
     status: InventoryStatus.available,
     generation: 3,
     generatedAtUnixMs: now.millisecondsSinceEpoch,
+    cacheTtlMs: 60000,
   );
   switch (domain) {
     case InventoryDomainId.services:
       base.services.addAll([
-        for (final (name, display, state, start) in _services)
+        for (final (name, display, what, state, start, account) in _services)
           InventoryServiceEntry(
+            id: name,
+            displayName: display,
+            description: what,
+            state: state,
+            startType: start,
+            account: account,
+            binaryPath: name == 'PulseService'
+                ? r'"C:\Program Files\Pulse\service\PulseService.exe"'
+                : r'C:\Windows\system32\svchost.exe -k netsvcs -p',
+          ),
+      ]);
+    case InventoryDomainId.drivers:
+      base.drivers.addAll([
+        for (final (name, display, state, start, type) in _drivers)
+          InventoryDriverEntry(
             id: name,
             displayName: display,
             state: state,
             startType: start,
-            account: name == 'PulseService' ? r'NT AUTHORITY\LocalService' : 'LocalSystem',
-            binaryPath: name == 'PulseService'
-                ? r'"C:\Program Files\Pulse\service\PulseService.exe"'
-                : r'C:\Windows\system32\svchost.exe -k netsvcs -p',
-            description: name == 'PulseService'
-                ? 'Reads Windows event logs and system health for the Pulse app. Read-only.'
-                : '',
+            driverType: type,
+            binaryPath: r'\SystemRoot\System32\drivers\' '${name.toLowerCase()}.sys',
           ),
       ]);
+    case InventoryDomainId.software:
+      base.software.addAll([
+        for (final (name, maker, version, daysAgo) in _software)
+          InventorySoftwareEntry(
+            id: 'uninstall:x64:$name',
+            displayName: name,
+            publisher: maker,
+            version: version,
+            installDate: day(daysAgo),
+            architecture: 'x64',
+          ),
+      ]);
+    case InventoryDomainId.usb:
+      base.usb.addAll([
+        for (final (index, (name, maker, kind)) in _usbDevices.indexed)
+          InventoryUsbEntry(
+            id: 'USB\\VID_1000&PID_${1000 + index}\\$index',
+            description: name,
+            manufacturer: maker,
+            className: kind,
+            hardwareId: 'USB\\VID_1000&PID_${1000 + index}',
+          ),
+      ]);
+    case InventoryDomainId.pci:
+      base.pci.addAll([
+        for (final (index, (name, maker, kind)) in _pciDevices.indexed)
+          InventoryPciEntry(
+            id: 'PCI\\VEN_1000&DEV_${1000 + index}\\$index',
+            description: name,
+            manufacturer: maker,
+            className: kind,
+            hardwareId: 'PCI\\VEN_1000&DEV_${1000 + index}',
+            locationInfo: 'PCI bus ${index ~/ 4}, device ${index % 4}',
+          ),
+      ]);
+    case InventoryDomainId.displays:
+      base.displays.addAll([
+        for (final (index, name) in ['Dell U2723QE', 'LG 27GP850'].indexed)
+          InventoryPnPDeviceEntry(
+            id: 'DISPLAY\\SAMPLE\\$index',
+            description: name,
+            manufacturer: '(Standard monitor types)',
+            className: 'Monitor',
+          ),
+      ]);
+    case InventoryDomainId.audio:
+      base.audio.addAll([
+        for (final (index, (name, maker)) in const [
+          ('Realtek High Definition Audio', 'Realtek'),
+          ('NVIDIA High Definition Audio', 'NVIDIA'),
+          ('USB Audio Device', '(Generic USB Audio)'),
+        ].indexed)
+          InventoryPnPDeviceEntry(
+            id: 'HDAUDIO\\SAMPLE\\$index',
+            description: name,
+            manufacturer: maker,
+            className: 'MEDIA',
+          ),
+      ]);
+    case InventoryDomainId.bluetooth:
+      base.bluetooth.addAll([
+        for (final (index, (name, maker)) in const [
+          ('Intel Wireless Bluetooth', 'Intel'),
+          ('Headset', 'Microsoft'),
+          ('Gamepad', 'Microsoft'),
+        ].indexed)
+          InventoryPnPDeviceEntry(
+            id: 'BTHENUM\\SAMPLE\\$index',
+            description: name,
+            manufacturer: maker,
+            className: 'Bluetooth',
+          ),
+      ]);
+    case InventoryDomainId.printers:
+      base.printers.addAll([
+        InventoryPrinterEntry(
+          id: 'Office printer',
+          driverName: 'Microsoft IPP Class Driver',
+          portName: 'WSD-1',
+          isDefault: true,
+          isNetwork: true,
+        ),
+        InventoryPrinterEntry(
+          id: 'Microsoft Print to PDF',
+          driverName: 'Microsoft Print To PDF',
+          portName: 'PORTPROMPT:',
+        ),
+      ]);
+    case InventoryDomainId.battery:
+      base.status = InventoryStatus.unsupported;
+    case InventoryDomainId.motherboard:
+      base.motherboard.add(InventoryMotherboardEntry(
+        id: 'motherboard',
+        manufacturer: 'Gigabyte Technology Co., Ltd.',
+        product: 'B650M GAMING X AX',
+        version: 'x.x',
+        boardType: 'Motherboard',
+      ));
+    case InventoryDomainId.bios:
+      base.bios.add(InventoryBiosEntry(
+        id: 'bios',
+        vendor: 'American Megatrends International, LLC.',
+        version: 'F31',
+        releaseDate: '08/12/2026',
+        uefiCapable: true,
+        hasUefiCapable: true,
+      ));
     case InventoryDomainId.cpu:
       base.cpu.add(InventoryCpuEntry(
         id: 'CPU0',
@@ -616,28 +740,138 @@ InventoryDomainSnapshot sampleInventory(DateTime now, InventoryDomainId domain) 
         hasSmtEnabled: true,
         virtualizationVendor: 'AMD-V',
       ));
-    default:
+    case InventoryDomainId.memoryModules:
+      base.memoryModules.addAll([
+        for (final slot in ['DIMM_A2', 'DIMM_B2'])
+          InventoryMemoryModuleEntry(
+            id: slot,
+            bankLocator: slot,
+            populated: true,
+            manufacturer: 'Kingston',
+            partNumber: 'KF560C36-16',
+            memoryType: 'DDR5',
+            formFactor: 'DIMM',
+            sizeBytes: 16 * (1 << 30),
+            hasSizeBytes: true,
+            speedMts: 6000,
+            hasSpeedMts: true,
+            configuredSpeedMts: 6000,
+            hasConfiguredSpeedMts: true,
+          ),
+      ]);
+    case InventoryDomainId.storage:
+      base.storage.addAll([
+        for (final (index, (model, bus, size)) in const [
+          ('Samsung SSD 990 PRO 1TB', 'NVMe', 1000204886016),
+          ('Samsung SSD 870 EVO 2TB', 'SATA', 2000398934016),
+        ].indexed)
+          InventoryStorageEntry(
+            id: 'disk$index',
+            model: model,
+            vendor: 'Samsung',
+            busType: bus,
+            mediaType: 'SSD',
+            partitionStyle: 'GPT',
+            sizeBytes: size,
+            hasSizeBytes: true,
+            physicalDriveNumber: index,
+            hasPhysicalDriveNumber: true,
+            trimSupported: true,
+            hasTrimSupported: true,
+          ),
+      ]);
+    case InventoryDomainId.networkAdapters:
+      base.networkAdapters.addAll([
+        InventoryNetworkAdapterEntry(
+          id: '{sample-1}',
+          friendlyName: 'Ethernet',
+          description: 'Realtek Gaming 2.5GbE Family Controller',
+          connectionType: 'Ethernet',
+          operationalStatus: 'Up',
+          linkSpeedBps: 2500000000,
+          hasLinkSpeedBps: true,
+          gatewayAddresses: ['192.0.2.1'],
+          ipv4Addresses: ['192.0.2.14'],
+        ),
+        InventoryNetworkAdapterEntry(
+          id: '{sample-2}',
+          friendlyName: 'Wi-Fi',
+          description: 'Intel Wi-Fi 6E AX210',
+          connectionType: 'Wi-Fi',
+          operationalStatus: 'Down',
+        ),
+      ]);
+    case InventoryDomainId.unspecified:
       break;
   }
   return base;
 }
 
+const _localService = r'NT AUTHORITY\LocalService';
+const _networkService = r'NT AUTHORITY\NetworkService';
+
 const _services = [
-  ('AudioSrv', 'Windows Audio', 'running', 'automatic'),
-  ('BITS', 'Background Intelligent Transfer Service', 'running', 'manual'),
-  ('BthAvctpSvc', 'AVCTP service', 'running', 'manual'),
-  ('CryptSvc', 'Cryptographic Services', 'running', 'automatic'),
-  ('Dhcp', 'DHCP Client', 'running', 'automatic'),
-  ('Dnscache', 'DNS Client', 'running', 'automatic'),
-  ('EventLog', 'Windows Event Log', 'running', 'automatic'),
-  ('LanmanWorkstation', 'Workstation', 'running', 'automatic'),
-  ('mpssvc', 'Windows Defender Firewall', 'running', 'automatic'),
-  ('PulseService', 'Pulse', 'running', 'automatic'),
-  ('Schedule', 'Task Scheduler', 'running', 'automatic'),
-  ('Spooler', 'Print Spooler', 'running', 'automatic'),
-  ('W32Time', 'Windows Time', 'stopped', 'manual'),
-  ('WinDefend', 'Microsoft Defender Antivirus Service', 'running', 'automatic'),
-  ('wuauserv', 'Windows Update', 'running', 'manual'),
+  ('AudioSrv', 'Windows Audio', 'Plays sound for every app.', 'running', 'automatic', _localService),
+  ('BITS', 'Background Intelligent Transfer Service', 'Downloads files while the network is idle.', 'running', 'manual', 'LocalSystem'),
+  ('BthAvctpSvc', 'AVCTP service', 'Bluetooth audio and video control.', 'running', 'manual', _localService),
+  ('CryptSvc', 'Cryptographic Services', 'Checks the signatures of Windows files.', 'running', 'automatic', _networkService),
+  ('Dhcp', 'DHCP Client', 'Gets a network address for this PC.', 'running', 'automatic', _localService),
+  ('Dnscache', 'DNS Client', 'Looks up and remembers internet names.', 'running', 'automatic', _networkService),
+  ('EventLog', 'Windows Event Log', 'Stores the events that Pulse reads.', 'running', 'automatic', _localService),
+  ('LanmanWorkstation', 'Workstation', 'Connects to shared folders on the network.', 'running', 'automatic', _networkService),
+  ('mpssvc', 'Windows Defender Firewall', 'Filters network traffic.', 'running', 'automatic', _localService),
+  ('PulseService', 'Pulse', 'Reads Windows event logs and system health for the Pulse app. Read-only.', 'running', 'automatic', _localService),
+  ('Schedule', 'Task Scheduler', 'Starts tasks at set times.', 'running', 'automatic', 'LocalSystem'),
+  ('Spooler', 'Print Spooler', 'Sends documents to printers.', 'running', 'automatic', 'LocalSystem'),
+  ('W32Time', 'Windows Time', 'Keeps the clock right.', 'stopped', 'manual', _localService),
+  ('WinDefend', 'Microsoft Defender Antivirus Service', 'Protects against malware.', 'running', 'automatic', 'LocalSystem'),
+  ('wuauserv', 'Windows Update', 'Finds and installs updates.', 'running', 'manual', 'LocalSystem'),
+  ('Fax', 'Fax', 'Sends and receives faxes.', 'stopped', 'manual', _networkService),
+  ('RemoteRegistry', 'Remote Registry', 'Lets other PCs change the registry.', 'stopped', 'disabled', _localService),
+];
+
+const _drivers = [
+  ('nvlddmkm', 'NVIDIA GeForce graphics driver', 'running', 'manual', 'kernel'),
+  ('stornvme', 'Microsoft Standard NVM Express Driver', 'running', 'boot', 'kernel'),
+  ('Tcpip', 'TCP/IP Protocol Driver', 'running', 'boot', 'kernel'),
+  ('Ntfs', 'NTFS', 'running', 'manual', 'file_system'),
+  ('cdrom', 'CD-ROM Driver', 'stopped', 'system', 'kernel'),
+];
+
+const _software = [
+  ('Blender', 'Blender Foundation', '4.4.0', 5),
+  ('Discord', 'Discord Inc.', '1.0.9175', 21),
+  ('Google Chrome', 'Google LLC', '143.0.7499', 12),
+  ('Adobe Photoshop 2026', 'Adobe Inc.', '27.1.0', 74),
+  ('Pulse Diagnostics', 'Pulse', '1.7.0', 2),
+  ('Steam', 'Valve Corporation', '2.10.91', 210),
+  ('Visual Studio Code', 'Microsoft Corporation', '1.107.0', 34),
+];
+
+const _usbDevices = [
+  ('USB Input Device', '(Standard system devices)', 'HIDClass'),
+  ('USB Input Device', '(Standard system devices)', 'HIDClass'),
+  ('Logitech BRIO', 'Logitech', 'Camera'),
+  ('USB Audio Device', '(Generic USB Audio)', 'MEDIA'),
+  ('Intel Wireless Bluetooth', 'Intel', 'Bluetooth'),
+  ('USB Composite Device', '(Standard USB Host Controller)', 'USB'),
+  ('USB Composite Device', '(Standard USB Host Controller)', 'USB'),
+  ('Generic USB Hub', '(Standard USB HUBs)', 'USB'),
+  ('USB Root Hub (USB 3.0)', '(Standard USB HUBs)', 'USB'),
+];
+
+const _pciDevices = [
+  ('NVIDIA GeForce RTX 4070', 'NVIDIA', 'Display'),
+  ('NVIDIA High Definition Audio', 'NVIDIA', 'MEDIA'),
+  ('Realtek Gaming 2.5GbE Family Controller', 'Realtek', 'Net'),
+  ('Intel Wi-Fi 6E AX210', 'Intel', 'Net'),
+  ('Standard NVM Express Controller', 'Microsoft', 'SCSIAdapter'),
+  ('Standard SATA AHCI Controller', 'Microsoft', 'HDC'),
+  ('AMD USB 3.1 eXtensible Host Controller', 'AMD', 'USB'),
+  ('PCI Express Root Port', 'AMD', 'System'),
+  ('PCI standard host CPU bridge', 'AMD', 'System'),
+  ('PCI standard ISA bridge', 'AMD', 'System'),
+  ('AMD PSP 11.0 Device', 'AMD', 'SecurityDevices'),
 ];
 
 DiagnosticsSnapshot sampleDiagnostics(DateTime now, String version) {
