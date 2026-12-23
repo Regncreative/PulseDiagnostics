@@ -1,6 +1,13 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:pulse/app/theme/pulse_theme.dart';
+import 'package:pulse/application/settings_controller.dart';
+import 'package:pulse/logging/app_logger.dart';
 import 'package:pulse/presentation/health/health_view_models.dart';
+import 'package:pulse/presentation/health/widgets/health_details_panel.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   test('HealthSample volumes and disks roundtrip on the wire', () {
@@ -55,14 +62,16 @@ void main() {
     expect(body.sample.disks[0].readBps, 1024);
   });
 
-  test('storageRows lists each volume without assuming only C:', () {
+  testWidgets('the Disk details list each drive, not only C:', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final settings = SettingsController(logger: AppLogger());
+    await settings.load();
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     final view = HealthViewState()
       ..applySample(
         HealthSample(
-          hasDiskReadBps: true,
-          diskReadBps: 1024,
-          hasDiskWriteBps: true,
-          diskWriteBps: 2048,
           diskUsedBytes: 50,
           diskTotalBytes: 100,
           volumes: [
@@ -91,13 +100,24 @@ void main() {
           ],
         ),
       );
-
-    final labels = view.storageRows.map((r) => r.label).toList();
-    expect(labels.any((l) => l.startsWith('C:')), isTrue);
-    expect(labels.any((l) => l.contains('D:')), isTrue);
-    expect(labels.any((l) => l.contains('Z:') && l.contains('Network')), isTrue);
-    expect(labels, contains('Read Speed'));
-    expect(labels, contains('Write Speed'));
-    expect(labels, isNot(contains('Disk Usage')));
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: settings,
+        child: MaterialApp(
+          theme: PulseTheme.dark(),
+          home: Scaffold(
+            body: HealthDetailsPanel(
+              kind: HealthPanelKind.disk,
+              view: view,
+              onClose: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    for (final drive in ['C:', 'D:', 'Z:']) {
+      expect(find.textContaining(drive), findsWidgets, reason: drive);
+    }
   });
 }

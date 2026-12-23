@@ -42,6 +42,7 @@ import 'package:pulse/ipc/pulse_ipc_client.dart';
 import 'package:pulse/logging/app_logger.dart';
 import 'package:pulse/platform/pulse_service_scm.dart';
 import 'package:pulse/presentation/components/pulse_top_bar.dart';
+import 'package:pulse/presentation/health/widgets/process_inventory/process_window_classifier.dart';
 import 'package:pulse_protocol/pulse_constants.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -86,7 +87,15 @@ class _SampleIpc extends PulseIpcClient {
   @override
   Stream<TimelineEvent> get liveEvents => _live.stream;
 
-  void emitHealth(HealthSample sample) => _health.add(HealthUpdate(sample: sample));
+  void emitHealth(int second) {
+    final sample = sampleHealthSample(now, second, total: _healthSeconds);
+    _health.add(
+      HealthUpdate(
+        sample: sample,
+        processInventory: sampleProcesses(sample, second),
+      ),
+    );
+  }
 
   @override
   Future<void> start() async {}
@@ -349,6 +358,8 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.runAsync(_loadFonts);
     _mockPlatformChannels();
+    ProcessWindowClassifier.debugApplicationPids = sampleWindowPids();
+    addTearDown(() => ProcessWindowClassifier.debugApplicationPids = null);
 
     final now = DateTime.now();
     final ipc = _SampleIpc(now)
@@ -369,7 +380,7 @@ void main() {
 
     await _openPage(tester, 'System Health');
     for (var i = 0; i < _healthSeconds; i++) {
-      ipc.emitHealth(sampleHealthSample(now, i, total: _healthSeconds));
+      ipc.emitHealth(i);
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       await tester.pump(const Duration(milliseconds: 50));
     }

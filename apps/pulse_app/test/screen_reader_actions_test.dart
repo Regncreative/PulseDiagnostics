@@ -12,9 +12,6 @@ import 'package:pulse/features/timeline/widgets/timeline_missed_range_row.dart';
 import 'package:pulse/presentation/components/pulse_button.dart';
 import 'package:pulse/presentation/components/pulse_focus.dart';
 import 'package:pulse/presentation/components/pulse_segmented_control.dart';
-import 'package:pulse/presentation/health/health_cards.dart';
-import 'package:pulse/presentation/health/health_overview_bento.dart';
-import 'package:pulse/presentation/health/health_view_models.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 /// Narrator and other assistive tools press a control through Windows UI
@@ -72,30 +69,6 @@ void main() {
     return labels;
   }
 
-  testWidgets('health cards open their details', (tester) async {
-    final semantics = tester.ensureSemantics();
-    var taps = 0;
-    await pump(
-      tester,
-      HealthHeroCard(
-        metric: const HealthMetric(
-          id: 'cpu',
-          title: 'CPU',
-          value: '12',
-          unit: '%',
-          description: '',
-          status: HealthStatus.good,
-          icon: Icons.memory,
-        ),
-        onTap: () => taps++,
-      ),
-    );
-
-    press(tester, find.bySemanticsLabel('CPU: 12 %'));
-    expect(taps, 1);
-    semantics.dispose();
-  });
-
   testWidgets('shared controls are buttons', (tester) async {
     final semantics = tester.ensureSemantics();
     final done = <String>[];
@@ -142,42 +115,6 @@ void main() {
       tester.getSemantics(find.text('All')),
       isSemantics(isButton: true, isSelected: true),
     );
-    semantics.dispose();
-  });
-
-  testWidgets('each System Health tile is one button', (tester) async {
-    tester.view.physicalSize = const Size(1440, 900);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final semantics = tester.ensureSemantics();
-    final opened = <HealthPanelKind>[];
-    final view = HealthViewState()
-      ..applySample(
-        HealthSample(
-          cpuPercent: 12,
-          uptimeMs: 3600000,
-          gpuPercent: 3,
-          gpuTempC: 34,
-          hasGpuTempC: true,
-        ),
-      );
-    await pump(
-      tester,
-      HealthOverviewBento(
-        view: view,
-        selectedPanel: null,
-        onSelect: opened.add,
-        gap: 12,
-      ),
-    );
-
-    final labels = buttons(tester);
-    expect(labels, hasLength(5));
-    // What the tile shows besides its value is still read.
-    expect(labels, contains(allOf(startsWith('System pulse: '), contains('Up for'))));
-    expect(labels, contains(allOf(startsWith('GPU: '), contains('34'))));
-    press(tester, find.bySemanticsLabel(RegExp('^GPU: ')));
-    expect(opened, [HealthPanelKind.gpu]);
     semantics.dispose();
   });
 

@@ -187,7 +187,7 @@ A load next to an event is a coincidence until an event proves more. The sentenc
 | Light | `#0B84BD` | `#6D4AE0` | `#B06A00` | `#12957A` | `#A8124E` |
 
   Both sets were checked for color-blind separation and contrast. CPU and network in dark mode are slightly lighter than the checked band; every color also carries its name, so none has to be told apart by color alone.
-- **The maximum is written on every chart.** CPU and GPU: 100 %. Memory: installed memory. Disk and network have no natural maximum that keeps everyday use visible, so they use fixed steps (10, 50, 200, 500 MB/s, 1, 2, 5, 10 GB/s; 10, 100 Mbps, 1, 2.5, 10 Gbps): the lowest step above the highest value of the last 7 days, the same on every page.
+- **The maximum is written on every chart.** CPU and GPU: 100 %. Memory: installed memory. Disk and network have no natural maximum that keeps everyday use visible, so they use fixed steps (10, 50, 200, 500 MB/s, 1, 2, 5, 10 GB/s; 10, 100 Mbps, 1, 2.5, 10 Gbps): the lowest step above the highest value of the last 7 days, the same on every page. Until step 3 has recorded them, the highest value of the 5 minutes in memory counts.
 - Gaps stay empty and say why.
 - Charts draw at most one point per pixel. Pages that are not on screen do not draw.
 
@@ -231,6 +231,7 @@ New texts follow [ADR-017](https://github.com/Regncreative/PulseDiagnostics/pull
 - Pulse keeps usage data for the first time: which app was in use when. The privacy text, the Store listing and the README have to say so before the release that contains step 3.
 - New dependency: SQLite. New documents: metric history, time bar. Updated: [05](../05-ipc.md), [10](../10-storage.md), [11](../11-threading.md), [19](../19-windows-apis.md), [24](../24-health-metrics-task-manager.md), [31](../31-ui-design-system.md).
 - Screenshots, the guide and many widget tests of the shell change.
+- System Health loses the health score and *Customize dashboard*: the tiles they belong to no longer exist.
 - On acceptance, ADR-012 and doc 34 get a note that points here.
 
 ## Limitations

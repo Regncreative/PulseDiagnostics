@@ -1,0 +1,219 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:pulse/app/theme/pulse_theme.dart';
+import 'package:pulse/application/health_navigation.dart';
+import 'package:pulse/application/process_details_loader.dart';
+import 'package:pulse/application/service_lifecycle_controller.dart';
+import 'package:pulse/application/settings_controller.dart';
+import 'package:pulse/ipc/pulse_ipc_client.dart';
+import 'package:pulse/logging/app_logger.dart';
+import 'package:pulse/presentation/health/health_view_models.dart';
+import 'package:pulse/presentation/health/system_health_page.dart';
+import 'package:pulse/presentation/health/widgets/health_details_panel.dart';
+import 'package:pulse/presentation/health/widgets/process_inventory/process_detail_panel.dart';
+import 'package:pulse/presentation/health/widgets/process_inventory/process_window_classifier.dart';
+import 'package:pulse_protocol/pulse_wire.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'screenshots/sample_data.dart';
+
+/// Sends invented samples instead of those of PulseService.
+class _FakeIpc extends PulseIpcClient {
+  final _health = StreamController<HealthUpdate>.broadcast(sync: true);
+  final _start = DateTime(2026, 5, 4, 9);
+  int _second = 0;
+
+  @override
+  Stream<HealthUpdate> get healthUpdates => _health.stream;
+
+  void emit() {
+    final sample = sampleHealthSample(_start, _second);
+    _health.add(
+      HealthUpdate(
+        sample: sample,
+        processInventory: sampleProcesses(sample, _second),
+      ),
+    );
+    _second++;
+  }
+
+  @override
+  Future<HealthSnapshot> getHealthSnapshot() async => HealthSnapshot(
+        info: sampleHealthInfo(),
+        sample: sampleHealthSample(_start, 0),
+      );
+
+  @override
+  Future<void> startHealthMonitoring() async {}
+
+  @override
+  Future<void> stopHealthMonitoring() async {}
+
+  @override
+  Future<ProcessDetails> getProcessDetails(int pid) async =>
+      throw StateError('no details in this test');
+}
+
+void main() {
+  late _FakeIpc ipc;
+  late HealthNavigation navigation;
+  late ValueNotifier<bool> onScreen;
+
+  setUpAll(() async {
+    await (FontLoader('Geist')
+          ..addFont(rootBundle.load('assets/fonts/Geist-Medium.ttf')))
+        .load();
+  });
+
+  setUp(() {
+    ProcessWindowClassifier.debugApplicationPids = sampleWindowPids();
+    ipc = _FakeIpc();
+    navigation = HealthNavigation();
+    onScreen = ValueNotifier(true);
+  });
+
+  tearDown(() => ProcessWindowClassifier.debugApplicationPids = null);
+
+  Future<void> open(WidgetTester tester, {double width = 1440}) async {
+    tester.view.physicalSize = Size(width, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final logger = AppLogger();
+    final settings = SettingsController(logger: logger);
+    await settings.load();
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<PulseIpcClient>.value(value: ipc),
+          ChangeNotifierProvider.value(value: settings),
+          ChangeNotifierProvider.value(value: navigation),
+          ChangeNotifierProvider(
+            create: (_) => ServiceLifecycleController(logger: logger),
+          ),
+          Provider(create: (_) => ProcessDetailsLoader(ipc: ipc)),
+        ],
+        child: MaterialApp(
+          theme: PulseTheme.dark(),
+          home: Scaffold(
+            body: ValueListenableBuilder(
+              valueListenable: onScreen,
+              builder: (context, visible, child) =>
+                  TickerMode(enabled: visible, child: child!),
+              child: const SystemHealthPage(title: 'System Health'),
+            ),
+          ),
+        ),
+      ),
+    );
+    ipc.debugSetStatusForTest(
+      const IpcStatus(state: IpcConnectionState.connected),
+    );
+    // The page loads after the frame that saw the connection.
+    await tester.pump();
+    await tester.pump();
+    await tester.pump();
+    ipc.emit();
+    await tester.pump();
+  }
+
+  /// Ends the page, and with it its timer.
+  Future<void> close(WidgetTester tester) =>
+      tester.pumpWidget(const SizedBox.shrink());
+
+  testWidgets('starts with a sentence and the apps behind each resource',
+      (tester) async {
+    await open(tester);
+    expect(find.text('Your PC is quiet.'), findsOneWidget);
+    expect(find.text('Google Chrome'), findsNWidgets(5));
+    await close(tester);
+  });
+
+  testWidgets('a column opens and closes its details', (tester) async {
+    for (final width in [1440.0, 1200.0]) {
+      await open(tester, width: width);
+      await tester.tap(find.text('Memory'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<HealthDetailsPanel>(find.byType(HealthDetailsPanel)).kind,
+        HealthPanelKind.memory,
+      );
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      expect(find.byType(HealthDetailsPanel), findsNothing);
+      expect(tester.takeException(), isNull);
+      await close(tester);
+      ipc = _FakeIpc();
+    }
+  });
+
+  testWidgets('a command opens details, Hardware too', (tester) async {
+    await open(tester);
+    navigation.openPanel(HealthPanelKind.gpu);
+    await tester.pumpAndSettle();
+    expect(find.byType(HealthDetailsPanel), findsOneWidget);
+    await tester.tap(find.text('Hardware'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<HealthDetailsPanel>(find.byType(HealthDetailsPanel)).kind,
+      HealthPanelKind.hardware,
+    );
+    await close(tester);
+  });
+
+  testWidgets('an app of the full list shows its process', (tester) async {
+    await open(tester);
+    await tester.tap(find.text('All apps and services'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ProcessDetailPanel), findsNothing);
+    await tester.tap(find.text('Spotify'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<ProcessDetailPanel>(find.byType(ProcessDetailPanel)).entry
+          .pid,
+      samplePid('Spotify.exe'),
+    );
+    expect(find.text('Details unavailable'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ProcessDetailPanel), findsNothing);
+    await close(tester);
+  });
+
+  testWidgets('a page off screen records but does not draw', (tester) async {
+    await open(tester);
+    onScreen.value = false;
+    await tester.pump();
+    final before = tester.widget<Text>(find.textContaining('Read ')).data;
+    for (var i = 0; i < 5; i++) {
+      ipc.emit();
+    }
+    await tester.pump();
+    expect(tester.widget<Text>(find.textContaining('Read ')).data, before);
+
+    onScreen.value = true;
+    await tester.pump();
+    expect(
+      tester.widget<Text>(find.textContaining('Read ')).data,
+      isNot(before),
+    );
+    await close(tester);
+  });
+
+  testWidgets('losing the service leaves no old values behind', (tester) async {
+    await open(tester);
+    ipc.debugSetStatusForTest(
+      const IpcStatus(state: IpcConnectionState.disconnected),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Google Chrome'), findsNothing);
+    expect(find.text('Your PC is quiet.'), findsNothing);
+    await close(tester);
+  });
+}

@@ -10,7 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The pages stand by name in one row at the top of the window, with search, theme and settings beside them. They were icons at the left edge, and an icon alone does not tell what a page is. Names that do not fit, for example with large text, move into a *More* menu. The shortcuts stay the same.
+- System Health starts with a sentence that says what the PC is doing and which app is behind it. Below it, five columns show processor, memory, disk, network and graphics card with the last minute and the apps that use most of each; clicking an app marks it in every column. *All apps and services* lists everything that runs with its use of all five, sorted by any of them. Values of apps are averages over five seconds, so the lists stay readable.
+- Charts keep one color per resource and a fixed scale with its maximum written beside it. They changed color with the load, and some stretched small values over the whole height.
 - *Mask personal details in exports* no longer says that masked files are safe to share. Windows writes names into the text of messages, where Pulse cannot always tell them from other words, so the setting now asks to look through a file first.
+
+### Removed
+
+- The health score and *Customize dashboard* in System Health. The page no longer consists of tiles that could be hidden or moved.
 
 ### Fixed
 

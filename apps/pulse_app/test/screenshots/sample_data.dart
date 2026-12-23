@@ -478,6 +478,85 @@ HealthSample sampleHealthSample(DateTime now, int i, {int total = 60}) {
   );
 }
 
+/// Invented apps: file name, whether it has a window, number of processes and
+/// the share each app has of what the PC uses (processor, memory, disk,
+/// network, graphics card).
+const _apps = <(String, bool, int, double, double, double, double, double)>[
+  ('chrome.exe', true, 14, .24, .19, .10, .52, .16),
+  ('Code.exe', true, 9, .15, .12, .07, .03, .07),
+  ('Discord.exe', true, 6, .07, .05, .02, .16, .08),
+  ('Spotify.exe', true, 5, .05, .04, .03, .14, .04),
+  ('explorer.exe', true, 1, .04, .03, .05, 0, .03),
+  ('Notepad.exe', true, 1, 0, .01, 0, 0, 0),
+  ('steam.exe', false, 7, .05, .06, .30, .09, .03),
+  ('OneDrive.exe', false, 1, .03, .02, .16, .05, 0),
+  ('MsMpEng.exe', false, 1, .11, .04, .19, 0, 0),
+  ('SearchIndexer.exe', false, 1, .02, .01, .05, 0, 0),
+  ('PulseService.exe', false, 1, .01, .002, .003, 0, 0),
+  ('dwm.exe', false, 1, .07, .02, 0, 0, .55),
+  ('svchost.exe', false, 38, .12, .11, .02, .01, 0),
+  ('lsass.exe', false, 1, .01, .003, 0, 0, 0),
+];
+
+const _firstAppPid = 1200;
+
+/// PID of the first process of the sample app [name].
+int samplePid(String name) {
+  var pid = _firstAppPid;
+  for (final (app, _, count, _, _, _, _, _) in _apps) {
+    if (app == name) return pid;
+    pid += count * 4;
+  }
+  throw ArgumentError.value(name, 'name', 'is not a sample app');
+}
+
+/// Processes of the sample apps that own a window.
+Set<int> sampleWindowPids() => {
+      for (final (app, hasWindow, _, _, _, _, _, _) in _apps)
+        if (hasWindow) samplePid(app),
+    };
+
+/// The processes behind [sample]: their use adds up to at most what it says.
+HealthProcessInventoryUpdate sampleProcesses(HealthSample sample, int i) {
+  final disk = sample.diskReadBps + sample.diskWriteBps;
+  final net = sample.netDownloadBps + sample.netUploadBps;
+  final entries = <HealthProcessEntry>[];
+  for (final (app, _, count, cpu, memory, io, traffic, gpu) in _apps) {
+    for (var n = 0; n < count; n++) {
+      // The first process of an app does half of its work.
+      final part = count == 1 ? 1.0 : (n == 0 ? .5 : .5 / (count - 1));
+      final sway = 1 + .15 * sin((i + n * 7) / 4);
+      entries.add(
+        HealthProcessEntry(
+          pid: samplePid(app) + n * 4,
+          name: app,
+          // With a path, no icon is looked up by PID on the PC this runs on.
+          path: 'C:\\Program Files\\Sample\\$app',
+          hasCreateTime: true,
+          createTimeUnixMs: sample.unixMs - i * 1000 - 3600000 - n * 1000,
+          hasCpuPercent: true,
+          cpuPercent: sample.cpuPercent * cpu * part * sway,
+          hasMemoryBytes: true,
+          memoryBytes: (sample.memoryUsedBytes * memory * part).round(),
+          hasDiskBps: true,
+          diskBps: disk * io * part * sway,
+          hasNetBps: traffic > 0,
+          netBps: net * traffic * part * sway,
+          hasGpuPercent: gpu > 0,
+          gpuPercent: sample.gpuPercent * gpu * part * sway,
+          threadCount: 12 + n,
+          handleCount: 340 + n * 11,
+        ),
+      );
+    }
+  }
+  return HealthProcessInventoryUpdate(
+    seq: i + 1,
+    fullResync: i == 0,
+    upserts: entries,
+  );
+}
+
 InventoryDomainSnapshot sampleInventory(DateTime now, InventoryDomainId domain) {
   final base = InventoryDomainSnapshot(
     domain: domain,

@@ -31,6 +31,53 @@ extension PulseThemeX on BuildContext {
       Theme.of(this).extension<PulseThemeData>() ?? PulseThemeScope.current;
 }
 
+/// One fixed chart color per resource (ADR-018 B5). The load never changes
+/// them; every chart also carries the resource's name.
+class PulseResourceColors {
+  const PulseResourceColors({
+    required this.cpu,
+    required this.memory,
+    required this.disk,
+    required this.network,
+    required this.gpu,
+  });
+
+  static const dark = PulseResourceColors(
+    cpu: Color(0xFF33AEE0),
+    memory: Color(0xFF8D67F2),
+    disk: Color(0xFFC98A2B),
+    network: Color(0xFF35BD94),
+    gpu: Color(0xFFD63A70),
+  );
+
+  static const light = PulseResourceColors(
+    cpu: Color(0xFF0B84BD),
+    memory: Color(0xFF6D4AE0),
+    disk: Color(0xFFB06A00),
+    network: Color(0xFF12957A),
+    gpu: Color(0xFFA8124E),
+  );
+
+  final Color cpu;
+  final Color memory;
+  final Color disk;
+  final Color network;
+  final Color gpu;
+
+  static PulseResourceColors lerp(
+    PulseResourceColors a,
+    PulseResourceColors b,
+    double t,
+  ) =>
+      PulseResourceColors(
+        cpu: Color.lerp(a.cpu, b.cpu, t)!,
+        memory: Color.lerp(a.memory, b.memory, t)!,
+        disk: Color.lerp(a.disk, b.disk, t)!,
+        network: Color.lerp(a.network, b.network, t)!,
+        gpu: Color.lerp(a.gpu, b.gpu, t)!,
+      );
+}
+
 /// Typed Pulse design tokens carried as a [ThemeExtension].
 ///
 /// Pulse Dark and Pulse Light are first-class palettes — Light is never a
@@ -75,6 +122,7 @@ class PulseThemeData extends ThemeExtension<PulseThemeData> {
     required this.severityError,
     required this.severitySuccess,
     required this.severityCritical,
+    required this.resources,
     required this.radiusSm,
     required this.radiusMd,
     required this.radiusLg,
@@ -158,6 +206,9 @@ class PulseThemeData extends ThemeExtension<PulseThemeData> {
   final Color severityError;
   final Color severitySuccess;
   final Color severityCritical;
+
+  // Charts
+  final PulseResourceColors resources;
 
   // Radii
   final double radiusSm;
@@ -274,6 +325,7 @@ class PulseThemeData extends ThemeExtension<PulseThemeData> {
       severityError: const Color(0xFFFF6B6B),
       severitySuccess: const Color(0xFF34D399),
       severityCritical: const Color(0xFFFF4D5E),
+      resources: PulseResourceColors.dark,
       radiusSm: 8,
       radiusMd: 10,
       radiusLg: 12,
@@ -340,6 +392,7 @@ class PulseThemeData extends ThemeExtension<PulseThemeData> {
       severityError: const Color(0xFFC81E1E),
       severitySuccess: const Color(0xFF047857),
       severityCritical: const Color(0xFFA4161A),
+      resources: PulseResourceColors.light,
       radiusSm: 8,
       radiusMd: 10,
       radiusLg: 12,
@@ -495,6 +548,7 @@ class PulseThemeData extends ThemeExtension<PulseThemeData> {
     Color? severityError,
     Color? severitySuccess,
     Color? severityCritical,
+    PulseResourceColors? resources,
     double? radiusSm,
     double? radiusMd,
     double? radiusLg,
@@ -554,6 +608,7 @@ class PulseThemeData extends ThemeExtension<PulseThemeData> {
       severityError: severityError ?? this.severityError,
       severitySuccess: severitySuccess ?? this.severitySuccess,
       severityCritical: severityCritical ?? this.severityCritical,
+      resources: resources ?? this.resources,
       radiusSm: radiusSm ?? this.radiusSm,
       radiusMd: radiusMd ?? this.radiusMd,
       radiusLg: radiusLg ?? this.radiusLg,
@@ -620,6 +675,7 @@ class PulseThemeData extends ThemeExtension<PulseThemeData> {
       severitySuccess: Color.lerp(severitySuccess, other.severitySuccess, t)!,
       severityCritical:
           Color.lerp(severityCritical, other.severityCritical, t)!,
+      resources: PulseResourceColors.lerp(resources, other.resources, t),
       radiusSm: _lerpDouble(radiusSm, other.radiusSm, t),
       radiusMd: _lerpDouble(radiusMd, other.radiusMd, t),
       radiusLg: _lerpDouble(radiusLg, other.radiusLg, t),
@@ -768,6 +824,8 @@ abstract final class PulseTokens {
   static Color get severityError => _t.severityError;
   static Color get severitySuccess => _t.severitySuccess;
   static Color get severityCritical => _t.severityCritical;
+
+  static PulseResourceColors get resources => _t.resources;
 
   static const double radiusSm = 8;
   static const double radiusMd = 10;

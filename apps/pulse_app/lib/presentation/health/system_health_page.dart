@@ -6,20 +6,30 @@ import 'package:provider/provider.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../application/health_navigation.dart';
-import '../../application/settings_controller.dart';
 import '../../app/theme/pulse_theme.dart';
 import '../../ipc/pulse_ipc_client.dart';
 import '../components/pulse_app_bar.dart';
+import '../components/pulse_button.dart';
 import '../components/pulse_empty_state.dart';
 import '../components/pulse_loading.dart';
+import '../components/pulse_page_headline.dart';
+import '../components/pulse_segmented_control.dart';
 import '../components/service_lifecycle_controls.dart';
 import '../utils/pulse_user_errors.dart';
-import 'health_cards.dart';
-import 'health_overview_bento.dart';
+import 'health_sentence.dart';
 import 'health_view_models.dart';
+import 'resource_usage.dart';
+import 'widgets/all_apps_table.dart';
 import 'widgets/health_details_panel.dart';
+import 'widgets/process_inventory/app_group_engine.dart';
 import 'widgets/process_inventory/process_inventory_store.dart';
+import 'widgets/process_inventory/selected_process_details.dart';
+import 'widgets/resource_columns.dart';
 
+enum _HealthList { whoUsesWhat, allApps }
+
+/// What the PC is doing now: one sentence, five resources on fixed scales and
+/// the apps behind them (ADR-018 B3).
 class SystemHealthPage extends StatefulWidget {
   const SystemHealthPage({super.key, required this.title});
 
@@ -41,11 +51,23 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
   String? _error;
   bool _monitoring = false;
   HealthPanelKind? _selectedPanel;
-  bool _customizeMode = false;
+  _HealthList _list = _HealthList.whoUsesWhat;
+  final _usage = AppUsageAverager();
+
+  /// Null until the first list of processes has arrived.
+  List<AppUsage>? _apps;
+  String? _markedApp;
+
+  /// False while another page is open: samples are then only recorded.
+  bool _visible = true;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final visible = TickerMode.valuesOf(context).enabled;
+    if (visible && !_visible) _refreshApps();
+    _visible = visible;
+
     final ipc = context.read<PulseIpcClient>();
     if (!identical(_ipc, ipc)) {
       _ipc?.removeListener(_onIpcChanged);
@@ -82,33 +104,35 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
     if (_healthNav?.requestOverview == true) {
       _healthNav?.consumeOverview();
       if (!mounted) return;
-      setState(() {
-        _customizeMode = false;
-        _selectedPanel = null;
-      });
+      setState(_closeSidePanel);
       return;
     }
     final pending = _healthNav?.pendingPanel;
     if (pending == null) return;
     _healthNav?.consume();
     if (!mounted) return;
-    setState(() {
-      _customizeMode = false;
-      _selectedPanel = pending;
-    });
+    setState(() => _selectedPanel = pending);
   }
 
   void _onHealthSample(HealthUpdate update) {
     if (!mounted) return;
-    setState(() {
-      _view.applySample(update.sample);
-      final inv = update.processInventory;
-      if (inv != null) {
-        _processInventory.applyUpdate(inv);
-      }
-      _loading = false;
-      _error = null;
-    });
+    _view.applySample(update.sample);
+    final inventory = update.processInventory;
+    if (inventory != null) {
+      _processInventory.applyUpdate(inventory);
+      _usage.add(_processInventory.allEntries());
+    }
+    _loading = false;
+    _error = null;
+    if (_visible) setState(_refreshApps);
+  }
+
+  void _refreshApps() {
+    if (_processInventory.totalCount == 0) return;
+    _apps = _usage.usageOf(
+      AppGroupEngine.build(_processInventory),
+      _processInventory.entry,
+    );
   }
 
   void _ensureAppWindowTimer() {
@@ -146,6 +170,8 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
           _view.uploadHistory.clear();
           _view.coreHistories.clear();
           _processInventory.clear();
+          _usage.clear();
+          _apps = null;
           _selectedPanel = null;
           _loading = false;
           _error = null;
@@ -180,12 +206,32 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
     }
   }
 
-  void _selectPanel(HealthPanelKind kind) {
-    setState(() => _selectedPanel = kind);
+  void _toggleDetails(HealthPanelKind kind) {
+    setState(() {
+      final open = _selectedPanel == kind;
+      _closeSidePanel();
+      if (!open) _selectedPanel = kind;
+    });
   }
 
-  void _clearPanel() {
-    setState(() => _selectedPanel = null);
+  void _closeSidePanel() {
+    _selectedPanel = null;
+    _processInventory.select(null);
+  }
+
+  void _showList(_HealthList list) {
+    setState(() {
+      _list = list;
+      // Details of a process belong to the list of all apps.
+      if (_selectedPanel == null) _processInventory.select(null);
+    });
+  }
+
+  void _selectProcess(int pid) {
+    setState(() {
+      _selectedPanel = null;
+      _processInventory.select(pid);
+    });
   }
 
   @override
@@ -196,86 +242,172 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
     );
     final offline = state == IpcConnectionState.disconnected ||
         state == IpcConnectionState.error;
-    final connecting = state == IpcConnectionState.connecting;
-    final showDashboard = !offline &&
-        !connecting &&
-        !(_loading && _view.sample == null) &&
-        !(_error != null && _view.sample == null);
+    final waiting = state == IpcConnectionState.connecting ||
+        (_loading && _view.sample == null);
+    final failed = _error != null && _view.sample == null;
+    if (!offline && !waiting && !failed) return _buildLive(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PulseAppBar(
-          title: widget.title,
-          actions: [
-            if (showDashboard)
-              IconButton(
-                tooltip: _customizeMode
-                    ? 'Done customizing'
-                    : 'Customize dashboard',
-                onPressed: () {
-                  setState(() => _customizeMode = !_customizeMode);
-                },
-                icon: Icon(
-                  _customizeMode
-                      ? LucideIcons.check
-                      : LucideIcons.layoutDashboard,
-                  size: 18,
-                  color: _customizeMode
-                      ? PulseTokens.accent
-                      : PulseTokens.textSecondary,
-                ),
-              ),
-          ],
-        ),
+        PulseAppBar(title: widget.title),
         Expanded(
           child: offline
               ? const ServiceOfflineRecovery(
                   titleFallback: 'Ready when Windows is',
                 )
-              : connecting || (_loading && _view.sample == null)
+              : waiting
                   ? const _HealthConnectingState()
-                  : _error != null && _view.sample == null
-                      ? PulseEmptyState(
-                          useBrandIllustration: true,
-                          title: 'Could not load system health',
-                          message: _error!,
-                          actionLabel: 'Retry',
-                          onAction: _loadHealth,
-                        )
-                      : _SystemHealthBody(
-                          view: _view,
-                          selectedPanel: _selectedPanel,
-                          onSelect: _selectPanel,
-                          onClear: _clearPanel,
-                          processInventory: _processInventory,
-                          customizeMode: _customizeMode,
-                        ),
+                  : PulseEmptyState(
+                      useBrandIllustration: true,
+                      title: 'Could not load system health',
+                      message: _error!,
+                      actionLabel: 'Retry',
+                      onAction: _loadHealth,
+                    ),
         ),
       ],
     );
   }
-}
 
-HealthPanelKind? _panelKindForMetricId(String id) {
-  return switch (id) {
-    'cpu' || 'perf-cpu' => HealthPanelKind.cpu,
-    'memory' || 'perf-memory' => HealthPanelKind.memory,
-    'gpu' || 'perf-gpu' => HealthPanelKind.gpu,
-    'perf-disk' => HealthPanelKind.disk,
-    'download' || 'upload' => HealthPanelKind.network,
-    _ => null,
-  };
-}
+  Widget _buildLive(BuildContext context) {
+    final readings = ResourceReading.all(_view);
+    final sentence = HealthSentence.of(_view, _apps ?? const []);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PulsePageHeadline(
+          title: sentence.title,
+          detail: sentence.detail,
+          icon: sentence.level == SystemStatusLevel.healthy
+              ? null
+              : LucideIcons.triangleAlert,
+          iconColor: sentence.level == SystemStatusLevel.critical
+              ? PulseTokens.error
+              : PulseTokens.warning,
+          actions: [
+            PulseSegmentedControl<_HealthList>(
+              segments: const [
+                PulseSegment(
+                  value: _HealthList.whoUsesWhat,
+                  label: 'Who uses what',
+                ),
+                PulseSegment(
+                  value: _HealthList.allApps,
+                  label: 'All apps and services',
+                ),
+              ],
+              selected: _list,
+              onChanged: _showList,
+            ),
+            PulseButton(
+              label: 'Hardware',
+              icon: LucideIcons.thermometer,
+              variant: PulseButtonVariant.secondary,
+              tooltip: 'Temperatures, fans and drive health',
+              onPressed: () => _toggleDetails(HealthPanelKind.hardware),
+            ),
+          ],
+        ),
+        Expanded(
+          child: _buildWithSidePanel(
+            _list == _HealthList.whoUsesWhat
+                ? ResourceColumns(
+                    readings: readings,
+                    apps: _apps,
+                    openDetails: _selectedPanel,
+                    markedApp: _markedApp,
+                    onOpenDetails: _toggleDetails,
+                    onMarkApp: (id) => setState(
+                      () => _markedApp = _markedApp == id ? null : id,
+                    ),
+                  )
+                : AllAppsTable(
+                    readings: readings,
+                    apps: _apps,
+                    selectedPid: _processInventory.selectedPid,
+                    onSelect: _selectProcess,
+                  ),
+          ),
+        ),
+      ],
+    );
+  }
 
-String _dashboardWidgetLabel(String id) => switch (id) {
-      'status' => 'System status',
-      'heroes' => 'Hero metrics',
-      'system' => 'System info',
-      'performance' => 'Performance',
-      'bottom' => 'Hardware, storage & network',
-      _ => id,
-    };
+  Widget? _buildSidePanel() {
+    final kind = _selectedPanel;
+    if (kind != null) {
+      return HealthDetailsPanel(
+        key: ValueKey(kind),
+        kind: kind,
+        view: _view,
+        onClose: () => setState(_closeSidePanel),
+        processInventory: _processInventory,
+      );
+    }
+    if (_list == _HealthList.allApps && _processInventory.selectedPid != null) {
+      return DecoratedBox(
+        key: const ValueKey('process'),
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          border: Border(left: BorderSide(color: PulseTokens.strokeSubtle)),
+        ),
+        child: SelectedProcessDetails(
+          store: _processInventory,
+          onClose: () => setState(() {}),
+        ),
+      );
+    }
+    return null;
+  }
+
+  /// The details stand beside [content] when its columns keep their width,
+  /// and above it in a smaller window.
+  Widget _buildWithSidePanel(Widget content) {
+    final panel = _buildSidePanel();
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final beside = constraints.maxWidth - HealthSidePanelHost.width >=
+            ResourceColumns.minWidth;
+        return Stack(
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: content),
+                HealthSidePanelHost(child: beside ? panel : null),
+              ],
+            ),
+            if (panel != null && !beside) ...[
+              Positioned.fill(
+                child: Semantics(
+                  button: true,
+                  label: 'Close details',
+                  child: GestureDetector(
+                    onTap: () => setState(_closeSidePanel),
+                    child: ColoredBox(
+                      color: Colors.black.withValues(alpha: 0.38),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 0,
+                bottom: 0,
+                right: 0,
+                width: HealthSidePanelHost.width,
+                child: ColoredBox(
+                  color: PulseTokens.sidebarSolid,
+                  child: panel,
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
 
 class _HealthConnectingState extends StatelessWidget {
   const _HealthConnectingState();
@@ -315,498 +447,6 @@ class _HealthConnectingState extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// Single-viewport dashboard — no page scroll (mockup parity).
-class _SystemHealthBody extends StatelessWidget {
-  const _SystemHealthBody({
-    required this.view,
-    required this.selectedPanel,
-    required this.onSelect,
-    required this.onClear,
-    required this.processInventory,
-    required this.customizeMode,
-  });
-
-  final HealthViewState view;
-  final HealthPanelKind? selectedPanel;
-  final ValueChanged<HealthPanelKind> onSelect;
-  final VoidCallback onClear;
-  final ProcessInventoryStore processInventory;
-  final bool customizeMode;
-
-  @override
-  Widget build(BuildContext context) {
-    final settings = context.watch<SettingsController>();
-    final compact = settings.dashboardDensity == 'compact';
-    final gap = compact ? 8.0 : 12.0;
-    final padX = compact ? PulseTokens.pagePadX - 4 : PulseTokens.pagePadX;
-    final padTop = compact ? PulseTokens.pagePadTop - 4 : PulseTokens.pagePadTop;
-    final padBottom =
-        compact ? PulseTokens.pagePadBottom - 4 : PulseTokens.pagePadBottom;
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 980;
-        final showSideDetail = wide && selectedPanel != null && !customizeMode;
-
-        final visibleIds = settings.dashboardWidgetOrder
-            .where(settings.isDashboardWidgetVisible)
-            .toList(growable: false);
-        // Status and hero metrics merge into the Midnight bento when both
-        // are shown; the bento takes the slot of whichever comes first.
-        final bento = visibleIds.contains('status') &&
-            visibleIds.contains('heroes');
-        final sectionIds = <String>[];
-        for (final id in visibleIds) {
-          final merged = bento && (id == 'status' || id == 'heroes');
-          if (!merged) {
-            sectionIds.add(id);
-          } else if (!sectionIds.contains(_bentoSectionId)) {
-            sectionIds.add(_bentoSectionId);
-          }
-        }
-
-        final dashboard = customizeMode
-            ? _DashboardCustomizePanel(settings: settings)
-            : Padding(
-                padding: EdgeInsets.fromLTRB(padX, padTop, padX, padBottom),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (var i = 0; i < sectionIds.length; i++) ...[
-                      if (i > 0) SizedBox(height: gap),
-                      _buildDashboardSection(
-                        context,
-                        sectionIds[i],
-                        compact: compact,
-                        gap: gap,
-                      ),
-                    ],
-                  ],
-                ),
-              );
-
-        return Stack(
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: dashboard),
-                HealthDetailsHost(
-                  expanded: showSideDetail,
-                  width: 420,
-                  kind: selectedPanel,
-                  view: view,
-                  onClose: onClear,
-                  processInventory: processInventory,
-                ),
-              ],
-            ),
-            if (selectedPanel != null && !wide && !customizeMode)
-              Positioned.fill(
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: GestureDetector(
-                        onTap: onClear,
-                        child: ColoredBox(
-                          color: Colors.black.withValues(alpha: 0.38),
-                        ),
-                      ),
-                    ),
-                    SizedBox(
-                      width: constraints.maxWidth.clamp(300, 400),
-                      child: HealthDetailsPanel(
-                        kind: selectedPanel!,
-                        view: view,
-                        onClose: onClear,
-                        processInventory: processInventory,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        );
-      },
-    );
-  }
-
-  static const _bentoSectionId = 'bento';
-  static const double _bentoHeight = 340;
-  static const double _bentoHeightCompact = 300;
-
-  Widget _buildDashboardSection(
-    BuildContext context,
-    String id, {
-    required bool compact,
-    required double gap,
-  }) {
-    switch (id) {
-      case _bentoSectionId:
-        return SizedBox(
-          height: compact ? _bentoHeightCompact : _bentoHeight,
-          child: HealthOverviewBento(
-            view: view,
-            selectedPanel: selectedPanel,
-            onSelect: onSelect,
-            gap: gap,
-          ),
-        );
-      case 'status':
-        return HealthSystemStatusCard(
-          summary: view.systemStatus,
-          uptime: formatUptime(view.sample?.uptimeMs ?? 0),
-          healthScore: '${view.healthScore}',
-          lastUpdated: view.lastUpdatedLabel,
-          compact: true,
-        );
-      case 'heroes':
-        return SizedBox(
-          height: compact ? 104 : 116,
-          child: Row(
-            children: [
-              for (var i = 0; i < view.heroMetrics.length; i++) ...[
-                if (i > 0) SizedBox(width: compact ? 8 : 10),
-                Expanded(
-                  child: HealthHeroCard(
-                    metric: view.heroMetrics[i],
-                    compact: true,
-                    selected: selectedPanel != null &&
-                        _panelKindForMetricId(view.heroMetrics[i].id) ==
-                            selectedPanel,
-                    onTap: () {
-                      final kind =
-                          _panelKindForMetricId(view.heroMetrics[i].id);
-                      if (kind != null) onSelect(kind);
-                    },
-                  ),
-                ),
-              ],
-            ],
-          ),
-        );
-      case 'system':
-        return _SystemInfoStrip(items: view.systemSummary);
-      case 'performance':
-        return Expanded(
-          flex: 5,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Text(
-                    'PERFORMANCE',
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          letterSpacing: 0.8,
-                          color: PulseTokens.textDisabled,
-                          fontWeight: FontWeight.w600,
-                        ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    '(Last 60 seconds)',
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: PulseTokens.textTertiary,
-                          fontWeight: FontWeight.w500,
-                        ),
-                  ),
-                ],
-              ),
-              SizedBox(height: compact ? 6 : 8),
-              Expanded(
-                child: Row(
-                  children: [
-                    for (var i = 0;
-                        i < view.performanceMetrics.length;
-                        i++) ...[
-                      if (i > 0) SizedBox(width: compact ? 8 : 10),
-                      Expanded(
-                        child: HealthSparklineTile(
-                          metric: view.performanceMetrics[i],
-                          fillHeight: true,
-                          selected: selectedPanel != null &&
-                              _panelKindForMetricId(
-                                      view.performanceMetrics[i].id) ==
-                                  selectedPanel,
-                          onTap: () {
-                            final kind = _panelKindForMetricId(
-                                view.performanceMetrics[i].id);
-                            if (kind != null) onSelect(kind);
-                          },
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-      case 'bottom':
-        return Expanded(
-          flex: 4,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: HealthGroupedCard(
-                  title: 'Hardware',
-                  icon: LucideIcons.thermometer,
-                  rows: view.hardwareRows,
-                  compact: true,
-                  scrollBody: true,
-                  selected: selectedPanel == HealthPanelKind.hardware,
-                  onTap: () => onSelect(HealthPanelKind.hardware),
-                ),
-              ),
-              SizedBox(width: compact ? 8 : 10),
-              Expanded(
-                child: HealthGroupedCard(
-                  title: 'Storage',
-                  icon: LucideIcons.hardDrive,
-                  rows: view.storageRows,
-                  compact: true,
-                  scrollBody: true,
-                  selected: selectedPanel == HealthPanelKind.disk,
-                  onTap: () => onSelect(HealthPanelKind.disk),
-                ),
-              ),
-              SizedBox(width: compact ? 8 : 10),
-              Expanded(
-                child: HealthGroupedCard(
-                  title: 'Network',
-                  icon: LucideIcons.wifi,
-                  rows: view.networkRows,
-                  compact: true,
-                  selected: selectedPanel == HealthPanelKind.network,
-                  onTap: () => onSelect(HealthPanelKind.network),
-                ),
-              ),
-            ],
-          ),
-        );
-      default:
-        return const SizedBox.shrink();
-    }
-  }
-}
-
-class _DashboardCustomizePanel extends StatelessWidget {
-  const _DashboardCustomizePanel({required this.settings});
-
-  final SettingsController settings;
-
-  @override
-  Widget build(BuildContext context) {
-    final order = settings.dashboardWidgetOrder;
-    final compact = settings.dashboardDensity == 'compact';
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        PulseTokens.pagePadX,
-        PulseTokens.pagePadTop,
-        PulseTokens.pagePadX,
-        PulseTokens.pagePadBottom,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Customize dashboard',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Drag to reorder. Toggle visibility. Density affects spacing.',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: PulseTokens.textTertiary,
-                          ),
-                    ),
-                  ],
-                ),
-              ),
-              SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(
-                    value: 'compact',
-                    label: Text('Compact'),
-                    icon: Icon(LucideIcons.rows3, size: 14),
-                  ),
-                  ButtonSegment(
-                    value: 'comfortable',
-                    label: Text('Comfortable'),
-                    icon: Icon(LucideIcons.rows4, size: 14),
-                  ),
-                ],
-                selected: {compact ? 'compact' : 'comfortable'},
-                onSelectionChanged: (s) {
-                  settings.setDashboardDensity(s.first);
-                },
-                style: ButtonStyle(
-                  visualDensity: VisualDensity.compact,
-                  textStyle: WidgetStatePropertyAll(
-                    Theme.of(context).textTheme.labelSmall,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Expanded(
-            child: ReorderableListView.builder(
-              buildDefaultDragHandles: false,
-              itemCount: order.length,
-              onReorderItem: settings.reorderDashboardWidget,
-              proxyDecorator: (child, index, animation) {
-                return Material(
-                  elevation: 4,
-                  borderRadius: BorderRadius.circular(PulseTokens.radiusMd),
-                  color: PulseTokens.surfaceElevated,
-                  child: child,
-                );
-              },
-              itemBuilder: (context, index) {
-                final id = order[index];
-                final visible = settings.isDashboardWidgetVisible(id);
-                return Padding(
-                  key: ValueKey(id),
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: PulseTokens.surface.withValues(alpha: 0.85),
-                      borderRadius:
-                          BorderRadius.circular(PulseTokens.radiusMd),
-                      border: Border.all(
-                        color: PulseTokens.stroke.withValues(alpha: 0.55),
-                      ),
-                    ),
-                    child: ListTile(
-                      dense: true,
-                      leading: ReorderableDragStartListener(
-                        index: index,
-                        child: Icon(
-                          LucideIcons.gripVertical,
-                          size: 18,
-                          color: PulseTokens.textTertiary,
-                        ),
-                      ),
-                      title: Text(
-                        _dashboardWidgetLabel(id),
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: visible
-                                  ? PulseTokens.textPrimary
-                                  : PulseTokens.textDisabled,
-                              fontWeight: FontWeight.w500,
-                            ),
-                      ),
-                      trailing: IconButton(
-                        tooltip: visible ? 'Hide section' : 'Show section',
-                        onPressed: () {
-                          settings.toggleDashboardWidgetVisibility(id);
-                        },
-                        icon: Icon(
-                          visible ? LucideIcons.eye : LucideIcons.eyeOff,
-                          size: 18,
-                          color: visible
-                              ? PulseTokens.accent
-                              : PulseTokens.textDisabled,
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Mockup-style single horizontal system identity strip.
-class _SystemInfoStrip extends StatelessWidget {
-  const _SystemInfoStrip({required this.items});
-
-  final List<HealthInfoItem> items;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 34,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: PulseTokens.surface,
-        borderRadius: BorderRadius.circular(PulseTokens.radiusCard),
-        border: Border.all(color: PulseTokens.stroke),
-      ),
-      child: Row(
-        children: [
-          for (var i = 0; i < items.length; i++) ...[
-            if (i > 0) ...[
-              Container(
-                width: 1,
-                height: 16,
-                margin: const EdgeInsets.symmetric(horizontal: 10),
-                color: PulseTokens.strokeSubtle,
-              ),
-            ],
-            Expanded(
-              child: Row(
-                children: [
-                  Icon(
-                    items[i].icon,
-                    size: 12,
-                    color: PulseTokens.textTertiary,
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text: '${items[i].label}  ',
-                            style:
-                                Theme.of(context).textTheme.labelSmall?.copyWith(
-                                      color: PulseTokens.textDisabled,
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 10.5,
-                                    ),
-                          ),
-                          TextSpan(
-                            text: items[i].value,
-                            style:
-                                Theme.of(context).textTheme.bodySmall?.copyWith(
-                                      color: PulseTokens.textSecondary,
-                                      fontWeight: FontWeight.w500,
-                                      fontSize: 11.5,
-                                    ),
-                          ),
-                        ],
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ],
       ),
     );
   }
