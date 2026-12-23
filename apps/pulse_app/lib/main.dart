@@ -102,6 +102,7 @@ class PulseRoot extends StatelessWidget {
         ChangeNotifierProvider.value(value: services.metricRecording),
         ChangeNotifierProvider.value(value: services.moment),
         ChangeNotifierProvider.value(value: services.timelineWindow),
+        ChangeNotifierProvider.value(value: services.weekHistory),
       ],
       child: PulseApp(),
     );

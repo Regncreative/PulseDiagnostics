@@ -6,6 +6,7 @@ import 'package:pulse/application/moment_controller.dart';
 import 'package:pulse/application/timeline_library_controller.dart';
 import 'package:pulse/application/timeline_session_controller.dart';
 import 'package:pulse/application/timeline_window_controller.dart';
+import 'package:pulse/application/week_history_controller.dart';
 import 'package:pulse/ipc/pulse_ipc_client.dart';
 import 'package:pulse/logging/app_logger.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
@@ -21,7 +22,7 @@ class NoHistoryIpc extends PulseIpcClient {
 ChangeNotifierProvider<T> _owned<T extends ChangeNotifier>(T notifier) =>
     ChangeNotifierProvider<T>(create: (_) => notifier, lazy: false);
 
-/// What the Timeline needs to look at the past, for a test's MultiProvider.
+/// What Timeline, System Health and History need to look at the past, for a test's MultiProvider.
 /// Place it after the providers of [session] and [library].
 List<SingleChildWidget> historyProviders({
   required PulseIpcClient ipc,
@@ -50,5 +51,14 @@ List<SingleChildWidget> historyProviders({
     _owned(recording),
     _owned(moment),
     _owned(window),
+    _owned(
+      WeekHistoryController(
+        ipc: ipc,
+        recording: recording,
+        library: library,
+        logger: logger,
+        clock: clock,
+      ),
+    ),
   ];
 }

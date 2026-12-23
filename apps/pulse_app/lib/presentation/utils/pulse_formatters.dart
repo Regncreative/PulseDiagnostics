@@ -42,6 +42,17 @@ abstract final class PulseFormatters {
       '${_short(_weekdays[local.weekday - 1])} ${local.day} '
       '${_short(_months[local.month - 1])}';
 
+  /// `10 h 27 min`, `27 min` or `10 h`.
+  static String hoursAndMinutes(int minutes) {
+    const minutesPerHour = 60;
+    final hours = minutes ~/ minutesPerHour;
+    final rest = minutes % minutesPerHour;
+    return [
+      if (hours > 0) '$hours h',
+      if (rest > 0 || hours == 0) '$rest min',
+    ].join(' ');
+  }
+
   /// `Wednesday 16 December`, in local time.
   static String longDate(DateTime local) =>
       '${_weekdays[local.weekday - 1]} ${local.day} '

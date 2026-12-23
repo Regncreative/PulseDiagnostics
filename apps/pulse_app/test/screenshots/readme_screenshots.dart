@@ -131,7 +131,10 @@ class _SampleIpc extends PulseIpcClient {
   }) async =>
       TimelineSnapshot(
         events: [
-          for (final event in sampleTimelineEvents(now))
+          for (final event in [
+            ...sampleTimelineEvents(now),
+            ...sampleEarlierEvents(now),
+          ])
             if (event.timestampUnixMs >= from.millisecondsSinceEpoch &&
                 event.timestampUnixMs < to.millisecondsSinceEpoch &&
                 (!problemsOnly || event.severity >= Severity.warning))

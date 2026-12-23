@@ -22,6 +22,7 @@ import '../application/timeline_library_controller.dart';
 import '../application/timeline_session_controller.dart';
 import '../application/timeline_window_controller.dart';
 import '../application/update_check_controller.dart';
+import '../application/week_history_controller.dart';
 import '../ipc/pulse_ipc_client.dart';
 import '../logging/app_log_file.dart';
 import '../logging/app_logger.dart';
@@ -51,6 +52,7 @@ class AppServices {
     required this.metricRecording,
     required this.moment,
     required this.timelineWindow,
+    required this.weekHistory,
   });
 
   final PulseIpcClient ipcClient;
@@ -74,6 +76,7 @@ class AppServices {
   final MetricRecordingController metricRecording;
   final MomentController moment;
   final TimelineWindowController timelineWindow;
+  final WeekHistoryController weekHistory;
 
   static Future<AppServices> create() async {
     final logger = AppLogger(file: AppLogFile.openDefault());
@@ -136,6 +139,12 @@ class AppServices {
       moment: moment,
       logger: logger,
     );
+    final weekHistory = WeekHistoryController(
+      ipc: ipc,
+      recording: metricRecording,
+      library: timelineLibrary,
+      logger: logger,
+    );
     // GitHub edition only, and only when the user turned it on.
     if (!const WindowsPulseDeployment().isPackagedMsix) {
       unawaited(updateCheck.checkAutomaticallyIfDue());
@@ -169,6 +178,7 @@ class AppServices {
       metricRecording: metricRecording,
       moment: moment,
       timelineWindow: timelineWindow,
+      weekHistory: weekHistory,
     );
   }
 }

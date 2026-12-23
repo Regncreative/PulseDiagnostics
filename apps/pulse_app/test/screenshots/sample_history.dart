@@ -145,3 +145,44 @@ MinuteApps sampleMinuteApps(DateTime now, int unixMs) {
     ],
   );
 }
+
+/// Warnings and problems of the days before those of [sampleTimelineEvents].
+List<TimelineEvent> sampleEarlierEvents(DateTime now) {
+  TimelineEvent event(
+    Duration ago,
+    int severity,
+    String title,
+    String summary,
+  ) {
+    final time = now.subtract(ago).millisecondsSinceEpoch;
+    return TimelineEvent(
+      eventId: 'earlier-$time',
+      timestampUnixMs: time,
+      severity: severity,
+      channel: 'System',
+      title: title,
+      summary: summary,
+    );
+  }
+
+  return [
+    event(
+      const Duration(days: 2, hours: 1, minutes: 40),
+      Severity.error,
+      'Discord Crashed',
+      'Discord closed unexpectedly after a memory access error.',
+    ),
+    event(
+      const Duration(days: 3, hours: 6),
+      Severity.warning,
+      'DNS Name Resolution Timed Out',
+      'Windows timed out resolving a DNS name.',
+    ),
+    event(
+      const Duration(days: 4, hours: 5, minutes: 20),
+      Severity.critical,
+      'Unexpected Shutdown',
+      'Windows restarted without shutting down first.',
+    ),
+  ];
+}

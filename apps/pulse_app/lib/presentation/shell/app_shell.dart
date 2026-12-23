@@ -18,6 +18,7 @@ import '../../application/settings_controller.dart';
 import '../../application/shell_navigation.dart';
 import '../../application/timeline_session_controller.dart';
 import '../../application/timeline_window_controller.dart';
+import '../../application/week_history_controller.dart';
 import '../../features/history/widgets/moment_bar.dart';
 import '../../ipc/pulse_ipc_client.dart';
 import '../assistant/assistant_host.dart';
@@ -30,6 +31,7 @@ import '../diagnostics/diagnostics_page.dart';
 import '../health/health_view_models.dart';
 import '../health/system_health_page.dart';
 import '../history/history_notice.dart';
+import '../history/history_page.dart';
 import '../inventory/inventory_page.dart';
 import '../reports/reports_page.dart';
 import '../settings/settings_page.dart';
@@ -49,7 +51,8 @@ abstract final class PulseShellPages {
   static const settings = 5;
   static const assistant = 6;
   static const crashes = 7;
-  static const count = 8;
+  static const history = 8;
+  static const count = 9;
 }
 
 class AppShell extends StatefulWidget {
@@ -93,6 +96,11 @@ class _AppShellState extends State<AppShell> {
       shortcut: 'Ctrl+3',
     ),
     PulseNavItem(
+      label: 'History',
+      pageIndex: PulseShellPages.history,
+      shortcut: 'Ctrl+8',
+    ),
+    PulseNavItem(
       label: 'Inventory',
       pageIndex: PulseShellPages.inventory,
       shortcut: 'Ctrl+4',
@@ -116,7 +124,7 @@ class _AppShellState extends State<AppShell> {
     shortcut: 'Ctrl+7',
   );
 
-  /// Ctrl+1…7 follow the pages in the top bar, then Settings.
+  /// Ctrl+1…8. A page keeps its number when another one joins the top bar.
   static const _shortcutPages = [
     PulseShellPages.timeline,
     PulseShellPages.crashes,
@@ -125,6 +133,7 @@ class _AppShellState extends State<AppShell> {
     PulseShellPages.reports,
     PulseShellPages.diagnostics,
     PulseShellPages.settings,
+    PulseShellPages.history,
   ];
 
   static const _digitKeys = [
@@ -135,6 +144,7 @@ class _AppShellState extends State<AppShell> {
     LogicalKeyboardKey.digit5,
     LogicalKeyboardKey.digit6,
     LogicalKeyboardKey.digit7,
+    LogicalKeyboardKey.digit8,
   ];
 
   /// Pages that look at a moment (ADR-018 B2).
@@ -152,6 +162,7 @@ class _AppShellState extends State<AppShell> {
     'Settings',
     'Assistant',
     'Crashes',
+    'History',
   ];
 
   @override
@@ -212,6 +223,9 @@ class _AppShellState extends State<AppShell> {
     context
         .read<TimelineWindowController>()
         .setPageVisible(index == PulseShellPages.timeline);
+    context
+        .read<WeekHistoryController>()
+        .setPageVisible(index == PulseShellPages.history);
     context
         .read<CrashHistoryController>()
         .setPageVisible(index == PulseShellPages.crashes);
@@ -290,6 +304,14 @@ class _AppShellState extends State<AppShell> {
         icon: LucideIcons.heartPulse,
         keywords: const ['navigate', 'page', 'health'],
         onInvoke: () => go(PulseShellPages.health),
+      ),
+      PulseCommand(
+        id: 'nav.history',
+        title: 'Go to History',
+        subtitle: 'The last seven days',
+        icon: LucideIcons.history,
+        keywords: const ['navigate', 'page', 'week', 'past', 'days'],
+        onInvoke: () => go(PulseShellPages.history),
       ),
       PulseCommand(
         id: 'nav.inventory',
@@ -491,6 +513,8 @@ class _AppShellState extends State<AppShell> {
         return AssistantPage(title: title);
       case PulseShellPages.crashes:
         return CrashesPage(title: title);
+      case PulseShellPages.history:
+        return HistoryPage(title: title);
       default:
         return SettingsPage(title: title);
     }
