@@ -915,10 +915,8 @@ DiagnosticsSnapshot sampleDiagnostics(DateTime now, String version) {
 const sampleAssistantQuestion = 'What crashed on this PC this month?';
 
 /// What a local model answers from the crash_history tool result above.
-const sampleAssistantAnswer = """In the last 30 days Windows recorded **12 crashes** in 5 groups:
+const sampleAssistantAnswer = """**Discord crashed 5 times**, each time in the same file of the NVIDIA graphics driver. The last one was 42 minutes ago.
 
-- **Discord crashed 5 times**, each time in `nvwgf2umx.dll`, part of the NVIDIA graphics driver. The last one was 42 minutes ago.
-- **One blue screen** 4 days ago, *DRIVER_POWER_STATE_FAILURE*: a driver or device took too long to respond.
-- Photoshop stopped responding twice, and the PC lost power twice.
+There was also **one blue screen** 4 days ago, because a driver or device took too long to respond. Photoshop stopped responding twice, Windows Explorer crashed twice, and the PC lost power twice.
 
-Start with the graphics driver: update or reinstall it from NVIDIA's website. If the blue screen comes back, update the chipset and storage drivers and the BIOS too.""";
+Start with the graphics driver: update or reinstall it from NVIDIA's website. If the blue screen comes back, update the chipset and storage drivers too.""";

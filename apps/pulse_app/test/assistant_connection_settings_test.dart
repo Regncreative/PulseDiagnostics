@@ -212,8 +212,7 @@ void main() {
       await settings.setAssistantLmStudioPort(runtime.port);
       final controller = AssistantController(settings: settings);
       await controller.load();
-      await controller.selectProvider('ollama');
-      await controller.selectModel('llama3.2:latest');
+      await controller.chooseModel('ollama', 'llama3.2:latest');
       expect(controller.showChatUi, isTrue);
 
       await runtime.close(); // the user quits Ollama

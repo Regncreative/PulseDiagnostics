@@ -12,21 +12,20 @@ import 'diagnostic_tool_allowlist.dart';
 String assistantToolActivityLabel(String toolName) {
   final n = AssistantToolAllowlist.normalize(toolName);
   return switch (n) {
-    'pulse_status' => 'Checking Assistant status...',
-    'system_health' => 'Checking system health...',
-    'system_cpu' => 'Checking CPU usage...',
-    'system_memory' => 'Checking memory usage...',
-    'system_gpu' => 'Checking GPU usage...',
-    'system_storage' => 'Checking storage...',
-    'system_network' => 'Checking network...',
-    'process_list' || 'process_search' || 'process_details' =>
-      'Checking running processes...',
-    'timeline_list' || 'timeline_search' => 'Checking recent events...',
-    'crash_history' => 'Checking crash history...',
-    'windows_services' => 'Checking Windows services...',
-    'diagnostics_snapshot' => 'Checking Pulse diagnostics...',
-    'service_status' => 'Checking PulseService status...',
-    _ => 'Checking diagnostics...',
+    'system_health' => 'Reading how busy this PC is…',
+    'system_cpu' => 'Reading the processor…',
+    'system_memory' => 'Reading the memory…',
+    'system_gpu' => 'Reading the graphics card…',
+    'system_storage' => 'Reading the drives…',
+    'system_network' => 'Reading the network…',
+    'process_list' ||
+    'process_search' ||
+    'process_details' =>
+      'Reading the running apps…',
+    'timeline_list' || 'timeline_search' => 'Reading the Timeline…',
+    'crash_history' => 'Reading the crash history…',
+    'windows_services' => 'Reading the Windows services…',
+    _ => 'Reading how Pulse is doing…',
   };
 }
 
@@ -408,6 +407,7 @@ class IpcAssistantToolLayer implements AssistantToolLayer {
         DateTime.fromMillisecondsSinceEpoch(unixMs).toIso8601String();
     return AssistantToolResult(
       ok: true,
+      crashHistory: history,
       data: {
         'days': history.days,
         'kinds': history.groups.length,

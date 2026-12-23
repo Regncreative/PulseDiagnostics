@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/theme/pulse_theme.dart';
+import '../../../presentation/components/pulse_facts.dart';
 import '../../../presentation/components/pulse_link.dart';
 import '../pulse_condition.dart';
 
@@ -178,7 +179,7 @@ class _StepColumn extends StatelessWidget {
         children: [
           _headline(context),
           const SizedBox(height: 20),
-          for (final (name, value) in step.facts) _Fact(name, value),
+          for (final (name, value) in step.facts) PulseFactRow(name, value),
           if (details.isNotEmpty) ...[
             Divider(height: 1, color: PulseTokens.stroke),
             if (onToggle != null) ...[
@@ -302,50 +303,4 @@ class _StepColumn extends StatelessWidget {
         PulseStepState.broken => 'does not work',
         PulseStepState.unknown => 'not known',
       };
-}
-
-class _Fact extends StatelessWidget {
-  const _Fact(this.name, this.value);
-
-  static const double _minHeight = 43;
-
-  final String name;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.bodyMedium?.copyWith(
-          letterSpacing: 0,
-          height: 1.35,
-        );
-    return MergeSemantics(
-      child: Container(
-        constraints: const BoxConstraints(minHeight: _minHeight),
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: PulseTokens.stroke)),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                name,
-                style: style?.copyWith(color: PulseTokens.textSecondary),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Text(
-              value,
-              textAlign: TextAlign.right,
-              style: style?.copyWith(
-                color: PulseTokens.textPrimary,
-                fontWeight: FontWeight.w500,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

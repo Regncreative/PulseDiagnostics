@@ -488,12 +488,8 @@ void main() {
     await _settle(tester);
     await tester.runAsync(assistant.refreshConnection);
     await _settle(tester);
-    if (assistant.selectedProvider == null) {
-      await tester.runAsync(() => assistant.selectProvider('ollama'));
-      await _settle(tester);
-    }
-    assistant.setDraft(sampleAssistantQuestion);
-    await tester.runAsync(assistant.sendDraft);
+    assistant.ask(sampleAssistantQuestion);
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await _settle(tester, seconds: 3);
     await _capture(tester, 'assistant');
 

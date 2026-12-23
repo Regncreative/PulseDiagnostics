@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:pulse_protocol/pulse_wire.dart';
+
 /// Descriptor for a read-only Pulse diagnostic tool the Assistant may call.
 ///
 /// Tools must never mutate Windows, inject into processes, or bypass security.
@@ -30,10 +32,15 @@ class AssistantToolResult {
     this.data,
     this.errorCode,
     this.errorMessage,
+    this.crashHistory,
   });
 
   final bool ok;
   final Map<String, Object?>? data;
+
+  /// What [data] is a summary of. Shown beside the answer, not given to the
+  /// model.
+  final CrashHistory? crashHistory;
   final String? errorCode;
   final String? errorMessage;
 

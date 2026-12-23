@@ -74,6 +74,8 @@ Each feature should answer: **"What is Windows doing right now?"**
 | 44 | [Metric history](44-metric-history.md) | PulseService records a week of use, one row a minute; who may see it |
 | 45 | [Time bar](45-time-bar.md) | The picked moment in Timeline, System Health and History |
 | 46 | [Reports](46-reports.md) | What a report holds, the preview, PDF/HTML/CSV/JSON, masking, limits |
+| 47 | [Diagnostics](47-diagnostics.md) | Whether Pulse itself works: four steps, its limits, words shared with the report |
+| 48 | [Assistant](48-assistant.md) | Questions answered by a local model, and what was read for each answer |
 
 **Architecture Decision Records:** [decisions/](decisions/)
 

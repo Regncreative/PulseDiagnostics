@@ -1,3 +1,4 @@
+import 'assistant_evidence.dart';
 import 'assistant_system_prompt.dart';
 import 'assistant_tools.dart';
 import 'diagnostic_tool_allowlist.dart';
@@ -9,19 +10,23 @@ import 'local_ai_provider.dart';
 class AssistantTurnResult {
   const AssistantTurnResult({
     required this.text,
-    this.toolsUsed = const [],
+    this.evidence = const [],
     this.errorCode,
     this.errorMessage,
     this.cancelled = false,
   });
 
   final String text;
-  final List<String> toolsUsed;
+
+  /// Everything that was read for the answer, in this order.
+  final List<AssistantEvidence> evidence;
   final String? errorCode;
   final String? errorMessage;
   final bool cancelled;
 
   bool get ok => errorCode == null && !cancelled;
+
+  List<String> get toolsUsed => [for (final e in evidence) e.toolName];
 }
 
 /// Controlled read-only tool-calling loop for Pulse Assistant.
@@ -45,10 +50,11 @@ class AssistantOrchestrator {
     LocalAiCancelToken? cancelToken,
     void Function(String delta)? onTextDelta,
     void Function(String activityLabel)? onToolActivity,
+    void Function(AssistantEvidence evidence)? onEvidence,
     bool stream = true,
   }) async {
     final token = cancelToken ?? LocalAiCancelToken();
-    final toolsUsed = <String>[];
+    final evidence = <AssistantEvidence>[];
     final toolDefs = [
       for (final t in tools.listTools())
         LocalAiToolDefinition(
@@ -86,13 +92,13 @@ class AssistantOrchestrator {
           if (text.isEmpty) {
             return AssistantTurnResult(
               text: '',
-              toolsUsed: toolsUsed,
+              evidence: evidence,
               errorCode: 'EMPTY_RESPONSE',
               errorMessage:
                   'The local model returned an empty reply. Try again or pick another model.',
             );
           }
-          return AssistantTurnResult(text: text, toolsUsed: toolsUsed);
+          return AssistantTurnResult(text: text, evidence: evidence);
         }
 
         // Append assistant tool-call message, then execute each call.
@@ -120,9 +126,16 @@ class AssistantOrchestrator {
           }
 
           onToolActivity?.call(assistantToolActivityLabel(name));
-          toolsUsed.add(name);
 
           final result = await tools.invoke(name, arguments: call.arguments);
+          final read = AssistantEvidence(
+            toolName: name,
+            arguments: call.arguments,
+            result: result,
+            readAt: DateTime.now(),
+          );
+          evidence.add(read);
+          onEvidence?.call(read);
           token.throwIfCancelled();
 
           messages.add(
@@ -140,7 +153,7 @@ class AssistantOrchestrator {
 
       return AssistantTurnResult(
         text: '',
-        toolsUsed: toolsUsed,
+        evidence: evidence,
         errorCode: 'TOOL_LOOP_LIMIT',
         errorMessage:
             'Stopped after too many diagnostic tool rounds. Try a narrower question.',
@@ -148,7 +161,7 @@ class AssistantOrchestrator {
     } on LocalAiCancelledException {
       return AssistantTurnResult(
         text: '',
-        toolsUsed: toolsUsed,
+        evidence: evidence,
         cancelled: true,
         errorCode: 'CANCELLED',
         errorMessage: 'Cancelled',
@@ -156,14 +169,14 @@ class AssistantOrchestrator {
     } on LocalAiChatException catch (e) {
       return AssistantTurnResult(
         text: '',
-        toolsUsed: toolsUsed,
+        evidence: evidence,
         errorCode: e.code ?? 'PROVIDER_ERROR',
         errorMessage: e.message,
       );
     } catch (e) {
       return AssistantTurnResult(
         text: '',
-        toolsUsed: toolsUsed,
+        evidence: evidence,
         errorCode: 'UNEXPECTED',
         errorMessage: 'Something went wrong talking to the local model.',
       );
