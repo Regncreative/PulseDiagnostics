@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/theme/pulse_theme.dart';
 import '../../../application/crash_history_controller.dart';
-import '../../../presentation/components/pulse_focus.dart';
+import '../../../presentation/components/pulse_dot_chips.dart';
+import '../../../presentation/components/pulse_page_headline.dart';
 import '../../../presentation/components/pulse_segmented_control.dart';
-import '../../../presentation/components/safe_hover.dart';
+import '../../../presentation/utils/pulse_formatters.dart';
 import '../crash_display.dart';
 import '../crash_history_summary.dart';
 
-/// Crashes hero, in the Timeline hero's style: a plain-language sentence, the
-/// period, one counter per category (each filters the list) and a bar per day.
+/// Top of the Crashes page: the period in a sentence, one count per category
+/// (each filters the list) and a bar per day.
 class CrashOverviewHeader extends StatelessWidget {
   const CrashOverviewHeader({
     super.key,
@@ -18,6 +20,7 @@ class CrashOverviewHeader extends StatelessWidget {
     required this.selectedCategory,
     required this.onCategory,
     required this.onDays,
+    this.onRefresh,
   });
 
   final CrashHistorySummary summary;
@@ -30,227 +33,112 @@ class CrashOverviewHeader extends StatelessWidget {
   final ValueChanged<CrashCategory?> onCategory;
   final ValueChanged<int> onDays;
 
-  static const double _stripHeight = 56;
+  /// Null while reading.
+  final VoidCallback? onRefresh;
+
+  static const double _stripHeight = 72;
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final mono = TextStyle(
-      fontFamily: PulseTheme.monoFont,
-      fontFamilyFallback: PulseTheme.monoFallback,
-      letterSpacing: 0,
-    );
-    final eyebrow = [
-      'Last ${summary.days} days',
-      if (summary.lastCrashUnixMs > 0)
-        'last crash ${formatCrashAgo(summary.lastCrashUnixMs)}',
-    ].join(' · ');
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(28, 26, 28, 20),
-      decoration: BoxDecoration(
-        color: PulseTokens.surface,
-        borderRadius: BorderRadius.circular(PulseTokens.radiusCard),
-        border: Border.all(color: PulseTokens.stroke),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Wrap(
-            spacing: 32,
-            runSpacing: 16,
-            alignment: WrapAlignment.spaceBetween,
-            children: [
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 640),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      eyebrow.toUpperCase(),
-                      style: textTheme.labelSmall?.merge(mono).copyWith(
-                            color: PulseTokens.textTertiary,
-                            letterSpacing: 0.8,
-                            fontWeight: FontWeight.w500,
-                          ),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      summary.headline,
-                      style: textTheme.headlineMedium?.copyWith(
-                        fontSize: 30,
-                        height: 1.15,
-                        letterSpacing: -1,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      summary.detail,
-                      style: textTheme.bodyLarge?.copyWith(
-                        color: PulseTokens.textSecondary,
-                        fontSize: 16,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              PulseSegmentedControl<int>(
-                segments: [
-                  for (final days in CrashHistoryController.periods)
-                    PulseSegment(value: days, label: '$days days'),
-                ],
-                selected: selectedDays,
-                onChanged: onDays,
-              ),
-            ],
-          ),
-          const SizedBox(height: 22),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final category in CrashCategory.values)
-                _CategoryCounter(
-                  category: category,
-                  count: summary.counts[category] ?? 0,
-                  selected: selectedCategory == category,
-                  mono: mono,
-                  onTap: () => onCategory(
-                    selectedCategory == category ? null : category,
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 22),
-          Semantics(
-            label: 'Crashes per day over the last ${summary.days} days. '
-                '${summary.total} in total.',
-            child: ExcludeSemantics(
-              child: SizedBox(
-                height: _stripHeight,
-                child: _DayStrip(summary: summary),
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          DefaultTextStyle(
-            style: (textTheme.labelSmall ?? const TextStyle())
-                .merge(mono)
-                .copyWith(color: PulseTokens.textTertiary, fontSize: 11),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('${summary.days} days ago'),
-                Text('${summary.days ~/ 2} days ago'),
-                const Text('Today'),
+    final axis = Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: PulseTokens.textTertiary,
+        );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PulsePageHeadline(
+          title: summary.headline,
+          detail: [
+            summary.detail,
+            if (summary.lastCrashUnixMs > 0)
+              'Last crash: ${formatCrashAgo(summary.lastCrashUnixMs)}.',
+          ].join(' '),
+          actions: [
+            PulseSegmentedControl<int>(
+              segments: [
+                for (final days in CrashHistoryController.periods)
+                  PulseSegment(value: days, label: '$days days'),
               ],
+              selected: selectedDays,
+              onChanged: onDays,
             ),
+            IconButton(
+              tooltip: 'Read the crash history again',
+              onPressed: onRefresh,
+              icon: const Icon(LucideIcons.refreshCw, size: 16),
+            ),
+          ],
+        ),
+        PulseDotChips(
+          children: [
+            for (final category in CrashCategory.values)
+              _categoryChip(
+                category,
+                summary.counts[category] ?? 0,
+                selected: selectedCategory == category,
+              ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            PulseTokens.pagePadX,
+            18,
+            PulseTokens.pagePadX,
+            16,
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _CategoryCounter extends StatefulWidget {
-  const _CategoryCounter({
-    required this.category,
-    required this.count,
-    required this.selected,
-    required this.mono,
-    required this.onTap,
-  });
-
-  final CrashCategory category;
-  final int count;
-  final bool selected;
-  final TextStyle mono;
-  final VoidCallback onTap;
-
-  @override
-  State<_CategoryCounter> createState() => _CategoryCounterState();
-}
-
-class _CategoryCounterState extends State<_CategoryCounter>
-    with SafeHoverState {
-  static const double _width = 148;
-
-  Color? get _highlight {
-    if (widget.count == 0) return null;
-    return switch (widget.category) {
-      CrashCategory.blueScreens => PulseTokens.severityCritical,
-      CrashCategory.appCrashes ||
-      CrashCategory.restarts =>
-        PulseTokens.severityError,
-      CrashCategory.notResponding ||
-      CrashCategory.other =>
-        PulseTokens.severityWarning,
-    };
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final radius = BorderRadius.circular(PulseTokens.radiusLg);
-    final selected = widget.selected;
-    return Semantics(
-      selected: selected,
-      child: PulseFocus(
-        semanticsLabel: '${widget.category.label}: ${widget.count}. '
-            '${selected ? 'Showing only these. Tap to show all.' : 'Tap to show only these.'}',
-        onPressed: widget.onTap,
-        borderRadius: radius,
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          onEnter: (_) => setHovered(true),
-          onExit: (_) => setHovered(false),
-          child: GestureDetector(
-            excludeFromSemantics: true,
-            onTap: widget.onTap,
-            child: AnimatedContainer(
-              duration: PulseTokens.motionFast,
-              curve: PulseTokens.motionCurve,
-              width: _width,
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-              decoration: BoxDecoration(
-                color: selected || hover
-                    ? PulseTokens.surfaceElevated
-                    : Colors.transparent,
-                borderRadius: radius,
-                border: Border.all(
-                  color: selected
-                      ? PulseTokens.accent.withValues(alpha: 0.45)
-                      : PulseTokens.stroke,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Semantics(
+                label: 'Crashes per day over the last ${summary.days} days. '
+                    '${summary.total} in total.',
+                child: ExcludeSemantics(
+                  child: SizedBox(
+                    height: _stripHeight,
+                    child: _DayStrip(summary: summary),
+                  ),
                 ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    widget.category.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.bodySmall
-                        ?.copyWith(color: PulseTokens.textTertiary),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${widget.count}',
-                    style: textTheme.headlineSmall?.merge(widget.mono).copyWith(
-                          fontSize: 26,
-                          height: 1.1,
-                          fontWeight: FontWeight.w500,
-                          color: _highlight ?? PulseTokens.textPrimary,
-                        ),
-                  ),
+                  Text('${summary.days} days ago', style: axis),
+                  Text('${summary.days ~/ 2} days ago', style: axis),
+                  Text('Today', style: axis),
                 ],
               ),
-            ),
+            ],
           ),
         ),
-      ),
+      ],
     );
   }
+
+  Widget _categoryChip(
+    CrashCategory category,
+    int count, {
+    required bool selected,
+  }) =>
+      PulseDotChip(
+        color: count == 0
+            ? PulseTokens.strokeStrong
+            : switch (category) {
+                CrashCategory.blueScreens => PulseTokens.severityCritical,
+                CrashCategory.appCrashes ||
+                CrashCategory.restarts =>
+                  PulseTokens.severityError,
+                CrashCategory.notResponding ||
+                CrashCategory.other =>
+                  PulseTokens.severityWarning,
+              },
+        label: category.label,
+        value: '$count',
+        selected: selected,
+        semanticsLabel: '${category.label}: $count. '
+            '${selected ? 'Showing only these. Tap to show all.' : 'Tap to show only these.'}',
+        onPressed: () => onCategory(selected ? null : category),
+      );
 }
 
 class _DayStrip extends StatelessWidget {
@@ -280,7 +168,7 @@ class _DayStrip extends StatelessWidget {
                     ratio * (constraints.maxHeight - _minBarHeight);
                 final worst = bucket.worst;
                 return Tooltip(
-                  message: '${_dayLabel(bucket.day)}: '
+                  message: '${PulseFormatters.longDate(bucket.day)}: '
                       '${bucket.count == 0 ? 'no crashes' : crashTimesLabel(bucket.count)}',
                   child: Align(
                     alignment: Alignment.bottomCenter,
@@ -301,10 +189,5 @@ class _DayStrip extends StatelessWidget {
         ],
       ],
     );
-  }
-
-  static String _dayLabel(DateTime day) {
-    String two(int n) => n.toString().padLeft(2, '0');
-    return '${day.year}-${two(day.month)}-${two(day.day)}';
   }
 }

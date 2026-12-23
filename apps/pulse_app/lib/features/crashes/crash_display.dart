@@ -102,12 +102,10 @@ String formatCrashTime(int unixMs) {
       '${PulseFormatters.clockTime(local)}';
 }
 
-/// "2d ago" within a week, the date after that ("2026-10-04").
+/// "2d ago" within a week, the date after that ("4 Oct").
 String formatCrashAgo(int unixMs) {
   final local = DateTime.fromMillisecondsSinceEpoch(unixMs);
-  if (DateTime.now().difference(local).inDays < 7) {
-    return formatRelativeTime(unixMs, '');
-  }
-  String two(int n) => n.toString().padLeft(2, '0');
-  return '${local.year}-${two(local.month)}-${two(local.day)}';
+  return DateTime.now().difference(local).inDays < DateTime.daysPerWeek
+      ? formatRelativeTime(unixMs, '')
+      : PulseFormatters.shortDate(local);
 }

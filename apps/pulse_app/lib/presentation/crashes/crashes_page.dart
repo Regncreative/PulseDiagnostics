@@ -123,6 +123,7 @@ class _CrashesPageState extends State<CrashesPage> {
           _clearSelection();
           controller.setDays(days);
         },
+        onRefresh: controller.loading ? null : controller.load,
         onSelect: _select,
         onClear: _clearSelection,
         onOpenOccurrence: _openOccurrence,
@@ -133,18 +134,8 @@ class _CrashesPageState extends State<CrashesPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PulseAppBar(
-          title: widget.title,
-          headerActions: [
-            PulseHeaderAction(
-              label: 'Refresh',
-              icon: LucideIcons.refreshCw,
-              tooltip: 'Read the crash history again',
-              onPressed:
-                  offline || controller.loading ? null : controller.load,
-            ),
-          ],
-        ),
+        // With a history, its sentence is the title.
+        if (body is! _CrashesBody) PulseAppBar(title: widget.title),
         Expanded(child: body),
       ],
     );
@@ -165,6 +156,7 @@ class _CrashesBody extends StatelessWidget {
     required this.openingRecordId,
     required this.onCategory,
     required this.onDays,
+    required this.onRefresh,
     required this.onSelect,
     required this.onClear,
     required this.onOpenOccurrence,
@@ -187,13 +179,13 @@ class _CrashesBody extends StatelessWidget {
   final int? openingRecordId;
   final ValueChanged<CrashCategory?> onCategory;
   final ValueChanged<int> onDays;
+  final VoidCallback? onRefresh;
   final ValueChanged<CrashGroup> onSelect;
   final VoidCallback onClear;
   final ValueChanged<CrashOccurrence> onOpenOccurrence;
   final VoidCallback onCloseEvent;
 
-  /// Inspector width including its right gutter, as in the Timeline.
-  static const double _detailsPanelWidth = 452;
+  static const double _detailsPanelWidth = 440;
   static const double _wideLayoutWidth = 980;
 
   Widget? _inspector() {
@@ -224,82 +216,42 @@ class _CrashesBody extends StatelessWidget {
         final inspector = _inspector();
         final list = CustomScrollView(
           slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(
-                PulseTokens.pagePadX,
-                4,
-                PulseTokens.pagePadX,
-                8,
-              ),
-              sliver: SliverToBoxAdapter(
-                child: CrashOverviewHeader(
-                  summary: summary,
-                  selectedDays: selectedDays,
-                  selectedCategory: category,
-                  onCategory: onCategory,
-                  onDays: onDays,
-                ),
+            SliverToBoxAdapter(
+              child: CrashOverviewHeader(
+                summary: summary,
+                selectedDays: selectedDays,
+                selectedCategory: category,
+                onCategory: onCategory,
+                onDays: onDays,
+                onRefresh: onRefresh,
               ),
             ),
-            for (final notice in _notices())
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(
-                  PulseTokens.pagePadX,
-                  8,
-                  PulseTokens.pagePadX,
-                  0,
-                ),
-                sliver: SliverToBoxAdapter(child: notice),
-              ),
+            for (final (icon, text) in _notices())
+              SliverToBoxAdapter(child: _Notice(icon: icon, text: text)),
             if (loading)
-              const SliverPadding(
-                padding: EdgeInsets.fromLTRB(
-                  PulseTokens.pagePadX,
-                  12,
-                  PulseTokens.pagePadX,
-                  0,
+              const SliverToBoxAdapter(child: LinearProgressIndicator()),
+            if (groups.isEmpty)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 40),
+                  child: _emptyState(),
                 ),
-                sliver: SliverToBoxAdapter(child: LinearProgressIndicator()),
+              )
+            else
+              SliverList.builder(
+                itemCount: groups.length,
+                itemBuilder: (context, i) {
+                  final group = groups[i];
+                  return CrashGroupTile(
+                    key: ValueKey(group.key),
+                    group: group,
+                    selected: group.key == selected?.key,
+                    onTap: () => onSelect(group),
+                  );
+                },
               ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(
-                PulseTokens.pagePadX,
-                12,
-                PulseTokens.pagePadX,
-                PulseTokens.pagePadBottom,
-              ),
-              sliver: groups.isEmpty
-                  ? SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 40),
-                        child: _emptyState(),
-                      ),
-                    )
-                  : DecoratedSliver(
-                      decoration: BoxDecoration(
-                        color: PulseTokens.surface,
-                        borderRadius:
-                            BorderRadius.circular(PulseTokens.radiusCard),
-                        border: Border.all(color: PulseTokens.stroke),
-                      ),
-                      sliver: SliverPadding(
-                        padding: const EdgeInsets.all(10),
-                        sliver: SliverList.separated(
-                          itemCount: groups.length,
-                          separatorBuilder: (context, i) =>
-                              const SizedBox(height: 2),
-                          itemBuilder: (context, i) {
-                            final group = groups[i];
-                            return CrashGroupTile(
-                              key: ValueKey(group.key),
-                              group: group,
-                              selected: group.key == selected?.key,
-                              onTap: () => onSelect(group),
-                            );
-                          },
-                        ),
-                      ),
-                    ),
+            const SliverPadding(
+              padding: EdgeInsets.only(bottom: PulseTokens.pagePadBottom),
             ),
           ],
         );
@@ -360,28 +312,26 @@ class _CrashesBody extends StatelessWidget {
     );
   }
 
-  List<Widget> _notices() {
-    return [
-      if (refreshError != null)
-        _Notice(
-          icon: LucideIcons.triangleAlert,
-          text: 'Could not refresh: $refreshError Showing the last result.',
-        ),
-      if (history.truncated)
-        const _Notice(
-          icon: LucideIcons.info,
-          text: 'There were more crash events than Pulse reads at once, so '
-              'the oldest ones in this period are not counted.',
-        ),
-      if (history.unreadableChannels.isNotEmpty)
-        _Notice(
-          icon: LucideIcons.triangleAlert,
-          text: 'Pulse could not read the '
-              '${history.unreadableChannels.join(' and ')} log, so its '
-              'crashes are missing here.',
-        ),
-    ];
-  }
+  List<(IconData, String)> _notices() => [
+        if (refreshError != null)
+          (
+            LucideIcons.triangleAlert,
+            'Could not refresh: $refreshError Showing the last result.',
+          ),
+        if (history.truncated)
+          (
+            LucideIcons.info,
+            'There were more crash events than Pulse reads at once, so the '
+                'oldest ones in this period are not counted.',
+          ),
+        if (history.unreadableChannels.isNotEmpty)
+          (
+            LucideIcons.triangleAlert,
+            'Pulse could not read the '
+                '${history.unreadableChannels.join(' and ')} log, so its '
+                'crashes are missing here.',
+          ),
+      ];
 }
 
 class _Notice extends StatelessWidget {
@@ -391,30 +341,28 @@ class _Notice extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: PulseTokens.surface,
-        borderRadius: BorderRadius.circular(PulseTokens.radiusLg),
-        border: Border.all(color: PulseTokens.stroke),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, size: 16, color: PulseTokens.textSecondary),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              text,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: PulseTokens.textSecondary,
-                  ),
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(
+          PulseTokens.pagePadX,
+          0,
+          PulseTokens.pagePadX,
+          12,
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 16, color: PulseTokens.textSecondary),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                text,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: PulseTokens.textSecondary,
+                    ),
+              ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
+          ],
+        ),
+      );
 }
 
 class _CrashesLoading extends StatelessWidget {

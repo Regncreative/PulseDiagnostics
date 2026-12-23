@@ -5,6 +5,7 @@ import 'package:pulse_protocol/pulse_wire.dart';
 import '../../../app/theme/pulse_theme.dart';
 import '../../../presentation/components/pulse_badge.dart';
 import '../../../presentation/components/pulse_focus.dart';
+import '../../../presentation/components/pulse_side_panel.dart';
 import '../../timeline/widgets/detail_section.dart';
 import '../../timeline/widgets/metadata_table.dart';
 import '../crash_display.dart';
@@ -34,117 +35,80 @@ class CrashGroupPanel extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final hasRecommendation = group.recommendation.trim().isNotEmpty;
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(0, 4, PulseTokens.pagePadX, 12),
-      child: Container(
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: PulseTokens.surface,
-          borderRadius: BorderRadius.circular(PulseTokens.radiusCard),
-          border: Border.all(color: PulseTokens.stroke),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    return PulseSidePanel(
+      label: 'Crash details',
+      onClose: onClose,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 10, 2),
-              child: Row(
-                children: [
-                  Text(
-                    'Crash details',
-                    style: textTheme.labelLarge?.copyWith(
-                      color: PulseTokens.textTertiary,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    tooltip: 'Close',
-                    onPressed: onClose,
-                    icon: const Icon(LucideIcons.x, size: 18),
-                  ),
-                ],
-              ),
+            PulseBadge(
+              label: visual.label,
+              tone: visual.tone,
+              icon: visual.icon,
+              compact: true,
             ),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-                children: [
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      PulseBadge(
-                        label: visual.label,
-                        tone: visual.tone,
-                        icon: visual.icon,
-                        compact: true,
-                      ),
-                      PulseBadge(
-                        label: crashTimesLabel(group.count),
-                        compact: true,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    group.title.isNotEmpty ? group.title : visual.label,
-                    style: textTheme.headlineSmall?.copyWith(
-                      fontSize: 22,
-                      height: 1.25,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    group.summary,
-                    style: textTheme.bodyLarge?.copyWith(
-                      color: PulseTokens.textSecondary,
-                      fontSize: 15,
-                    ),
-                  ),
-                  if (hasRecommendation) ...[
-                    const SizedBox(height: 18),
-                    _RecommendationBox(text: group.recommendation.trim()),
-                  ],
-                  const SizedBox(height: 8),
-                  DetailSection(
-                    title: 'What crashed',
-                    child: MetadataTable(entries: _facts(group)),
-                  ),
-                  if (group.versions.isNotEmpty)
-                    DetailSection(
-                      title: 'Versions',
-                      child: _VersionList(versions: group.versions),
-                    ),
-                  DetailSection(
-                    title: group.count > group.recent.length
-                        ? 'Newest ${group.recent.length} of ${group.count}'
-                        : 'Each time',
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (final occurrence in group.recent)
-                          _OccurrenceRow(
-                            occurrence: occurrence,
-                            opening: occurrence.recordId == openingRecordId,
-                            onTap: () => onOpenOccurrence(occurrence),
-                          ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Open one to see the full Windows event.',
-                          style: textTheme.bodySmall?.copyWith(
-                            color: PulseTokens.textTertiary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+            PulseBadge(
+              label: crashTimesLabel(group.count),
+              compact: true,
             ),
           ],
         ),
-      ),
+        const SizedBox(height: 14),
+        Text(
+          group.title.isNotEmpty ? group.title : visual.label,
+          style: textTheme.headlineSmall?.copyWith(
+            fontSize: 22,
+            height: 1.25,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          group.summary,
+          style: textTheme.bodyLarge?.copyWith(
+            color: PulseTokens.textSecondary,
+            fontSize: 15,
+          ),
+        ),
+        if (hasRecommendation) ...[
+          const SizedBox(height: 18),
+          _RecommendationBox(text: group.recommendation.trim()),
+        ],
+        const SizedBox(height: 8),
+        DetailSection(
+          title: 'What crashed',
+          child: MetadataTable(entries: _facts(group)),
+        ),
+        if (group.versions.isNotEmpty)
+          DetailSection(
+            title: 'Versions',
+            child: _VersionList(versions: group.versions),
+          ),
+        DetailSection(
+          title: group.count > group.recent.length
+              ? 'Newest ${group.recent.length} of ${group.count}'
+              : 'Each time',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final occurrence in group.recent)
+                _OccurrenceRow(
+                  occurrence: occurrence,
+                  opening: occurrence.recordId == openingRecordId,
+                  onTap: () => onOpenOccurrence(occurrence),
+                ),
+              const SizedBox(height: 8),
+              Text(
+                'Open one to see the full Windows event.',
+                style: textTheme.bodySmall?.copyWith(
+                  color: PulseTokens.textTertiary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 

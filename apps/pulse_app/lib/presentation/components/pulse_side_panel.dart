@@ -1,0 +1,69 @@
+import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../app/theme/pulse_theme.dart';
+
+/// Details beside a list: a line instead of a frame separates them, as between
+/// the columns of the Timeline.
+class PulseSidePanel extends StatelessWidget {
+  const PulseSidePanel({
+    super.key,
+    required this.label,
+    required this.children,
+    this.onClose,
+  });
+
+  static const double padX = 24;
+
+  /// Small text above the details, such as what kind they are.
+  final String label;
+  final List<Widget> children;
+  final VoidCallback? onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final onClose = this.onClose;
+    return Material(
+      color: PulseTokens.surface,
+      shape: Border(
+        left: BorderSide(color: PulseTokens.stroke),
+        top: BorderSide(color: PulseTokens.stroke),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(padX, 8, 12, 2),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 40),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: PulseTokens.textTertiary,
+                          ),
+                    ),
+                  ),
+                  if (onClose != null)
+                    IconButton(
+                      tooltip: 'Close',
+                      onPressed: onClose,
+                      icon: const Icon(LucideIcons.x, size: 17),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(padX, 4, padX, 28),
+              children: children,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
