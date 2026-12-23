@@ -91,7 +91,13 @@ IpcServer::IpcServer(std::wstring pipe_name, size_t live_queue_capacity,
                      uint32_t max_pipe_instances)
     : pipe_name_(std::move(pipe_name)),
       live_queue_capacity_(live_queue_capacity),
-      max_pipe_instances_(max_pipe_instances == 0 ? 32 : max_pipe_instances) {}
+      max_pipe_instances_(max_pipe_instances == 0 ? 32 : max_pipe_instances),
+      sampler_({
+          .live_wanted = [this] { return AnyClientWantsHealth(); },
+          .on_live = [this](const ipc::HealthUpdate& u) { PushHealthUpdate(u); },
+          .recording_wanted = [] { return false; },
+          .on_sample = [](const MetricSample&) {},
+      }) {}
 
 IpcServer::~IpcServer() { Stop(); }
 
@@ -104,10 +110,9 @@ bool IpcServer::Start() {
   service_start_unix_ms_ = NowUnixMs();
   service_start_tick_ms_ = GetTickCount64();
   LoadTrackedChannels();
-  EnsureHealthCollector();
   accept_thread_ = std::thread([this] { AcceptLoop(); });
-  health_thread_running_ = true;
-  health_thread_ = std::thread([this] { HealthPushLoop(); });
+  housekeeping_thread_ = std::thread([this] { HousekeepingLoop(); });
+  sampler_.Start();
   Logger::Instance().Info(
       "IpcServer",
       "Listening on named pipe (max_instances=" +
@@ -118,18 +123,10 @@ bool IpcServer::Start() {
 void IpcServer::Stop() {
   if (!running_.exchange(false)) return;
 
-  health_thread_running_ = false;
-  if (health_thread_.joinable()) {
-    health_thread_.join();
-  }
+  sampler_.Stop();
+  if (housekeeping_thread_.joinable()) housekeeping_thread_.join();
 
   StopLiveSubscribers();
-
-  {
-    std::lock_guard lock(health_mu_);
-    health_collector_.Shutdown();
-    health_collector_ready_ = false;
-  }
 
   HANDLE h = CreateFileW(pipe_name_.c_str(), GENERIC_READ | GENERIC_WRITE, 0,
                          nullptr, OPEN_EXISTING, 0, nullptr);
@@ -629,17 +626,11 @@ void IpcServer::DisableLiveForClient(
   conn->live_enabled = false;
 }
 
-void IpcServer::EnsureHealthCollector() {
-  std::lock_guard lock(health_mu_);
-  if (health_collector_ready_) return;
-  health_collector_ready_ = health_collector_.Initialize();
-}
-
 void IpcServer::EnableHealthForClient(
     const std::shared_ptr<ClientConnection>& conn) {
   if (!conn) return;
-  EnsureHealthCollector();
   conn->health_enabled = true;
+  sampler_.OnLiveClient();
 }
 
 void IpcServer::DisableHealthForClient(
@@ -667,37 +658,19 @@ void IpcServer::PushHealthUpdate(const ipc::HealthUpdate& update) {
   }
 }
 
-void IpcServer::HealthPushLoop() {
-  // Do not CollectSample until a client enables health. Priming here under
-  // LocalService previously raced IPC and contributed to service crashes.
-  while (health_thread_running_ && running_) {
-    bool any = false;
-    {
-      std::lock_guard lock(clients_mu_);
-      for (auto& c : clients_) {
-        if (c && c->alive && c->health_enabled) {
-          any = true;
-          break;
-        }
-      }
-    }
+bool IpcServer::AnyClientWantsHealth() {
+  std::lock_guard lock(clients_mu_);
+  return std::any_of(clients_.begin(), clients_.end(), [](const auto& client) {
+    return client && client->alive && client->health_enabled;
+  });
+}
 
-    if (any) {
-      ipc::HealthUpdate update;
-      {
-        std::lock_guard lock(health_mu_);
-        if (health_collector_ready_) {
-          update = health_collector_.CollectHealthUpdate();
-        }
-      }
-      PushHealthUpdate(update);
-    }
-
-    // Housekeeping on this once-a-second loop, so client threads never wait
-    // for subscriptions to close.
+void IpcServer::HousekeepingLoop() {
+  // Apart from the client threads, so they never wait for subscriptions to
+  // close.
+  while (running_) {
     StopLiveSubscribersWhenIdle();
-
-    for (int i = 0; i < 10 && health_thread_running_ && running_; ++i) {
+    for (int i = 0; i < 10 && running_; ++i) {
       Sleep(100);
     }
   }
@@ -963,16 +936,9 @@ void IpcServer::HandleEnvelope(const std::shared_ptr<ClientConnection>& conn,
 
   if (std::holds_alternative<ipc::GetHealthSnapshot>(env.body)) {
     Logger::Instance().Info("IpcServer", "GetHealthSnapshot");
-    EnsureHealthCollector();
-    ipc::HealthSnapshot snapshot;
-    {
-      std::lock_guard lock(health_mu_);
-      snapshot.info = health_collector_.CollectStatic();
-      snapshot.sample = health_collector_.CollectSample();
-    }
     ipc::Envelope reply;
     reply.request_id = env.request_id;
-    reply.body = std::move(snapshot);
+    reply.body = sampler_.Snapshot();
     WriteEnvelopeLocked(conn, reply);
     // Do not auto-enable health pushes here — clients must call
     // StartHealthMonitoring explicitly (mirrors TimelineSnapshot / live).
@@ -1000,15 +966,9 @@ void IpcServer::HandleEnvelope(const std::shared_ptr<ClientConnection>& conn,
 
   if (std::holds_alternative<ipc::GetProcessDetails>(env.body)) {
     const auto& req = std::get<ipc::GetProcessDetails>(env.body);
-    EnsureHealthCollector();
-    ipc::ProcessDetails details;
-    {
-      std::lock_guard lock(health_mu_);
-      details = health_collector_.QueryProcessDetails(req.pid);
-    }
     ipc::Envelope reply;
     reply.request_id = env.request_id;
-    reply.body = std::move(details);
+    reply.body = sampler_.QueryProcessDetails(req.pid);
     WriteEnvelopeLocked(conn, reply);
     return;
   }
@@ -1293,17 +1253,11 @@ ipc::DiagnosticsSnapshot IpcServer::BuildDiagnosticsSnapshot() {
   snap.health_monitoring_active = any_health;
   snap.health_sample_rate_hz = any_health ? 1.0 : 0.0;
 
-  EnsureHealthCollector();
-  {
-    std::lock_guard lock(health_mu_);
-    if (health_collector_ready_) {
-      const auto info = health_collector_.CollectStatic();
-      snap.windows_edition = info.windows_edition;
-      snap.windows_version = info.windows_version;
-      snap.network_etw_running = health_collector_.network_etw_running();
-      snap.network_etw_last_error = health_collector_.network_etw_last_error();
-    }
-  }
+  const ipc::HealthStaticInfo info = sampler_.StaticInfo();
+  snap.windows_edition = info.windows_edition;
+  snap.windows_version = info.windows_version;
+  snap.network_etw_running = sampler_.network_etw_running();
+  snap.network_etw_last_error = sampler_.network_etw_last_error();
 
   // Pipeline stages: 0 healthy, 1 warning, 2 error
   if (!snap.live_subscribed && any_live) {

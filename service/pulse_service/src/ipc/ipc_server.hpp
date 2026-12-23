@@ -1,10 +1,10 @@
 #pragma once
 
-#include "collectors/health_metrics_collector.hpp"
 #include "collectors/live_channel_subscriptions.hpp"
 #include "collectors/tracked_channels.hpp"
 #include "inventory/inventory_engine.hpp"
 #include "ipc/live_idle_timer.hpp"
+#include "metrics/metric_sampler.hpp"
 #include "pulse_wire.hpp"
 
 #include <atomic>
@@ -63,8 +63,9 @@ class IpcServer {
   void EnsureLiveSubscriber();
   void StopLiveSubscribers();
   /// Closes the live subscriptions once no client has wanted live events for
-  /// kLiveIdleStopDelayMs. Called once a second from HealthPushLoop.
+  /// kLiveIdleStopDelayMs. Called once a second from HousekeepingLoop.
   void StopLiveSubscribersWhenIdle();
+  void HousekeepingLoop();
   bool AnyClientWantsLive();
   void LoadTrackedChannels();
   [[nodiscard]] std::vector<std::wstring> TimelineChannels() const;
@@ -82,10 +83,9 @@ class IpcServer {
   void EnableLiveForClient(const std::shared_ptr<ClientConnection>& conn);
   void DisableLiveForClient(const std::shared_ptr<ClientConnection>& conn);
 
-  void EnsureHealthCollector();
   void EnableHealthForClient(const std::shared_ptr<ClientConnection>& conn);
   void DisableHealthForClient(const std::shared_ptr<ClientConnection>& conn);
-  void HealthPushLoop();
+  bool AnyClientWantsHealth();
   void PushHealthUpdate(const ipc::HealthUpdate& update);
 
   ipc::DiagnosticsSnapshot BuildDiagnosticsSnapshot();
@@ -120,11 +120,8 @@ class IpcServer {
   std::mutex live_lifecycle_mu_;
   LiveIdleTimer live_idle_timer_{kLiveIdleStopDelayMs};
 
-  std::mutex health_mu_;
-  HealthMetricsCollector health_collector_;
-  bool health_collector_ready_ = false;
-  std::thread health_thread_;
-  std::atomic<bool> health_thread_running_{false};
+  MetricSampler sampler_;
+  std::thread housekeeping_thread_;
 
   // TASK-008 diagnostics counters
   std::string run_mode_{"Console"};

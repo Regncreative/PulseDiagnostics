@@ -71,6 +71,7 @@ add_executable(PulseService WIN32
   src/collectors/system_overview_info.cpp
   src/collectors/process_metrics.cpp
   src/diagnostics/service_identity.cpp
+  src/metrics/metric_sampler.cpp
   src/metrics/minute_aggregator.cpp
   src/storage/metric_history_store.cpp
   src/inventory/inventory_engine.cpp

@@ -62,7 +62,7 @@ Microsoft reviewers should distinguish three layers. The document does **not** c
 | Layer | What runs | When it starts (code) | Survives UI close? |
 |-------|-----------|------------------------|--------------------|
 | **Persistent service host** | `PulseService` under SCM; named-pipe accept loop | Service start → `IpcServer::Start()` ([`ipc_server.cpp`](../../service/pulse_service/src/ipc/ipc_server.cpp)) | **Yes** — UI exit does not stop the service |
-| **Health infrastructure** | Health collector initialize + health push thread | `IpcServer::Start()` calls `EnsureHealthCollector()` and starts `HealthPushLoop` | **Yes** — initialized with the service; client push is gated per connected client |
+| **Health infrastructure** | Health collector initialize + sampling thread | `IpcServer::Start()` starts `MetricSampler` | **Yes** — initialized with the service; client push is gated per connected client |
 | **Event Log live subscription** | `EvtSubscribe` on accessible diagnostics channels | **Lazy:** `StartLiveMonitoring` → `EnsureLiveSubscriber()`; closed by `StopLiveSubscribersWhenIdle()` 60 s after no client has live monitoring on ([`ipc_server.cpp`](../../service/pulse_service/src/ipc/ipc_server.cpp)) | **Host yes; live subscribe only while a client has it on** — snapshot/detail remain available on demand when the UI reconnects |
 
 **Accurate product claim:** With `packagedServices`, the Store edition keeps a durable Local Service **host and IPC endpoint** (and health infrastructure started with that host). Event Log **live** streaming starts when the product enables live monitoring; it is not asserted as always-on solely because the service process exists.
