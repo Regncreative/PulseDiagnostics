@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../../app/theme/pulse_theme.dart';
 import '../../../application/moment_controller.dart';
 import '../../../application/timeline_window_controller.dart';
+import '../../../presentation/components/pulse_bottom_bar.dart';
 import '../../../presentation/components/pulse_button.dart';
 import '../../../presentation/utils/pulse_formatters.dart';
 import '../metric_history_view.dart';
@@ -22,7 +23,7 @@ class MomentBar extends StatelessWidget {
   /// Frames the time the big chart of the page shows.
   final bool showsWindow;
 
-  static const double height = 92;
+  static const double height = PulseBottomBar.height;
   static const double _clockWidth = 104;
   static const double _buttonMinWidth = 118;
 
@@ -33,12 +34,8 @@ class MomentBar extends StatelessWidget {
       moment.pickedUnixMs ?? moment.clock().millisecondsSinceEpoch,
     );
     final textTheme = Theme.of(context).textTheme;
-    return Container(
-      height: height,
-      decoration: BoxDecoration(
-        color: PulseTokens.surface,
-        border: Border(top: BorderSide(color: PulseTokens.stroke)),
-      ),
+    return PulseBottomBar(
+      growsWithText: false,
       padding: const EdgeInsets.only(left: 18, right: 20),
       child: Row(
         children: [

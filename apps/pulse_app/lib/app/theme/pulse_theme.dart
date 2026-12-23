@@ -1029,9 +1029,7 @@ class PulseTheme {
           if (states.contains(WidgetState.selected)) {
             return tokens.onAccent;
           }
-          return brightness == Brightness.dark
-              ? const Color(0xFFE8ECF0)
-              : const Color(0xFFFFFFFF);
+          return tokens.textTertiary;
         }),
         trackColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.disabled)) {
@@ -1064,7 +1062,10 @@ class PulseTheme {
           if (states.contains(WidgetState.selected)) {
             return Colors.transparent;
           }
-          return tokens.stroke.withValues(alpha: 0.9);
+          // Off is an outline; a grey track is lost on the light theme.
+          return states.contains(WidgetState.disabled)
+              ? tokens.textDisabled
+              : tokens.textTertiary;
         }),
       ),
       textTheme: textTheme,

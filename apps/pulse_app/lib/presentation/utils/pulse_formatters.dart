@@ -41,6 +41,14 @@ abstract final class PulseFormatters {
   static String dayMonthYear(DateTime local) =>
       '${dayAndMonth(local)} ${local.year}';
 
+  /// `18 October`, in local time.
+  static String dayAndFullMonth(DateTime local) =>
+      '${local.day} ${_months[local.month - 1]}';
+
+  /// `18 October 2026`, in local time.
+  static String fullDate(DateTime local) =>
+      '${dayAndFullMonth(local)} ${local.year}';
+
   /// `18 Oct 14:00`, in local time.
   static String dateAndTime(DateTime local) =>
       '${dayAndMonth(local)} ${clockTime(local)}';
@@ -62,6 +70,5 @@ abstract final class PulseFormatters {
 
   /// `Wednesday 16 December`, in local time.
   static String longDate(DateTime local) =>
-      '${_weekdays[local.weekday - 1]} ${local.day} '
-      '${_months[local.month - 1]}';
+      '${_weekdays[local.weekday - 1]} ${dayAndFullMonth(local)}';
 }

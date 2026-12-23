@@ -11,10 +11,10 @@ import 'package:pulse/features/inventory/inventory_items.dart';
 import 'package:pulse/features/inventory/inventory_summary.dart';
 import 'package:pulse/features/inventory/inventory_words.dart';
 import 'package:pulse/features/inventory/widgets/inventory_overview.dart';
+import 'package:pulse/features/reports/report_models.dart';
 import 'package:pulse/ipc/pulse_ipc_client.dart';
 import 'package:pulse/logging/app_logger.dart';
 import 'package:pulse/presentation/inventory/inventory_page.dart';
-import 'package:pulse/presentation/reports/report_models.dart';
 import 'package:pulse/presentation/shell/app_shell.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 

@@ -11,7 +11,6 @@
 // `flutter test` only picks up files ending in _test.dart.
 
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -50,7 +49,9 @@ import 'package:pulse_protocol/pulse_constants.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/app_fonts.dart';
 import '../support/history_providers.dart';
+import '../support/report_providers.dart';
 import 'sample_data.dart';
 import 'sample_history.dart';
 
@@ -267,20 +268,6 @@ class _RunningScm implements PulseServiceScm {
       const PulseServiceScmSnapshot(state: PulseServiceScmState.running);
 }
 
-/// Loads every font in the app's FontManifest (Geist, Geist Mono, Lucide,
-/// Material Icons) so text and icons render as in the app, not as boxes.
-Future<void> _loadFonts() async {
-  final manifest = jsonDecode(await rootBundle.loadString('FontManifest.json'))
-      as List<dynamic>;
-  for (final entry in manifest.cast<Map<String, dynamic>>()) {
-    final loader = FontLoader(entry['family'] as String);
-    for (final font in (entry['fonts'] as List).cast<Map<String, dynamic>>()) {
-      loader.addFont(rootBundle.load(font['asset'] as String));
-    }
-    await loader.load();
-  }
-}
-
 /// Window and backdrop plugins have no host in tests; answer them quietly.
 void _mockPlatformChannels() {
   final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -363,6 +350,7 @@ Future<Widget> _app(_SampleIpc ipc) async {
           windowsName: 'Windows 11 Pro, build 26100',
         ),
       ),
+      reportsProvider(ipc: ipc, logger: logger),
       ...historyProviders(
         ipc: ipc,
         session: timeline,
@@ -420,7 +408,7 @@ void main() {
     tester.view.physicalSize = _windowSize;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.runAsync(_loadFonts);
+    await tester.runAsync(loadAppFonts);
     _mockPlatformChannels();
     ProcessWindowClassifier.debugApplicationPids = sampleWindowPids();
     addTearDown(() => ProcessWindowClassifier.debugApplicationPids = null);

@@ -15,6 +15,7 @@ import '../../application/inventory_controller.dart';
 import '../../application/evtx_import_controller.dart';
 import '../../application/metric_recording_controller.dart';
 import '../../application/moment_controller.dart';
+import '../../application/reports_controller.dart';
 import '../../application/settings_controller.dart';
 import '../../application/shell_navigation.dart';
 import '../../application/timeline_session_controller.dart';
@@ -244,6 +245,9 @@ class _AppShellState extends State<AppShell> {
     context
         .read<InventoryController>()
         .setPageVisible(index == PulseShellPages.inventory);
+    context
+        .read<ReportsController>()
+        .setPageVisible(index == PulseShellPages.reports);
   }
 
   Future<void> _openCommandPalette({String initialQuery = ''}) async {

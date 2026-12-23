@@ -24,7 +24,6 @@ import 'package:pulse/presentation/health/system_health_page.dart';
 import 'package:pulse/presentation/health/widgets/health_spec_rows.dart';
 import 'package:pulse/presentation/health/widgets/process_inventory/process_inventory_list.dart';
 import 'package:pulse/presentation/health/widgets/process_inventory/process_inventory_store.dart';
-import 'package:pulse/presentation/reports/reports_page.dart';
 import 'package:pulse/presentation/settings/settings_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -213,20 +212,6 @@ void main() {
     expect(paragraph.didExceedMaxLines, isFalse);
   });
 
-  testWidgets('Reports page has no overflow at narrow width', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(480, 720));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-
-    await tester.pumpWidget(
-      await _harness(const ReportsPage(title: 'Reports')),
-    );
-    await tester.pumpAndSettle();
-
-    expect(tester.takeException(), isNull);
-    expect(find.text('Export Report'), findsOneWidget);
-    expect(find.text('System Health snapshot'), findsWidgets);
-  });
-
   testWidgets('Diagnostics offline recovery offers Start PulseService',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(640, 720));
@@ -286,22 +271,6 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Crashes'), findsWidgets);
     expect(find.text('Start PulseService'), findsOneWidget);
-  });
-
-  testWidgets('Reports page shows templates and export controls',
-      (tester) async {
-    await tester.binding.setSurfaceSize(const Size(900, 700));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-
-    await tester.pumpWidget(
-      await _harness(const ReportsPage(title: 'Reports')),
-    );
-    await tester.pumpAndSettle();
-
-    expect(tester.takeException(), isNull);
-    expect(find.text('Reports'), findsWidgets);
-    expect(find.text('Export Report'), findsOneWidget);
-    expect(find.text('System Health snapshot'), findsWidgets);
   });
 
   testWidgets('HealthSpecSection truncates long values without overflow',

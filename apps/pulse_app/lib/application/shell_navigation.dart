@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../features/reports/report_models.dart';
 import '../presentation/health/health_view_models.dart';
-import '../presentation/reports/report_models.dart';
 import '../presentation/settings/settings_category.dart';
 import '../presentation/shell/app_shell.dart';
 import 'alert_state_engine.dart';

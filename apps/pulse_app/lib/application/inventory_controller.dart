@@ -9,9 +9,9 @@ import '../ipc/pulse_ipc_client.dart';
 import '../logging/app_logger.dart';
 import '../presentation/utils/pulse_user_errors.dart';
 
-/// What is built in, connected and installed (ADR-011), for the Inventory
-/// page. Nothing is read until the page is shown; a shown page reads the parts
-/// again that PulseService no longer keeps in its cache.
+/// What is built in, connected and installed (ADR-011), for the Inventory and
+/// the Reports page. Nothing is read until one of them is shown; then the parts
+/// are read again that PulseService no longer keeps in its cache.
 class InventoryController extends ChangeNotifier {
   InventoryController({
     required this.ipc,
@@ -56,14 +56,14 @@ class InventoryController extends ChangeNotifier {
   final Map<InventoryDomainId, DateTime> _loadedAt = {};
   late InventorySummary _summary =
       InventorySummary(const {}, windowsName: windowsName);
-  bool _loading = false;
+  Future<void>? _running;
   bool _pageVisible = false;
   bool _disposed = false;
   String? _error;
   IpcConnectionState _lastState = IpcConnectionState.disconnected;
 
   InventorySummary get summary => _summary;
-  bool get loading => _loading;
+  bool get loading => _running != null;
 
   /// Why the last attempt stopped; null when it did not.
   String? get error => _error;
@@ -74,11 +74,15 @@ class InventoryController extends ChangeNotifier {
   /// Called by the shell when the Inventory page shows or hides.
   void setPageVisible(bool visible) {
     _pageVisible = visible;
-    if (visible) unawaited(_load());
+    if (visible) unawaited(load());
   }
 
+  /// Reads the parts that are missing or old. Ends when they are read, also
+  /// when another call had started that.
+  Future<void> load() => _running ?? _start(force: false);
+
   /// Reads everything again, also what PulseService still has in its cache.
-  Future<void> refresh() => _load(force: true);
+  Future<void> refresh() => _running ?? _start(force: true);
 
   bool _isStale(InventoryDomainId domain) {
     final loadedAt = _loadedAt[domain];
@@ -87,13 +91,24 @@ class InventoryController extends ChangeNotifier {
     return DateTime.now().difference(loadedAt) > keeps;
   }
 
-  Future<void> _load({bool force = false}) async {
-    if (_loading || ipc.status.state != IpcConnectionState.connected) return;
+  Future<void> _start({required bool force}) async {
+    if (ipc.status.state != IpcConnectionState.connected) return;
     final domains = _order.where((d) => force || _isStale(d)).toList();
     if (domains.isEmpty) return;
-    _loading = true;
     _error = null;
+    final run = _read(domains, force: force);
+    _running = run;
     notifyListeners();
+    await run;
+    _running = null;
+    if (!_disposed) notifyListeners();
+  }
+
+  /// Never fails: what went wrong is in [error].
+  Future<void> _read(
+    List<InventoryDomainId> domains, {
+    required bool force,
+  }) async {
     final watch = Stopwatch()..start();
     try {
       for (final domain in domains) {
@@ -126,9 +141,6 @@ class InventoryController extends ChangeNotifier {
       if (_disposed) return;
       _error = PulseUserErrors.fromObject(e);
       logger.warn(_scope, 'Load failed: $e');
-    } finally {
-      _loading = false;
-      if (!_disposed) notifyListeners();
     }
   }
 
@@ -138,7 +150,7 @@ class InventoryController extends ChangeNotifier {
     if (state == _lastState) return;
     _lastState = state;
     if (state == IpcConnectionState.connected && _pageVisible) {
-      unawaited(_load());
+      unawaited(load());
     }
   }
 

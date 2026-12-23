@@ -9,6 +9,7 @@ import '../../application/inventory_controller.dart';
 import '../../application/shell_navigation.dart';
 import '../../features/inventory/inventory_items.dart';
 import '../../features/inventory/inventory_summary.dart';
+import '../../features/reports/report_models.dart';
 import '../../features/inventory/widgets/inventory_overview.dart';
 import '../../features/inventory/widgets/inventory_table.dart';
 import '../../ipc/pulse_ipc_client.dart';
@@ -21,7 +22,6 @@ import '../components/pulse_page_headline.dart';
 import '../components/pulse_refresh_button.dart';
 import '../components/pulse_search_field.dart';
 import '../components/service_lifecycle_controls.dart';
-import '../reports/report_models.dart';
 import '../utils/pulse_snack.dart';
 
 /// What is built in, connected and installed (ADR-011). Starts with the whole
@@ -61,16 +61,6 @@ class _InventoryPageState extends State<InventoryPage> {
     await Clipboard.setData(ClipboardData(text: item.asText()));
     if (mounted) PulseSnack.success(context, 'Copied.');
   }
-
-  static ReportTemplate _reportFor(InventoryDomainId? domain) =>
-      switch (domain) {
-        InventoryDomainId.services => ReportTemplate.serviceInventory,
-        InventoryDomainId.drivers => ReportTemplate.driverInventory,
-        InventoryDomainId.software => ReportTemplate.softwareInventory,
-        final domain when InventorySummary.connected.contains(domain) =>
-          ReportTemplate.hardwareInventory,
-        _ => ReportTemplate.systemInventory,
-      };
 
   @override
   Widget build(BuildContext context) {
@@ -112,7 +102,9 @@ class _InventoryPageState extends State<InventoryPage> {
           variant: PulseButtonVariant.secondary,
           tooltip: 'Save as a report',
           onPressed: () =>
-              context.read<ShellNavigation>().openReport(_reportFor(_domain)),
+              context.read<ShellNavigation>().openReport(
+                    ReportTemplateX.forDomain(_domain),
+                  ),
         ),
         PulseRefreshButton(
           tooltip: 'Read everything again',

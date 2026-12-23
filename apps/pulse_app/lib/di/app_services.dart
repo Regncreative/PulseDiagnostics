@@ -17,6 +17,7 @@ import '../application/metric_recording_controller.dart';
 import '../application/moment_controller.dart';
 import '../application/process_details_loader.dart';
 import '../application/service_lifecycle_controller.dart';
+import '../application/reports_controller.dart';
 import '../application/settings_controller.dart';
 import '../application/shell_navigation.dart';
 import '../application/timeline_library_controller.dart';
@@ -49,6 +50,7 @@ class AppServices {
     required this.assistant,
     required this.crashHistory,
     required this.inventory,
+    required this.reports,
     required this.channels,
     required this.processDetails,
     required this.metricRecording,
@@ -74,6 +76,7 @@ class AppServices {
   final AssistantController assistant;
   final CrashHistoryController crashHistory;
   final InventoryController inventory;
+  final ReportsController reports;
   final ChannelsController channels;
   final ProcessDetailsLoader processDetails;
   final MetricRecordingController metricRecording;
@@ -129,6 +132,15 @@ class AppServices {
     final updateCheck = UpdateCheckController(settings: settings, logger: logger);
     final crashHistory = CrashHistoryController(ipc: ipc, logger: logger);
     final inventory = InventoryController(ipc: ipc, logger: logger);
+    final reports = ReportsController(
+      ipc: ipc,
+      settings: settings,
+      timeline: timeline,
+      crashes: crashHistory,
+      inventory: inventory,
+      diagnostics: diagnostics,
+      logger: logger,
+    );
     final channels = ChannelsController(ipc: ipc, logger: logger);
     final metricRecording = MetricRecordingController(ipc: ipc, logger: logger);
     final moment = MomentController(
@@ -178,6 +190,7 @@ class AppServices {
       assistant: assistant,
       crashHistory: crashHistory,
       inventory: inventory,
+      reports: reports,
       channels: channels,
       processDetails: processDetails,
       metricRecording: metricRecording,

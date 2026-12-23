@@ -380,16 +380,12 @@ class InventorySummary {
       case InventoryDomainId.bluetooth:
       case InventoryDomainId.printers:
       case InventoryDomainId.displays:
-        final what = total == 1
-            // "1 USB device", "1 printer".
-            ? domain.label.substring(0, domain.label.length - 1)
-            : domain.label;
         final broken = items.where(_broken).length;
         final off = items.where((i) => i.tag == 'Turned off').length;
         final printer =
             items.where((item) => item.tag == 'Default').firstOrNull;
         return (
-          'This PC has $total ${_lower(what)}.',
+          'This PC has ${countOf(domain)}.',
           domain == InventoryDomainId.printers
               ? (printer == null ? '' : '${printer.name} is the default.')
               : [
@@ -403,6 +399,13 @@ class InventorySummary {
       default:
         return ('${line.value}.', _sentence(line.detail));
     }
+  }
+
+  /// `9 USB devices`, `1 printer`.
+  String countOf(InventoryDomainId domain) {
+    final count = itemsOf(domain).length;
+    final label = _lower(domain.label);
+    return '$count ${count == 1 ? label.substring(0, label.length - 1) : label}';
   }
 
   /// `Services` within a sentence; `USB` and `Bluetooth` keep their capitals.

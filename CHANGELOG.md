@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **History**: PulseService records once a minute how busy the PC is and which apps use the most, and keeps the last seven days on this PC. No window titles, files or websites are recorded. Settings → Privacy turns it off, shows its size and deletes it, and Pulse tells about it once after the update. Uninstalling deletes it too. Other Windows users of the PC see the sum of your apps, not their names.
 - The **Timeline** shows the events next to what the PC was doing: a chart of processor, memory, disk, network and graphics card, and the apps that used the most at that moment. The time bar at the bottom covers the last 24 hours. A click on it, on the chart or on an event shows that moment, with the time the PC was asleep or off marked.
-- **System Health** shows a picked moment of the last 24 hours in the same columns as now.
+- **System Health** shows a picked moment of the last 24 hours as five charts around it, half an hour before and after, with the apps that used the most.
 - **History** page (Ctrl+8): the last seven days, one row each, with a sentence, the day's chart and its problems. An event or a whole day opens on the Timeline.
 
 ### Changed
@@ -21,7 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Charts keep one color per resource and a fixed scale with its maximum written beside it. They changed color with the load, and some stretched small values over the whole height.
 - The Timeline shows the events of the last two hours at first, with 1, 6 and 24 hours and any dates to choose from. PulseService reads the events of that time from the Windows logs, so older ones no longer need to be loaded first.
 - An event opens in place, below its line, instead of in a panel beside the list.
-- Crashes, Inventory, Reports, Diagnostics, Settings and Assistant have the same look as the Timeline: lines and columns instead of framed cards. Their layout stays the same.
+- **Crashes** shows each cause as a line with a mark for every time it happened. A click opens it in place: what happened, what helps, and the way to that moment. The counters and the panel at the side are gone.
+- **Inventory** starts with the whole PC on one page, one line for each part, and says whether every device works. A line opens its list with filters, sorting and details that open in place. The search covers everything at once.
+- **Reports** shows the file before it is saved: the first page of the PDF, the web page, or the lines of the CSV or JSON file. PDF and web page are new: they start with a sentence that says what matters, then list what it is made of in plain words. The folder can be changed on the page and opened after saving.
+- Diagnostics, Settings and Assistant have the same look as the Timeline: lines and columns instead of framed cards. Their layout stays the same.
 
 ### Removed
 
@@ -32,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Services that Windows protects, and processes without a file such as System, have an icon in the lists of apps. They showed a letter in a box.
 - Refresh in the Timeline's row for missing events works for logs with very long texts, such as *Windows PowerShell*. PulseService can send 2 MB at once. When 500 events were larger than that, it sent nothing, and the Timeline waited up to 90 seconds and then showed an error. It now sends the newest events that fit, and the row stays for the rest.
 - Pulse no longer waits for an answer that PulseService cannot send. It gets an error at once.
+- PDF reports show letters such as ş, ğ and ı, and long lists no longer fail: a table over 20 pages could not be saved.
 
 ## [1.6.3] — 2026-12-23
 
