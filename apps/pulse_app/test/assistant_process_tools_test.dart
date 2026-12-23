@@ -1,7 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pulse/application/process_details_loader.dart';
 import 'package:pulse/assistant/diagnostic_tool_allowlist.dart';
 import 'package:pulse/assistant/ipc_assistant_tool_layer.dart';
 import 'package:pulse/ipc/pulse_ipc_client.dart';
+import 'package:pulse/platform/file_version_strings.dart';
+import 'package:pulse/platform/process_details_reader.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 /// Serves canned PulseService replies; never opens the pipe.
@@ -50,6 +53,32 @@ class _FakeIpc extends PulseIpcClient {
   Stream<HealthUpdate> get healthUpdates => const Stream.empty();
 }
 
+/// Stands for a process that only the service can read.
+class _NoOwnDetails implements ProcessDetailsReader {
+  const _NoOwnDetails();
+
+  @override
+  Future<ProcessDetails?> read(int pid, {int? startedAtUnixMs}) async => null;
+
+  @override
+  Future<String?> readCommandLine(int pid, {int? startedAtUnixMs}) async =>
+      null;
+
+  @override
+  Future<FileVersionStrings?> readFileVersion(String path) async => null;
+}
+
+IpcAssistantToolLayer _detailsLayer(ProcessDetails details) {
+  final ipc = _FakeIpc(details: details);
+  return IpcAssistantToolLayer(
+    ipc: ipc,
+    processDetails: ProcessDetailsLoader(
+      ipc: ipc,
+      reader: const _NoOwnDetails(),
+    ),
+  );
+}
+
 InventoryServiceEntry _service(String id, String name, String state) =>
     InventoryServiceEntry(
       id: id,
@@ -69,29 +98,27 @@ HealthProcessEntry _process(int pid, String name, int workingSet, int private) =
     );
 
 void main() {
-  test('process_details returns everything the service collected', () async {
-    final layer = IpcAssistantToolLayer(
-      ipc: _FakeIpc(
-        details: ProcessDetails(
-          pid: 4321,
-          name: 'chrome.exe',
-          path: r'C:\Program Files\Google\Chrome\Application\chrome.exe',
-          hasPath: true,
-          commandLine: 'chrome.exe --type=renderer --extension-process',
-          hasCommandLine: true,
-          integrityLevel: 'Low',
-          hasIntegrityLevel: true,
-          elevated: false,
-          hasElevated: true,
-          architecture: 'x64',
-          hasArchitecture: true,
-          productName: 'Google Chrome',
-          hasProductName: true,
-          createTimeUnixMs: DateTime.utc(2026, 10, 17, 20).millisecondsSinceEpoch,
-          hasCreateTime: true,
-          cpuTimeMs: 90500,
-          hasCpuTime: true,
-        ),
+  test('process_details returns every detail that could be read', () async {
+    final layer = _detailsLayer(
+      ProcessDetails(
+        pid: 4321,
+        name: 'chrome.exe',
+        path: r'C:\Program Files\Google\Chrome\Application\chrome.exe',
+        hasPath: true,
+        commandLine: 'chrome.exe --type=renderer --extension-process',
+        hasCommandLine: true,
+        integrityLevel: 'Low',
+        hasIntegrityLevel: true,
+        elevated: false,
+        hasElevated: true,
+        architecture: 'x64',
+        hasArchitecture: true,
+        productName: 'Google Chrome',
+        hasProductName: true,
+        createTimeUnixMs: DateTime.utc(2026, 10, 17, 20).millisecondsSinceEpoch,
+        hasCreateTime: true,
+        cpuTimeMs: 90500,
+        hasCpuTime: true,
       ),
     );
 
@@ -108,10 +135,8 @@ void main() {
     expect(data['cpuTimeSeconds'], 90.5);
   });
 
-  test('process_details leaves out what the service could not read', () async {
-    final layer = IpcAssistantToolLayer(
-      ipc: _FakeIpc(details: ProcessDetails(pid: 4, name: 'System')),
-    );
+  test('process_details leaves out what could not be read', () async {
+    final layer = _detailsLayer(ProcessDetails(pid: 4, name: 'System'));
     final data = (await layer.invoke('process_details', arguments: {'pid': 4})).data!;
     expect(data.keys, isNot(contains('commandLine')));
     expect(data.keys, isNot(contains('cpuTimeSeconds')));

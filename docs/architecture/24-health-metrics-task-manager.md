@@ -257,6 +257,22 @@ Acceptable delta: sub-second sample skew (± a few MB). Any systematic gap means
 | **Sections** | Apps = EnumWindows; Windows = critical/SystemRoot heuristics; else Background. |
 | **Difference vs TM** | No UWP app tree. Stable name order. Process CPU is time-based by default (not Performance Utility). Net often incomplete under LocalService. |
 
+### Process details
+
+Opened for one process at a time (*Health → CPU → a process*, and the Assistant's `process_details`).
+
+| Detail | Read by | Source |
+|--------|---------|--------|
+| Name, threads, handles, start time, parent | PulseService | SPI walk; works for every process |
+| Path, user, elevation, integrity level, architecture, CPU time | Pulse (`WindowsProcessDetailsReader`) | `OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION)`, `QueryFullProcessImageName`, `OpenProcessToken` / `GetTokenInformation`, `IsWow64Process2`, `GetProcessTimes` |
+| Publisher, product name | Pulse | Version resource of the program file |
+| Command line | Pulse | WMI `Win32_Process.CommandLine` |
+
+- **Why Pulse and not the service:** the service runs as LocalService. Windows does not let that account open the processes of a signed-in user, so it can fill the last three rows only for a handful of services. Pulse runs as the user and needs no elevation.
+- **Identity:** Pulse compares the start time the service sent with the start time of the process it opened, and keeps the handle open while it reads. A process that took over the ID of an ended one is never mixed in. The parent is named only when it started before its child (`CouldHaveStarted`).
+- **Limits:** processes of the system and of other users stay closed to Pulse; the panel then says that Windows protects the process. Elevated programs of the same user hide their account, privileges and command line.
+- **Command line:** `NtQueryInformationProcess` has a class for it that Microsoft does not document, so Pulse uses WMI. Command lines are never logged.
+
 ### Process CPU calculation modes
 
 | Mode | Formula | Notes |

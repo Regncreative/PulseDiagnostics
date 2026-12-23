@@ -11,6 +11,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:win32/win32.dart';
 
 import '../../../app/theme/pulse_theme.dart';
+import '../../../platform/process_details_reader.dart';
 
 /// Loads a native Windows shell icon for a process (read-only).
 ///
@@ -200,33 +201,11 @@ class _ProcessPathCache {
 String? _queryProcessImagePath(int pid) {
   final handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
   if (handle == 0) return null;
-
   try {
-    var capacity = MAX_PATH;
-    for (var attempt = 0; attempt < 3; attempt++) {
-      final buf = wsalloc(capacity);
-      final size = calloc<DWORD>()..value = capacity;
-      try {
-        final ok = QueryFullProcessImageName(handle, 0, buf, size);
-        if (ok != 0) {
-          final path = buf.toDartString().trim();
-          return path.isEmpty ? null : path;
-        }
-        if (GetLastError() == ERROR_INSUFFICIENT_BUFFER) {
-          final needed = size.value;
-          capacity = needed > capacity ? needed + 1 : capacity * 2;
-          continue;
-        }
-        return null;
-      } finally {
-        calloc.free(buf);
-        calloc.free(size);
-      }
-    }
+    return processImagePath(handle);
   } finally {
     CloseHandle(handle);
   }
-  return null;
 }
 
 /// Process-wide icon cache keyed by path + pixel size.
