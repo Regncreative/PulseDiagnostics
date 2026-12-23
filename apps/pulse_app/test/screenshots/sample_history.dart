@@ -129,6 +129,11 @@ const _users = <(String, double, double, double, double, double)>[
 MinuteApps sampleMinuteApps(DateTime now, int unixMs) {
   final total = samplePoint(now, unixMs);
   final busy = _isBusy(now, unixMs);
+  // Without the renderer, the others share what is used.
+  final (_, rendererCpu, rendererMemory, rendererDisk, _, rendererGpu) =
+      _users.first;
+  int part(int value, double share, double renderer) =>
+      (value * (busy ? share : share / (1 - renderer))).round();
   return MinuteApps(
     minuteUnixMs: unixMs,
     recorded: true,
@@ -137,11 +142,11 @@ MinuteApps sampleMinuteApps(DateTime now, int unixMs) {
         if (busy || name != 'blender.exe')
           MinuteAppUsage(
             executable: name,
-            cpu: (total.cpu! * cpu).round(),
-            memory: (total.memory! * memory).round(),
-            disk: (total.disk! * disk).round(),
+            cpu: part(total.cpu!, cpu, rendererCpu),
+            memory: part(total.memory!, memory, rendererMemory),
+            disk: part(total.disk!, disk, rendererDisk),
             network: (total.network! * network).round(),
-            gpu: (total.gpu! * gpu).round(),
+            gpu: part(total.gpu!, gpu, rendererGpu),
           ),
     ],
   );

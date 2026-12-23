@@ -26,6 +26,7 @@ import '../components/pulse_badge.dart';
 import '../components/pulse_button.dart';
 import '../components/pulse_page_columns.dart';
 import '../components/pulse_section_header.dart';
+import '../components/pulse_segmented_control.dart';
 import '../components/pulse_side_nav.dart';
 import '../design_system/pulse_dialog.dart';
 import '../health/health_view_models.dart' show formatBytesBinary;
@@ -340,23 +341,17 @@ class _SettingsPageState extends State<SettingsPage> {
                 icon: LucideIcons.moon,
                 title: 'Theme mode',
                 subtitle: 'Follow system, or force light / dark',
-                trailing: SegmentedButton<String>(
+                trailing: PulseSegmentedControl<String>(
                   segments: const [
-                    ButtonSegment(value: 'system', label: Text('System')),
-                    ButtonSegment(value: 'light', label: Text('Light')),
-                    ButtonSegment(value: 'dark', label: Text('Dark')),
+                    PulseSegment(value: 'system', label: 'System'),
+                    PulseSegment(value: 'light', label: 'Light'),
+                    PulseSegment(value: 'dark', label: 'Dark'),
                   ],
-                  selected: {settings.themeMode},
-                  onSelectionChanged: (s) async {
-                    await settings.setThemeMode(s.first);
-                    if (context.mounted) {
-                      _snack(context, 'Theme: ${s.first}');
-                    }
+                  selected: settings.themeMode,
+                  onChanged: (mode) async {
+                    await settings.setThemeMode(mode);
+                    if (context.mounted) _snack(context, 'Theme: $mode');
                   },
-                  style: ButtonStyle(
-                    visualDensity: VisualDensity.compact,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
                 ),
               ),
             ],
