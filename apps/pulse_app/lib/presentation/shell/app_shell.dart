@@ -26,7 +26,7 @@ import '../../ipc/pulse_ipc_client.dart';
 import '../assistant/assistant_host.dart';
 import '../assistant/assistant_page.dart';
 import '../components/pulse_content_frame.dart';
-import '../components/connection_indicator.dart';
+import '../components/connection_dot.dart';
 import '../components/pulse_top_bar.dart';
 import '../crashes/crashes_page.dart';
 import '../diagnostics/diagnostics_page.dart';
