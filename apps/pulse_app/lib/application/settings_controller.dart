@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app/theme/pulse_theme.dart';
 import '../assistant/local_ai_http.dart';
+import '../l10n/pulse_localizations.dart';
 import '../logging/app_logger.dart';
 import '../platform/export_writer.dart';
 
@@ -20,6 +21,7 @@ class SettingsController extends ChangeNotifier {
   static const _kSnapshotSize = 'timeline.snapshot_size';
   static const _kAutoScroll = 'timeline.auto_scroll';
   static const _kLiveMonitoring = 'timeline.live_monitoring';
+  static const _kLanguage = 'interface.language';
   static const _kCompact = 'interface.compact';
   static const _kAnimations = 'interface.animations';
   static const _kDebugLogging = 'diagnostics.debug_logging';
@@ -61,6 +63,14 @@ class SettingsController extends ChangeNotifier {
   static const int defaultNotificationCooldownMinutes = 60;
   static const int defaultCustomAccentArgb = 0xFF60CDFF;
   static const String defaultSettingsExportFileName = 'settings-export.json';
+
+  /// [language] that follows the display language of Windows.
+  static const String systemLanguage = 'system';
+
+  /// English until the Timeline and Crashes pages are translated: a page that
+  /// mixes two languages must be a choice, not a surprise (ADR-017).
+  static const String defaultLanguage = 'en';
+
   static const String releasesUrl =
       'https://github.com/Regncreative/PulseDiagnostics/releases';
 
@@ -89,6 +99,11 @@ class SettingsController extends ChangeNotifier {
   int startupSnapshotSize = 100;
   bool autoScroll = true;
   bool liveMonitoringEnabled = true;
+
+  /// [systemLanguage] or the code of a language Pulse is translated into
+  /// (`en`, `tr`).
+  String language = defaultLanguage;
+
   bool compactMode = false;
   bool animationsEnabled = true;
   bool debugLogging = false;
@@ -176,6 +191,9 @@ class SettingsController extends ChangeNotifier {
   /// Port of the LM Studio server on 127.0.0.1. The address itself is fixed.
   int assistantLmStudioPort = LocalAiLoopback.lmStudioDefaultPort;
 
+  /// The language to show, or null to follow Windows.
+  Locale? get locale => language == systemLanguage ? null : Locale(language);
+
   ThemeMode get materialThemeMode {
     switch (themeMode) {
       case 'system':
@@ -231,6 +249,7 @@ class SettingsController extends ChangeNotifier {
     startupSnapshotSize = p.getInt(_kSnapshotSize) ?? 100;
     autoScroll = p.getBool(_kAutoScroll) ?? true;
     liveMonitoringEnabled = p.getBool(_kLiveMonitoring) ?? true;
+    language = _normalizeLanguage(p.getString(_kLanguage));
     compactMode = p.getBool(_kCompact) ?? false;
     animationsEnabled = p.getBool(_kAnimations) ?? true;
     debugLogging = p.getBool(_kDebugLogging) ?? false;
@@ -307,6 +326,12 @@ class SettingsController extends ChangeNotifier {
   Future<void> setLiveMonitoringEnabled(bool value) async {
     liveMonitoringEnabled = value;
     await _prefs?.setBool(_kLiveMonitoring, value);
+    notifyListeners();
+  }
+
+  Future<void> setLanguage(String value) async {
+    language = _normalizeLanguage(value);
+    await _prefs?.setString(_kLanguage, language);
     notifyListeners();
   }
 
@@ -543,6 +568,7 @@ class SettingsController extends ChangeNotifier {
     startupSnapshotSize = 100;
     autoScroll = true;
     liveMonitoringEnabled = true;
+    language = defaultLanguage;
     compactMode = false;
     animationsEnabled = true;
     debugLogging = false;
@@ -635,6 +661,7 @@ class SettingsController extends ChangeNotifier {
         'startup_snapshot_size': startupSnapshotSize,
         'auto_scroll': autoScroll,
         'live_monitoring_enabled': liveMonitoringEnabled,
+        'language': language,
         'compact_mode': compactMode,
         'animations_enabled': animationsEnabled,
         'debug_logging': debugLogging,
@@ -684,6 +711,9 @@ class SettingsController extends ChangeNotifier {
     if (map['auto_scroll'] is bool) autoScroll = map['auto_scroll'] as bool;
     if (map['live_monitoring_enabled'] is bool) {
       liveMonitoringEnabled = map['live_monitoring_enabled'] as bool;
+    }
+    if (map['language'] is String) {
+      language = _normalizeLanguage(map['language'] as String);
     }
     if (map['compact_mode'] is bool) compactMode = map['compact_mode'] as bool;
     if (map['animations_enabled'] is bool) {
@@ -804,6 +834,7 @@ class SettingsController extends ChangeNotifier {
       await p.setInt(_kSnapshotSize, startupSnapshotSize);
       await p.setBool(_kAutoScroll, autoScroll);
       await p.setBool(_kLiveMonitoring, liveMonitoringEnabled);
+      await p.setString(_kLanguage, language);
       await p.setBool(_kCompact, compactMode);
       await p.setBool(_kAnimations, animationsEnabled);
       await p.setBool(_kDebugLogging, debugLogging);
@@ -923,6 +954,15 @@ class SettingsController extends ChangeNotifier {
       throw const FormatException('Settings JSON must be an object');
     }
     await applyFromMap(Map<String, dynamic>.from(decoded));
+  }
+
+  /// A language this version does not have counts as unset.
+  static String _normalizeLanguage(String? value) {
+    if (value == systemLanguage) return systemLanguage;
+    final known = PulseLocalizations.supportedLocales.any(
+      (locale) => locale.languageCode == value,
+    );
+    return known ? value! : defaultLanguage;
   }
 
   static String _normalizeThemeMode(String? value) {

@@ -21,6 +21,7 @@ void main() {
     await a.setLiveMonitoringEnabled(false);
     await a.setMaxStoredEvents(250);
     await a.setStartupSnapshotSize(40);
+    await a.setLanguage('tr');
     await a.setCompactMode(true);
     await a.setAnimationsEnabled(false);
     await a.setDebugLogging(true);
@@ -49,6 +50,7 @@ void main() {
     expect(b.liveMonitoringEnabled, isFalse);
     expect(b.maxStoredEvents, 250);
     expect(b.startupSnapshotSize, 40);
+    expect(b.language, 'tr');
     expect(b.compactMode, isTrue);
     expect(b.animationsEnabled, isFalse);
     expect(b.debugLogging, isTrue);
@@ -72,6 +74,27 @@ void main() {
     expect(b.notificationCooldownMinutes, 30);
     expect(b.materialThemeMode, ThemeMode.light);
     expect(b.resolvedAccent, PulseThemeData.accentPurple);
+  });
+
+  test('language starts in English and an unknown one counts as unset',
+      () async {
+    SharedPreferences.setMockInitialValues({'interface.language': 'xx'});
+    final settings = SettingsController(logger: AppLogger());
+    expect(settings.language, 'en');
+    await settings.load();
+    expect(settings.language, 'en');
+    expect(settings.locale, const Locale('en'));
+
+    await settings.setLanguage(SettingsController.systemLanguage);
+    expect(settings.locale, isNull, reason: 'null follows Windows');
+    await settings.applyFromMap({'language': 'tr'});
+    expect(settings.toMap()['language'], 'tr');
+    await settings.applyFromMap({'language': 'xx'});
+    expect(settings.language, 'en');
+
+    await settings.setLanguage('tr');
+    await settings.resetAll();
+    expect(settings.language, 'en');
   });
 
   test('Midnight starts on lime and ignores the pre-Midnight accent key',

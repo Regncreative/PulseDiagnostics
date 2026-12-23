@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse/presentation/utils/pulse_user_errors.dart';
-import 'package:pulse/ipc/pulse_ipc_client.dart';
 
 void main() {
   test('maps offline and timeout errors to friendly copy', () {
@@ -11,10 +10,6 @@ void main() {
     expect(
       PulseUserErrors.fromMessage('TimeoutException after 0:00:05.000000'),
       contains('too long'),
-    );
-    expect(
-      PulseUserErrors.connectionHint(IpcConnectionState.connecting),
-      contains('Looking for PulseService'),
     );
   });
 

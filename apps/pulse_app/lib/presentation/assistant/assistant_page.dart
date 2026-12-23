@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../application/assistant_controller.dart';
-import '../../application/connection_controller.dart';
 import '../../ipc/pulse_ipc_client.dart';
 import '../components/pulse_app_bar.dart';
 import 'assistant_panel.dart';
@@ -32,9 +31,6 @@ class _AssistantPageState extends State<AssistantPage> {
     final state = context.select<PulseIpcClient, IpcConnectionState>(
       (c) => c.status.state,
     );
-    final connectionLabel = context.select<ConnectionController, String>(
-      (c) => c.statusLabel,
-    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -42,7 +38,6 @@ class _AssistantPageState extends State<AssistantPage> {
         PulseAppBar(
           title: widget.title,
           connectionState: state,
-          connectionLabel: connectionLabel,
         ),
         const Expanded(child: AssistantView()),
       ],

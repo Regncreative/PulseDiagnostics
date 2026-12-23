@@ -4,6 +4,7 @@ import 'package:pulse_protocol/pulse_constants.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../../app/theme/pulse_theme.dart';
+import '../../l10n/l10n.dart';
 import 'safe_hover.dart';
 
 /// Native-feeling custom title bar that blends into Pulse chrome.
@@ -69,6 +70,7 @@ class _PulseTitleBarState extends State<PulseTitleBar> with WindowListener {
   @override
   Widget build(BuildContext context) {
     Theme.of(context);
+    final texts = context.l10n;
     final fg = _focused ? PulseTokens.textPrimary : PulseTokens.textTertiary;
 
     return DragToMoveArea(
@@ -103,13 +105,13 @@ class _PulseTitleBarState extends State<PulseTitleBar> with WindowListener {
             ),
             const SizedBox(width: 16),
             _CaptionButton(
-              tooltip: 'Minimize',
+              tooltip: texts.windowMinimize,
               onPressed: windowManager.minimize,
               icon: Icons.remove,
               color: fg,
             ),
             _CaptionButton(
-              tooltip: _maximized ? 'Restore' : 'Maximize',
+              tooltip: _maximized ? texts.windowRestore : texts.windowMaximize,
               onPressed: () async {
                 if (await windowManager.isMaximized()) {
                   await windowManager.unmaximize();
@@ -122,7 +124,7 @@ class _PulseTitleBarState extends State<PulseTitleBar> with WindowListener {
               color: fg,
             ),
             _CaptionButton(
-              tooltip: 'Close',
+              tooltip: texts.windowClose,
               isClose: true,
               onPressed: windowManager.close,
               icon: Icons.close,
@@ -149,7 +151,7 @@ class _TitleSearchButtonState extends State<_TitleSearchButton>
   @override
   Widget build(BuildContext context) {
     return Tooltip(
-      message: 'Search commands (Ctrl+K)',
+      message: context.l10n.titleSearchTooltip,
       waitDuration: const Duration(milliseconds: 500),
       child: Semantics(
         button: true,
@@ -178,7 +180,7 @@ class _TitleSearchButtonState extends State<_TitleSearchButton>
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Search or jump to…',
+                      context.l10n.titleSearchHint,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.labelMedium?.copyWith(

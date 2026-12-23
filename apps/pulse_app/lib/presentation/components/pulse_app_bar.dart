@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/theme/pulse_theme.dart';
 import '../../ipc/pulse_ipc_client.dart';
+import '../../l10n/l10n.dart';
 import 'connection_indicator.dart';
 import 'pulse_button.dart';
 import 'pulse_header_action.dart';
@@ -15,7 +16,6 @@ class PulseAppBar extends StatelessWidget {
     super.key,
     required this.title,
     required this.connectionState,
-    required this.connectionLabel,
     this.actions,
     this.headerActions,
     this.searchHint,
@@ -26,7 +26,6 @@ class PulseAppBar extends StatelessWidget {
 
   final String title;
   final IpcConnectionState connectionState;
-  final String connectionLabel;
 
   /// Legacy widget actions (not auto-responsive). Prefer [headerActions].
   final List<Widget>? actions;
@@ -93,7 +92,6 @@ class PulseAppBar extends StatelessWidget {
                               alignment: Alignment.centerLeft,
                               child: ConnectionIndicator(
                                 state: connectionState,
-                                label: connectionLabel,
                                 compact: narrowBadge,
                               ),
                             ),
@@ -113,7 +111,7 @@ class PulseAppBar extends StatelessWidget {
           if (searchHint != null || searchEnabled) ...[
             const SizedBox(height: 12),
             _SearchField(
-              hint: searchHint ?? 'Search events…',
+              hint: searchHint ?? context.l10n.headerSearchEvents,
               enabled: searchEnabled,
               query: searchQuery ?? '',
               onChanged: onSearchChanged,
@@ -254,7 +252,7 @@ class _OverflowActionsButton extends StatelessWidget {
     return Semantics(
       button: true,
       child: PopupMenuButton<int>(
-        tooltip: 'More actions',
+        tooltip: context.l10n.headerMoreActions,
         padding: EdgeInsets.zero,
         offset: const Offset(0, 40),
         shape: RoundedRectangleBorder(
@@ -286,7 +284,7 @@ class _OverflowActionsButton extends StatelessWidget {
           ];
         },
         child: Tooltip(
-          message: 'More actions',
+          message: context.l10n.headerMoreActions,
           child: Material(
             color: PulseTokens.surfaceElevated,
             shape: RoundedRectangleBorder(
@@ -425,7 +423,7 @@ class _SearchFieldState extends State<_SearchField> with SafeHoverState {
             ),
             if (widget.enabled && widget.query.isNotEmpty)
               IconButton(
-                tooltip: 'Clear search',
+                tooltip: context.l10n.headerClearSearch,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                 onPressed: () {
@@ -440,7 +438,7 @@ class _SearchFieldState extends State<_SearchField> with SafeHoverState {
               )
             else if (!widget.enabled)
               Text(
-                'Unavailable',
+                context.l10n.headerSearchUnavailable,
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
                       color: PulseTokens.textDisabled,
                     ),

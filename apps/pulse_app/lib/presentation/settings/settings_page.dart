@@ -7,7 +7,6 @@ import 'package:provider/provider.dart';
 import 'package:pulse_protocol/pulse_constants.dart';
 
 import '../../application/assistant_controller.dart';
-import '../../application/connection_controller.dart';
 import '../../application/diagnostics_controller.dart';
 import '../../application/settings_controller.dart';
 import '../../application/shell_navigation.dart';
@@ -17,6 +16,7 @@ import '../../application/update_check_controller.dart';
 import '../../app/theme/pulse_theme.dart';
 import '../../assistant/local_ai_http.dart';
 import '../../ipc/pulse_ipc_client.dart';
+import '../../l10n/l10n.dart';
 import '../../platform/browser.dart';
 import '../../platform/local_ai_token_store.dart';
 import '../../platform/pulse_deployment.dart';
@@ -25,51 +25,48 @@ import '../components/pulse_badge.dart';
 import '../components/pulse_button.dart';
 import '../components/pulse_card.dart';
 import '../components/pulse_section_header.dart';
+import '../utils/pulse_formatters.dart';
 import '../utils/pulse_snack.dart';
 import '../utils/pulse_user_errors.dart';
 import 'settings_category.dart';
 
-/// Snap arbitrary persisted caps onto the Settings dropdown presets.
-int _nearestTimelineCap(int value) {
-  const presets = [500, 2000, 10000, 50000, 100000];
-  var best = presets.first;
-  var bestDelta = (value - best).abs();
-  for (final p in presets.skip(1)) {
-    final d = (value - p).abs();
-    if (d < bestDelta) {
-      best = p;
-      bestDelta = d;
-    }
-  }
-  return best;
-}
+/// Choices for the number of events kept in memory.
+const _timelineCaps = [500, 2000, 10000, 50000, 100000];
 
-int _nearestCooldown(int value) {
-  const presets = [5, 15, 30, 60];
-  var best = presets.first;
-  var bestDelta = (value - best).abs();
-  for (final p in presets.skip(1)) {
-    final d = (value - p).abs();
-    if (d < bestDelta) {
-      best = p;
-      bestDelta = d;
-    }
-  }
-  return best;
-}
+/// Choices for the minutes between two notifications of one alert.
+const _cooldownMinutes = [5, 15, 30, 60];
+
+/// Snaps a stored value onto one of the [choices] of a dropdown.
+int _nearest(int value, List<int> choices) => choices.reduce(
+  (best, choice) =>
+      (value - choice).abs() < (value - best).abs() ? choice : best,
+);
 
 extension on SettingsCategoryId {
-  String get label => switch (this) {
-        SettingsCategoryId.general => 'General',
-        SettingsCategoryId.appearance => 'Appearance',
-        SettingsCategoryId.background => 'Background',
-        SettingsCategoryId.systemHealth => 'System Health',
-        SettingsCategoryId.timeline => 'Timeline',
-        SettingsCategoryId.diagnostics => 'Diagnostics',
-        SettingsCategoryId.performance => 'Performance',
-        SettingsCategoryId.privacy => 'Privacy',
-        SettingsCategoryId.updates => 'Updates',
-        SettingsCategoryId.developer => 'Developer',
+  String label(PulseLocalizations texts) => switch (this) {
+        SettingsCategoryId.general => texts.settingsGeneral,
+        SettingsCategoryId.appearance => texts.settingsAppearance,
+        SettingsCategoryId.background => texts.settingsBackground,
+        SettingsCategoryId.systemHealth => texts.pageHealth,
+        SettingsCategoryId.timeline => texts.pageTimeline,
+        SettingsCategoryId.diagnostics => texts.pageDiagnostics,
+        SettingsCategoryId.performance => texts.settingsPerformance,
+        SettingsCategoryId.privacy => texts.settingsPrivacy,
+        SettingsCategoryId.updates => texts.settingsUpdates,
+        SettingsCategoryId.developer => texts.settingsDeveloper,
+      };
+
+  String note(PulseLocalizations texts) => switch (this) {
+        SettingsCategoryId.general => texts.settingsGeneralNote,
+        SettingsCategoryId.appearance => texts.settingsAppearanceNote,
+        SettingsCategoryId.background => texts.settingsBackgroundNote,
+        SettingsCategoryId.systemHealth => texts.settingsHealthNote,
+        SettingsCategoryId.timeline => texts.settingsTimelineNote,
+        SettingsCategoryId.diagnostics => texts.settingsDiagnosticsNote,
+        SettingsCategoryId.performance => texts.settingsPerformanceNote,
+        SettingsCategoryId.privacy => texts.settingsPrivacyNote,
+        SettingsCategoryId.updates => texts.settingsUpdatesNote,
+        SettingsCategoryId.developer => texts.settingsDeveloperNote,
       };
 
   IconData get icon => switch (this) {
@@ -85,6 +82,29 @@ extension on SettingsCategoryId {
         SettingsCategoryId.developer => LucideIcons.codeXml,
       };
 }
+
+String _themeName(PulseLocalizations texts, String mode) => switch (mode) {
+  'light' => texts.themeLight,
+  'dark' => texts.themeDark,
+  _ => texts.themeSystem,
+};
+
+String _accentName(PulseLocalizations texts, String preset) =>
+    switch (preset) {
+      'blue' => texts.accentBlue,
+      'green' => texts.accentGreen,
+      'purple' => texts.accentPurple,
+      'orange' => texts.accentOrange,
+      'custom' => texts.accentCustom,
+      _ => texts.accentLime,
+    };
+
+String _performanceName(PulseLocalizations texts, String mode) =>
+    switch (mode) {
+      'performance' => texts.performancePerformance,
+      'battery' => texts.performanceBattery,
+      _ => texts.performanceBalanced,
+    };
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key, required this.title});
@@ -150,6 +170,15 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
+  /// Confirms a changed setting as "Animations: On".
+  void _snackSet(BuildContext context, String setting, String value) =>
+      _snack(context, '$setting: $value');
+
+  void _snackSwitch(BuildContext context, String setting, bool on) {
+    final texts = context.l10n;
+    _snackSet(context, setting, on ? texts.stateOn : texts.stateOff);
+  }
+
   Future<void> _confirm(
     BuildContext context, {
     required String title,
@@ -165,18 +194,18 @@ class _SettingsPageState extends State<SettingsPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(ctx.l10n.actionCancel),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Confirm'),
+            child: Text(ctx.l10n.actionConfirm),
           ),
         ],
       ),
     );
     if (ok == true) {
       await onConfirm();
-      if (context.mounted) _snack(context, 'Done');
+      if (context.mounted) _snack(context, context.l10n.messageDone);
     }
   }
 
@@ -193,9 +222,7 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     Theme.of(context);
-    final connectionLabel = context.select<ConnectionController, String>(
-      (c) => c.statusLabel,
-    );
+    final texts = context.l10n;
     final state = context.select<PulseIpcClient, IpcConnectionState>(
       (c) => c.status.state,
     );
@@ -215,8 +242,8 @@ class _SettingsPageState extends State<SettingsPage> {
     final windowsLabel = windows.isNotEmpty
         ? windows
         : (state == IpcConnectionState.connected
-            ? 'Loading from PulseService…'
-            : 'Unavailable — PulseService offline');
+            ? texts.aboutWindowsLoading
+            : texts.aboutWindowsOffline);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -224,7 +251,6 @@ class _SettingsPageState extends State<SettingsPage> {
         PulseAppBar(
           title: widget.title,
           connectionState: state,
-          connectionLabel: connectionLabel,
         ),
         Expanded(
           child: Padding(
@@ -250,8 +276,8 @@ class _SettingsPageState extends State<SettingsPage> {
                     padding: const EdgeInsets.only(right: 4),
                     children: [
                       PulseSectionHeader(
-                        title: _category.label,
-                        subtitle: _categorySubtitle(_category),
+                        title: _category.label(texts),
+                        subtitle: _category.note(texts),
                       ),
                       const SizedBox(height: PulseTokens.spaceMd),
                       ..._buildCategoryContent(
@@ -274,30 +300,6 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  String _categorySubtitle(SettingsCategoryId category) {
-    return switch (category) {
-      SettingsCategoryId.general =>
-        'Welcome and onboarding. Density and motion live under Appearance.',
-      SettingsCategoryId.appearance =>
-        'Theme, accent color, density, text size, and motion.',
-      SettingsCategoryId.background =>
-        'System tray, startup, and local critical-condition notifications.',
-      SettingsCategoryId.systemHealth =>
-        'Units and display preferences for System Health.',
-      SettingsCategoryId.timeline =>
-        'In-memory event buffer and live monitoring.',
-      SettingsCategoryId.diagnostics =>
-        'Local logging and advanced diagnostic surfaces.',
-      SettingsCategoryId.performance =>
-        'Balance responsiveness, detail, and battery.',
-      SettingsCategoryId.privacy =>
-        'Everything stays on this PC. No accounts or telemetry.',
-      SettingsCategoryId.updates => 'App and service version information.',
-      SettingsCategoryId.developer =>
-        'Export, import, and reset local preferences.',
-    };
-  }
-
   List<Widget> _buildCategoryContent(
     BuildContext context, {
     required SettingsCategoryId category,
@@ -307,24 +309,57 @@ class _SettingsPageState extends State<SettingsPage> {
     required String serviceVersion,
     required String windowsLabel,
   }) {
+    final texts = context.l10n;
     return switch (category) {
       SettingsCategoryId.general => [
           _SettingsGroup(
-            title: 'Onboarding',
+            title: texts.languageGroup,
+            children: [
+              _SettingsRow(
+                icon: LucideIcons.languages,
+                title: texts.languageTitle,
+                subtitle: texts.languageNote,
+                trailing: DropdownButton<String>(
+                  value: settings.language,
+                  underline: const SizedBox.shrink(),
+                  items: [
+                    DropdownMenuItem(
+                      value: SettingsController.systemLanguage,
+                      child: Text(texts.languageSystem),
+                    ),
+                    // Each language by its own name, so it can be found
+                    // whatever language the app is in.
+                    for (final locale in PulseLocalizations.supportedLocales)
+                      DropdownMenuItem(
+                        value: locale.languageCode,
+                        child: Text(
+                          lookupPulseLocalizations(locale).languageName,
+                        ),
+                      ),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) unawaited(settings.setLanguage(v));
+                  },
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: PulseTokens.spaceMd),
+          _SettingsGroup(
+            title: texts.onboardingGroup,
             children: [
               _SettingsRow(
                 icon: LucideIcons.sparkles,
-                title: 'Reset onboarding',
-                subtitle: 'Show the welcome screen again on next launch',
+                title: texts.onboardingTitle,
+                subtitle: texts.onboardingNote,
                 trailing: PulseButton(
-                  label: 'Reset',
+                  label: texts.actionReset,
                   icon: LucideIcons.rotateCcw,
                   variant: PulseButtonVariant.secondary,
                   onPressed: () => _confirm(
                     context,
-                    title: 'Reset onboarding?',
-                    body:
-                        'The welcome screen will appear again the next time Pulse starts.',
+                    title: texts.onboardingConfirmTitle,
+                    body: texts.onboardingConfirmBody,
                     onConfirm: settings.resetOnboarding,
                   ),
                 ),
@@ -334,23 +369,29 @@ class _SettingsPageState extends State<SettingsPage> {
         ],
       SettingsCategoryId.appearance => [
           _SettingsGroup(
-            title: 'Theme',
+            title: texts.themeGroup,
             children: [
               _SettingsRow(
                 icon: LucideIcons.moon,
-                title: 'Theme mode',
-                subtitle: 'Follow system, or force light / dark',
+                title: texts.themeTitle,
+                subtitle: texts.themeNote,
                 trailing: SegmentedButton<String>(
-                  segments: const [
-                    ButtonSegment(value: 'system', label: Text('System')),
-                    ButtonSegment(value: 'light', label: Text('Light')),
-                    ButtonSegment(value: 'dark', label: Text('Dark')),
+                  segments: [
+                    for (final mode in const ['system', 'light', 'dark'])
+                      ButtonSegment(
+                        value: mode,
+                        label: Text(_themeName(texts, mode)),
+                      ),
                   ],
                   selected: {settings.themeMode},
                   onSelectionChanged: (s) async {
                     await settings.setThemeMode(s.first);
                     if (context.mounted) {
-                      _snack(context, 'Theme: ${s.first}');
+                      _snackSet(
+                        context,
+                        texts.themeGroup,
+                        _themeName(texts, s.first),
+                      );
                     }
                   },
                   style: ButtonStyle(
@@ -363,7 +404,7 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           const SizedBox(height: PulseTokens.spaceMd),
           _SettingsGroup(
-            title: 'Accent',
+            title: texts.accentGroup,
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
@@ -379,25 +420,33 @@ class _SettingsPageState extends State<SettingsPage> {
                       ('orange', PulseThemeData.accentForPreset('orange', Theme.of(context).brightness)),
                     ])
                       _AccentChip(
-                        label: preset.$1,
+                        label: _accentName(texts, preset.$1),
                         color: preset.$2,
                         selected: settings.accentPreset == preset.$1,
                         onTap: () async {
                           await settings.setAccentPreset(preset.$1);
                           if (context.mounted) {
-                            _snack(context, 'Accent: ${preset.$1}');
+                            _snackSet(
+                              context,
+                              texts.accentGroup,
+                              _accentName(texts, preset.$1),
+                            );
                           }
                         },
                       ),
                     _AccentChip(
-                      label: 'custom',
+                      label: texts.accentCustom,
                       color: Color(settings.customAccentArgb),
                       selected: settings.accentPreset == 'custom',
                       onTap: () async {
                         await settings.setAccentPreset('custom');
                         _syncHexField(settings.customAccentArgb);
                         if (context.mounted) {
-                          _snack(context, 'Accent: custom');
+                          _snackSet(
+                            context,
+                            texts.accentGroup,
+                            texts.accentCustom,
+                          );
                         }
                       },
                     ),
@@ -423,8 +472,8 @@ class _SettingsPageState extends State<SettingsPage> {
                       Expanded(
                         child: TextField(
                           controller: _customHexController,
-                          decoration: const InputDecoration(
-                            labelText: 'Custom hex',
+                          decoration: InputDecoration(
+                            labelText: texts.accentHexLabel,
                             hintText: '60CDFF',
                             prefixText: '#',
                             isDense: true,
@@ -441,7 +490,7 @@ class _SettingsPageState extends State<SettingsPage> {
                               if (context.mounted) {
                                 _snack(
                                   context,
-                                  'Enter a 6-digit hex color',
+                                  texts.accentHexInvalid,
                                   error: true,
                                 );
                               }
@@ -449,14 +498,18 @@ class _SettingsPageState extends State<SettingsPage> {
                             }
                             await settings.setCustomAccentArgb(argb);
                             if (context.mounted) {
-                              _snack(context, 'Custom accent updated');
+                              _snackSet(
+                                context,
+                                texts.accentGroup,
+                                texts.accentCustom,
+                              );
                             }
                           },
                         ),
                       ),
                       const SizedBox(width: 8),
                       PulseButton(
-                        label: 'Apply',
+                        label: texts.actionApply,
                         variant: PulseButtonVariant.secondary,
                         onPressed: () async {
                           final argb =
@@ -464,14 +517,18 @@ class _SettingsPageState extends State<SettingsPage> {
                           if (argb == null) {
                             _snack(
                               context,
-                              'Enter a 6-digit hex color',
+                              texts.accentHexInvalid,
                               error: true,
                             );
                             return;
                           }
                           await settings.setCustomAccentArgb(argb);
                           if (context.mounted) {
-                            _snack(context, 'Custom accent updated');
+                            _snackSet(
+                              context,
+                              texts.accentGroup,
+                              texts.accentCustom,
+                            );
                           }
                         },
                       ),
@@ -483,21 +540,18 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           const SizedBox(height: PulseTokens.spaceMd),
           _SettingsGroup(
-            title: 'Density & motion',
+            title: texts.densityGroup,
             children: [
               _SettingsRow(
                 icon: LucideIcons.minimize2,
-                title: 'Compact mode',
-                subtitle: 'Slightly denser typography',
+                title: texts.compactTitle,
+                subtitle: texts.compactNote,
                 trailing: Switch(
                   value: settings.compactMode,
                   onChanged: (v) async {
                     await settings.setCompactMode(v);
                     if (context.mounted) {
-                      _snack(
-                        context,
-                        v ? 'Compact mode on' : 'Compact mode off',
-                      );
+                      _snackSwitch(context, texts.compactTitle, v);
                     }
                   },
                 ),
@@ -505,20 +559,21 @@ class _SettingsPageState extends State<SettingsPage> {
               const SoftDivider(indent: 52),
               _SettingsRow(
                 icon: LucideIcons.type,
-                title: 'Text size',
-                subtitle: '${settings.textScale.toStringAsFixed(2)}×',
+                title: texts.textSizeTitle,
+                subtitle: texts.multiplier(settings.textScale),
                 trailing: _PrefDoubleSlider(
                   value: settings.textScale,
                   min: 0.9,
                   max: 1.3,
                   divisions: 8,
-                  labelBuilder: (v) => '${v.toStringAsFixed(2)}×',
+                  labelBuilder: texts.multiplier,
                   onCommit: (v) async {
                     await settings.setTextScale(v);
                     if (context.mounted) {
-                      _snack(
+                      _snackSet(
                         context,
-                        'Text size ${v.toStringAsFixed(2)}×',
+                        texts.textSizeTitle,
+                        texts.multiplier(v),
                       );
                     }
                   },
@@ -527,10 +582,10 @@ class _SettingsPageState extends State<SettingsPage> {
               const SoftDivider(indent: 52),
               _SettingsRow(
                 icon: LucideIcons.sparkles,
-                title: 'Animations',
+                title: texts.animationsTitle,
                 subtitle: settings.performanceMode == 'battery'
-                    ? 'Disabled while Performance mode is Battery'
-                    : 'Motion for panels and transitions',
+                    ? texts.animationsBatteryNote
+                    : texts.animationsNote,
                 trailing: Switch(
                   value: settings.animationsEnabled,
                   onChanged: settings.performanceMode == 'battery'
@@ -538,10 +593,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       : (v) async {
                           await settings.setAnimationsEnabled(v);
                           if (context.mounted) {
-                            _snack(
-                              context,
-                              v ? 'Animations on' : 'Animations off',
-                            );
+                            _snackSwitch(context, texts.animationsTitle, v);
                           }
                         },
                 ),
@@ -549,20 +601,21 @@ class _SettingsPageState extends State<SettingsPage> {
               const SoftDivider(indent: 52),
               _SettingsRow(
                 icon: LucideIcons.gauge,
-                title: 'Animation speed',
-                subtitle: '${settings.animationSpeed.toStringAsFixed(2)}×',
+                title: texts.animationSpeedTitle,
+                subtitle: texts.multiplier(settings.animationSpeed),
                 trailing: _PrefDoubleSlider(
                   value: settings.animationSpeed,
                   min: 0.5,
                   max: 1.5,
                   divisions: 20,
-                  labelBuilder: (v) => '${v.toStringAsFixed(2)}×',
+                  labelBuilder: texts.multiplier,
                   onCommit: (v) async {
                     await settings.setAnimationSpeed(v);
                     if (context.mounted) {
-                      _snack(
+                      _snackSet(
                         context,
-                        'Animation speed ${v.toStringAsFixed(2)}×',
+                        texts.animationSpeedTitle,
+                        texts.multiplier(v),
                       );
                     }
                   },
@@ -573,12 +626,12 @@ class _SettingsPageState extends State<SettingsPage> {
         ],
       SettingsCategoryId.background => [
           _SettingsGroup(
-            title: 'Tray',
+            title: texts.trayGroup,
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                 child: Text(
-                  'Background Mode keeps Pulse running in the system tray so it can monitor your system and notify you about critical conditions even when the main window is closed.',
+                  texts.trayIntro,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: PulseTokens.textSecondary,
                         height: 1.4,
@@ -588,18 +641,14 @@ class _SettingsPageState extends State<SettingsPage> {
               const SoftDivider(indent: 52),
               _SettingsRow(
                 icon: LucideIcons.panelBottom,
-                title: 'Background Mode',
-                subtitle:
-                    'Keep Pulse running in the system tray when the window is closed.',
+                title: texts.backgroundModeTitle,
+                subtitle: texts.backgroundModeNote,
                 trailing: Switch(
                   value: settings.backgroundMode,
                   onChanged: (v) async {
                     await settings.setBackgroundMode(v);
                     if (context.mounted) {
-                      _snack(
-                        context,
-                        v ? 'Background Mode on' : 'Background Mode off',
-                      );
+                      _snackSwitch(context, texts.backgroundModeTitle, v);
                     }
                   },
                 ),
@@ -607,20 +656,14 @@ class _SettingsPageState extends State<SettingsPage> {
               const SoftDivider(indent: 52),
               _SettingsRow(
                 icon: LucideIcons.power,
-                title: 'Start Pulse with Windows',
-                subtitle:
-                    'Launch Pulse in the background when Windows starts (user session only).',
+                title: texts.startWithWindowsTitle,
+                subtitle: texts.startWithWindowsNote,
                 trailing: Switch(
                   value: settings.startWithWindows,
                   onChanged: (v) async {
                     await settings.setStartWithWindows(v);
                     if (context.mounted) {
-                      _snack(
-                        context,
-                        v
-                            ? 'Start with Windows enabled'
-                            : 'Start with Windows disabled',
-                      );
+                      _snackSwitch(context, texts.startWithWindowsTitle, v);
                     }
                   },
                 ),
@@ -628,7 +671,7 @@ class _SettingsPageState extends State<SettingsPage> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                 child: Text(
-                  'PulseService continues to run independently. Exiting Pulse only closes the desktop application.',
+                  texts.trayServiceNote,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: PulseTokens.textTertiary,
                         height: 1.4,
@@ -638,24 +681,18 @@ class _SettingsPageState extends State<SettingsPage> {
             ],
           ),
           _SettingsGroup(
-            title: 'Notifications',
+            title: texts.notificationsGroup,
             children: [
               _SettingsRow(
                 icon: LucideIcons.bell,
-                title: 'System Notifications',
-                subtitle:
-                    'Allow Pulse to notify you when critical system conditions are detected.',
+                title: texts.notificationsTitle,
+                subtitle: texts.notificationsNote,
                 trailing: Switch(
                   value: settings.systemNotifications,
                   onChanged: (v) async {
                     await settings.setSystemNotifications(v);
                     if (context.mounted) {
-                      _snack(
-                        context,
-                        v
-                            ? 'System notifications on'
-                            : 'System notifications off',
-                      );
+                      _snackSwitch(context, texts.notificationsTitle, v);
                     }
                   },
                 ),
@@ -663,23 +700,32 @@ class _SettingsPageState extends State<SettingsPage> {
               const SoftDivider(indent: 52),
               _SettingsRow(
                 icon: LucideIcons.timer,
-                title: 'Notification cooldown',
-                subtitle:
-                    '${settings.notificationCooldownMinutes} min between repeats for the same alert',
+                title: texts.cooldownTitle,
+                subtitle: texts.cooldownNote(
+                  settings.notificationCooldownMinutes,
+                ),
                 trailing: DropdownButton<int>(
-                  value: _nearestCooldown(settings.notificationCooldownMinutes),
+                  value: _nearest(
+                    settings.notificationCooldownMinutes,
+                    _cooldownMinutes,
+                  ),
                   underline: const SizedBox.shrink(),
-                  items: const [
-                    DropdownMenuItem(value: 5, child: Text('5 min')),
-                    DropdownMenuItem(value: 15, child: Text('15 min')),
-                    DropdownMenuItem(value: 30, child: Text('30 min')),
-                    DropdownMenuItem(value: 60, child: Text('60 min')),
+                  items: [
+                    for (final minutes in _cooldownMinutes)
+                      DropdownMenuItem(
+                        value: minutes,
+                        child: Text(texts.minutes(minutes)),
+                      ),
                   ],
                   onChanged: (v) async {
                     if (v == null) return;
                     await settings.setNotificationCooldownMinutes(v);
                     if (context.mounted) {
-                      _snack(context, 'Cooldown set to $v min');
+                      _snackSet(
+                        context,
+                        texts.cooldownTitle,
+                        texts.minutes(v),
+                      );
                     }
                   },
                 ),
@@ -689,22 +735,23 @@ class _SettingsPageState extends State<SettingsPage> {
         ],
       SettingsCategoryId.systemHealth => [
           _SettingsGroup(
-            title: 'Units',
+            title: texts.unitsGroup,
             children: [
               _SettingsRow(
                 icon: LucideIcons.binary,
-                title: 'Byte units',
+                title: texts.byteUnitsTitle,
                 subtitle: settings.byteUnitBinary
-                    ? 'Binary (KiB / MiB, base 1024)'
-                    : 'Decimal (KB / MB, base 1000)',
+                    ? texts.byteUnitsBinary
+                    : texts.byteUnitsDecimal,
                 trailing: Switch(
                   value: settings.byteUnitBinary,
                   onChanged: (v) async {
                     await settings.setByteUnitBinary(v);
                     if (context.mounted) {
-                      _snack(
+                      _snackSet(
                         context,
-                        v ? 'Binary byte units' : 'Decimal byte units',
+                        texts.byteUnitsTitle,
+                        v ? texts.byteUnitsBinary : texts.byteUnitsDecimal,
                       );
                     }
                   },
@@ -713,16 +760,22 @@ class _SettingsPageState extends State<SettingsPage> {
               const SoftDivider(indent: 52),
               _SettingsRow(
                 icon: LucideIcons.thermometer,
-                title: 'Temperature',
+                title: texts.temperatureTitle,
                 subtitle: settings.temperatureCelsius
-                    ? 'Celsius (°C)'
-                    : 'Fahrenheit (°F)',
+                    ? texts.temperatureCelsius
+                    : texts.temperatureFahrenheit,
                 trailing: Switch(
                   value: settings.temperatureCelsius,
                   onChanged: (v) async {
                     await settings.setTemperatureCelsius(v);
                     if (context.mounted) {
-                      _snack(context, v ? 'Celsius' : 'Fahrenheit');
+                      _snackSet(
+                        context,
+                        texts.temperatureTitle,
+                        v
+                            ? texts.temperatureCelsius
+                            : texts.temperatureFahrenheit,
+                      );
                     }
                   },
                 ),
@@ -730,14 +783,18 @@ class _SettingsPageState extends State<SettingsPage> {
               const SoftDivider(indent: 52),
               _SettingsRow(
                 icon: LucideIcons.clock,
-                title: 'Clock format',
-                subtitle: settings.clock24h ? '24-hour' : '12-hour',
+                title: texts.clockTitle,
+                subtitle: settings.clock24h ? texts.clock24 : texts.clock12,
                 trailing: Switch(
                   value: settings.clock24h,
                   onChanged: (v) async {
                     await settings.setClock24h(v);
                     if (context.mounted) {
-                      _snack(context, v ? '24-hour clock' : '12-hour clock');
+                      _snackSet(
+                        context,
+                        texts.clockTitle,
+                        v ? texts.clock24 : texts.clock12,
+                      );
                     }
                   },
                 ),
@@ -745,8 +802,8 @@ class _SettingsPageState extends State<SettingsPage> {
               const SoftDivider(indent: 52),
               _SettingsRow(
                 icon: LucideIcons.activity,
-                title: 'Sample rate',
-                subtitle: 'Health metrics refresh ~1 Hz from PulseService',
+                title: texts.sampleRateTitle,
+                subtitle: texts.sampleRateNote,
                 trailing: const PulseBadge(
                   label: '~1 Hz',
                   compact: true,
@@ -757,28 +814,31 @@ class _SettingsPageState extends State<SettingsPage> {
         ],
       SettingsCategoryId.timeline => [
           _SettingsGroup(
-            title: 'Buffer',
+            title: texts.bufferGroup,
             children: [
               _SettingsRow(
                 icon: LucideIcons.listOrdered,
-                title: 'Maximum stored events',
-                subtitle:
-                    '${settings.maxStoredEvents} in memory · higher limits use more RAM',
+                title: texts.maxEventsTitle,
+                subtitle: texts.maxEventsNote(settings.maxStoredEvents),
                 trailing: DropdownButton<int>(
-                  value: _nearestTimelineCap(settings.maxStoredEvents),
+                  value: _nearest(settings.maxStoredEvents, _timelineCaps),
                   underline: const SizedBox.shrink(),
-                  items: const [
-                    DropdownMenuItem(value: 500, child: Text('500')),
-                    DropdownMenuItem(value: 2000, child: Text('2,000')),
-                    DropdownMenuItem(value: 10000, child: Text('10,000')),
-                    DropdownMenuItem(value: 50000, child: Text('50,000')),
-                    DropdownMenuItem(value: 100000, child: Text('100,000')),
+                  items: [
+                    for (final cap in _timelineCaps)
+                      DropdownMenuItem(
+                        value: cap,
+                        child: Text(texts.eventCount(cap)),
+                      ),
                   ],
                   onChanged: (v) async {
                     if (v == null) return;
                     await settings.setMaxStoredEvents(v);
                     if (context.mounted) {
-                      _snack(context, 'Timeline limit set to $v');
+                      _snackSet(
+                        context,
+                        texts.maxEventsTitle,
+                        texts.eventCount(v),
+                      );
                     }
                   },
                 ),
@@ -786,8 +846,8 @@ class _SettingsPageState extends State<SettingsPage> {
               const SoftDivider(indent: 52),
               _SettingsRow(
                 icon: LucideIcons.download,
-                title: 'Startup snapshot size',
-                subtitle: '${settings.startupSnapshotSize} events on connect',
+                title: texts.snapshotTitle,
+                subtitle: texts.snapshotNote(settings.startupSnapshotSize),
                 trailing: _PrefSlider(
                   value: settings.startupSnapshotSize,
                   min: 20,
@@ -797,24 +857,10 @@ class _SettingsPageState extends State<SettingsPage> {
                     await settings.setStartupSnapshotSize(v);
                     await timeline.reloadSnapshot();
                     if (context.mounted) {
-                      _snack(context, 'Snapshot size set to $v');
-                    }
-                  },
-                ),
-              ),
-              const SoftDivider(indent: 52),
-              _SettingsRow(
-                icon: LucideIcons.arrowDownToLine,
-                title: 'Auto-scroll',
-                subtitle: 'Keep Timeline pinned to newest events',
-                trailing: Switch(
-                  value: settings.autoScroll,
-                  onChanged: (v) async {
-                    await settings.setAutoScroll(v);
-                    if (context.mounted) {
-                      _snack(
+                      _snackSet(
                         context,
-                        v ? 'Auto-scroll on' : 'Auto-scroll off',
+                        texts.snapshotTitle,
+                        texts.eventCount(v),
                       );
                     }
                   },
@@ -822,9 +868,24 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
               const SoftDivider(indent: 52),
               _SettingsRow(
+                icon: LucideIcons.arrowDownToLine,
+                title: texts.autoScrollTitle,
+                subtitle: texts.autoScrollNote,
+                trailing: Switch(
+                  value: settings.autoScroll,
+                  onChanged: (v) async {
+                    await settings.setAutoScroll(v);
+                    if (context.mounted) {
+                      _snackSwitch(context, texts.autoScrollTitle, v);
+                    }
+                  },
+                ),
+              ),
+              const SoftDivider(indent: 52),
+              _SettingsRow(
                 icon: LucideIcons.radio,
-                title: 'Live Monitoring',
-                subtitle: 'Receive pushed Event Log updates',
+                title: texts.liveMonitoringTitle,
+                subtitle: texts.liveMonitoringNote,
                 trailing: Switch(
                   value: settings.liveMonitoringEnabled,
                   onChanged: (v) async {
@@ -832,16 +893,15 @@ class _SettingsPageState extends State<SettingsPage> {
                     try {
                       await timeline.applyLiveMonitoringPreference();
                       if (context.mounted) {
-                        _snack(
-                          context,
-                          v
-                              ? 'Live Monitoring enabled'
-                              : 'Live Monitoring paused',
-                        );
+                        _snackSwitch(context, texts.liveMonitoringTitle, v);
                       }
                     } catch (e) {
                       if (context.mounted) {
-                        _snack(context, 'Failed: $e', error: true);
+                        _snack(
+                          context,
+                          texts.messageFailed('$e'),
+                          error: true,
+                        );
                       }
                     }
                   },
@@ -854,21 +914,18 @@ class _SettingsPageState extends State<SettingsPage> {
         ],
       SettingsCategoryId.diagnostics => [
           _SettingsGroup(
-            title: 'Logging',
+            title: texts.loggingGroup,
             children: [
               _SettingsRow(
                 icon: LucideIcons.bug,
-                title: 'Enable debug logging',
-                subtitle: 'Verbose AppLogger lines (local only)',
+                title: texts.debugLoggingTitle,
+                subtitle: texts.debugLoggingNote,
                 trailing: Switch(
                   value: settings.debugLogging,
                   onChanged: (v) async {
                     await settings.setDebugLogging(v);
                     if (context.mounted) {
-                      _snack(
-                        context,
-                        v ? 'Debug logging on' : 'Debug logging off',
-                      );
+                      _snackSwitch(context, texts.debugLoggingTitle, v);
                     }
                   },
                 ),
@@ -876,20 +933,14 @@ class _SettingsPageState extends State<SettingsPage> {
               const SoftDivider(indent: 52),
               _SettingsRow(
                 icon: LucideIcons.layers,
-                title: 'Show advanced diagnostics',
-                subtitle:
-                    'Show identity, IPC throughput, reconnect history, and developer tools on Diagnostics',
+                title: texts.advancedTitle,
+                subtitle: texts.advancedNote,
                 trailing: Switch(
                   value: settings.showAdvancedDiagnostics,
                   onChanged: (v) async {
                     await settings.setShowAdvancedDiagnostics(v);
                     if (context.mounted) {
-                      _snack(
-                        context,
-                        v
-                            ? 'Advanced diagnostics on'
-                            : 'Advanced diagnostics off',
-                      );
+                      _snackSwitch(context, texts.advancedTitle, v);
                     }
                   },
                 ),
@@ -897,21 +948,27 @@ class _SettingsPageState extends State<SettingsPage> {
               const SoftDivider(indent: 52),
               _SettingsRow(
                 icon: LucideIcons.fileText,
-                title: 'Export logs',
+                title: texts.exportLogsTitle,
                 subtitle: settings.exportDirectory.isEmpty
-                    ? 'Write recent app log lines to Downloads/Pulse'
-                    : 'Write recent app log lines to the export directory',
+                    ? texts.exportLogsNoteDefault
+                    : texts.exportLogsNoteCustom,
                 trailing: PulseButton(
-                  label: 'Export',
+                  label: texts.actionExport,
                   icon: LucideIcons.download,
                   variant: PulseButtonVariant.secondary,
                   onPressed: () async {
                     try {
                       final saved = await diag.exportLogsOnly();
-                      if (context.mounted) _snack(context, saved.summary);
+                      if (context.mounted) {
+                        _snack(context, texts.messageSavedTo(saved.path));
+                      }
                     } catch (e) {
                       if (context.mounted) {
-                        _snack(context, 'Failed: $e', error: true);
+                        _snack(
+                          context,
+                          texts.messageFailed('$e'),
+                          error: true,
+                        );
                       }
                     }
                   },
@@ -920,15 +977,15 @@ class _SettingsPageState extends State<SettingsPage> {
               const SoftDivider(indent: 52),
               _SettingsRow(
                 icon: LucideIcons.rotateCcw,
-                title: 'Reset diagnostics',
-                subtitle: 'Clear client ping / message counters',
+                title: texts.resetCountersTitle,
+                subtitle: texts.resetCountersNote,
                 trailing: PulseButton(
-                  label: 'Reset',
+                  label: texts.actionReset,
                   icon: LucideIcons.eraser,
                   variant: PulseButtonVariant.secondary,
                   onPressed: () {
                     diag.resetClientCounters();
-                    _snack(context, 'Diagnostics counters reset');
+                    _snack(context, texts.resetCountersDone);
                   },
                 ),
               ),
@@ -937,40 +994,39 @@ class _SettingsPageState extends State<SettingsPage> {
         ],
       SettingsCategoryId.performance => [
           _SettingsGroup(
-            title: 'Mode',
+            title: texts.performanceGroup,
             children: [
               _SettingsRow(
                 icon: LucideIcons.gauge,
-                title: 'Performance mode',
+                title: texts.performanceTitle,
                 subtitle: switch (settings.performanceMode) {
-                  'performance' =>
-                    'Preference stored for future refresh/history tuning; UI same as Balanced today',
-                  'battery' =>
-                    'Disables animations (same as turning Animations off)',
-                  _ => 'Balanced defaults for everyday use',
+                  'performance' => texts.performancePerformanceNote,
+                  'battery' => texts.performanceBatteryNote,
+                  _ => texts.performanceBalancedNote,
                 },
                 trailing: DropdownButton<String>(
                   value: settings.performanceMode,
                   underline: const SizedBox.shrink(),
-                  items: const [
-                    DropdownMenuItem(
-                      value: 'balanced',
-                      child: Text('Balanced'),
-                    ),
-                    DropdownMenuItem(
-                      value: 'performance',
-                      child: Text('Performance'),
-                    ),
-                    DropdownMenuItem(
-                      value: 'battery',
-                      child: Text('Battery'),
-                    ),
+                  items: [
+                    for (final mode in const [
+                      'balanced',
+                      'performance',
+                      'battery',
+                    ])
+                      DropdownMenuItem(
+                        value: mode,
+                        child: Text(_performanceName(texts, mode)),
+                      ),
                   ],
                   onChanged: (v) async {
                     if (v == null) return;
                     await settings.setPerformanceMode(v);
                     if (context.mounted) {
-                      _snack(context, 'Performance mode: $v');
+                      _snackSet(
+                        context,
+                        texts.performanceTitle,
+                        _performanceName(texts, v),
+                      );
                     }
                   },
                 ),
@@ -980,12 +1036,12 @@ class _SettingsPageState extends State<SettingsPage> {
         ],
       SettingsCategoryId.privacy => [
           _SettingsGroup(
-            title: 'Local-first',
+            title: texts.localFirstTitle,
             children: [
               _SettingsRow(
                 icon: LucideIcons.shieldCheck,
-                title: 'Local-first',
-                subtitle: 'All observation data stays on this PC',
+                title: texts.localFirstTitle,
+                subtitle: texts.localFirstNote,
                 trailing: Icon(
                   LucideIcons.check,
                   size: 18,
@@ -995,8 +1051,8 @@ class _SettingsPageState extends State<SettingsPage> {
               const SoftDivider(indent: 52),
               _SettingsRow(
                 icon: LucideIcons.eyeOff,
-                title: 'No telemetry',
-                subtitle: 'Pulse does not send analytics or crash reports',
+                title: texts.noTelemetryTitle,
+                subtitle: texts.noTelemetryNote,
                 trailing: Icon(
                   LucideIcons.check,
                   size: 18,
@@ -1006,12 +1062,8 @@ class _SettingsPageState extends State<SettingsPage> {
               const SoftDivider(indent: 52),
               _SettingsRow(
                 icon: LucideIcons.userX,
-                title: 'Mask personal details in exports',
-                subtitle:
-                    'Hide user and computer names, account SIDs, IP and MAC '
-                    'addresses and serial numbers in reports and exports. Some '
-                    'names can remain, so look through a file before you share '
-                    'it',
+                title: texts.maskTitle,
+                subtitle: texts.maskNote,
                 trailing: Switch(
                   value: settings.maskPersonalDataInExports,
                   onChanged: settings.setMaskPersonalDataInExports,
@@ -1020,17 +1072,16 @@ class _SettingsPageState extends State<SettingsPage> {
               const SoftDivider(indent: 52),
               _SettingsRow(
                 icon: LucideIcons.history,
-                title: 'Clear local history',
-                subtitle: 'Remove Timeline events from this session',
+                title: texts.clearHistoryTitle,
+                subtitle: texts.clearHistoryNote,
                 trailing: PulseButton(
-                  label: 'Clear',
+                  label: texts.actionClear,
                   icon: LucideIcons.trash2,
                   variant: PulseButtonVariant.secondary,
                   onPressed: () => _confirm(
                     context,
-                    title: 'Clear local history?',
-                    body:
-                        'This clears the in-memory Timeline. It does not modify Windows Event Logs.',
+                    title: texts.clearHistoryConfirmTitle,
+                    body: texts.clearHistoryConfirmBody,
                     onConfirm: timeline.clearTimeline,
                   ),
                 ),
@@ -1038,18 +1089,16 @@ class _SettingsPageState extends State<SettingsPage> {
               const SoftDivider(indent: 52),
               _SettingsRow(
                 icon: LucideIcons.slidersHorizontal,
-                title: 'Reset all settings',
-                subtitle: 'Restore defaults and clear preferences',
+                title: texts.resetAllTitle,
+                subtitle: texts.resetAllNote,
                 trailing: PulseButton(
-                  label: 'Reset',
+                  label: texts.actionReset,
                   icon: LucideIcons.rotateCcw,
                   variant: PulseButtonVariant.secondary,
                   onPressed: () => _confirm(
                     context,
-                    title: 'Reset all settings?',
-                    body:
-                        'Timeline preferences and interface options return to '
-                        'defaults. A saved LM Studio API key is removed.',
+                    title: texts.resetAllConfirmTitle,
+                    body: texts.resetAllConfirmBody,
                     onConfirm: () async {
                       final tokenStore = _assistantTokenStore(context);
                       await settings.resetAll();
@@ -1069,11 +1118,11 @@ class _SettingsPageState extends State<SettingsPage> {
           if (!const WindowsPulseDeployment().isPackagedMsix)
             const _UpdatesGroup(),
           _SettingsGroup(
-            title: 'About',
+            title: texts.aboutGroup,
             children: [
               _SettingsRow(
                 icon: LucideIcons.info,
-                title: '$kProductName version',
+                title: texts.aboutAppVersion(kProductName),
                 subtitle: kAppVersion,
                 trailing: const PulseBadge(
                   label: 'Bootstrap',
@@ -1084,34 +1133,34 @@ class _SettingsPageState extends State<SettingsPage> {
               const SoftDivider(indent: 52),
               _SettingsRow(
                 icon: LucideIcons.calendar,
-                title: 'Build date',
+                title: texts.aboutBuildDate,
                 subtitle: SettingsController.buildDate,
               ),
               const SoftDivider(indent: 52),
               _SettingsRow(
                 icon: LucideIcons.server,
-                title: 'Service version',
+                title: texts.aboutServiceVersion,
                 subtitle: serviceVersion,
               ),
               const SoftDivider(indent: 52),
               _SettingsRow(
                 icon: LucideIcons.hash,
-                title: 'Protocol version',
+                title: texts.aboutProtocolVersion,
                 subtitle: '$kProtocolVersion',
               ),
               const SoftDivider(indent: 52),
               _SettingsRow(
                 icon: LucideIcons.monitor,
-                title: 'Windows version',
+                title: texts.aboutWindowsVersion,
                 subtitle: windowsLabel,
               ),
               const SoftDivider(indent: 52),
               _SettingsRow(
                 icon: LucideIcons.externalLink,
-                title: 'Releases',
+                title: texts.aboutReleases,
                 subtitle: SettingsController.releasesUrl,
                 trailing: IconButton(
-                  tooltip: 'Copy URL',
+                  tooltip: texts.aboutCopyUrl,
                   icon: const Icon(LucideIcons.copy, size: 16),
                   onPressed: () async {
                     await Clipboard.setData(
@@ -1120,7 +1169,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                     );
                     if (context.mounted) {
-                      _snack(context, 'Release URL copied');
+                      _snack(context, texts.aboutUrlCopied);
                     }
                   },
                 ),
@@ -1130,26 +1179,29 @@ class _SettingsPageState extends State<SettingsPage> {
         ],
       SettingsCategoryId.developer => [
           _SettingsGroup(
-            title: 'Settings data',
+            title: texts.settingsDataGroup,
             children: [
               _SettingsRow(
                 icon: LucideIcons.upload,
-                title: 'Export settings',
-                subtitle:
-                    'Write JSON to Downloads/Pulse/settings-export.json',
+                title: texts.exportSettingsTitle,
+                subtitle: texts.exportSettingsNote,
                 trailing: PulseButton(
-                  label: 'Export',
+                  label: texts.actionExport,
                   icon: LucideIcons.download,
                   variant: PulseButtonVariant.secondary,
                   onPressed: () async {
                     try {
                       final saved = await settings.exportSettingsJson();
                       if (context.mounted) {
-                        _snack(context, saved.summary);
+                        _snack(context, texts.messageSavedTo(saved.path));
                       }
                     } catch (e) {
                       if (context.mounted) {
-                        _snack(context, 'Failed: $e', error: true);
+                        _snack(
+                          context,
+                          texts.messageFailed('$e'),
+                          error: true,
+                        );
                       }
                     }
                   },
@@ -1158,17 +1210,16 @@ class _SettingsPageState extends State<SettingsPage> {
               const SoftDivider(indent: 52),
               _SettingsRow(
                 icon: LucideIcons.import,
-                title: 'Restore from last export',
-                subtitle: 'Import Downloads/Pulse/settings-export.json',
+                title: texts.importSettingsTitle,
+                subtitle: texts.importSettingsNote,
                 trailing: PulseButton(
-                  label: 'Import',
+                  label: texts.actionImport,
                   icon: LucideIcons.upload,
                   variant: PulseButtonVariant.secondary,
                   onPressed: () => _confirm(
                     context,
-                    title: 'Import settings?',
-                    body:
-                        'Current preferences will be replaced with the last export file.',
+                    title: texts.importSettingsConfirmTitle,
+                    body: texts.importSettingsConfirmBody,
                     onConfirm: () async {
                       await settings.importSettingsFromLastExport();
                       await timeline.applyLiveMonitoringPreference();
@@ -1179,18 +1230,18 @@ class _SettingsPageState extends State<SettingsPage> {
               const SoftDivider(indent: 52),
               _SettingsRow(
                 icon: LucideIcons.folder,
-                title: 'Export directory',
+                title: texts.exportFolderTitle,
                 subtitle: settings.exportDirectory.isEmpty
-                    ? 'Default: Downloads/Pulse'
+                    ? texts.exportFolderDefault
                     : settings.exportDirectory,
                 trailing: PulseButton(
-                  label: settings.exportDirectory.isEmpty ? 'Set' : 'Clear',
+                  label: settings.exportDirectory.isEmpty ? texts.actionSet : texts.actionClear,
                   variant: PulseButtonVariant.secondary,
                   onPressed: () async {
                     if (settings.exportDirectory.isNotEmpty) {
                       await settings.setExportDirectory('');
                       if (context.mounted) {
-                        _snack(context, 'Export directory reset to default');
+                        _snack(context, texts.exportFolderReset);
                       }
                       return;
                     }
@@ -1199,7 +1250,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       context: context,
                       builder: (ctx) => AlertDialog(
                         backgroundColor: PulseTokens.surfaceElevated,
-                        title: const Text('Export directory'),
+                        title: Text(texts.exportFolderTitle),
                         content: TextField(
                           controller: controller,
                           decoration: const InputDecoration(
@@ -1210,12 +1261,12 @@ class _SettingsPageState extends State<SettingsPage> {
                         actions: [
                           TextButton(
                             onPressed: () => Navigator.pop(ctx),
-                            child: const Text('Cancel'),
+                            child: Text(texts.actionCancel),
                           ),
                           TextButton(
                             onPressed: () =>
                                 Navigator.pop(ctx, controller.text.trim()),
-                            child: const Text('Save'),
+                            child: Text(texts.actionSave),
                           ),
                         ],
                       ),
@@ -1223,7 +1274,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     if (path != null && path.isNotEmpty) {
                       await settings.setExportDirectory(path);
                       if (context.mounted) {
-                        _snack(context, 'Export directory set');
+                        _snack(context, texts.exportFolderSet);
                       }
                     }
                   },
@@ -1232,18 +1283,16 @@ class _SettingsPageState extends State<SettingsPage> {
               const SoftDivider(indent: 52),
               _SettingsRow(
                 icon: LucideIcons.slidersHorizontal,
-                title: 'Reset all settings',
-                subtitle: 'Restore defaults and clear preferences',
+                title: texts.resetAllTitle,
+                subtitle: texts.resetAllNote,
                 trailing: PulseButton(
-                  label: 'Reset',
+                  label: texts.actionReset,
                   icon: LucideIcons.rotateCcw,
                   variant: PulseButtonVariant.secondary,
                   onPressed: () => _confirm(
                     context,
-                    title: 'Reset all settings?',
-                    body:
-                        'Timeline preferences and interface options return to '
-                        'defaults. A saved LM Studio API key is removed.',
+                    title: texts.resetAllConfirmTitle,
+                    body: texts.resetAllConfirmBody,
                     onConfirm: () async {
                       final tokenStore = _assistantTokenStore(context);
                       await settings.resetAll();
@@ -1336,7 +1385,7 @@ class _CategoryTileState extends State<_CategoryTile> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      widget.category.label,
+                      widget.category.label(context.l10n),
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                             fontSize: 13,
                             fontWeight:
@@ -1402,7 +1451,7 @@ class _AccentChip extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                label[0].toUpperCase() + label.substring(1),
+                label,
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
                       fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                     ),
@@ -1419,58 +1468,57 @@ class _AccentChip extends StatelessWidget {
 class _UpdatesGroup extends StatelessWidget {
   const _UpdatesGroup();
 
-  String _statusText(UpdateCheckController updates) {
-    final checked = updates.lastCheckedAt;
-    final when = checked == null
-        ? ''
-        : ' Last checked ${checked.toLocal().toString().substring(0, 16)}.';
+  String _statusText(PulseLocalizations texts, UpdateCheckController updates) {
+    final checked = updates.lastCheckedAt?.toLocal();
+    String withTime(String status) => checked == null
+        ? status
+        : '$status '
+              '${texts.updateLastChecked(checked, PulseFormatters.clockTime(checked))}';
     return switch (updates.status) {
-      UpdateCheckStatus.idle =>
-        'Ask GitHub whether a newer Pulse is out. Nothing is downloaded or '
-            'installed, and nothing about this PC is sent.$when',
-      UpdateCheckStatus.checking => 'Checking GitHub…',
-      UpdateCheckStatus.upToDate =>
-        'You have the latest version ($kAppVersion).$when',
-      UpdateCheckStatus.available =>
-        'Pulse ${updates.latest!.version} is available (you have '
-            '$kAppVersion).',
-      UpdateCheckStatus.failed => updates.error ?? 'The check failed.',
+      UpdateCheckStatus.idle => withTime(texts.updateIdle),
+      UpdateCheckStatus.checking => texts.updateChecking,
+      UpdateCheckStatus.upToDate => withTime(texts.updateLatest(kAppVersion)),
+      UpdateCheckStatus.available => texts.updateAvailable(
+        updates.latest!.version,
+        kAppVersion,
+      ),
+      UpdateCheckStatus.failed => updates.error ?? texts.updateFailed,
     };
   }
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final updates = context.watch<UpdateCheckController>();
     final settings = context.watch<SettingsController>();
     final latest = updates.latest;
     return _SettingsGroup(
-      title: 'Updates',
+      title: texts.settingsUpdates,
       children: [
         _SettingsRow(
           icon: updates.status == UpdateCheckStatus.available
               ? LucideIcons.circleArrowUp
               : LucideIcons.refreshCw,
           title: updates.status == UpdateCheckStatus.available
-              ? 'Update available'
-              : 'Check for updates',
-          subtitle: _statusText(updates),
+              ? texts.updateAvailableTitle
+              : texts.updateCheckTitle,
+          subtitle: _statusText(texts, updates),
           trailing: updates.status == UpdateCheckStatus.available &&
                   latest != null
               ? PulseButton(
-                  label: 'Release notes',
+                  label: texts.updateReleaseNotes,
                   icon: LucideIcons.externalLink,
                   onPressed: () {
                     if (!openPulseGitHubPage(latest.pageUrl)) {
                       PulseSnack.error(
                         context,
-                        'Could not open the browser. The release is at '
-                        '${latest.pageUrl}',
+                        texts.updateBrowserFailed('${latest.pageUrl}'),
                       );
                     }
                   },
                 )
               : PulseButton(
-                  label: 'Check',
+                  label: texts.updateCheckAction,
                   variant: PulseButtonVariant.secondary,
                   loading: updates.status == UpdateCheckStatus.checking,
                   onPressed: updates.check,
@@ -1479,8 +1527,8 @@ class _UpdatesGroup extends StatelessWidget {
         const SoftDivider(indent: 52),
         _SettingsRow(
           icon: LucideIcons.calendarClock,
-          title: 'Check automatically',
-          subtitle: 'Once a week, when Pulse starts. Off by default.',
+          title: texts.updateAutomaticTitle,
+          subtitle: texts.updateAutomaticNote,
           trailing: Switch(
             value: settings.checkUpdatesAutomatically,
             onChanged: (value) async {
@@ -1558,42 +1606,45 @@ class _AssistantConnectionGroupState extends State<_AssistantConnectionGroup> {
       controller.text = '$current';
       PulseSnack.error(
         context,
-        'Enter a port from ${LocalAiLoopback.minPort} to '
-        '${LocalAiLoopback.maxPort}.',
+        context.l10n.assistantPortInvalid(
+          LocalAiLoopback.minPort,
+          LocalAiLoopback.maxPort,
+        ),
       );
       return;
     }
-    PulseSnack.success(context, 'Port saved');
+    PulseSnack.success(context, context.l10n.assistantPortSaved);
     _refreshAssistant();
   }
 
   Future<void> _addToken() async {
     final store = _assistantTokenStore(context);
     if (store == null) return;
+    final texts = context.l10n;
     final controller = TextEditingController();
     final token = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: PulseTokens.surfaceElevated,
-        title: const Text('LM Studio API key'),
+        title: Text(texts.assistantKeyTitle),
         content: TextField(
           controller: controller,
           obscureText: true,
           enableSuggestions: false,
           autocorrect: false,
           autofocus: true,
-          decoration: const InputDecoration(
-            hintText: 'Paste the key from LM Studio → Developer',
+          decoration: InputDecoration(
+            hintText: texts.assistantKeyHint,
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: Text(texts.actionCancel),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-            child: const Text('Save'),
+            child: Text(texts.actionSave),
           ),
         ],
       ),
@@ -1603,12 +1654,12 @@ class _AssistantConnectionGroupState extends State<_AssistantConnectionGroup> {
     if (!store.write(token)) {
       PulseSnack.error(
         context,
-        'Windows could not save the key. Details are in the Pulse log.',
+        context.l10n.assistantKeySaveFailed,
       );
       return;
     }
     setState(() => _hasToken = true);
-    PulseSnack.success(context, 'API key saved');
+    PulseSnack.success(context, context.l10n.assistantKeySaved);
     _refreshAssistant();
   }
 
@@ -1618,12 +1669,12 @@ class _AssistantConnectionGroupState extends State<_AssistantConnectionGroup> {
     if (!store.delete()) {
       PulseSnack.error(
         context,
-        'Windows could not remove the key. Details are in the Pulse log.',
+        context.l10n.assistantKeyRemoveFailed,
       );
       return;
     }
     setState(() => _hasToken = false);
-    PulseSnack.success(context, 'API key removed');
+    PulseSnack.success(context, context.l10n.assistantKeyRemoved);
     _refreshAssistant();
   }
 
@@ -1658,15 +1709,15 @@ class _AssistantConnectionGroupState extends State<_AssistantConnectionGroup> {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final settings = context.watch<SettingsController>();
     return _SettingsGroup(
-      title: 'Assistant',
+      title: texts.pageAssistant,
       children: [
         _SettingsRow(
           icon: LucideIcons.lock,
-          title: 'This PC only',
-          subtitle: 'The Assistant talks only to a local AI on 127.0.0.1. '
-              'Other computers and cloud services are not supported.',
+          title: texts.assistantLocalTitle,
+          subtitle: texts.assistantLocalNote,
           trailing: Icon(
             LucideIcons.check,
             size: 18,
@@ -1676,8 +1727,10 @@ class _AssistantConnectionGroupState extends State<_AssistantConnectionGroup> {
         const SoftDivider(indent: 52),
         _SettingsRow(
           icon: LucideIcons.bot,
-          title: 'Ollama port',
-          subtitle: 'Default ${LocalAiLoopback.ollamaDefaultPort}',
+          title: texts.assistantPortTitle('Ollama'),
+          subtitle: texts.assistantPortNote(
+            LocalAiLoopback.ollamaDefaultPort,
+          ),
           trailing: _portField(
             _ollamaPort,
             settings.setAssistantOllamaPort,
@@ -1687,8 +1740,10 @@ class _AssistantConnectionGroupState extends State<_AssistantConnectionGroup> {
         const SoftDivider(indent: 52),
         _SettingsRow(
           icon: LucideIcons.bot,
-          title: 'LM Studio port',
-          subtitle: 'Default ${LocalAiLoopback.lmStudioDefaultPort}',
+          title: texts.assistantPortTitle('LM Studio'),
+          subtitle: texts.assistantPortNote(
+            LocalAiLoopback.lmStudioDefaultPort,
+          ),
           trailing: _portField(
             _lmStudioPort,
             settings.setAssistantLmStudioPort,
@@ -1698,21 +1753,19 @@ class _AssistantConnectionGroupState extends State<_AssistantConnectionGroup> {
         const SoftDivider(indent: 52),
         _SettingsRow(
           icon: LucideIcons.keyRound,
-          title: 'LM Studio API key',
+          title: texts.assistantKeyTitle,
           subtitle: _hasToken
-              ? 'Saved in Windows Credential Manager. Never written to '
-                  'settings, logs or exports.'
-              : 'Only needed when "Require API key" is on in LM Studio. '
-                  'Kept in Windows Credential Manager.',
+              ? texts.assistantKeySavedNote
+              : texts.assistantKeyMissingNote,
           trailing: _hasToken
               ? PulseButton(
-                  label: 'Remove',
+                  label: texts.actionRemove,
                   icon: LucideIcons.trash2,
                   variant: PulseButtonVariant.secondary,
                   onPressed: _removeToken,
                 )
               : PulseButton(
-                  label: 'Add key',
+                  label: texts.assistantKeyAdd,
                   icon: LucideIcons.plus,
                   variant: PulseButtonVariant.secondary,
                   onPressed: _addToken,
@@ -1729,18 +1782,17 @@ class _HiddenEventTypesGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final library = context.watch<TimelineLibraryController>();
     final hidden = library.hiddenEventTypes;
     return _SettingsGroup(
-      title: 'Hidden events',
+      title: texts.hiddenGroup,
       children: [
         if (hidden.isEmpty)
-          const _SettingsRow(
+          _SettingsRow(
             icon: LucideIcons.eyeOff,
-            title: 'No hidden events',
-            subtitle: 'To hide events you expect, open one in the Timeline '
-                'and choose “Hide events like this”. They stay in reports '
-                'and exports.',
+            title: texts.hiddenEmptyTitle,
+            subtitle: texts.hiddenEmptyNote,
           ),
         for (final (index, type) in hidden.indexed) ...[
           if (index > 0) const SoftDivider(indent: 52),
@@ -1749,9 +1801,9 @@ class _HiddenEventTypesGroup extends StatelessWidget {
             title: type.title.isNotEmpty
                 ? type.title
                 : '${type.provider} ${type.eventId}',
-            subtitle: '${type.provider} · Event ID ${type.eventId}',
+            subtitle: '${type.provider} · ${texts.eventId(type.eventId)}',
             trailing: PulseButton(
-              label: 'Show again',
+              label: texts.hiddenShowAgain,
               icon: LucideIcons.eye,
               variant: PulseButtonVariant.secondary,
               onPressed: () => library.showEventType(type.key),
@@ -1777,7 +1829,7 @@ class _SettingsGroup extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(left: 4, bottom: 8),
           child: Text(
-            title.toUpperCase(),
+            context.l10n.upperCase(title),
             style: Theme.of(context).textTheme.labelMedium?.copyWith(
                   letterSpacing: 0.7,
                   fontSize: 11,
