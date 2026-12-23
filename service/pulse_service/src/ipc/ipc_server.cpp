@@ -6,6 +6,7 @@
 #include "collectors/event_log_collector.hpp"
 #include "diagnostics/service_identity.hpp"
 #include "ipc/event_mapper.hpp"
+#include "ipc/reply_frame.hpp"
 #include "logging/logger.hpp"
 #include "pulse/constants.hpp"
 #include "pulse/version.hpp"
@@ -278,23 +279,21 @@ bool IpcServer::WriteEnvelopeLocked(
     const ipc::Envelope& env) {
   if (!conn || !conn->pipe_handle || !conn->alive) return false;
   std::lock_guard lock(conn->write_mu);
-  std::vector<uint8_t> payload;
-  if (!ipc::EncodeEnvelope(env, &payload)) {
-    ++ipc_errors_;
-    return false;
-  }
   std::vector<uint8_t> frame;
-  if (!ipc::EncodeFrame(payload, &frame)) {
+  const bool encoded = EncodeReplyFrame(env, &frame);
+  if (!encoded) {
     ++ipc_errors_;
-    return false;
+    Logger::Instance().Error("IpcServer",
+                             "Message not sent: it does not fit into a frame");
   }
+  if (frame.empty()) return false;
   if (!WriteExact(conn->pipe_handle, frame.data(), frame.size())) {
     ++ipc_errors_;
     return false;
   }
   ++ipc_messages_sent_;
   ipc_bytes_sent_.fetch_add(frame.size());
-  return true;
+  return encoded;
 }
 
 void IpcServer::EnqueueOutbound(const std::shared_ptr<ClientConnection>& conn,
@@ -802,6 +801,17 @@ void IpcServer::HandleEnvelope(const std::shared_ptr<ClientConnection>& conn,
     for (const auto& record : collected.value()) {
       snapshot.events.push_back(ToTimelineEvent(record));
     }
+    // Some logs keep long texts, such as the scripts in Windows PowerShell.
+    if (const std::size_t dropped =
+            DropEventsThatDoNotFit(&snapshot, kMaxFramePayloadBytes);
+        dropped > 0) {
+      Logger::Instance().Warn(
+          "IpcServer", "TimelineSnapshot cut short: the oldest " +
+                           std::to_string(dropped) + " of " +
+                           std::to_string(collected.value().size()) +
+                           " events do not fit into a frame");
+    }
+    const std::size_t event_count = snapshot.events.size();
 
     ipc::Envelope reply;
     reply.request_id = env.request_id;
@@ -812,7 +822,7 @@ void IpcServer::HandleEnvelope(const std::shared_ptr<ClientConnection>& conn,
     }
     Logger::Instance().Info(
         "IpcServer",
-        "TimelineSnapshot events=" + std::to_string(collected.value().size()) +
+        "TimelineSnapshot events=" + std::to_string(event_count) +
             " channel=" + snapshot_channel);
 
     // Live subscribe is explicit (StartLiveMonitoring). Clients send it before
