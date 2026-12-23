@@ -75,7 +75,6 @@ void main() {
       ResourceColumns(
         readings: readings,
         apps: waiting ? null : of ?? apps,
-        waitingNote: 'Waiting for the list of apps…',
         openDetails: open,
         markedApp: marked,
         onOpenDetails: onOpen ?? (_) {},

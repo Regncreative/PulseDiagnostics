@@ -5,6 +5,7 @@ import '../../presentation/health/health_view_models.dart';
 import '../../presentation/health/resource_usage.dart';
 import '../../presentation/utils/pulse_formatters.dart';
 import '../timeline/timeline_display.dart';
+import 'busiest_resource.dart';
 import 'metric_history_view.dart';
 
 /// What was going on at a picked moment (ADR-018 B4). Fixed rules, the first
@@ -50,7 +51,7 @@ class MomentSentence {
     }
 
     final event = _nearest(events, unixMs);
-    final load = _busiest(point, history);
+    final load = busiestResource(point, history);
     if (event != null) {
       return MomentSentence(
         '${_withoutPeriod(event.displayTitle)} at '
@@ -121,29 +122,6 @@ class MomentSentence {
       }
     }
     return best;
-  }
-
-  /// The fullest of processor, graphics card and memory in percent. Disk and
-  /// network have no maximum to compare with.
-  static (HealthPanelKind, double)? _busiest(
-    MetricPoint? point,
-    MetricHistory history,
-  ) {
-    if (point == null) return null;
-    final memory = point.average(HealthPanelKind.memory);
-    final candidates = [
-      if (point.average(HealthPanelKind.gpu) case final v?)
-        (HealthPanelKind.gpu, v),
-      if (point.average(HealthPanelKind.cpu) case final v?)
-        (HealthPanelKind.cpu, v),
-      // Half-full memory is normal, not work.
-      if (memory != null && history.installedMemory > 0)
-        if (memory * 100 / history.installedMemory case final v
-            when v >= HealthSentence.busyPercent)
-          (HealthPanelKind.memory, v),
-    ];
-    if (candidates.isEmpty) return null;
-    return candidates.reduce((a, b) => b.$2 > a.$2 ? b : a);
   }
 
   static String _topUser(

@@ -5,10 +5,10 @@ import 'package:flutter/material.dart';
 import '../../../app/theme/pulse_theme.dart';
 import '../resource_usage.dart';
 
-/// The history of one resource on a fixed scale: the top edge is
-/// [ResourceReading.maximum]. Pointing at the chart reads out a value.
+/// The last minute of one resource on a fixed scale: the top edge is
+/// [ResourceReading.maximum]. Pointing at the chart reads out a second.
 ///
-/// A history that is not full yet starts in the middle; what is missing is not
+/// A minute that is not full yet starts in the middle; the empty part is not
 /// drawn as zero.
 class ResourceChart extends StatefulWidget {
   const ResourceChart({super.key, required this.reading});
@@ -20,7 +20,7 @@ class ResourceChart extends StatefulWidget {
 }
 
 class _ResourceChartState extends State<ResourceChart> {
-  /// Steps before the last value under the pointer.
+  /// Seconds before now under the pointer.
   final ValueNotifier<int?> _pointedAt = ValueNotifier(null);
 
   @override
@@ -30,8 +30,10 @@ class _ResourceChartState extends State<ResourceChart> {
   }
 
   void _point(double x, double width) {
-    const last = ResourceReading.historyLength - 1;
-    _pointedAt.value = last - (x / width * last).round();
+    const last = ResourceReading.historySeconds - 1;
+    final secondsAgo = last - (x / width * last).round();
+    _pointedAt.value =
+        secondsAgo < widget.reading.history.length ? secondsAgo : null;
   }
 
   @override
@@ -90,16 +92,13 @@ class _ResourceChartPainter extends CustomPainter {
   final TextStyle textStyle;
   final TextScaler textScaler;
 
-  /// Where the value [stepsAgo] before the last one is drawn, or null when
-  /// there is none.
-  Offset? _at(int stepsAgo, Size size) {
-    const last = ResourceReading.historyLength - 1;
-    final index = reading.history.length - 1 - stepsAgo;
-    final value = index < 0 ? null : reading.history[index];
-    if (value == null) return null;
+  Offset _at(int secondsAgo, Size size) {
+    const last = ResourceReading.historySeconds - 1;
+    final values = reading.history;
+    final value = values[values.length - 1 - secondsAgo];
     final share = (value / reading.maximum.value).clamp(0.0, 1.0);
     return Offset(
-      size.width * (last - stepsAgo) / last,
+      size.width * (last - secondsAgo) / last,
       size.height * (1 - share),
     );
   }
@@ -109,34 +108,24 @@ class _ResourceChartPainter extends CustomPainter {
     final edge = Paint()..color = edgeColor;
     canvas
       ..drawRect(Rect.fromLTWH(0, 0, size.width, 1), edge)
-      ..drawRect(Rect.fromLTWH(0, size.height - 1, size.width, 1), edge)
-      ..save()
-      ..clipRect(Offset.zero & size);
-    var stretch = <Offset>[];
-    for (var ago = reading.history.length - 1; ago >= 0; ago--) {
+      ..drawRect(Rect.fromLTWH(0, size.height - 1, size.width, 1), edge);
+
+    final count = reading.history.length;
+    if (count < 2) return;
+    final line = Path();
+    for (var ago = count - 1; ago >= 0; ago--) {
       final point = _at(ago, size);
-      if (point != null) stretch.add(point);
-      if (point == null || ago == 0) {
-        _paintStretch(canvas, size, stretch);
-        stretch = [];
-      }
+      ago == count - 1
+          ? line.moveTo(point.dx, point.dy)
+          : line.lineTo(point.dx, point.dy);
     }
-    canvas.restore();
-
-    final ago = pointedAt.value;
-    if (ago == null) return;
-    if (_at(ago, size) case final point?) _paintPointer(canvas, size, ago, point);
-  }
-
-  /// Draws values without a gap between them.
-  void _paintStretch(Canvas canvas, Size size, List<Offset> points) {
-    if (points.length < 2) return;
-    final line = Path()..addPolygon(points, false);
     final area = Path.from(line)
-      ..lineTo(points.last.dx, size.height)
-      ..lineTo(points.first.dx, size.height)
+      ..lineTo(size.width, size.height)
+      ..lineTo(_at(count - 1, size).dx, size.height)
       ..close();
     canvas
+      ..save()
+      ..clipRect(Offset.zero & size)
       ..drawPath(area, Paint()..color = color.withValues(alpha: _fillOpacity))
       ..drawPath(
         line,
@@ -145,10 +134,15 @@ class _ResourceChartPainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = _lineWidth
           ..strokeJoin = StrokeJoin.round,
-      );
+      )
+      ..restore();
+
+    final ago = pointedAt.value;
+    if (ago != null && ago < count) _paintPointer(canvas, size, ago);
   }
 
-  void _paintPointer(Canvas canvas, Size size, int ago, Offset point) {
+  void _paintPointer(Canvas canvas, Size size, int ago) {
+    final point = _at(ago, size);
     canvas
       ..drawRect(
         Rect.fromLTWH(point.dx - 0.5, 0, 1, size.height),
@@ -158,10 +152,10 @@ class _ResourceChartPainter extends CustomPainter {
       ..drawCircle(point, 3, Paint()..color = color);
 
     final values = reading.history;
-    final value = reading.format(values[values.length - 1 - ago]!);
+    final value = reading.format(values[values.length - 1 - ago]);
     final label = TextPainter(
       text: TextSpan(
-        text: '$value ${reading.timeOf(ago)}',
+        text: ago == 0 ? '$value now' : '$value, $ago s ago',
         style: textStyle.copyWith(color: labelColor),
       ),
       textDirection: TextDirection.ltr,

@@ -12,6 +12,8 @@ import 'package:pulse/application/service_lifecycle_controller.dart';
 import 'package:pulse/application/settings_controller.dart';
 import 'package:pulse/application/timeline_library_controller.dart';
 import 'package:pulse/application/timeline_session_controller.dart';
+import 'package:pulse/features/history/widgets/history_chart.dart';
+import 'package:pulse/features/history/widgets/moment_rows.dart';
 import 'package:pulse/ipc/pulse_ipc_client.dart';
 import 'package:pulse/logging/app_logger.dart';
 import 'package:pulse/presentation/health/health_view_models.dart';
@@ -150,23 +152,39 @@ void main() {
     await close(tester);
   });
 
+  /// The page with a recorded day, and the moment the time bar shares with it.
+  Future<MomentController> openRecorded(
+    WidgetTester tester, {
+    double width = 1440,
+  }) async {
+    await open(tester, width: width);
+    final moment = Provider.of<MomentController>(
+      tester.element(find.byType(SystemHealthPage)),
+      listen: false,
+    )..setPageVisible(true);
+    addTearDown(() => moment.setPageVisible(false));
+    await tester.pump(const Duration(seconds: 1));
+    return moment;
+  }
+
+  HealthPanelKind openRow(WidgetTester tester) =>
+      tester.widget<MomentRows>(find.byType(MomentRows)).open;
+
   testWidgets('a picked moment shows its recorded minute', (tester) async {
     ipc
       ..apps = [MinuteAppUsage(executable: 'blender.exe', cpu: 400)]
       ..events = [recordedEvent(at(20, 55), 'Discord crashed')]
       ..isMissing = (unixMs) => unixMs >= at(12, 0) && unixMs < at(13, 0);
-    await open(tester);
-    final moment = Provider.of<MomentController>(
-      tester.element(find.byType(SystemHealthPage)),
-      listen: false,
-    )..setPageVisible(true);
-    await tester.pump(const Duration(seconds: 1));
+    final moment = await openRecorded(tester);
 
     moment.goToPreviousProblem();
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Discord crashed at 20:55.'), findsOneWidget);
-    // Read from the recording, whose hour is the chart.
-    expect(find.text('19:56'), findsNWidgets(5));
+    // Half an hour before and after it, with the minute in the middle.
+    for (final time in ['20:25', '20:55', '21:25']) {
+      expect(find.text(time), findsOneWidget);
+    }
+    expect(find.byType(HistoryChart), findsNWidgets(5));
     expect(find.text('blender'), findsOneWidget);
     expect(find.text('40.0%'), findsOneWidget);
     // Nothing that is only known about now.
@@ -178,16 +196,68 @@ void main() {
     moment.pick(at(12, 30));
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Nothing was recorded at 12:30.'), findsOneWidget);
-    expect(
-      find.text('Nothing was recorded at this moment.'),
-      findsNWidgets(5),
-    );
+    expect(find.text('Nothing was recorded at this moment.'), findsOneWidget);
 
     // Asking for details of now leads back to it.
     navigation.openPanel(HealthPanelKind.cpu);
     await tester.pump(const Duration(seconds: 1));
     expect(moment.isNow, isTrue);
     expect(find.byType(HealthDetailsPanel), findsOneWidget);
+    moment.setPageVisible(false);
+    await close(tester);
+  });
+
+  testWidgets('the busiest resource is open until another is chosen',
+      (tester) async {
+    ipc
+      ..pointAt = ((unixMs) => MetricPoint(
+            startUnixMs: unixMs,
+            cpu: 100,
+            memory: 4096,
+            disk: 1000,
+            network: 1000,
+            gpu: unixMs >= at(21, 0) && unixMs != at(21, 31) ? 900 : 0,
+          ))
+      ..apps = [
+        for (final (i, name) in ['blender', 'chrome', 'dwm', 'obs'].indexed)
+          MinuteAppUsage(executable: '$name.exe', cpu: 20 - i, gpu: 200 - i),
+      ];
+    final moment = await openRecorded(tester);
+    moment.pick(at(21, 30));
+    await tester.pump(const Duration(seconds: 1));
+    expect(openRow(tester), HealthPanelKind.gpu);
+    // Three apps, and the rest on request.
+    expect(find.text('obs'), findsNothing);
+    await tester.tap(find.text('Show 2 more'));
+    await tester.pump();
+    expect(find.text('obs'), findsOneWidget);
+    expect(find.text('Show fewer'), findsOneWidget);
+
+    // The minute of a crash says little about what kept the PC busy.
+    moment.pick(at(21, 31));
+    await tester.pump(const Duration(seconds: 1));
+    expect(openRow(tester), HealthPanelKind.gpu);
+    expect(find.text('obs'), findsNothing);
+
+    // A quiet minute has no busiest resource worth moving to.
+    moment.pick(at(20, 0));
+    await tester.pump(const Duration(seconds: 1));
+    expect(openRow(tester), HealthPanelKind.gpu);
+
+    await tester.tap(find.text('Memory'));
+    await tester.pump();
+    expect(openRow(tester), HealthPanelKind.memory);
+    expect(moment.resource, HealthPanelKind.memory);
+    moment.pick(at(21, 40));
+    await tester.pump(const Duration(seconds: 1));
+    expect(openRow(tester), HealthPanelKind.memory);
+
+    // The next look at the past starts anew.
+    moment.backToNow();
+    await tester.pump(const Duration(seconds: 1));
+    moment.pick(at(21, 30));
+    await tester.pump(const Duration(seconds: 1));
+    expect(openRow(tester), HealthPanelKind.gpu);
     moment.setPageVisible(false);
     await close(tester);
   });

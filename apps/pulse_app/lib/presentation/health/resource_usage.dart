@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../app/theme/pulse_theme.dart';
-import '../utils/pulse_formatters.dart';
 import 'health_view_models.dart';
 import 'widgets/process_inventory/app_group_engine.dart';
 
@@ -99,17 +98,16 @@ class ChartMaximum {
   final String label;
 }
 
-/// What one column of System Health shows for a resource: its value now with
-/// the last seconds, or a recorded minute with the minutes before it.
+/// What System Health shows for a resource: its value now with the last
+/// seconds, or the value of a recorded minute.
 class ResourceReading {
   const ResourceReading({
     required this.kind,
     required this.number,
     required this.unit,
     required this.detail,
-    required this.history,
     required this.maximum,
-    this.recordedUnixMs,
+    this.history = const [],
   });
 
   /// A minute PulseService recorded. [value] is null when it did not, or when
@@ -118,9 +116,7 @@ class ResourceReading {
     required HealthPanelKind kind,
     required double? value,
     required double? highest,
-    required List<double?> history,
     required ChartMaximum maximum,
-    required int unixMs,
   }) {
     final (number, unit) = value == null
         ? (kUnavailableDash, '')
@@ -147,9 +143,7 @@ class ResourceReading {
             : '${_whole(value * 100 / maximum.value)}% in use',
         _ => highest == null ? '' : 'Highest ${formatResource(kind, highest)}',
       },
-      history: history,
       maximum: maximum,
-      recordedUnixMs: unixMs,
     );
   }
 
@@ -162,42 +156,24 @@ class ResourceReading {
   /// One short addition, for example the clock speed.
   final String detail;
 
-  /// At most [historyLength] values up to this one, oldest first, in the unit
-  /// of [maximum]: one a second, or one a minute of a recorded time. Null is a
-  /// minute without a value; empty when Windows reports none.
-  final List<double?> history;
+  /// The last [historySeconds] seconds, oldest first, in the unit of
+  /// [maximum]. Empty for a recorded minute and when Windows reports no value.
+  final List<double> history;
   final ChartMaximum maximum;
 
-  /// Start of the recorded minute, or null for now.
-  final int? recordedUnixMs;
-
-  bool get isNow => recordedUnixMs == null;
-
-  /// What the left edge of the chart is called.
-  String get startLabel => switch (recordedUnixMs) {
-        null => '$historyLength seconds ago',
-        _ => _clock(historyLength - 1),
-      };
-
-  /// What the right edge of the chart is called.
-  String get endLabel => isNow ? 'Now' : _clock(0);
-
-  /// When the value [stepsAgo] before the last one was measured.
-  String timeOf(int stepsAgo) => !isNow
-      ? 'at ${_clock(stepsAgo)}'
-      : stepsAgo == 0
-          ? 'now'
-          : '$stepsAgo s ago';
-
-  String _clock(int minutesAgo) => PulseFormatters.clockTime(
-        DateTime.fromMillisecondsSinceEpoch(recordedUnixMs!)
-            .subtract(Duration(minutes: minutesAgo)),
-      );
+  /// What [number] is measured against, such as `GB of 32`.
+  String get unitAndMaximum {
+    // A percentage says that by itself.
+    final speaksForItself =
+        kind == HealthPanelKind.cpu || kind == HealthPanelKind.gpu;
+    if (unit.isEmpty || speaksForItself || maximum.label.isEmpty) return unit;
+    return '$unit of ${maximum.label.replaceFirst(' $unit', '')}';
+  }
 
   /// Writes a value of [history] or of an app with its unit.
   String format(double value) => formatResource(kind, value);
 
-  static const int historyLength = 60;
+  static const int historySeconds = 60;
 
   /// The five resources now. [highestDisk] and [highestNetwork] are the
   /// highest recorded values, so that a chart keeps its scale when a past
@@ -241,7 +217,7 @@ class ResourceReading {
           unit: available ? unit : '',
           detail: available ? detail : '',
           history: available
-              ? recentHistory(history, max: historyLength)
+              ? recentHistory(history, max: historySeconds)
               : const [],
           maximum: maximum,
         );
@@ -282,7 +258,7 @@ class ResourceReading {
           detail: total > 0 ? '${_whole(used * 100 / total)}% in use' : '',
           history: [
             for (final gb in recentHistory(view.memoryHistory,
-                max: historyLength))
+                max: historySeconds))
               gb * _bytesPerGigabyte,
           ],
           maximum: ChartMaximum.memory(total),

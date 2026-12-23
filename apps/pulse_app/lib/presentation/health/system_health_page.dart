@@ -8,7 +8,8 @@ import 'package:pulse_protocol/pulse_wire.dart';
 import '../../application/health_navigation.dart';
 import '../../application/moment_controller.dart';
 import '../../app/theme/pulse_theme.dart';
-import '../../features/history/recorded_readings.dart';
+import '../../features/history/busiest_resource.dart';
+import '../../features/history/widgets/moment_rows.dart';
 import '../../ipc/pulse_ipc_client.dart';
 import '../components/pulse_app_bar.dart';
 import '../components/pulse_button.dart';
@@ -60,6 +61,12 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
   /// Null until the first list of processes has arrived.
   List<RunningApp>? _apps;
   String? _markedApp;
+
+  /// The open row of a picked moment, once the user has chosen one.
+  HealthPanelKind? _chosenRow;
+
+  /// The row open last; quiet moments keep it.
+  HealthPanelKind _openRow = HealthPanelKind.cpu;
 
   /// False while another page is open: samples are then only recorded.
   bool _visible = true;
@@ -252,6 +259,7 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
     final failed = _error != null && _view.sample == null;
     if (!offline && !waiting && !failed) {
       final moment = context.watch<MomentController>();
+      if (moment.isNow) _chosenRow = null;
       return moment.isNow
           ? _buildLive(context, moment)
           : _buildMoment(context, moment);
@@ -283,6 +291,25 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
   void _toggleMark(String id) =>
       setState(() => _markedApp = _markedApp == id ? null : id);
 
+  void _chooseRow(HealthPanelKind kind) {
+    setState(() => _chosenRow = kind);
+    // The time bar shows the same resource.
+    context.read<MomentController>().selectResource(kind);
+  }
+
+  /// Opens the resource that was busiest, unless the user has chosen one.
+  HealthPanelKind _rowToOpen(MomentController moment) {
+    if (_chosenRow case final chosen?) return _openRow = chosen;
+    final (history, picked) = (moment.history, moment.pickedUnixMs);
+    if (history == null || picked == null) return _openRow;
+    return _openRow = busiestAround(
+          history,
+          picked,
+          sideMinutes: MomentRows.sideMinutes,
+        ) ??
+        _openRow;
+  }
+
   /// A recorded minute. PulseService keeps the five totals and the apps that
   /// used the most, so there are no details, processes or temperatures.
   Widget _buildMoment(BuildContext context, MomentController moment) {
@@ -304,16 +331,29 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PulsePageHeadline(title: sentence.title, detail: sentence.detail),
+        PulsePageHeadline(
+          title: sentence.title,
+          detail: sentence.detail,
+          actions: [
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(
+                '${MomentRows.sideMinutes} minutes before and after',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ),
+          ],
+        ),
         Expanded(
-          child: ResourceColumns(
-            readings: recordedReadings(history, moment.pickedUnixMs!),
+          child: MomentRows(
+            history: history,
+            pickedUnixMs: moment.pickedUnixMs!,
             apps: moment.apps,
             waitingNote: moment.point == null
                 ? 'Nothing was recorded at this moment.'
                 : 'Loading the apps of that minute…',
-            markedApp: _markedApp,
-            onMarkApp: _toggleMark,
+            open: _rowToOpen(moment),
+            onOpen: _chooseRow,
           ),
         ),
       ],
@@ -369,7 +409,6 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
                 ? ResourceColumns(
                     readings: readings,
                     apps: _apps,
-                    waitingNote: 'Waiting for the list of apps…',
                     openDetails: _selectedPanel,
                     markedApp: _markedApp,
                     onOpenDetails: _toggleDetails,

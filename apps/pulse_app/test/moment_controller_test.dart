@@ -125,6 +125,8 @@ void main() {
     expect(moment.history, isNull);
     await tester.pump(const Duration(seconds: 1));
     expect(moment.toUnixMs, at(6, 0, day: 15));
+    // With the hour after, for the charts of the last moments.
+    expect(moment.history!.toUnixMs, at(7, 0, day: 15));
     expect(moment.sentence!.title, 'Printer stopped at 18:00 on Mon 14 Dec.');
     await tester.pump(const Duration(minutes: 5));
     expect(moment.toUnixMs, at(6, 0, day: 15));

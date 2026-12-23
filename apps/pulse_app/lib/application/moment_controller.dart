@@ -40,6 +40,9 @@ class MomentController extends ChangeNotifier {
   /// Loaded before the strip, for the charts of a moment at its start.
   static const int _leadMs = 60 * kMsPerMinute;
 
+  /// Loaded after it, for a moment at the end of a strip in the past.
+  static const int _tailMs = 60 * kMsPerMinute;
+
   /// PulseService writes a minute with its next sample, up to 10 s after it.
   static const int _writtenAfterMs = 15 * 1000;
 
@@ -98,8 +101,8 @@ class MomentController extends ChangeNotifier {
   int get fromUnixMs => _toUnixMs - stripMs;
   int get toUnixMs => _toUnixMs;
 
-  /// One point a minute from an hour before [fromUnixMs] to [toUnixMs]. Null
-  /// until loaded.
+  /// One point a minute from an hour before [fromUnixMs] to an hour after
+  /// [toUnixMs], as far as that has passed. Null until loaded.
   MetricHistory? get history => _history;
 
   /// Warnings, errors and critical events of the 24 hours, newest first,
@@ -257,20 +260,21 @@ class MomentController extends ChangeNotifier {
     }
     final serial = ++_loadSerial;
     final to = _fixedEndUnixMs ?? _lastFullMinuteEnd;
+    final historyTo = math.min(to + _tailMs, _lastFullMinuteEnd);
     final before = _history;
     // When the PC was off or asleep can only have changed if minutes are
     // missing since the last time: while it slept nothing was loaded.
     final samePower = before != null &&
-        to >= before.toUnixMs &&
-        to - before.toUnixMs <= 2 * kMsPerMinute;
+        historyTo >= before.toUnixMs &&
+        historyTo - before.toUnixMs <= 2 * kMsPerMinute;
     final from = to - stripMs;
     final end = DateTime.fromMillisecondsSinceEpoch(to);
     try {
       final (history, problems) = await (
         ipc.getMetricHistory(
           from: DateTime.fromMillisecondsSinceEpoch(from - _leadMs),
-          to: end,
-          maxPoints: (stripMs + _leadMs) ~/ kMsPerMinute,
+          to: DateTime.fromMillisecondsSinceEpoch(historyTo),
+          maxPoints: (_leadMs + stripMs + _tailMs) ~/ kMsPerMinute,
           includePowerPeriods: !samePower,
         ),
         ipc.getTimelineRange(

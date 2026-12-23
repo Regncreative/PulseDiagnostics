@@ -38,6 +38,9 @@ class HistoryChartStyle {
   /// The time bar.
   static const strip = HistoryChartStyle();
 
+  /// One of the resources around a picked moment.
+  static const row = HistoryChartStyle(axis: false, markHeight: 14);
+
   /// One day of the week, small.
   static const day = HistoryChartStyle(axis: false, gaps: false);
 
@@ -141,7 +144,8 @@ class _HistoryChartState extends State<HistoryChart> {
         : historyGaps(
             history,
             fromUnixMs: widget.fromUnixMs,
-            toUnixMs: widget.toUnixMs,
+            // What is not loaded, such as the future, is no gap.
+            toUnixMs: math.min(widget.toUnixMs, history.toUnixMs),
           );
     _worstFirst = [
       for (final event in widget.events)
@@ -381,6 +385,10 @@ class _HistoryChartPainter extends CustomPainter {
       (widget.toUnixMs - widget.fromUnixMs) *
       size.width;
 
+  int _timeAt(double x, Size size) =>
+      widget.fromUnixMs +
+      (x / size.width * (widget.toUnixMs - widget.fromUnixMs)).round();
+
   @override
   void paint(Canvas canvas, Size size) {
     if (widget.toUnixMs <= widget.fromUnixMs) return;
@@ -420,7 +428,10 @@ class _HistoryChartPainter extends CustomPainter {
     if (style.maximumLabel) _paintMaximum(canvas, plot);
     final pickedX = _paintPicked(canvas, size, plot);
     final x = pointerX.value;
-    if (x != null && history != null && x != pickedX) {
+    if (x != null &&
+        history != null &&
+        x != pickedX &&
+        _timeAt(x, size) < history.toUnixMs) {
       _paintPointer(canvas, size, plot, history, x.clamp(0, size.width));
     }
   }
@@ -748,8 +759,7 @@ class _HistoryChartPainter extends CustomPainter {
     if (event != null) {
       return '${event.clockLabel}  ${event.displayTitle}';
     }
-    final unixMs = widget.fromUnixMs +
-        (x / size.width * (widget.toUnixMs - widget.fromUnixMs)).round();
+    final unixMs = _timeAt(x, size);
     final time = PulseFormatters.clockTime(
       DateTime.fromMillisecondsSinceEpoch(unixMs),
     );

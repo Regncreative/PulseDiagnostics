@@ -7,18 +7,17 @@ import '../resource_usage.dart';
 import 'resource_chart.dart';
 
 /// *Who uses what* (ADR-018 B3): one column per resource with its value, its
-/// chart and the apps that use most of it. Picking an app marks it in every
-/// column; the top of a column opens the resource's details.
+/// last minute and the apps that use most of it. Picking an app marks it in
+/// every column; the top of a column opens the resource's details.
 class ResourceColumns extends StatelessWidget {
   const ResourceColumns({
     super.key,
     required this.readings,
     required this.apps,
-    required this.waitingNote,
+    required this.openDetails,
     required this.markedApp,
+    required this.onOpenDetails,
     required this.onMarkApp,
-    this.openDetails,
-    this.onOpenDetails,
   });
 
   /// Below this width a column cannot show a name and a value side by side.
@@ -28,24 +27,19 @@ class ResourceColumns extends StatelessWidget {
 
   final List<ResourceReading> readings;
 
-  /// Null until PulseService has sent them; [waitingNote] then stands in
-  /// their place.
+  /// Null until PulseService has sent the first list of processes.
   final List<AppUsage>? apps;
-  final String waitingNote;
 
   /// The resource whose details are open.
   final HealthPanelKind? openDetails;
 
   /// [AppUsage.id] of the marked app.
   final String? markedApp;
-
-  /// Null when there are no details, as for a recorded minute.
-  final ValueChanged<HealthPanelKind>? onOpenDetails;
+  final ValueChanged<HealthPanelKind> onOpenDetails;
   final ValueChanged<String> onMarkApp;
 
   @override
   Widget build(BuildContext context) {
-    final openDetailsOf = onOpenDetails;
     final columns = Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -63,12 +57,9 @@ class ResourceColumns extends StatelessWidget {
               child: _ResourceColumn(
                 reading: reading,
                 apps: apps,
-                waitingNote: waitingNote,
                 detailsOpen: reading.kind == openDetails,
                 markedApp: markedApp,
-                onOpenDetails: openDetailsOf == null
-                    ? null
-                    : () => openDetailsOf(reading.kind),
+                onOpenDetails: () => onOpenDetails(reading.kind),
                 onMarkApp: onMarkApp,
               ),
             ),
@@ -90,7 +81,6 @@ class _ResourceColumn extends StatelessWidget {
   const _ResourceColumn({
     required this.reading,
     required this.apps,
-    required this.waitingNote,
     required this.detailsOpen,
     required this.markedApp,
     required this.onOpenDetails,
@@ -102,10 +92,9 @@ class _ResourceColumn extends StatelessWidget {
 
   final ResourceReading reading;
   final List<AppUsage>? apps;
-  final String waitingNote;
   final bool detailsOpen;
   final String? markedApp;
-  final VoidCallback? onOpenDetails;
+  final VoidCallback onOpenDetails;
   final ValueChanged<String> onMarkApp;
 
   @override
@@ -126,7 +115,7 @@ class _ResourceColumn extends StatelessWidget {
   Widget _list(BuildContext context) {
     final all = apps;
     if (all == null) {
-      return _note(context, waitingNote);
+      return _note(context, 'Waiting for the list of apps…');
     }
     final users = AppUsage.ranked(all, reading.kind).take(_maxApps).toList();
     if (users.isEmpty) {
@@ -134,9 +123,7 @@ class _ResourceColumn extends StatelessWidget {
         context,
         reading.history.isEmpty
             ? 'Windows reports no values for this.'
-            : reading.isNow
-                ? 'No app is using it right now.'
-                : 'No app was using it.',
+            : 'No app is using it right now.',
       );
     }
     return ListView.builder(
@@ -146,7 +133,6 @@ class _ResourceColumn extends StatelessWidget {
         final app = users[i];
         return _AppRow(
           name: app.name,
-          isRest: app.isRest,
           value: reading.format(app.shares[reading.kind]!),
           share: app.shares[reading.kind]! / reading.maximum.value,
           color: resourceColor(reading.kind),
@@ -186,7 +172,7 @@ class _ColumnHeader extends StatelessWidget {
 
   final ResourceReading reading;
   final bool detailsOpen;
-  final VoidCallback? onPressed;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -194,15 +180,11 @@ class _ColumnHeader extends StatelessWidget {
     final small = textTheme.bodySmall?.copyWith(color: PulseTokens.textTertiary);
     final name = reading.kind.title;
     final low = MediaQuery.sizeOf(context).height < _lowWindow;
-    final hasDetails = onPressed != null;
     return Semantics(
-      button: hasDetails,
+      button: true,
       selected: detailsOpen,
-      label: [
-        '$name: ${reading.number} ${reading.unit}',
-        if (reading.detail.isNotEmpty) reading.detail,
-        if (hasDetails) '${detailsOpen ? 'Close' : 'Open'} details',
-      ].join('. '),
+      label: '$name: ${reading.number} ${reading.unit}. ${reading.detail}. '
+          '${detailsOpen ? 'Close' : 'Open'} details',
       onTap: onPressed,
       excludeSemantics: true,
       child: Material(
@@ -235,12 +217,11 @@ class _ColumnHeader extends StatelessWidget {
                         style: textTheme.bodyMedium?.copyWith(height: 1.3),
                       ),
                     ),
-                    if (hasDetails)
-                      Icon(
-                        LucideIcons.chevronRight,
-                        size: PulseTokens.iconMd,
-                        color: PulseTokens.textTertiary,
-                      ),
+                    Icon(
+                      LucideIcons.chevronRight,
+                      size: PulseTokens.iconMd,
+                      color: PulseTokens.textTertiary,
+                    ),
                   ],
                 ),
               ),
@@ -299,13 +280,13 @@ class _ColumnHeader extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        reading.startLabel,
+                        '${ResourceReading.historySeconds} seconds ago',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: small,
                       ),
                     ),
-                    Text(reading.endLabel, style: small),
+                    Text('Now', style: small),
                   ],
                 ),
               ),
@@ -320,7 +301,6 @@ class _ColumnHeader extends StatelessWidget {
 class _AppRow extends StatelessWidget {
   const _AppRow({
     required this.name,
-    required this.isRest,
     required this.value,
     required this.share,
     required this.color,
@@ -329,7 +309,6 @@ class _AppRow extends StatelessWidget {
   });
 
   final String name;
-  final bool isRest;
   final String value;
   final double share;
   final Color color;
@@ -339,7 +318,7 @@ class _AppRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme.bodyMedium?.copyWith(
-      color: isRest ? PulseTokens.textSecondary : PulseTokens.textPrimary,
+      color: PulseTokens.textPrimary,
       height: 1.4,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
