@@ -42,7 +42,7 @@ The service keeps writing English and adds which text it is:
 
 ```proto
 message ExplanationText {
-  string id = 1;                       // "service.crashed.summary"
+  string id = 1;                       // "service_crash.summary"
   repeated ExplanationValue values = 2;
 }
 message ExplanationValue {
@@ -52,7 +52,7 @@ message ExplanationValue {
 
 // TimelineEvent and CrashGroup, additive:
 repeated ExplanationText title_texts = ...;
-repeated ExplanationText summary_texts = ...;        // one entry per sentence
+repeated ExplanationText summary_texts = ...;        // one entry per part
 repeated ExplanationText recommendation_texts = ...;
 ```
 
@@ -60,9 +60,10 @@ The app looks each ID up in its language and puts the values in. English shows t
 
 Rules:
 
-- **An ID names a whole sentence.** Values are only data: names, paths, codes. Today "*App* closed unexpectedly after *a memory access error*" is put together from two phrases. Turkish needs another word order and endings, so every such phrase becomes a sentence with its own ID.
+- **An ID names a whole sentence,** or sentences that always stand together. A sentence that only some events have, such as the path of a crash dump, has its own. Values are only data: names, paths, codes. Today "*App* closed unexpectedly after *a memory access error*" is put together from two phrases. Turkish needs another word order and endings, so every such phrase becomes a sentence with its own ID.
 - **An ID never changes its meaning.** A text that says something else gets a new ID. An old translation can then never sit on a new statement.
-- **All or nothing per field.** If one sentence of a title, summary or recommendation has no translation or lacks a value, the whole field stays English. No half-translated paragraphs.
+- **A field that Windows wrote has no ID.** The summary of an event without a rule is the first line of its message; it stays as it is.
+- **All or nothing per field.** If one part of a title, summary or recommendation has no translation or lacks a value, the whole field stays English. No half-translated paragraphs.
 - The service's texts are exported to `shared/explanation_texts/en.json` (ID, English text, names of the values). A service test fails when the file and the catalog differ. An app test checks the translation file, `apps/pulse_app/assets/explanation_texts/tr.json`, against it. The two CI jobs share only that file.
 - These texts are looked up by ID at run time, which generated ARB methods cannot do without a hand-written table of several hundred lines. They are therefore a bundled JSON asset, not ARB.
 
