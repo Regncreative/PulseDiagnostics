@@ -1,0 +1,172 @@
+# ADR-017: Language support
+
+**Status:** **Proposed** (2026-12-23)
+
+**Date:** 2026-12-23
+
+---
+
+## Context
+
+Pulse explains Windows in human language, but only in English. The maintainer asked for language support. English stays the source text. Turkish is the first translation: this is an assumption, made because the maintainer speaks Turkish and can review it.
+
+Users read three kinds of text:
+
+| Source | Examples | Size today |
+|--------|----------|------------|
+| App | navigation, settings, Health, reports, tray, notifications | roughly 700 texts or more, literals in the widgets |
+| PulseService | titles, explanations and advice in the Timeline and on Crashes | 87 catalog rules with 216 different texts, plus sentences put together in `crash_explainer`, `app_crash_explainer` and `wake_explainer` |
+| Windows | original event messages, service and device names | in the language of Windows, not ours |
+
+Constraints:
+
+- Read-only, local, offline, no telemetry (AGENTS.md). No translation service, no language download.
+- PulseService runs as LocalService and serves every signed-in user. It has no user language, and two connected users may want different ones.
+- App and service can differ in version for a while, so protocol changes stay additive, as in ADR-016.
+
+## Decision
+
+### 1. App texts: Flutter's `gen_l10n`
+
+Texts live in ARB files, `apps/pulse_app/lib/l10n/pulse_en.arb` (the template) and `pulse_tr.arb`. `flutter pub get` and every build generate the class `PulseLocalizations` from them. The translations are compiled into `Pulse.exe`; nothing is loaded at run time and nothing uses the network.
+
+- New dependencies: `flutter_localizations` (Flutter SDK; dates, numbers and the texts of Flutter's own widgets) and `intl` (the version the SDK pins).
+- `l10n.yaml` sets `nullable-getter: false`, `required-resource-attributes: true` (every text has a note for translators) and `preferred-supported-locales: [en]`. Without the last one Flutter falls back to the alphabetically first language, so adding German would show German to a French user.
+- Generated Dart files are not committed. They would conflict in every pull request, and CI, the packaging scripts and developers all run `flutter pub get` first.
+- Code without a `BuildContext` (tray, notifications, reports) uses `lookupPulseLocalizations(locale)`. Controllers keep states and values, not finished sentences, so a text follows the language when it changes.
+
+### 2. Texts written by the service: a text ID with values, next to the English text
+
+The service keeps writing English and adds which text it is:
+
+```proto
+message ExplanationText {
+  string id = 1;                       // "service.crashed.summary"
+  repeated ExplanationValue values = 2;
+}
+message ExplanationValue {
+  string name = 1;                     // "service"
+  string value = 2;                    // "Windows Update"
+}
+
+// TimelineEvent and CrashGroup, additive:
+repeated ExplanationText title_texts = ...;
+repeated ExplanationText summary_texts = ...;        // one entry per sentence
+repeated ExplanationText recommendation_texts = ...;
+```
+
+The app looks each ID up in its language and puts the values in. English shows the service's own text, unchanged.
+
+Rules:
+
+- **An ID names a whole sentence.** Values are only data: names, paths, codes. Today "*App* closed unexpectedly after *a memory access error*" is put together from two phrases. Turkish needs another word order and endings, so every such phrase becomes a sentence with its own ID.
+- **An ID never changes its meaning.** A text that says something else gets a new ID. An old translation can then never sit on a new statement.
+- **All or nothing per field.** If one sentence of a title, summary or recommendation has no translation or lacks a value, the whole field stays English. No half-translated paragraphs.
+- The service's texts are exported to `shared/explanation_texts/en.json` (ID, English text, names of the values). A service test fails when the file and the catalog differ. An app test checks the translation file, `apps/pulse_app/assets/explanation_texts/tr.json`, against it. The two CI jobs share only that file.
+- These texts are looked up by ID at run time, which generated ARB methods cannot do without a hand-written table of several hundred lines. They are therefore a bundled JSON asset, not ARB.
+
+| Pairing | Result |
+|---------|--------|
+| New app, old service | no IDs: explanations are English, everything else is translated |
+| Old app, new service | unknown fields are skipped: English as today |
+| New app, newer service | unknown IDs: those fields are English |
+
+Opened `.evtx` files (ADR-014) use the same messages and are translated the same way.
+
+#### Alternatives
+
+| | Service holds every language | App explains events by itself | **ID and values (chosen)** |
+|---|---|---|---|
+| How | the app names its language in each request | the rules move to Dart | the service names the text, the app words it |
+| Changing the language | reload every event and crash | instant | instant |
+| Two users, two languages | live events and the crash history cache per language | fine | fine |
+| New language | rebuild the service | app only | app only |
+| Older service | no translation | works | no translation |
+| Cost | translated texts in C++, a language on every connection | the rules exist twice, in C++ and Dart | additive fields, by estimate about 100 bytes per event |
+
+Matching on the English sentence was rejected too: any correction of the English text would silently remove a translation.
+
+### 3. What this means for the Timeline and Crashes
+
+- **Search** looks in the translated and in the English text. A search saved in one language, or an English term from a forum, still finds the event.
+- **Filters** compare wire values (`category`, `severity`), which stay English. Only their labels are translated.
+- **Hidden event types** are keyed by provider and Event ID, so they work in every language. Their stored title gets its text ID; entries stored before that keep their English title.
+- **Bookmarks, pins and saved searches** hold IDs, enum names and what the user typed. Nothing to migrate.
+
+### 4. What is not translated
+
+| Stays | Why |
+|-------|-----|
+| Original messages, raw XML, provider and channel names | Windows wrote them. Changing them would falsify the evidence |
+| Service, device and app names inside an explanation | Windows gives them in its own language |
+| Stop codes, exception names, paths, commands | identifiers to look up |
+| JSON and CSV exports: field names **and** Pulse's own texts | files for programs and support must not depend on who exported them |
+| Settings export | keys and values are data |
+| Logs of the app and the service, `technical_summary` | for developers, and searched for in issues |
+| Tool results and the system prompt of the Assistant | input for the model. Its answers are a later step |
+
+**HTML and PDF reports follow the app's language.** People read them, usually the person who made them. Original messages inside stay as Windows wrote them. A language choice in the report dialog can follow if someone needs a report for an English-speaking helper.
+
+Windows features are called what Turkish Windows calls them (*Olay Görüntüleyicisi*, *Aygıt Yöneticisi*). `Pulse Diagnostics`, `PulseService`, `Ollama` and similar names stay.
+
+### 5. The setting
+
+*Settings > Appearance > Language*: *Same as Windows*, *English*, *Türkçe*. It applies at once, is part of the settings export, and is stored as `interface.language` (`system`, `en`, `tr`). An unknown value, for example from a newer version, counts as unset.
+
+**English stays the default until the Timeline and Crashes are translated.** With *Same as Windows* as default, the next release would show every Turkish user Turkish menus around English pages without asking. Until then the setting says that some pages are still English. After that the default for people who never chose becomes *Same as Windows*.
+
+### 6. Dates, numbers, plurals and Turkish letters
+
+- Numbers, percentages and dates that people read are formatted by `intl` in the app's language (`1.234`, `%45`, `1,25`). The 24-hour clock and the unit settings stay in charge. Exports keep ISO dates and a decimal point.
+- Plurals use ICU `plural` in ARB, never "add an s" in code.
+- **Upper case.** Dart's `toUpperCase()` ignores the language: it turns `Bildirimler` into `BILDIRIMLER`. Headings in capitals use one helper that knows the language and writes `BİLDİRİMLER`.
+- **Search.** In Turkish `I/ı` and `İ/i` are two letters; in Dart `ı` never matches `i`. Search fields fold `I`, `İ`, `ı` and `i` to one letter on both sides, in every language, so `ISI`, `ısı` and `isi` find the same text.
+- **Identifiers** (channel, provider, process and file names) keep `toLowerCase()`. It does not depend on the language, as Windows needs.
+- Translations never attach an ending to a value. `{app} uygulaması kapandı` works for every name; `{app}'in` does not.
+
+### 7. Missing and unused texts
+
+A missing translation falls back to English at build time: `gen_l10n` copies the template text into the class (checked with Flutter 3.44.8). It only warns about missing texts, and says nothing about a leftover one. A test in `apps/pulse_app/test` therefore reads the ARB files and fails on:
+
+- a text in a translation that English does not have;
+- different placeholders or plural arguments than in English, or an empty text;
+- a text that no Dart file uses;
+- a text missing in **Turkish**, which the project maintains itself.
+
+For contributed languages a missing text is printed, not failed. A contributor can start with one page, and an English change by someone who does not speak that language does not break the build.
+
+### 8. Privacy
+
+Masking (`features/privacy`) reads names from the raw event fields and masks the finished file, so it works on translated text. One part depends on the language: `ordinary_words.dart` lists words that must not be masked everywhere when an account happens to be called that. When the reports are translated, the Turkish words of the reports join that list, with a test.
+
+## Order of work
+
+Each step is its own small pull request.
+
+1. Infrastructure, the setting, navigation and Settings.
+2. Service: IDs and values in the protocol, `en.json`, its test. No visible change.
+3. Timeline and Crashes in Turkish, with search in both languages. Then *Same as Windows* becomes the default.
+4. Tray, notifications, welcome screen and the shared error messages.
+5. System Health, Inventory, Diagnostics, event log list.
+6. HTML and PDF reports with the word list for masking; answers of the Assistant.
+7. Installer (Inno Setup ships `Turkish.isl`), Store package language and listing, README.
+
+## Consequences
+
+- Every new text needs an ARB entry, and a Turkish one. Widgets no longer contain literals once their page is done.
+- Rewording an English explanation of the service touches the catalog and `en.json`, and a new meaning needs a new ID.
+- Turkish text is often longer. Layouts are checked in Turkish at the default and the minimum window size.
+- Tests that look for English text keep working, because English is the default.
+
+## Limitations and open points
+
+- Right-to-left languages are not covered; layouts use left and right.
+- Windows limits a packaged app to the languages in its manifest. The Store package declares only `en-us`, so *Same as Windows* may give English there. To be checked with a real Store package in step 7; choosing *Türkçe* works regardless.
+- Flutter's file dialogs are drawn by Windows and follow Windows, not Pulse.
+
+## References
+
+- [Internationalizing Flutter apps](https://docs.flutter.dev/ui/internationalization), [localized messages are generated into source](https://docs.flutter.dev/release/breaking-changes/flutter-generate-i10n-source)
+- [`WidgetsApp.supportedLocales`](https://api.flutter.dev/flutter/widgets/WidgetsApp/supportedLocales.html): matching, and the first entry as fallback
+- [User profile languages and app manifest languages](https://learn.microsoft.com/windows/apps/design/globalizing/manage-language-and-region)
+- [ADR-003](ADR-003-named-pipe-ipc.md), [ADR-014](ADR-014-open-exported-evtx.md), [05 — IPC](../05-ipc.md), [38 — rules inventory](../38-timeline-intelligence-rules-inventory.md)
