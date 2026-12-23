@@ -11,6 +11,7 @@ import '../../app/theme/pulse_window_chrome.dart';
 import '../../application/crash_history_controller.dart';
 import '../../application/diagnostics_controller.dart';
 import '../../application/health_navigation.dart';
+import '../../application/metric_recording_controller.dart';
 import '../../application/settings_controller.dart';
 import '../../application/shell_navigation.dart';
 import '../../application/timeline_session_controller.dart';
@@ -24,6 +25,7 @@ import '../crashes/crashes_page.dart';
 import '../diagnostics/diagnostics_page.dart';
 import '../health/health_view_models.dart';
 import '../health/system_health_page.dart';
+import '../history/history_notice.dart';
 import '../inventory/inventory_page.dart';
 import '../reports/reports_page.dart';
 import '../settings/settings_page.dart';
@@ -201,6 +203,11 @@ class _AppShellState extends State<AppShell> {
       diag.startPolling();
     } else {
       diag.stopPolling();
+    }
+    if (index == PulseShellPages.diagnostics ||
+        index == PulseShellPages.settings) {
+      // Both show whether the history is recorded and how large it is.
+      unawaited(context.read<MetricRecordingController>().refresh());
     }
     if (index == PulseShellPages.inventory) {
       // Inventory may have mounted before IPC was ready — nudge a load.
@@ -430,6 +437,7 @@ class _AppShellState extends State<AppShell> {
                       context.read<SettingsController>().cycleThemeMode(),
                   themeLabel: themeLabel,
                 ),
+                const HistoryNotice(),
                 Expanded(
                   child: PulseContentFrame(
                     // Keep every page Element alive. AnimatedSwitcher was

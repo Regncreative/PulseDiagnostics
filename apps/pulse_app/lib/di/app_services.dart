@@ -12,6 +12,7 @@ import '../application/diagnostics_controller.dart';
 import '../application/evtx_import_controller.dart';
 import '../application/health_navigation.dart';
 import '../application/legacy_mcp_cleanup.dart';
+import '../application/metric_recording_controller.dart';
 import '../application/process_details_loader.dart';
 import '../application/service_lifecycle_controller.dart';
 import '../application/settings_controller.dart';
@@ -45,6 +46,7 @@ class AppServices {
     required this.crashHistory,
     required this.channels,
     required this.processDetails,
+    required this.metricRecording,
   });
 
   final PulseIpcClient ipcClient;
@@ -65,6 +67,7 @@ class AppServices {
   final CrashHistoryController crashHistory;
   final ChannelsController channels;
   final ProcessDetailsLoader processDetails;
+  final MetricRecordingController metricRecording;
 
   static Future<AppServices> create() async {
     final logger = AppLogger(file: AppLogFile.openDefault());
@@ -114,6 +117,7 @@ class AppServices {
     final updateCheck = UpdateCheckController(settings: settings, logger: logger);
     final crashHistory = CrashHistoryController(ipc: ipc, logger: logger);
     final channels = ChannelsController(ipc: ipc, logger: logger);
+    final metricRecording = MetricRecordingController(ipc: ipc, logger: logger);
     // GitHub edition only, and only when the user turned it on.
     if (!const WindowsPulseDeployment().isPackagedMsix) {
       unawaited(updateCheck.checkAutomaticallyIfDue());
@@ -144,6 +148,7 @@ class AppServices {
       crashHistory: crashHistory,
       channels: channels,
       processDetails: processDetails,
+      metricRecording: metricRecording,
     );
   }
 }

@@ -21,4 +21,29 @@ abstract final class PulseFormatters {
     final period = local.hour < 12 ? 'AM' : 'PM';
     return '$hour12:${two(local.minute)} $period';
   }
+
+  static const _weekdays = [
+    'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday',
+    'Sunday',
+  ];
+  static const _months = [
+    'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
+    'September', 'October', 'November', 'December',
+  ];
+
+  static String _short(String name) => name.substring(0, 3);
+
+  /// `18 Oct 14:00`, in local time.
+  static String dateAndTime(DateTime local) =>
+      '${local.day} ${_short(_months[local.month - 1])} ${clockTime(local)}';
+
+  /// `Wed 16 Dec`, in local time.
+  static String shortDate(DateTime local) =>
+      '${_short(_weekdays[local.weekday - 1])} ${local.day} '
+      '${_short(_months[local.month - 1])}';
+
+  /// `Wednesday 16 December`, in local time.
+  static String longDate(DateTime local) =>
+      '${_weekdays[local.weekday - 1]} ${local.day} '
+      '${_months[local.month - 1]}';
 }

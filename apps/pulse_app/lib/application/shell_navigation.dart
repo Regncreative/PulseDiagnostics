@@ -60,6 +60,13 @@ class ShellNavigation extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Opens one category of the Settings page.
+  void openSettings(SettingsCategoryId category) {
+    open(PulseNavTarget.settings);
+    _pendingSettingsCategory = category;
+    notifyListeners();
+  }
+
   void openForAlert(AlertKind kind) {
     switch (kind) {
       case AlertKind.cpu:

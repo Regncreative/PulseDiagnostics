@@ -4,7 +4,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../app/theme/pulse_theme.dart';
 import '../../../presentation/components/pulse_button.dart';
 import '../../../presentation/components/pulse_focus.dart';
-import '../../../presentation/timeline/timeline_date_range_dialog.dart';
 import '../../../presentation/utils/pulse_formatters.dart';
 import '../../channels/channel_display.dart';
 import '../timeline_incident_engine.dart';
@@ -38,7 +37,7 @@ class TimelineMissedRangeRow extends StatelessWidget {
     final now = DateTime.now();
     final label = DateUtils.isSameDay(from, now) && DateUtils.isSameDay(to, now)
         ? PulseFormatters.clockTime
-        : formatTimelineDateTime;
+        : PulseFormatters.dateAndTime;
     final start = label(from);
     final end = label(to);
     return start == end

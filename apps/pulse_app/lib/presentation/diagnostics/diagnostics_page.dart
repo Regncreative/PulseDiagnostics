@@ -9,6 +9,7 @@ import 'package:pulse_protocol/pulse_wire.dart';
 import '../../application/client_frame_metrics.dart';
 import '../../application/connection_controller.dart';
 import '../../application/diagnostics_controller.dart';
+import '../../application/metric_recording_controller.dart';
 import '../../application/settings_controller.dart';
 import '../../application/timeline_session_controller.dart';
 import '../../app/theme/pulse_theme.dart';
@@ -23,6 +24,7 @@ import '../components/service_lifecycle_controls.dart';
 import '../design_system/pulse_skeleton.dart';
 import '../health/health_view_models.dart';
 import '../health/widgets/health_spec_rows.dart';
+import '../utils/pulse_formatters.dart';
 import '../utils/pulse_snack.dart';
 import '../utils/pulse_user_errors.dart';
 import '../../application/service_lifecycle_controller.dart';
@@ -1031,6 +1033,23 @@ class _CollectorsCard extends StatelessWidget {
   final DiagnosticsSnapshot? snap;
   final String? error;
 
+  /// Whether the metric history is recorded, or why not and since when.
+  static String _historyState(MetricRecordingController controller) {
+    if (controller.serviceTooOld) return 'PulseService must be updated';
+    final recording = controller.recording;
+    if (recording == null) return kUnavailableDash;
+    final problem = recordingProblemText(recording);
+    if (problem != null) {
+      final since = PulseFormatters.dateAndTime(
+        DateTime.fromMillisecondsSinceEpoch(recording.problemSinceUnixMs),
+      );
+      final detail = recording.problemDetail;
+      return 'Since $since: $problem${detail.isEmpty ? '' : ' ($detail)'}';
+    }
+    if (!recording.enabled) return 'Off';
+    return 'Recording, ${formatBytesBinary(recording.fileBytes)}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final unavailable = snap == null
@@ -1052,9 +1071,16 @@ class _CollectorsCard extends StatelessWidget {
             label: 'Health sample rate',
             value: snap == null
                 ? (unavailable ?? kUnavailableDash)
-                : (snap!.healthMonitoringActive
-                    ? '${snap!.healthSampleRateHz.toStringAsFixed(0)} Hz'
-                    : '0 Hz (starts with health monitoring)'),
+                : switch (snap!.healthSampleRateHz) {
+                    <= 0 => '0 Hz (starts with health monitoring)',
+                    < 1 => '${snap!.healthSampleRateHz.toStringAsFixed(1)} Hz '
+                        '(for the history)',
+                    final hz => '${hz.toStringAsFixed(0)} Hz',
+                  },
+          ),
+          HealthSpecRow(
+            label: 'History',
+            value: _historyState(context.watch<MetricRecordingController>()),
           ),
           HealthSpecRow(
             label: 'Network ETW',

@@ -41,6 +41,7 @@ class SettingsController extends ChangeNotifier {
   static const _kPerformanceMode = 'performance.mode';
   static const _kShowAdvancedDiagnostics = 'diagnostics.show_advanced';
   static const _kMaskPersonalDataInExports = 'privacy.mask_exports';
+  static const _kHistoryNoticeSeen = 'privacy.history_notice_seen';
   static const _kCheckUpdatesAutomatically = 'updates.check_automatically';
   static const _kExportDirectory = 'exports.directory';
   static const _kBackgroundMode = 'background.mode';
@@ -140,6 +141,9 @@ class SettingsController extends ChangeNotifier {
   /// Mask user / computer names, SIDs, IP and MAC addresses and serial
   /// numbers in exported files. On by default (privacy first).
   bool maskPersonalDataInExports = true;
+
+  /// The user knows that Pulse records a history (ADR-018 A4).
+  bool historyNoticeSeen = false;
 
   /// Weekly GitHub release check (GitHub edition). Off by default: Pulse
   /// contacts nothing unless the user turns this on or clicks Check.
@@ -256,6 +260,7 @@ class SettingsController extends ChangeNotifier {
     showAdvancedDiagnostics = p.getBool(_kShowAdvancedDiagnostics) ?? false;
     maskPersonalDataInExports =
         p.getBool(_kMaskPersonalDataInExports) ?? true;
+    historyNoticeSeen = p.getBool(_kHistoryNoticeSeen) ?? false;
     checkUpdatesAutomatically =
         p.getBool(_kCheckUpdatesAutomatically) ?? false;
     exportDirectory = p.getString(_kExportDirectory) ?? '';
@@ -441,6 +446,12 @@ class SettingsController extends ChangeNotifier {
   Future<void> setExportDirectory(String value) async {
     exportDirectory = value.trim();
     await _prefs?.setString(_kExportDirectory, exportDirectory);
+    notifyListeners();
+  }
+
+  Future<void> markHistoryNoticeSeen() async {
+    historyNoticeSeen = true;
+    await _prefs?.setBool(_kHistoryNoticeSeen, true);
     notifyListeners();
   }
 

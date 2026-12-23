@@ -5,9 +5,11 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:pulse_protocol/pulse_constants.dart';
+import 'package:pulse_protocol/pulse_wire.dart' show MetricRecording;
 
 import '../../application/assistant_controller.dart';
 import '../../application/diagnostics_controller.dart';
+import '../../application/metric_recording_controller.dart';
 import '../../application/settings_controller.dart';
 import '../../application/shell_navigation.dart';
 import '../../application/timeline_library_controller.dart';
@@ -24,6 +26,10 @@ import '../components/pulse_badge.dart';
 import '../components/pulse_button.dart';
 import '../components/pulse_card.dart';
 import '../components/pulse_section_header.dart';
+import '../design_system/pulse_dialog.dart';
+import '../health/health_view_models.dart' show formatBytesBinary;
+import '../history/turn_off_recording.dart';
+import '../utils/pulse_formatters.dart';
 import '../utils/pulse_snack.dart';
 import '../utils/pulse_user_errors.dart';
 import 'settings_category.dart';
@@ -1013,16 +1019,16 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
               const SoftDivider(indent: 52),
               _SettingsRow(
-                icon: LucideIcons.history,
-                title: 'Clear local history',
-                subtitle: 'Remove Timeline events from this session',
+                icon: LucideIcons.listX,
+                title: 'Clear the Timeline',
+                subtitle: 'Remove the loaded events from this session',
                 trailing: PulseButton(
                   label: 'Clear',
                   icon: LucideIcons.trash2,
                   variant: PulseButtonVariant.secondary,
                   onPressed: () => _confirm(
                     context,
-                    title: 'Clear local history?',
+                    title: 'Clear the Timeline?',
                     body:
                         'This clears the in-memory Timeline. It does not modify Windows Event Logs.',
                     onConfirm: timeline.clearTimeline,
@@ -1055,6 +1061,8 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
             ],
           ),
+          const SizedBox(height: PulseTokens.spaceLg),
+          const _HistoryGroup(),
           const SizedBox(height: PulseTokens.spaceLg),
           const _AssistantConnectionGroup(),
         ],
@@ -1718,6 +1726,108 @@ class _AssistantConnectionGroupState extends State<_AssistantConnectionGroup> {
 }
 
 /// Event types hidden from the Timeline, each with a way back (issue #25).
+/// Recording of the last week (ADR-018 A4). The switch belongs to the PC, not
+/// to the user, and PulseService keeps it.
+class _HistoryGroup extends StatelessWidget {
+  const _HistoryGroup();
+
+  String _subtitle(MetricRecordingController controller) {
+    if (controller.serviceTooOld) {
+      return 'PulseService is older than this version of Pulse. Update or '
+          'reinstall Pulse so both match.';
+    }
+    final state = controller.recording;
+    if (state == null) return 'PulseService is not connected.';
+    final problem = recordingProblemText(state);
+    if (problem != null) return problem;
+    if (!state.enabled) return 'Off for everyone who uses this PC.';
+    return 'How busy this PC is and which apps use the most, once a minute '
+        'for ${state.retentionDays} days. No window titles, files or websites. '
+        'Applies to everyone who uses this PC.';
+  }
+
+  String _sizeText(MetricRecording? state) {
+    if (state == null || state.oldestUnixMs == 0) {
+      return 'Nothing is recorded yet.';
+    }
+    final oldest = DateTime.fromMillisecondsSinceEpoch(state.oldestUnixMs);
+    return '${formatBytesBinary(state.fileBytes)} since '
+        '${PulseFormatters.dateAndTime(oldest)}. Other users see only the sum of your '
+        'apps, not their names. An administrator can read every file on a PC.';
+  }
+
+  Future<void> _delete(
+    BuildContext context,
+    MetricRecordingController controller,
+  ) async {
+    final ok = await showPulseConfirmDialog(
+      context: context,
+      title: 'Delete the history?',
+      message: 'The recorded values and apps of the last days are deleted for '
+          'everyone who uses this PC. This cannot be undone. Windows keeps '
+          'its own Event Logs.',
+      confirmLabel: 'Delete',
+    );
+    if (!ok) return;
+    final error = await controller.change(
+      enabled: controller.recording?.enabled ?? false,
+      deleteHistory: true,
+    );
+    if (!context.mounted) return;
+    if (error != null) {
+      PulseSnack.error(context, error);
+    } else {
+      PulseSnack.success(context, 'History deleted.');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = context.watch<MetricRecordingController>();
+    final state = controller.recording;
+    final ready = state != null && !controller.changing;
+    return _SettingsGroup(
+      title: 'History',
+      children: [
+        _SettingsRow(
+          icon: LucideIcons.history,
+          title: 'Remember the last days',
+          subtitle: _subtitle(controller),
+          trailing: Switch(
+            value: state?.enabled ?? false,
+            onChanged: !ready
+                ? null
+                : (on) async {
+                    if (!on) {
+                      await turnOffRecording(context, controller);
+                      return;
+                    }
+                    final error = await controller.change(enabled: true);
+                    if (error != null && context.mounted) {
+                      PulseSnack.error(context, error);
+                    }
+                  },
+          ),
+        ),
+        const SoftDivider(indent: 52),
+        _SettingsRow(
+          icon: LucideIcons.database,
+          title: 'Recorded history',
+          subtitle: _sizeText(state),
+          trailing: PulseButton(
+            label: 'Delete',
+            icon: LucideIcons.trash2,
+            variant: PulseButtonVariant.secondary,
+            onPressed: ready && state.oldestUnixMs != 0
+                ? () => _delete(context, controller)
+                : null,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _HiddenEventTypesGroup extends StatelessWidget {
   const _HiddenEventTypesGroup();
 
