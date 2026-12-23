@@ -41,6 +41,7 @@ add_executable(PulseService WIN32
   src/ipc/ipc_server.cpp
   src/ipc/event_mapper.cpp
   src/ipc/metric_history_mapper.cpp
+  src/ipc/reply_frame.cpp
   src/intelligence/event_intelligence.cpp
   src/intelligence/crash_explainer.cpp
   src/intelligence/wake_explainer.cpp
@@ -159,6 +160,16 @@ target_include_directories(pulse_wire_tests PRIVATE
 )
 target_link_libraries(pulse_wire_tests PRIVATE pulse_wire)
 add_test(NAME pulse_wire_tests COMMAND pulse_wire_tests)
+
+add_executable(reply_frame_tests
+  test/reply_frame_test.cpp
+  src/ipc/reply_frame.cpp
+)
+target_include_directories(reply_frame_tests PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}/src"
+)
+target_link_libraries(reply_frame_tests PRIVATE pulse_wire)
+add_test(NAME reply_frame_tests COMMAND reply_frame_tests)
 
 add_executable(event_humanizer_tests
   test/event_humanizer_test.cpp

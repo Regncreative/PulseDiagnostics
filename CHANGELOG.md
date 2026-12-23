@@ -7,16 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **History**: PulseService records once a minute how busy the PC is and which apps use the most, and keeps the last seven days on this PC. No window titles, files or websites are recorded. Settings → Privacy turns it off, shows its size and deletes it, and Pulse tells about it once after the update. Other Windows users of the PC see the sum of your apps, not their names.
+- The **Timeline** shows the events next to what the PC was doing: a chart of processor, memory, disk, network and graphics card, and the apps that used the most at that moment. The time bar at the bottom covers the last 24 hours. A click on it, on the chart or on an event shows that moment, with the time the PC was asleep or off marked.
+- **System Health** shows a picked moment of the last 24 hours in the same columns as now.
+- **History** page (Ctrl+8): the last seven days, one row each, with a sentence, the day's chart and its problems. An event or a whole day opens on the Timeline.
+
 ### Changed
 
 - The pages stand by name in one row at the top of the window, with search, theme and settings beside them. They were icons at the left edge, and an icon alone does not tell what a page is. Names that do not fit, for example with large text, move into a *More* menu. The shortcuts stay the same.
 - System Health starts with a sentence that says what the PC is doing and which app is behind it. Below it, five columns show processor, memory, disk, network and graphics card with the last minute and the apps that use most of each; clicking an app marks it in every column. *All apps and services* lists everything that runs with its use of all five, sorted by any of them. Values of apps are averages over five seconds, so the lists stay readable.
 - Charts keep one color per resource and a fixed scale with its maximum written beside it. They changed color with the load, and some stretched small values over the whole height.
-- *Mask personal details in exports* no longer says that masked files are safe to share. Windows writes names into the text of messages, where Pulse cannot always tell them from other words, so the setting now asks to look through a file first.
+- The Timeline shows the events of the last two hours at first, with 1, 6 and 24 hours and any dates to choose from. PulseService reads the events of that time from the Windows logs, so older ones no longer need to be loaded first.
+- An event opens in place, below its line, instead of in a panel beside the list.
+- Crashes, Inventory, Reports, Diagnostics, Settings and Assistant have the same look as the Timeline: lines and columns instead of framed cards. Their layout stays the same.
 
 ### Removed
 
 - The health score and *Customize dashboard* in System Health. The page no longer consists of tiles that could be hidden or moved.
+
+### Fixed
+
+- Services that Windows protects, and processes without a file such as System, have an icon in the lists of apps. They showed a letter in a box.
+- Refresh in the Timeline's row for missing events works for logs with very long texts, such as *Windows PowerShell*. PulseService can send 2 MB at once. When 500 events were larger than that, it sent nothing, and the Timeline waited up to 90 seconds and then showed an error. It now sends the newest events that fit, and the row stays for the rest.
+- Pulse no longer waits for an answer that PulseService cannot send. It gets an error at once.
+
+## [1.6.3] — 2026-12-23
+
+### Changed
+
+- *Mask personal details in exports* no longer says that masked files are safe to share. Windows writes names into the text of messages, where Pulse cannot always tell them from other words, so the setting now asks to look through a file first.
 
 ### Fixed
 

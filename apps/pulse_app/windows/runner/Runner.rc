@@ -61,7 +61,7 @@ IDI_APP_ICON            ICON                    "resources\\app_icon.ico"
 //
 
 // Same product name and version as PulseService.exe (pulse/product.h), not
-// pubspec's "1.6.2+27": code signing checks both against the release version.
+// pubspec's "1.6.3+28": code signing checks both against the release version.
 #include "pulse/product.h"
 
 #define VERSION_AS_NUMBER PULSE_VERSION_MAJOR,PULSE_VERSION_MINOR,PULSE_VERSION_PATCH,0
