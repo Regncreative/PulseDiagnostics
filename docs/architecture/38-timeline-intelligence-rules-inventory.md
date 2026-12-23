@@ -81,7 +81,7 @@ Matching: exact `win_event_id` + case-insensitive provider substring hint. More 
 | 4648 | Security-Auditing | Explicit Credentials Sign-In |
 | 4720 | Security-Auditing | User Account Created |
 | 4732 | Security-Auditing | Member Added to Security Group |
-| 1102 | Security-Auditing | Audit Log Cleared |
+| 1102 | EventLog | Audit Log Cleared |
 | 1116 | Windows Defender | Windows Defender Detected Malware |
 | 1117 | Windows Defender | Windows Defender Took Action on Malware |
 | 104 | EventLog | Event Log Cleared |

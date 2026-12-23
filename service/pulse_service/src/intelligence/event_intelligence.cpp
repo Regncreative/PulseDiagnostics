@@ -428,7 +428,7 @@ constexpr IntelligenceRule kRules[] = {
      "A member was added to a security-enabled local group.", "", false,
      Importance::Medium, InsightCategory::Security},
 
-    {1102, "Security-Auditing", "audit_log_cleared",
+    {1102, "EventLog", "audit_log_cleared",
      "Audit Log Cleared",
      "The audit log was cleared.",
      "Confirm this was an expected administrative action.", true,

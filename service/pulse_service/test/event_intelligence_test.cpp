@@ -283,6 +283,10 @@ int main() {
       {"Microsoft-Windows-DiskDiagnosticResolver", 7,
        "event.disk_diagnostics_not_turned_off.title",
        "Disk Diagnostics Could Not Be Turned Off"},
+      // "The audit log was cleared." The Event Log service writes it to the
+      // Security log, not Security-Auditing.
+      {"Microsoft-Windows-Eventlog", 1102, "event.audit_log_cleared.title",
+       "Audit Log Cleared"},
       // "The device, %1, has a bad block."
       {"disk", 7, "event.disk_bad_block.title", "Storage Reported a Bad Block"},
   };
