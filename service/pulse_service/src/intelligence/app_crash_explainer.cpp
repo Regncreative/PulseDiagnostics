@@ -59,71 +59,84 @@ std::string_view FolderOf(std::string_view path) {
                                          : path.substr(0, slash + 1);
 }
 
-/// Completes "<App> closed unexpectedly after ...".
-std::string ExceptionPhrase(const std::optional<std::uint32_t>& code) {
+/// First sentence: what made the app close.
+void AddCrashSentence(const std::string& app,
+                      const std::optional<std::uint32_t>& code,
+                      EventInsight* out) {
   if (!code) {
-    return "an error";
+    out->AddSummary(ExplanationById("app_crash.after.unspecified_error"),
+                    {{"app", app}});
+  } else if (const ExceptionInfo* info = FindException(*code)) {
+    out->AddSummary(info->crash_summary, {{"app", app}});
+  } else {
+    out->AddSummary(ExplanationById("app_crash.after.unknown_code"),
+                    {{"app", app}, {"code", FormatExceptionCode(*code)}});
   }
-  if (const ExceptionInfo* info = FindException(*code)) {
-    return std::string(info->meaning);
-  }
-  return "an error (code " + FormatExceptionCode(*code) + ")";
 }
 
 /// Second sentence: which file the error happened in and whose it is.
-std::string ModuleSentence(const ApplicationFault& fault,
-                           FaultingModuleOrigin origin,
-                           std::string_view company) {
+void AddModuleSentence(const ApplicationFault& fault,
+                       FaultingModuleOrigin origin, std::string_view company,
+                       EventInsight* out) {
   if (IsUnknownModule(fault.module_name)) {
-    return "Windows could not tell which file was running.";
+    out->AddSummary(ExplanationById("app_crash.file.unknown"));
+    return;
   }
-  const std::string& module = fault.module_name;
+  const ipc::ExplanationValue file{"file", fault.module_name};
+  const ipc::ExplanationValue from{"company", std::string(company)};
   switch (origin) {
     case FaultingModuleOrigin::App:
-      if (EqualsIgnoreCase(module, fault.app_name)) {
-        return "The error happened in the app's own program file.";
+      if (EqualsIgnoreCase(fault.module_name, fault.app_name)) {
+        out->AddSummary(ExplanationById("app_crash.file.own_program"));
+      } else {
+        out->AddSummary(ExplanationById("app_crash.file.own_file"), {file});
       }
-      return "The error happened in " + module + ", one of the app's own files.";
+      return;
     case FaultingModuleOrigin::Windows:
-      return "The error surfaced in " + module +
-             ", a Windows file. This usually means the app itself, or "
-             "something running inside it, caused it.";
+      out->AddSummary(ExplanationById("app_crash.file.windows"), {file});
+      return;
     case FaultingModuleOrigin::Driver:
-      return "The error happened in " + module + ", part of a device driver" +
-             (company.empty() ? std::string()
-                              : " from " + std::string(company)) +
-             ".";
+      if (company.empty()) {
+        out->AddSummary(ExplanationById("app_crash.file.driver"), {file});
+      } else {
+        out->AddSummary(ExplanationById("app_crash.file.driver_of_company"),
+                        {file, from});
+      }
+      return;
     case FaultingModuleOrigin::Other:
-      return "The error happened in " + module + ", a file from " +
-             (company.empty() ? std::string("another program")
-                              : std::string(company)) +
-             " that was loaded into the app.";
+      if (company.empty()) {
+        out->AddSummary(ExplanationById("app_crash.file.other_program"),
+                        {file});
+      } else {
+        out->AddSummary(ExplanationById("app_crash.file.other_company"),
+                        {file, from});
+      }
+      return;
     case FaultingModuleOrigin::Unknown:
       break;
   }
-  return "The error happened in " + module + ".";
+  out->AddSummary(ExplanationById("app_crash.file.origin_unknown"), {file});
 }
 
-std::string Recommendation(const ApplicationFault& fault,
-                           FaultingModuleOrigin origin) {
-  switch (origin) {
-    case FaultingModuleOrigin::Driver:
-      return "Update or reinstall the driver from the device maker's "
-             "website.";
-    case FaultingModuleOrigin::Other:
-      return "If " + fault.module_name +
-             " shows up in repeated crashes, update or remove the program it "
-             "belongs to.";
-    default:
-      break;
+void AddCrashRecommendation(const ApplicationFault& fault,
+                            FaultingModuleOrigin origin, EventInsight* out) {
+  if (origin == FaultingModuleOrigin::Driver) {
+    out->AddRecommendation(ExplanationById("app_crash.recommendation.driver"));
+    return;
   }
+  if (origin == FaultingModuleOrigin::Other) {
+    out->AddRecommendation(
+        ExplanationById("app_crash.recommendation.other_program"),
+        {{"file", fault.module_name}});
+    return;
+  }
+  ExceptionCause cause = ExceptionCause::ProgramError;
   if (fault.exception_code) {
     if (const ExceptionInfo* info = FindException(*fault.exception_code)) {
-      return std::string(ExceptionCauseRecommendation(info->cause));
+      cause = info->cause;
     }
   }
-  return std::string(
-      ExceptionCauseRecommendation(ExceptionCause::ProgramError));
+  out->AddRecommendation(ExceptionCauseRecommendation(cause));
 }
 
 }  // namespace
@@ -202,11 +215,10 @@ EventInsight ExplainApplicationFault(const ApplicationFault& fault,
       ClassifyFaultingModule(fault, module_company);
   const std::string app = AppDisplayName(fault.app_name);
   EventInsight out;
-  out.title = app + " Crashed";
-  out.summary = app + " closed unexpectedly after " +
-                ExceptionPhrase(fault.exception_code) + ". " +
-                ModuleSentence(fault, origin, module_company);
-  out.recommendation = Recommendation(fault, origin);
+  out.AddTitle(ExplanationById("app_crash.title"), {{"app", app}});
+  AddCrashSentence(app, fault.exception_code, &out);
+  AddModuleSentence(fault, origin, module_company, &out);
+  AddCrashRecommendation(fault, origin, &out);
   out.action_required = true;
   out.importance = Importance::High;
   out.category = InsightCategory::Crash;
@@ -216,10 +228,9 @@ EventInsight ExplainApplicationFault(const ApplicationFault& fault,
 EventInsight ExplainApplicationHang(const ApplicationHang& hang) {
   const std::string app = AppDisplayName(hang.app_name);
   EventInsight out;
-  out.title = app + " Stopped Responding";
-  out.summary = app + " stopped responding and was closed.";
-  out.recommendation =
-      "If this repeats, update the app and check its add-ons or plugins.";
+  out.AddTitle(ExplanationById("app_hang.title"), {{"app", app}});
+  out.AddSummary(ExplanationById("app_hang.summary"), {{"app", app}});
+  out.AddRecommendation(ExplanationById("app_hang.recommendation"));
   out.action_required = false;
   out.importance = Importance::Medium;
   out.category = InsightCategory::Crash;

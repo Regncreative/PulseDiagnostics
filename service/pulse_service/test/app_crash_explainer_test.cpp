@@ -204,7 +204,7 @@ void TestOtherAndWindowsWording() {
   EventInsight windows = ExplainApplicationFault(fault, "Microsoft Corporation");
   CHECK(Contains(windows.summary, "a Windows file"));
   CHECK(windows.recommendation ==
-        ExceptionCauseRecommendation(ExceptionCause::ProgramError));
+        ExceptionCauseRecommendation(ExceptionCause::ProgramError).english);
 
   fault.exception_code = 0xDEADBEEF;
   CHECK(Contains(ExplainApplicationFault(fault, "").summary,

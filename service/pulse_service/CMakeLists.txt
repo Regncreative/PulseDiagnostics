@@ -278,6 +278,29 @@ target_include_directories(secure_boot_rules_tests PRIVATE
 target_link_libraries(secure_boot_rules_tests PRIVATE pulse_wire)
 add_test(NAME secure_boot_rules_tests COMMAND secure_boot_rules_tests)
 
+# Also compares shared/explanation_texts/en.json, which the app reads, with the
+# texts of the service (ADR-017). To update the file, run it with --write.
+add_executable(explanation_texts_tests
+  test/explanation_texts_test.cpp
+  src/ipc/event_mapper.cpp
+  src/intelligence/event_intelligence.cpp
+  src/intelligence/crash_explainer.cpp
+  src/intelligence/wake_explainer.cpp
+  src/intelligence/bugcheck_catalog.cpp
+  src/intelligence/app_crash_explainer.cpp
+  src/intelligence/exception_catalog.cpp
+)
+target_include_directories(explanation_texts_tests PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}/src"
+  "${PULSE_ROOT}/shared/pulse_protocol/cpp"
+  "${PULSE_ROOT}/shared/pulse_common/include"
+)
+target_link_libraries(explanation_texts_tests PRIVATE pulse_wire)
+add_test(NAME explanation_texts_tests
+  COMMAND explanation_texts_tests
+    "${PULSE_ROOT}/shared/explanation_texts/en.json"
+)
+
 add_executable(disk_health_tests
   test/disk_health_test.cpp
   src/collectors/disk_health.cpp

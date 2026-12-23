@@ -69,6 +69,18 @@ class Importance {
   static const int critical = 3;
 }
 
+/// The text a title, summary or recommendation was made from (ADR-017).
+class ExplanationText {
+  ExplanationText({this.id = '', Map<String, String>? values})
+      : values = values ?? <String, String>{};
+
+  /// An ID of `shared/explanation_texts/en.json`.
+  String id;
+
+  /// Names, paths and codes by the name the text uses for them.
+  Map<String, String> values;
+}
+
 class TimelineEvent {
   TimelineEvent({
     this.eventId = '',
@@ -104,7 +116,12 @@ class TimelineEvent {
     this.relatedActivityId = '',
     this.levelName = '',
     this.rawXml = '',
-  });
+    List<ExplanationText>? titleTexts,
+    List<ExplanationText>? summaryTexts,
+    List<ExplanationText>? recommendationTexts,
+  })  : titleTexts = titleTexts ?? <ExplanationText>[],
+        summaryTexts = summaryTexts ?? <ExplanationText>[],
+        recommendationTexts = recommendationTexts ?? <ExplanationText>[];
   String eventId;
   int timestampUnixMs;
   String timestampIso;
@@ -138,6 +155,16 @@ class TimelineEvent {
   String relatedActivityId;
   String levelName;
   String rawXml;
+
+  /// What [title] was made from; empty when Windows wrote it, or when the
+  /// service does not send it yet.
+  List<ExplanationText> titleTexts;
+
+  /// What [summary] was made from, one entry per part.
+  List<ExplanationText> summaryTexts;
+
+  /// What [recommendation] was made from.
+  List<ExplanationText> recommendationTexts;
 }
 
 class GetTimelineEventDetail {
@@ -1713,9 +1740,15 @@ class CrashGroup {
     List<int>? occurrenceUnixMs,
     List<CrashVersion>? versions,
     List<CrashOccurrence>? recent,
+    List<ExplanationText>? titleTexts,
+    List<ExplanationText>? summaryTexts,
+    List<ExplanationText>? recommendationTexts,
   })  : occurrenceUnixMs = occurrenceUnixMs ?? <int>[],
         versions = versions ?? <CrashVersion>[],
-        recent = recent ?? <CrashOccurrence>[];
+        recent = recent ?? <CrashOccurrence>[],
+        titleTexts = titleTexts ?? <ExplanationText>[],
+        summaryTexts = summaryTexts ?? <ExplanationText>[],
+        recommendationTexts = recommendationTexts ?? <ExplanationText>[];
   CrashKind kind;
   String key;
   String subject;
@@ -1737,6 +1770,10 @@ class CrashGroup {
   List<CrashVersion> versions;
   /// Newest first; capped by the service.
   List<CrashOccurrence> recent;
+  /// As in [TimelineEvent].
+  List<ExplanationText> titleTexts;
+  List<ExplanationText> summaryTexts;
+  List<ExplanationText> recommendationTexts;
 }
 
 class GetCrashHistory {
@@ -1952,6 +1989,21 @@ Uint8List _encodeError(ErrorResponse m) {
   return out.toBytes();
 }
 
+void _writeExplanationTexts(
+    int field, List<ExplanationText> texts, BytesBuilder out) {
+  for (final text in texts) {
+    final entry = BytesBuilder();
+    _writeString(1, text.id, entry);
+    text.values.forEach((name, value) {
+      final pair = BytesBuilder();
+      _writeString(1, name, pair);
+      _writeString(2, value, pair);
+      _writeBytesField(2, pair.toBytes(), entry);
+    });
+    _writeBytesField(field, entry.toBytes(), out);
+  }
+}
+
 Uint8List _encodeTimelineEvent(TimelineEvent m) {
   final out = BytesBuilder();
   _writeString(1, m.eventId, out);
@@ -1987,6 +2039,9 @@ Uint8List _encodeTimelineEvent(TimelineEvent m) {
   _writeString(31, m.relatedActivityId, out);
   _writeString(32, m.levelName, out);
   _writeString(33, m.rawXml, out);
+  _writeExplanationTexts(34, m.titleTexts, out);
+  _writeExplanationTexts(35, m.summaryTexts, out);
+  _writeExplanationTexts(36, m.recommendationTexts, out);
   return out.toBytes();
 }
 
@@ -2930,6 +2985,9 @@ Uint8List _encodeCrashGroup(CrashGroup m) {
   for (final occurrence in m.recent) {
     _writeBytesField(18, _encodeCrashOccurrence(occurrence), out);
   }
+  _writeExplanationTexts(19, m.titleTexts, out);
+  _writeExplanationTexts(20, m.summaryTexts, out);
+  _writeExplanationTexts(21, m.recommendationTexts, out);
   return out.toBytes();
 }
 
@@ -3258,6 +3316,44 @@ ErrorResponse _decodeError(Uint8List data) {
   return m;
 }
 
+ExplanationText _decodeExplanationText(Uint8List data) {
+  final r = _Reader(data);
+  final m = ExplanationText();
+  while (r.hasMore) {
+    final tag = r.readVarint();
+    final field = tag >> 3;
+    final wire = tag & 7;
+    if (field == 1 && wire == 2) {
+      m.id = r.readString();
+    } else if (field == 2 && wire == 2) {
+      final (name, value) = _decodeExplanationValue(r.readBytes());
+      m.values[name] = value;
+    } else {
+      r.skip(wire);
+    }
+  }
+  return m;
+}
+
+(String, String) _decodeExplanationValue(Uint8List data) {
+  final r = _Reader(data);
+  var name = '';
+  var value = '';
+  while (r.hasMore) {
+    final tag = r.readVarint();
+    final field = tag >> 3;
+    final wire = tag & 7;
+    if (field == 1 && wire == 2) {
+      name = r.readString();
+    } else if (field == 2 && wire == 2) {
+      value = r.readString();
+    } else {
+      r.skip(wire);
+    }
+  }
+  return (name, value);
+}
+
 TimelineEvent _decodeTimelineEvent(Uint8List data) {
   final r = _Reader(data);
   final m = TimelineEvent();
@@ -3331,6 +3427,12 @@ TimelineEvent _decodeTimelineEvent(Uint8List data) {
       m.levelName = r.readString();
     } else if (field == 33 && wire == 2) {
       m.rawXml = r.readString();
+    } else if (field == 34 && wire == 2) {
+      m.titleTexts.add(_decodeExplanationText(r.readBytes()));
+    } else if (field == 35 && wire == 2) {
+      m.summaryTexts.add(_decodeExplanationText(r.readBytes()));
+    } else if (field == 36 && wire == 2) {
+      m.recommendationTexts.add(_decodeExplanationText(r.readBytes()));
     } else {
       r.skip(wire);
     }
@@ -5224,6 +5326,12 @@ CrashGroup _decodeCrashGroup(Uint8List data) {
       m.versions.add(_decodeCrashVersion(r.readBytes()));
     } else if (field == 18 && wire == 2) {
       m.recent.add(_decodeCrashOccurrence(r.readBytes()));
+    } else if (field == 19 && wire == 2) {
+      m.titleTexts.add(_decodeExplanationText(r.readBytes()));
+    } else if (field == 20 && wire == 2) {
+      m.summaryTexts.add(_decodeExplanationText(r.readBytes()));
+    } else if (field == 21 && wire == 2) {
+      m.recommendationTexts.add(_decodeExplanationText(r.readBytes()));
     } else {
       r.skip(wire);
     }

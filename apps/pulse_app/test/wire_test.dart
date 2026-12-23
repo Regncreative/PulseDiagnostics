@@ -153,6 +153,47 @@ void main() {
     expect(d.event.rawXml, '<Event/>');
   });
 
+  test('explanation texts are encoded as the service encodes them', () {
+    // pulse_wire_test.cpp checks the same bytes.
+    final tail = [
+      0x92, 0x02, 0x0B, 0x0A, 0x01, ...'t'.codeUnits, // title_texts
+      0x12, 0x06, 0x0A, 0x01, ...'a'.codeUnits, 0x12, 0x01, ...'b'.codeUnits,
+      0x9A, 0x02, 0x04, 0x0A, 0x02, ...'s1'.codeUnits, // summary_texts
+      0x9A, 0x02, 0x04, 0x0A, 0x02, ...'s2'.codeUnits,
+      0xA2, 0x02, 0x03, 0x0A, 0x01, ...'r'.codeUnits, // recommendation_texts
+    ];
+
+    final encoded = encodeEnvelope(
+      Envelope(
+        requestId: 17,
+        body: TimelineEvent(
+          titleTexts: [
+            ExplanationText(id: 't', values: {'a': 'b'}),
+          ],
+          summaryTexts: [ExplanationText(id: 's1'), ExplanationText(id: 's2')],
+          recommendationTexts: [ExplanationText(id: 'r')],
+        ),
+      ),
+    );
+    expect(encoded.sublist(encoded.length - tail.length), tail);
+
+    final event = decodeEnvelope(encoded).body! as TimelineEvent;
+    expect(event.titleTexts.single.id, 't');
+    expect(event.titleTexts.single.values, {'a': 'b'});
+    expect(event.summaryTexts.map((text) => text.id), ['s1', 's2']);
+    expect(event.recommendationTexts.single.id, 'r');
+  });
+
+  test('an event of an older service has no explanation texts', () {
+    final event = decodeEnvelope(
+      encodeEnvelope(Envelope(requestId: 18, body: TimelineEvent(title: 'A'))),
+    ).body! as TimelineEvent;
+    expect(event.title, 'A');
+    expect(event.titleTexts, isEmpty);
+    expect(event.summaryTexts, isEmpty);
+    expect(event.recommendationTexts, isEmpty);
+  });
+
   test('GetTimelineSnapshot asks for one log alone, as the service reads it',
       () {
     // pulse_wire_test.cpp checks the same bytes.
@@ -391,6 +432,16 @@ void main() {
                 version: '1.0.9170',
               ),
             ],
+            titleTexts: [
+              ExplanationText(
+                id: 'app_crash.title',
+                values: {'app': 'Discord'},
+              ),
+            ],
+            summaryTexts: [ExplanationText(id: 'app_crash.file.unknown')],
+            recommendationTexts: [
+              ExplanationText(id: 'app_crash.recommendation.driver'),
+            ],
           ),
         ],
       ),
@@ -411,6 +462,13 @@ void main() {
     expect(group.versions.single.version, '1.0.9170');
     expect(group.recent.single.recordId, 9876543210);
     expect(group.recent.single.channel, 'Application');
+    expect(group.titleTexts.single.id, 'app_crash.title');
+    expect(group.titleTexts.single.values, {'app': 'Discord'});
+    expect(group.summaryTexts.single.id, 'app_crash.file.unknown');
+    expect(
+      group.recommendationTexts.single.id,
+      'app_crash.recommendation.driver',
+    );
   });
 
   test('Event Log channel messages roundtrip', () {

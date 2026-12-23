@@ -5,6 +5,8 @@
 #include "collectors/event_log_channels.hpp"
 #include "collectors/event_log_collector.hpp"
 #include "diagnostics/service_identity.hpp"
+#include "intelligence/event_intelligence.hpp"
+#include "intelligence/explanation_texts.hpp"
 #include "ipc/event_mapper.hpp"
 #include "ipc/reply_frame.hpp"
 #include "logging/logger.hpp"
@@ -1388,15 +1390,19 @@ void IpcServer::InjectTestEvent() {
   event.win_event_id = 0;
   event.record_id = 0;
   event.computer_name = "";
-  event.title = "Diagnostics test event";
-  event.summary =
-      "Synthetic event generated from Pulse Diagnostics. "
-      "This was not written to the Windows Event Log.";
+  EventInsight insight;
+  insight.AddTitle(ExplanationById("test_event.title"));
+  insight.AddSummary(ExplanationById("test_event.summary"));
+  insight.AddRecommendation(ExplanationById("test_event.recommendation"));
+  event.title = std::move(insight.title);
+  event.title_texts = std::move(insight.title_texts);
+  event.summary = std::move(insight.summary);
+  event.summary_texts = std::move(insight.summary_texts);
+  event.recommendation = std::move(insight.recommendation);
+  event.recommendation_texts = std::move(insight.recommendation_texts);
   event.technical_summary =
       "InjectDiagnosticsTestEvent — UI/pipeline verification only.";
   event.message = event.summary;
-  event.recommendation =
-      "If this appears on Timeline, live IPC push is working.";
   event.action_required = false;
   event.importance = ipc::Importance::Low;
   event.category = "diagnostics";

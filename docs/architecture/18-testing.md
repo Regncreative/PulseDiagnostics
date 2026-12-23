@@ -18,7 +18,7 @@ Runs on `push` to `master`/`main` and on pull requests:
 | **flutter** | `flutter analyze` + `flutter test` in `apps/pulse_app` |
 | **store_msix** | Builds and validates the Store MSIX (`package_msix_store.ps1`) |
 
-Service `ctest` targets today include `pulse_wire_tests`, `event_humanizer_tests`, `event_intelligence_tests`, `crash_explainer_tests`, the inventory collector tests and `ipc_client_thread_lifetime_test`. Release packages are built by `release.yml` (see [25](25-beta-release.md)), not by CI. Optional IPC ping tools are build artifacts, not CI gates.
+Service `ctest` targets today include `pulse_wire_tests`, `event_humanizer_tests`, `event_intelligence_tests`, `crash_explainer_tests`, `explanation_texts_tests`, the inventory collector tests and `ipc_client_thread_lifetime_test`. Release packages are built by `release.yml` (see [25](25-beta-release.md)), not by CI. Optional IPC ping tools are build artifacts, not CI gates.
 
 ## Unit
 
@@ -28,6 +28,7 @@ Service `ctest` targets today include `pulse_wire_tests`, `event_humanizer_tests
 - Dedup by channel+record_id
 - Event humanizer + intelligence rules
 - Crash explainer: Kernel-Power 41, bug check 1001, WHEA (`crash_explainer_tests`)
+- Explanation texts: every explanation can be put together from its text IDs and values, and `shared/explanation_texts/en.json` is up to date (`explanation_texts_tests`)
 
 ## Integration
 

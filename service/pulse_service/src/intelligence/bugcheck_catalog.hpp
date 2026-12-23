@@ -1,5 +1,7 @@
 #pragma once
 
+#include "intelligence/explanation_texts.hpp"
+
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -31,10 +33,11 @@ struct BugcheckInfo {
 [[nodiscard]] const BugcheckInfo* FindBugcheck(std::uint32_t code);
 
 /// One-sentence explanation of what the cause usually means.
-[[nodiscard]] std::string_view BugcheckCauseExplanation(BugcheckCause cause);
+[[nodiscard]] ExplanationTemplate BugcheckCauseExplanation(BugcheckCause cause);
 
 /// What the user can check next; empty when nothing is worth doing.
-[[nodiscard]] std::string_view BugcheckCauseRecommendation(BugcheckCause cause);
+[[nodiscard]] ExplanationTemplate BugcheckCauseRecommendation(
+    BugcheckCause cause);
 
 /// "0x0000000A" — the eight-digit form Microsoft documents stop codes in.
 [[nodiscard]] std::string FormatBugcheckCode(std::uint32_t code);

@@ -126,33 +126,23 @@ std::optional<std::string> FindDumpPath(std::string_view text) {
   return std::nullopt;
 }
 
-/// "Stop code: NAME (0x0000000A). <why>" — the shared blue-screen sentence.
-std::string DescribeStopCode(std::uint32_t code) {
-  const BugcheckInfo* info = FindBugcheck(code);
-  std::string text = "Stop code: ";
-  if (info != nullptr) {
-    text += std::string(info->name) + " (" + FormatBugcheckCode(code) + "). ";
-    text += std::string(BugcheckCauseExplanation(info->cause));
-  } else {
-    text += FormatBugcheckCode(code) + ".";
-  }
-  return text;
-}
-
-std::string StopCodeRecommendation(std::uint32_t code) {
-  const BugcheckInfo* info = FindBugcheck(code);
-  if (info != nullptr) {
-    return std::string(BugcheckCauseRecommendation(info->cause));
-  }
-  return "Look up this stop code in Microsoft's Bug Check Code Reference and "
-         "check recently installed drivers or hardware.";
-}
-
-EventInsight BlueScreenInsight(std::string title, std::uint32_t code) {
+/// "Stop code: NAME (0x0000000A). <why>" and what to check next.
+EventInsight BlueScreenInsight(const ExplanationTemplate& title,
+                               std::uint32_t code) {
   EventInsight out;
-  out.title = std::move(title);
-  out.summary = DescribeStopCode(code);
-  out.recommendation = StopCodeRecommendation(code);
+  out.AddTitle(title);
+  if (const BugcheckInfo* info = FindBugcheck(code)) {
+    out.AddSummary(ExplanationById("blue_screen.stop_code"),
+                   {{"name", std::string(info->name)},
+                    {"code", FormatBugcheckCode(code)}});
+    out.AddSummary(BugcheckCauseExplanation(info->cause));
+    out.AddRecommendation(BugcheckCauseRecommendation(info->cause));
+  } else {
+    out.AddSummary(ExplanationById("blue_screen.stop_code_without_name"),
+                   {{"code", FormatBugcheckCode(code)}});
+    out.AddRecommendation(
+        ExplanationById("blue_screen.recommendation.unknown_code"));
+  }
   out.action_required = !out.recommendation.empty();
   out.importance = Importance::Critical;
   out.category = InsightCategory::Crash;
@@ -168,34 +158,26 @@ std::optional<EventInsight> ExplainUnexpectedRestart(
 
   EventInsight out;
   if (restart->stop_code) {
-    out = BlueScreenInsight("Windows Restarted After a Blue Screen",
+    out = BlueScreenInsight(ExplanationById("blue_screen.title_restarted"),
                             *restart->stop_code);
   } else if (restart->power_button_held) {
-    out.title = "PC Was Forced Off With the Power Button";
-    out.summary =
-        "The power button was held down to turn the PC off, usually because "
-        "it had stopped responding.";
-    out.recommendation =
-        "If Windows had frozen, look at the events just before this restart.";
+    out.AddTitle(ExplanationById("restart.power_button.title"));
+    out.AddSummary(ExplanationById("restart.power_button.summary"));
+    out.AddRecommendation(
+        ExplanationById("restart.power_button.recommendation"));
     out.action_required = false;
     out.importance = Importance::High;
     out.category = InsightCategory::Power;
   } else {
-    out.title = "PC Lost Power or Stopped Suddenly";
-    out.summary =
-        "The PC turned off without recording an error. This usually means a "
-        "power cut, a drained battery, a faulty or underpowered power supply, "
-        "overheating, or a complete freeze.";
-    out.recommendation =
-        "If it repeats, check the power supply and cables, temperatures and "
-        "any overclocking. New hardware such as a CPU or graphics card may "
-        "need a stronger power supply.";
+    out.AddTitle(ExplanationById("restart.power_loss.title"));
+    out.AddSummary(ExplanationById("restart.power_loss.summary"));
+    out.AddRecommendation(ExplanationById("restart.power_loss.recommendation"));
     out.action_required = true;
     out.importance = Importance::Critical;
     out.category = InsightCategory::Power;
   }
   if (restart->during_sleep) {
-    out.summary += " It happened while the PC was going to sleep or waking up.";
+    out.AddSummary(ExplanationById("restart.during_sleep"));
   }
   return out;
 }
@@ -205,13 +187,15 @@ std::optional<EventInsight> ExplainBugcheck(const ipc::TimelineEvent& event) {
   if (!code) {
     return std::nullopt;
   }
-  EventInsight out = BlueScreenInsight("Windows Crashed With a Blue Screen", *code);
+  EventInsight out =
+      BlueScreenInsight(ExplanationById("blue_screen.title_crashed"), *code);
   auto dump = FindDumpPath(event.raw_xml);
   if (!dump) {
     dump = FindDumpPath(event.message);
   }
   if (dump) {
-    out.summary += " A crash dump was saved to " + DecodeXmlEntities(*dump) + ".";
+    out.AddSummary(ExplanationById("blue_screen.dump_saved"),
+                   {{"path", DecodeXmlEntities(*dump)}});
   }
   return out;
 }
@@ -225,17 +209,16 @@ std::optional<EventInsight> ExplainServiceCrash(
     return std::nullopt;
   }
   EventInsight out;
-  out.title = ContainsIgnoreCase(*name, "service") ? *name + " Crashed"
-                                                   : *name + " Service Crashed";
-  out.summary = "The " + *name + " service stopped unexpectedly.";
+  out.AddTitle(ContainsIgnoreCase(*name, "service")
+                   ? ExplanationById("service_crash.title_name_only")
+                   : ExplanationById("service_crash.title"),
+               {{"service", *name}});
+  out.AddSummary(ExplanationById("service_crash.summary"),
+                 {{"service", *name}});
   if (event.win_event_id == kServiceCrashWithRecoveryEventId) {
-    out.summary +=
-        " Windows will take the recovery action set for it, usually a "
-        "restart.";
+    out.AddSummary(ExplanationById("service_crash.recovery_action"));
   }
-  out.recommendation =
-      "If it keeps happening, update or reinstall the program the service "
-      "belongs to.";
+  out.AddRecommendation(ExplanationById("service_crash.recommendation"));
   out.action_required = true;
   out.importance = Importance::High;
   out.category = InsightCategory::Service;
@@ -249,27 +232,18 @@ std::optional<EventInsight> ExplainHardwareError(
   switch (event.severity) {
     case ipc::Severity::Critical:
     case ipc::Severity::Error:
-      out.title = "Hardware Reported a Fatal Error";
-      out.summary =
-          "A hardware component (processor, memory, a PCIe device or the "
-          "motherboard) reported an error it could not fix. Windows usually "
-          "stops with a blue screen when this happens.";
-      out.recommendation =
-          "Remove any overclock, check temperatures and the power supply, and "
-          "run Windows Memory Diagnostic. The event details name the "
-          "component that reported it.";
+      out.AddTitle(ExplanationById("hardware_error.fatal.title"));
+      out.AddSummary(ExplanationById("hardware_error.fatal.summary"));
+      out.AddRecommendation(
+          ExplanationById("hardware_error.fatal.recommendation"));
       out.action_required = true;
       out.importance = Importance::Critical;
       return out;
     case ipc::Severity::Warning:
-      out.title = "Hardware Corrected an Error";
-      out.summary =
-          "A hardware component detected an error and fixed it on its own. "
-          "One is harmless; many in a short time can point to failing "
-          "hardware, an unstable overclock or a loose card.";
-      out.recommendation =
-          "Only worth checking if it keeps repeating. The event details name "
-          "the component.";
+      out.AddTitle(ExplanationById("hardware_error.corrected.title"));
+      out.AddSummary(ExplanationById("hardware_error.corrected.summary"));
+      out.AddRecommendation(
+          ExplanationById("hardware_error.corrected.recommendation"));
       out.action_required = false;
       out.importance = Importance::Medium;
       return out;
