@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **History**: PulseService records once a minute how busy the PC is and which apps use the most, and keeps the last seven days on this PC. No window titles, files or websites are recorded. Settings → Privacy turns it off, shows its size and deletes it, and Pulse tells about it once after the update. Other Windows users of the PC see the sum of your apps, not their names.
+- **History**: PulseService records once a minute how busy the PC is and which apps use the most, and keeps the last seven days on this PC. No window titles, files or websites are recorded. Settings → Privacy turns it off, shows its size and deletes it, and Pulse tells about it once after the update. Uninstalling deletes it too. Other Windows users of the PC see the sum of your apps, not their names.
 - The **Timeline** shows the events next to what the PC was doing: a chart of processor, memory, disk, network and graphics card, and the apps that used the most at that moment. The time bar at the bottom covers the last 24 hours. A click on it, on the chart or on an event shows that moment, with the time the PC was asleep or off marked.
 - **System Health** shows a picked moment of the last 24 hours in the same columns as now.
 - **History** page (Ctrl+8): the last seven days, one row each, with a sentence, the day's chart and its problems. An event or a whole day opens on the Timeline.

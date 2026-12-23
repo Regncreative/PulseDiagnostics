@@ -40,7 +40,10 @@ flowchart TB
 | SQLite writer | Durable inserts, purge |
 | IOCP workers (2) | Pipe I/O; drain per-connection live queues |
 
-No ETW `ProcessTrace` threads. No WMI poll threads.
+| Metric sampler | The only caller of the health collector: every second for live clients, every 10 s for the recorder alone, otherwise it waits ([44](44-metric-history.md)) |
+| Metric recorder | The only writer of `metrics.db`; looks up who signed in; purges. Samples reach it through a queue, so the sampler never waits for the disk |
+
+No WMI poll threads. The ETW thread of System Health is described in [ADR-009](decisions/ADR-009-health-network-etw.md).
 
 ---
 
@@ -53,6 +56,8 @@ No ETW `ProcessTrace` threads. No WMI poll threads.
 | Live queues | **No shared ring head** |
 | SQLite | Single writer thread; readers on IOCP for queries |
 | Ingest → IPC | **Never** synchronous pipe write from ingest |
+| Sampler → recorder | `MetricRecorder::Add` only takes the short lock around the samples, never the one around the file |
+| `metrics.db` | One writer; client threads read under the recorder's file lock |
 
 ---
 

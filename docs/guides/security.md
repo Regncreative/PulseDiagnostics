@@ -34,6 +34,15 @@ Diagnostic data never leaves this PC, and there is no setting that changes that.
 - Redirects are never followed and system or environment proxies are ignored, so a local server cannot pass your data on.
 - The optional **LM Studio API key** is kept in Windows Credential Manager (this PC only, not roaming). It is never written to settings, the settings export, logs, reports or diagnostics bundles. *Reset all settings* removes it.
 
+## The history on this PC
+
+PulseService records once a minute how busy the PC is and which apps use the most, and keeps the last **7 days**. Only then can Pulse tell what was going on when a problem happened.
+
+- **Recorded:** use of processor, memory, disk, network and graphics card, and the file names of the apps that used the most, such as `chrome.exe`.
+- **Never recorded:** window titles, file paths, command lines, websites, addresses, or anything you typed or opened.
+- **Who sees it:** everyone who uses this PC sees the totals and the apps of Windows. Your own apps are named only to you; other users see their sum. The file can be opened only by PulseService, SYSTEM and administrators. Administrators can read every file on a PC.
+- **Your choice:** *Settings → Privacy → History* turns it off, shows its size and deletes it. Any user of the PC may do that. Uninstalling Pulse deletes it too; with the Microsoft Store edition, use *Delete history* before you uninstall.
+
 ## Exports and shared reports
 
 - Reports, Timeline exports and diagnostics bundles are written to **Downloads\Pulse** (or a folder you choose). Nothing is uploaded.

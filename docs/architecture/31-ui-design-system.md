@@ -24,7 +24,7 @@ Accent-derived tokens (`accentMuted`, `accentSoft`, `onAccent`, `focusRing`) are
 
 `PulseTheme.dark({Color? accent})` / `PulseTheme.light({Color? accent})` return full `ThemeData` with `extensions: [PulseThemeData...]`.
 
-Layout constants (`sidebarWidth`, `pagePad*`, `window*`, icon sizes) remain static on `PulseTokens` / `PulseThemeData`.
+Layout constants (`pagePad*`, `window*`, icon sizes) remain static on `PulseTokens` / `PulseThemeData`.
 
 ## Accent presets
 
@@ -92,6 +92,21 @@ Folder: `apps/pulse_app/lib/presentation/design_system/`
 
 Barrel: `design_system.dart` (also re-exports key existing components).
 
+## Page layout (ADR-018)
+
+Pages are built from lines and columns that reach the window edges, not from framed cards. Shared parts in `presentation/components/`:
+
+| Widget | Role |
+|--------|------|
+| `PulseTopBar` | Logo, pages by name, *More*, connection, search, theme, settings |
+| `PulsePageHeadline` | The sentence a page starts with; `titleStyle` is the size of every page title |
+| `PulsePageColumns` | Columns below a line under the title |
+| `PulseSideNav` | Sections of Settings, Diagnostics and Inventory |
+| `PulseSidePanel` | Details of a selected item, at the right edge |
+| `PulseDotChips` | Choices with a colored dot: resources, crash categories |
+
+Each resource has one color on every page (`PulseThemeData.resources`, read through `resource_usage.dart`), whatever its load. Colors and scales: ADR-018 B5.
+
 ## Migration guidance
 
 1. New UI: prefer `context.pulseTheme` and design-system widgets.
@@ -103,10 +118,10 @@ Barrel: `design_system.dart` (also re-exports key existing components).
 
 ## Accessibility & reduced motion
 
-- **Sidebar / command palette:** nav tiles and the palette search field expose `Semantics` labels for screen readers and automation.
+- **Top bar / command palette:** page buttons and the palette search field expose `Semantics` labels for screen readers and automation.
 - **Focus:** primary `PulseButton`s wrap with `PulseFocus` (Windows-style focus ring) for keyboard users.
 - **Text size:** Settings → Appearance → Text size (`textScale` 0.9–1.3) multiplies with compact mode in `PulseApp`’s `MediaQuery` builder.
-- **Reduced motion:** `SettingsController.animationsEnabled` sets `MediaQuery.disableAnimations`. Page transitions (`AppShell` `AnimatedSwitcher`), command palette fade/scale, `PulseSection` expand, and sidebar selection honor that flag (duration → `Duration.zero`). Prefer `MediaQuery.disableAnimationsOf(context)` over ad-hoc checks.
+- **Reduced motion:** `SettingsController.animationsEnabled` sets `MediaQuery.disableAnimations`. Page transitions (`AppShell` `AnimatedSwitcher`), command palette fade/scale, `PulseSection` expand, and the page selection honor that flag (duration → `Duration.zero`). Prefer `MediaQuery.disableAnimationsOf(context)` over ad-hoc checks.
 - **Motion speed:** when animations are on, shell page transitions use `PulseTokens.scaleMotion(PulseTokens.motionPage, settings.animationSpeed)`.
 - **Performance:** `PulseSection` takes a `WidgetBuilder` and builds body content only while expanded.
 

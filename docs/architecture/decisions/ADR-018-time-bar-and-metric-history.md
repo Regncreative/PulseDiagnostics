@@ -102,6 +102,7 @@ CREATE TABLE app_minute (
 - **7 days**, purged every hour. `secure_delete` overwrites removed rows.
 - **On by default**, because a history that starts after the problem is of no use. The first start after the update shows a notice that says what is kept, for how long and that it stays on this PC, with *Turn off* next to *OK*.
 - *Settings > Privacy > History*: on or off, the size of the file, and *Delete history*. Turning it off also asks whether to delete what exists.
+- Uninstalling Pulse deletes the history. The Store edition has no uninstall step of its own; there *Delete history* does it.
 - The setting belongs to the PC, not to a user, and any user may turn it off or delete everything. The worst case is a lost week of measurements; the other way round, one user could force recording on another.
 - Exports of recorded data go through the masking of `features/privacy`.
 
@@ -131,7 +132,7 @@ Additive, protocol version stays 1. Numbers are assigned with the code.
 | `GetMetricRecording`, `SetMetricRecording` / `MetricRecording` | on or off, since when, file size, last error; delete |
 | `GetTimelineSnapshot`: time range and *problems only* | events around a moment, and the warnings and problems of a day. Without it, 500 events shared by all logs do not reach back a week. *Problems* are the levels warning, error and critical, which Windows can filter itself; the rules of Pulse change the importance of an event, not its level |
 
-An older service answers with "unknown message". The app then says that PulseService must be updated and shows the live 5 minutes.
+An older service answers with "unsupported message". History then says that PulseService must be updated, System Health shows the live 5 minutes, and the Timeline shows its list in full width, without chart and time bar.
 
 #### A7. When it fails
 
@@ -155,7 +156,7 @@ The icon rail goes. One row at the top holds the logo, the pages **by name**, th
 
 #### B3. The picked moment
 
-Timeline and System Health share one state: **now**, or a picked moment. The time bar at the bottom of both pages sets it: the last 24 hours as a strip, warnings and problems as marks, previous and next event, *Back to now*. Keyboard: arrows move one minute, Ctrl with arrows jumps between events. Screen readers hear time and sentence. The other pages have no time bar.
+Timeline and System Health share one state: **now**, or a picked moment. The time bar at the bottom of both pages sets it: the last 24 hours as a strip, warnings and problems as marks, previous and next event, *Back to now*. Keyboard, with the focus on the time bar: arrows move one minute, Ctrl with arrows jumps between events, Escape goes back to now. Screen readers hear time and sentence. The other pages have no time bar.
 
 | Page | Content |
 |------|---------|
