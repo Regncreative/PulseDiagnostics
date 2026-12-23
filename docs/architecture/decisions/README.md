@@ -18,5 +18,6 @@
 | [ADR-014](ADR-014-open-exported-evtx.md) | Open exported .evtx files | **Accepted** |
 | [ADR-015](ADR-015-kernel-activity-via-etw.md) | Kernel activity in the Timeline via ETW (no drivers) | Proposed |
 | [ADR-016](ADR-016-user-selected-event-log-channels.md) | User-selected Event Log channels | Proposed |
+| [ADR-018](ADR-018-time-bar-and-metric-history.md) | Time bar interface and metric history | Proposed |
 
 To change a locked decision, add a new ADR that references the original.
