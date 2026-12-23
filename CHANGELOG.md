@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A long message of an event Pulse cannot explain yet is no longer cut inside a letter. A letter such as "ş" at the cut showed as a replacement character.
+
 ## [1.6.3] — 2026-12-23
 
 ### Changed

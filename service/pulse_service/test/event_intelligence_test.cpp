@@ -1,7 +1,10 @@
 #include "intelligence/event_intelligence.hpp"
 
 #include <cassert>
+#include <cstddef>
+#include <cstdint>
 #include <iostream>
+#include <string>
 
 int main() {
   using namespace pulse;
@@ -222,6 +225,23 @@ int main() {
     ipc::TimelineEvent e;  // no provider, no Event ID
     const auto insight = engine.Analyze(e);
     CHECK(insight.title == "Windows event");
+  }
+
+  // A long message is cut between two letters, never inside one.
+  for (const std::string letter : {"\xC5\x9F", "\xE2\x82\xAC",
+                                   "\xF0\x9F\x98\x80"}) {
+    for (std::size_t before = 170; before <= 180; ++before) {
+      ipc::TimelineEvent e;
+      e.provider_name = "Contoso Backup Agent";
+      e.win_event_id = 7;
+      e.message = std::string(before, 'a') + letter + std::string(50, 'b');
+      const std::string summary = engine.Analyze(e).summary;
+      CHECK(summary.ends_with("..."));
+      const std::string kept = summary.substr(0, summary.size() - 3);
+      CHECK(e.message.starts_with(kept));
+      CHECK(kept.size() <= before || kept.size() >= before + letter.size());
+      CHECK(kept.size() <= 179 && kept.size() + letter.size() > 179);
+    }
   }
 #undef CHECK
 

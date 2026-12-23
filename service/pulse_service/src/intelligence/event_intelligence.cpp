@@ -4,6 +4,7 @@
 #include "intelligence/explanation_texts.hpp"
 #include "intelligence/wake_explainer.hpp"
 #include "util/text_match.hpp"
+#include "util/utf8.hpp"
 
 #include <string_view>
 #include <utility>
@@ -681,7 +682,7 @@ std::string TruncateMessage(std::string_view message, std::size_t max_len) {
   if (first.size() <= max_len) {
     return std::string(first);
   }
-  return std::string(first.substr(0, max_len - 1)) + "...";
+  return std::string(Utf8Prefix(first, max_len - 1)) + "...";
 }
 
 std::string FriendlyProviderName(std::string_view provider) {
