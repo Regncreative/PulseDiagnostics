@@ -5,6 +5,7 @@ import '../../../app/theme/pulse_theme.dart';
 import '../../../presentation/components/pulse_badge.dart';
 import '../../../presentation/components/pulse_focus.dart';
 import '../../../presentation/components/safe_hover.dart';
+import '../../explanations/explanation_translations.dart';
 import '../crash_display.dart';
 
 /// One crash group: what happened in plain language, how often, and when.
@@ -91,7 +92,9 @@ class _CrashGroupTileState extends State<CrashGroupTile> with SafeHoverState {
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               Text(
-                                group.title.isNotEmpty ? group.title : visual.label,
+                                group.title.isNotEmpty
+                                    ? context.explanations.crashTitle(group)
+                                    : visual.label,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: textTheme.titleMedium?.copyWith(
@@ -110,7 +113,7 @@ class _CrashGroupTileState extends State<CrashGroupTile> with SafeHoverState {
                           ),
                           const SizedBox(height: 3),
                           Text(
-                            group.summary,
+                            context.explanations.crashSummary(group),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: textTheme.bodyMedium?.copyWith(

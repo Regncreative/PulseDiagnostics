@@ -15,6 +15,7 @@ import '../../application/settings_controller.dart';
 import '../../application/timeline_library_controller.dart';
 import '../../application/timeline_session_controller.dart';
 import '../../features/channels/channel_display.dart';
+import '../../features/explanations/explanation_translations.dart';
 import '../../features/timeline/timeline_activity.dart';
 import '../../features/privacy/personal_data_redactor.dart';
 import '../../features/timeline/evtx_import.dart';
@@ -22,6 +23,7 @@ import '../../features/timeline/timeline_catch_up.dart';
 import '../../features/timeline/timeline_display.dart';
 import '../../features/timeline/timeline_export.dart';
 import '../../features/timeline/timeline_incident_engine.dart';
+import '../../features/timeline/timeline_incident_texts.dart';
 import '../../features/timeline/timeline_empty_copy.dart';
 import '../../features/timeline/timeline_query.dart';
 import '../../features/timeline/widgets/timeline_details_panel.dart';
@@ -29,6 +31,7 @@ import '../../features/timeline/widgets/timeline_event_tile.dart';
 import '../../features/timeline/widgets/timeline_missed_range_row.dart';
 import '../../features/timeline/widgets/timeline_overview_header.dart';
 import '../../ipc/pulse_ipc_client.dart';
+import '../../l10n/l10n.dart';
 import '../../platform/evtx_file_reader.dart';
 import '../../platform/export_writer.dart';
 import '../components/pulse_app_bar.dart';
@@ -182,8 +185,11 @@ class _TimelinePageState extends State<TimelinePage> {
 
   void _pruneSelection() {
     if (_selectedEventId == null) return;
+    final explanations = context.explanations;
     final stillVisible = _shownEvents.any(
-      (e) => e.eventId == _selectedEventId && _query.matches(e),
+      (e) =>
+          e.eventId == _selectedEventId &&
+          _query.matches(e, explanations: explanations),
     );
     if (!stillVisible) {
       _selectedEventId = null;
@@ -314,10 +320,11 @@ class _TimelinePageState extends State<TimelinePage> {
 
   List<TimelineEvent> _visible(List<TimelineEvent> events) {
     final library = context.read<TimelineLibraryController>();
+    final explanations = context.explanations;
     return pinnedFirst(
       events.where(
         (e) =>
-            _query.matches(e) &&
+            _query.matches(e, explanations: explanations) &&
             (_showHiddenTypes || !library.isHiddenType(e)),
       ),
       (e) => library.isPinned(e.eventId),
@@ -328,8 +335,13 @@ class _TimelinePageState extends State<TimelinePage> {
   int _hiddenMatchingCount(List<TimelineEvent> events) {
     final library = context.read<TimelineLibraryController>();
     if (library.hiddenEventTypes.isEmpty) return 0;
+    final explanations = context.explanations;
     return events
-        .where((e) => library.isHiddenType(e) && _query.matches(e))
+        .where(
+          (e) =>
+              library.isHiddenType(e) &&
+              _query.matches(e, explanations: explanations),
+        )
         .length;
   }
 
@@ -1160,7 +1172,7 @@ class _IncidentGroupTile extends StatelessWidget {
                 expanded ? LucideIcons.chevronDown : LucideIcons.chevronRight,
                 size: 18,
               ),
-              title: Text(incident.title),
+              title: Text(incidentTexts(context.l10n, incident.ruleId).title),
               subtitle: Text(
                 '${incident.memberCount} related · ${incident.rca.confidenceLabel} confidence · rule ${incident.ruleId}',
               ),

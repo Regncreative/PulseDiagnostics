@@ -15,6 +15,7 @@ import '../../application/timeline_session_controller.dart';
 import '../../application/update_check_controller.dart';
 import '../../app/theme/pulse_theme.dart';
 import '../../assistant/local_ai_http.dart';
+import '../../features/explanations/explanation_translations.dart';
 import '../../ipc/pulse_ipc_client.dart';
 import '../../l10n/l10n.dart';
 import '../../platform/browser.dart';
@@ -1798,9 +1799,7 @@ class _HiddenEventTypesGroup extends StatelessWidget {
           if (index > 0) const SoftDivider(indent: 52),
           _SettingsRow(
             icon: LucideIcons.eyeOff,
-            title: type.title.isNotEmpty
-                ? type.title
-                : '${type.provider} ${type.eventId}',
+            title: type.nameIn(texts, context.explanations),
             subtitle: '${type.provider} · ${texts.eventId(type.eventId)}',
             trailing: PulseButton(
               label: texts.hiddenShowAgain,

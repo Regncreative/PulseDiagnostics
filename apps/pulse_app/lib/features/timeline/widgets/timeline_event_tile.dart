@@ -5,6 +5,7 @@ import '../../../app/theme/pulse_theme.dart';
 import '../../../presentation/components/pulse_badge.dart';
 import '../../../presentation/components/pulse_focus.dart';
 import '../../../presentation/components/safe_hover.dart';
+import '../../explanations/explanation_translations.dart';
 import '../timeline_display.dart';
 
 /// Story-feed row (ADR-012): time column, severity node on a vertical rail,
@@ -150,7 +151,7 @@ class _TimelineEventTileState extends State<TimelineEventTile>
                                   crossAxisAlignment: WrapCrossAlignment.center,
                                   children: [
                                     Text(
-                                      event.displayTitle,
+                                      context.explanations.eventTitle(event),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: textTheme.titleMedium?.copyWith(
@@ -174,7 +175,7 @@ class _TimelineEventTileState extends State<TimelineEventTile>
                                 ),
                                 const SizedBox(height: 3),
                                 Text(
-                                  event.displaySummary,
+                                  context.explanations.eventSummary(event),
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: textTheme.bodyMedium?.copyWith(

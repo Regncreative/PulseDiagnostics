@@ -45,6 +45,8 @@ flutter:
   generate: true
   assets:
     - assets/branding/
+    # Translated explanations of events and crashes (ADR-017).
+    - assets/explanation_texts/
   # Midnight typography (ADR-012). SIL OFL 1.1 — see assets/fonts/OFL.txt.
   fonts:
     - family: Geist

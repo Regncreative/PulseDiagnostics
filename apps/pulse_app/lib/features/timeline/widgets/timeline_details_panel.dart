@@ -7,12 +7,15 @@ import 'package:pulse_protocol/pulse_wire.dart';
 import '../../../app/theme/pulse_theme.dart';
 import '../../../application/timeline_library_controller.dart';
 import '../../../ipc/pulse_ipc_client.dart';
+import '../../../l10n/l10n.dart';
 import '../../../presentation/components/pulse_badge.dart';
 import '../../../presentation/utils/pulse_snack.dart';
+import '../../explanations/explanation_translations.dart';
 import '../evtx_import.dart';
 import '../hidden_event_types.dart';
 import '../timeline_display.dart';
 import '../timeline_incident_engine.dart';
+import '../timeline_incident_texts.dart';
 import 'detail_section.dart';
 import 'metadata_table.dart';
 
@@ -224,6 +227,7 @@ class _TimelineDetailsPanelState extends State<TimelineDetailsPanel> {
     final style = event.severityVisual;
     final library = context.watch<TimelineLibraryController>();
     final textTheme = Theme.of(context).textTheme;
+    final explanations = context.explanations;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(0, 4, PulseTokens.pagePadX, 12),
@@ -285,7 +289,7 @@ class _TimelineDetailsPanelState extends State<TimelineDetailsPanel> {
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    event.displayTitle,
+                    explanations.eventTitle(event),
                     style: textTheme.headlineSmall?.copyWith(
                       fontSize: 22,
                       height: 1.25,
@@ -293,7 +297,7 @@ class _TimelineDetailsPanelState extends State<TimelineDetailsPanel> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    event.displaySummary,
+                    explanations.eventSummary(event),
                     style: textTheme.bodyLarge?.copyWith(
                       color: PulseTokens.textSecondary,
                       fontSize: 15,
@@ -360,7 +364,7 @@ class _TimelineDetailsPanelState extends State<TimelineDetailsPanel> {
                   const SizedBox(height: 4),
                   Text(
                     event.showRecommendationSection
-                        ? event.recommendation.trim()
+                        ? context.explanations.eventRecommendation(event)
                         : needsAction
                             ? event.actionGuidance
                             : 'Windows logged this for your information. '
@@ -537,11 +541,12 @@ class _RcaHintBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final incident = incidentTexts(context.l10n, hint.ruleId);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          hint.possibleCause,
+          incident.cause,
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: PulseTokens.textSecondary,
                 height: 1.45,
@@ -571,7 +576,7 @@ class _RcaHintBox extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          hint.nextStep,
+          incident.nextStep,
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: PulseTokens.textSecondary,
                 height: 1.45,
@@ -635,7 +640,7 @@ class _EventLinks extends StatelessWidget {
       return TextButton(
         onPressed: () => onSelect(target),
         child: Text(
-          '$label · ${target.displayTitle}',
+          '$label · ${context.explanations.eventTitle(target)}',
           overflow: TextOverflow.ellipsis,
         ),
       );

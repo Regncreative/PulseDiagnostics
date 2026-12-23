@@ -5,6 +5,7 @@ import 'package:pulse_protocol/pulse_wire.dart';
 import '../../../app/theme/pulse_theme.dart';
 import '../../../presentation/components/pulse_badge.dart';
 import '../../../presentation/components/pulse_focus.dart';
+import '../../explanations/explanation_translations.dart';
 import '../../timeline/widgets/detail_section.dart';
 import '../../timeline/widgets/metadata_table.dart';
 import '../crash_display.dart';
@@ -32,6 +33,7 @@ class CrashGroupPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final visual = CrashKindVisual.of(group.kind);
     final textTheme = Theme.of(context).textTheme;
+    final explanations = context.explanations;
     final hasRecommendation = group.recommendation.trim().isNotEmpty;
 
     return Padding(
@@ -88,7 +90,9 @@ class CrashGroupPanel extends StatelessWidget {
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    group.title.isNotEmpty ? group.title : visual.label,
+                    group.title.isNotEmpty
+                        ? explanations.crashTitle(group)
+                        : visual.label,
                     style: textTheme.headlineSmall?.copyWith(
                       fontSize: 22,
                       height: 1.25,
@@ -96,7 +100,7 @@ class CrashGroupPanel extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    group.summary,
+                    explanations.crashSummary(group),
                     style: textTheme.bodyLarge?.copyWith(
                       color: PulseTokens.textSecondary,
                       fontSize: 15,
@@ -104,7 +108,9 @@ class CrashGroupPanel extends StatelessWidget {
                   ),
                   if (hasRecommendation) ...[
                     const SizedBox(height: 18),
-                    _RecommendationBox(text: group.recommendation.trim()),
+                    _RecommendationBox(
+                      text: explanations.crashRecommendation(group),
+                    ),
                   ],
                   const SizedBox(height: 8),
                   DetailSection(

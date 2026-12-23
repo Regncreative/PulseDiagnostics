@@ -143,6 +143,7 @@ class TimelineLibraryController extends ChangeNotifier {
       provider: event.providerName.trim(),
       eventId: event.winEventId,
       title: title.trim(),
+      titleTexts: event.titleTexts,
       hiddenAtUnixMs: DateTime.now().millisecondsSinceEpoch,
     );
     notifyListeners();

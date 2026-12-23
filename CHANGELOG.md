@@ -9,7 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Pulse in Turkish, first part: *Settings > General > App language* offers *Same as Windows*, *English* and *Türkçe* and applies at once. The navigation, the command palette and the Settings page are translated; the other pages and the explanations of events and crashes are still in English. English stays the default until they are translated too.
+- Pulse in Turkish, first part: *Settings > General > App language* offers *Same as Windows*, *English* and *Türkçe* and applies at once. The navigation, the command palette, the Settings page and the explanations of events and crashes are translated; the rest of the pages is still in English. English stays the default until the Timeline and Crashes are translated completely.
+- The Timeline's search finds an event by its explanation in the language on screen and in English, and treats *I*, *İ*, *ı* and *i* as the same letter.
 
 ### Fixed
 
