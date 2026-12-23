@@ -1479,24 +1479,6 @@ NtQueryInformationProcessFn ResolveNtQip() {
   return fn;
 }
 
-void FillCommandLine(HANDLE h, ipc::ProcessDetails* d) {
-  auto NtQip = ResolveNtQip();
-  constexpr ULONG kProcessCommandLineInformation = 70;
-  if (NtQip == nullptr) return;
-  ULONG needed = 0;
-  NtQip(h, kProcessCommandLineInformation, nullptr, 0, &needed);
-  if (needed == 0 || needed >= 64 * 1024) return;
-  std::vector<uint8_t> buf(needed);
-  const LONG st =
-      NtQip(h, kProcessCommandLineInformation, buf.data(), needed, &needed);
-  if (st < 0 || needed < sizeof(PulseUnicodeString)) return;
-  auto* us = reinterpret_cast<PulseUnicodeString*>(buf.data());
-  if (us->Buffer == nullptr || us->Length == 0) return;
-  std::wstring w(us->Buffer, us->Length / sizeof(wchar_t));
-  d->command_line = NarrowFromWide(w.c_str());
-  d->has_command_line = !d->command_line.empty();
-}
-
 void FillArchitecture(HANDLE h, ipc::ProcessDetails* d) {
   using IsWow64Process2Fn = BOOL(WINAPI*)(HANDLE, USHORT*, USHORT*);
   static auto IsWow64Process2Ptr = reinterpret_cast<IsWow64Process2Fn>(
@@ -2049,6 +2031,9 @@ void HealthMetricsCollector::SampleProcessesCombined(
   prev_inventory_ = std::move(next_inv);
 }
 
+// LocalService may not open the processes of a signed-in user. Pulse itself
+// reads their user, privileges, architecture and command line (see
+// process_details_reader.dart) and checks the start time sent here first.
 ipc::ProcessDetails HealthMetricsCollector::QueryProcessDetails(uint32_t pid) {
   std::lock_guard lock(mu_);
   ipc::ProcessDetails d;
@@ -2061,7 +2046,26 @@ ipc::ProcessDetails HealthMetricsCollector::QueryProcessDetails(uint32_t pid) {
     return nullptr;
   };
 
+  uint64_t create_time_100ns = 0;
+  auto set_parent = [&](uint32_t parent_pid) {
+    d.parent_pid = parent_pid;
+    d.has_parent_pid = true;
+    d.parent_name.clear();
+    d.has_parent_name = false;
+    const InvRowPrev* parent = find_by_pid(parent_pid);
+    if (parent == nullptr || parent->name.empty()) return;
+    if (!CouldHaveStarted(parent->key, create_time_100ns)) return;
+    d.parent_name = parent->name;
+    d.has_parent_name = true;
+  };
+
   if (const InvRowPrev* inv = find_by_pid(pid)) {
+    create_time_100ns = inv->key.create_time_100ns;
+    if (create_time_100ns != 0) {
+      d.create_time_unix_ms =
+          FileTimeToUnixMs(static_cast<int64_t>(create_time_100ns));
+      d.has_create_time = true;
+    }
     d.name = inv->name;
     d.thread_count = inv->thread_count;
     d.handle_count = inv->handle_count;
@@ -2069,16 +2073,7 @@ ipc::ProcessDetails HealthMetricsCollector::QueryProcessDetails(uint32_t pid) {
       d.path = inv->path;
       d.has_path = true;
     }
-    if (inv->parent_pid != 0) {
-      d.parent_pid = inv->parent_pid;
-      d.has_parent_pid = true;
-      if (const InvRowPrev* parent = find_by_pid(inv->parent_pid)) {
-        if (!parent->name.empty()) {
-          d.parent_name = parent->name;
-          d.has_parent_name = true;
-        }
-      }
-    }
+    if (inv->parent_pid != 0) set_parent(inv->parent_pid);
   }
 
   std::string path = d.path;
@@ -2111,22 +2106,12 @@ ipc::ProcessDetails HealthMetricsCollector::QueryProcessDetails(uint32_t pid) {
           0) {
         const uint32_t parent_pid =
             static_cast<uint32_t>(pbi.InheritedFromUniqueProcessId);
-        if (parent_pid != 0) {
-          d.parent_pid = parent_pid;
-          d.has_parent_pid = true;
-          if (const InvRowPrev* parent = find_by_pid(parent_pid)) {
-            if (!parent->name.empty()) {
-              d.parent_name = parent->name;
-              d.has_parent_name = true;
-            }
-          }
-        }
+        if (parent_pid != 0) set_parent(parent_pid);
       }
     }
 
     FillTokenInfo(h, &d);
     FillArchitecture(h, &d);
-    FillCommandLine(h, &d);
     FILETIME create{}, exit_t{}, kernel{}, user{};
     if (GetProcessTimes(h, &create, &exit_t, &kernel, &user)) {
       ULARGE_INTEGER u{};

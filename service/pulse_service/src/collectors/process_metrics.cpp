@@ -26,6 +26,14 @@ NtQuerySystemInformationFn ResolveNtQuery() {
 
 }  // namespace
 
+bool CouldHaveStarted(const ProcessKey& parent,
+                      uint64_t child_create_time_100ns) {
+  if (parent.create_time_100ns == 0 || child_create_time_100ns == 0) {
+    return true;
+  }
+  return parent.create_time_100ns <= child_create_time_100ns;
+}
+
 ProcessCpuCalculator::ProcessCpuCalculator(ProcessCpuMode mode) : mode_(mode) {}
 
 double ProcessCpuCalculator::ClampPercent(double pct) {
