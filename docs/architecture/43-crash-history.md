@@ -22,7 +22,8 @@ intelligence/crash_history
         DropDuplicateBlueScreens Kernel-Power 41 + BugCheck 1001 of one blue screen count once
         GroupCrashRecords        counts, first/last, timestamps, versions, newest events
         ExplainCrashGroup        title / summary / recommendation from the newest event,
-                                 plus the faulting file's publisher (version resource)
+                                 with their text IDs (09, Explanation texts), plus the
+                                 faulting file's publisher (version resource)
         │
         ▼  CrashHistory { groups }              (Envelope field 40)
 Flutter ─ CrashHistoryController → CrashesPage (hero, filters, groups, inspector)

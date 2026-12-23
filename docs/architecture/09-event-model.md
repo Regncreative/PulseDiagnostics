@@ -52,6 +52,8 @@ enum SourceType {
 
 IPC carries Level 1 title/summary from the Event Intelligence Engine, plus channel, provider, Win32 event id, record id, message, recommendation, importance, and `category` string (e.g. `Crash`, `Power`, `Update`).
 
+**Explanation texts** (`title_texts`, `summary_texts`, `recommendation_texts`): which texts the Level 1 fields were made from, as IDs with values, so the app can show them in another language. The English fields stay complete without them. A text that Windows wrote, such as the message in the summary of an unknown event, has no ID. `CrashGroup` carries the same three fields. Every ID is listed in [`shared/explanation_texts/en.json`](../../shared/explanation_texts/README.md).
+
 **R2 additive system fields** (empty / `has_* = false` when Windows does not provide them — never invented):
 
 task, opcode, keywords, process_id, process_name (best-effort image name of the process that had the PID when the event was logged; empty once that process has ended, and always for events of an opened .evtx file), thread_id, user_sid, activity_id, related_activity_id, level_name.

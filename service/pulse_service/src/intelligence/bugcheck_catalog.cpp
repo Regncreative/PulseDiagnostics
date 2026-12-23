@@ -75,59 +75,48 @@ const BugcheckInfo* FindBugcheck(std::uint32_t code) {
   return nullptr;
 }
 
-std::string_view BugcheckCauseExplanation(BugcheckCause cause) {
+ExplanationTemplate BugcheckCauseExplanation(BugcheckCause cause) {
   switch (cause) {
     case BugcheckCause::Driver:
-      return "This is usually caused by a faulty or outdated driver.";
+      return ExplanationById("blue_screen.cause.driver");
     case BugcheckCause::Graphics:
-      return "The graphics driver or graphics card stopped responding.";
+      return ExplanationById("blue_screen.cause.graphics");
     case BugcheckCause::Memory:
-      return "Memory contents were corrupted, usually by a driver bug and "
-             "sometimes by faulty RAM.";
+      return ExplanationById("blue_screen.cause.memory");
     case BugcheckCause::Hardware:
-      return "The processor or another hardware component reported an error "
-             "it could not recover from.";
+      return ExplanationById("blue_screen.cause.hardware");
     case BugcheckCause::Storage:
-      return "Windows could not read data it needed from the disk.";
+      return ExplanationById("blue_screen.cause.storage");
     case BugcheckCause::Timeout:
-      return "A driver or device took too long to respond, so Windows stopped "
-             "to protect itself.";
+      return ExplanationById("blue_screen.cause.timeout");
     case BugcheckCause::SystemProcess:
-      return "A core Windows process stopped unexpectedly.";
+      return ExplanationById("blue_screen.cause.system_process");
     case BugcheckCause::Manual:
-      return "The crash was triggered on purpose, for example by holding the "
-             "power button or a debugging shortcut.";
+      return ExplanationById("blue_screen.cause.manual");
   }
-  return "";
+  return {};
 }
 
-std::string_view BugcheckCauseRecommendation(BugcheckCause cause) {
+ExplanationTemplate BugcheckCauseRecommendation(BugcheckCause cause) {
   switch (cause) {
     case BugcheckCause::Driver:
-      return "Update or roll back recently installed drivers, especially "
-             "graphics, network, audio and storage drivers.";
+      return ExplanationById("blue_screen.recommendation.driver");
     case BugcheckCause::Graphics:
-      return "Update or clean-install the graphics driver, check GPU "
-             "temperatures and remove any GPU overclock.";
+      return ExplanationById("blue_screen.recommendation.graphics");
     case BugcheckCause::Memory:
-      return "Run Windows Memory Diagnostic and update drivers. If you changed "
-             "RAM or memory overclock (XMP/EXPO) settings, try the defaults.";
+      return ExplanationById("blue_screen.recommendation.memory");
     case BugcheckCause::Hardware:
-      return "Remove any overclock, check temperatures and the power supply, "
-             "and update the BIOS.";
+      return ExplanationById("blue_screen.recommendation.hardware");
     case BugcheckCause::Storage:
-      return "Check the drive's health with the manufacturer's tool or chkdsk, "
-             "and check its cables and free space.";
+      return ExplanationById("blue_screen.recommendation.storage");
     case BugcheckCause::Timeout:
-      return "Update chipset, storage and graphics drivers and the BIOS, and "
-             "check any recently added devices.";
+      return ExplanationById("blue_screen.recommendation.timeout");
     case BugcheckCause::SystemProcess:
-      return "Check the disk for errors and run sfc /scannow. Recent driver or "
-             "security software changes are also common causes.";
+      return ExplanationById("blue_screen.recommendation.system_process");
     case BugcheckCause::Manual:
-      return "";
+      return {};
   }
-  return "";
+  return {};
 }
 
 std::string FormatBugcheckCode(std::uint32_t code) {
