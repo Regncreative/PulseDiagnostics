@@ -13,7 +13,7 @@ import '../utils/pulse_formatters.dart';
 
 /// What the window of the Timeline is called in a sentence.
 String windowInWords(TimelineWindowController window) {
-  if (window.endsNow) {
+  if (window.endsNow && window.customRange == null) {
     return window.span == TimelineSpan.oneHour
         ? 'in the last hour'
         : 'in the last ${window.span.label}';

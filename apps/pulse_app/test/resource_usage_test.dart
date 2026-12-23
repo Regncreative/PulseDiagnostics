@@ -266,4 +266,44 @@ void main() {
       expect(full.level, SystemStatusLevel.critical);
     });
   });
+
+  test('a recorded minute keeps its gaps and says when it was', () {
+    final unixMs = DateTime(2026, 12, 16, 20, 55).millisecondsSinceEpoch;
+    ResourceReading recorded(HealthPanelKind kind, double? value) =>
+        ResourceReading.recorded(
+          kind: kind,
+          value: value,
+          highest: value == null ? null : value * 2,
+          history: [null, value],
+          maximum: kind == HealthPanelKind.memory
+              ? ChartMaximum.memory(32.0 * _gb)
+              : ChartMaximum.percent,
+          unixMs: unixMs,
+        );
+
+    final cpu = recorded(HealthPanelKind.cpu, 40);
+    expect('${cpu.number} ${cpu.unit}', '40 %');
+    expect(cpu.detail, 'Highest 80.0%');
+    expect(cpu.history, [null, 40]);
+    expect((cpu.startLabel, cpu.endLabel), ('19:56', '20:55'));
+    expect(cpu.timeOf(5), 'at 20:50');
+
+    final memory = recorded(HealthPanelKind.memory, 16.0 * _gb);
+    expect('${memory.number} ${memory.unit}', '16.0 GB');
+    expect(memory.detail, '50% in use');
+
+    final missing = recorded(HealthPanelKind.gpu, null);
+    expect(missing.number, kUnavailableDash);
+    expect(missing.detail, isEmpty);
+  });
+
+  test('the live chart keeps the scale of the recorded week', () {
+    final readings = ResourceReading.all(
+      HealthViewState(),
+      highestDisk: 160.0 * 1024 * 1024,
+    );
+    final disk =
+        readings.firstWhere((r) => r.kind == HealthPanelKind.disk);
+    expect(disk.maximum.label, '200 MB/s');
+  });
 }

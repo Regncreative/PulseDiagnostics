@@ -54,7 +54,8 @@ void main() {
 
   momentTest('loads the last 24 hours, their problems and the latest apps', (tester, moment) async {
     expect(moment.isNow, isTrue);
-    expect(moment.history!.points, hasLength(1440));
+    // With the hour before, for the charts of the first moments.
+    expect(moment.history!.points, hasLength(25 * 60));
     expect(moment.problems.map((e) => e.title), [
       'Discord closed', 'Driver restarted', //
     ]);

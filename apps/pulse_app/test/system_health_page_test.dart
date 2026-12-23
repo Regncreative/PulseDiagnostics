@@ -6,9 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:pulse/app/theme/pulse_theme.dart';
 import 'package:pulse/application/health_navigation.dart';
+import 'package:pulse/application/moment_controller.dart';
 import 'package:pulse/application/process_details_loader.dart';
 import 'package:pulse/application/service_lifecycle_controller.dart';
 import 'package:pulse/application/settings_controller.dart';
+import 'package:pulse/application/timeline_library_controller.dart';
+import 'package:pulse/application/timeline_session_controller.dart';
 import 'package:pulse/ipc/pulse_ipc_client.dart';
 import 'package:pulse/logging/app_logger.dart';
 import 'package:pulse/presentation/health/health_view_models.dart';
@@ -20,9 +23,11 @@ import 'package:pulse_protocol/pulse_wire.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'screenshots/sample_data.dart';
+import 'support/history_providers.dart';
+import 'support/recorded_day.dart';
 
 /// Sends invented samples instead of those of PulseService.
-class _FakeIpc extends PulseIpcClient {
+class _FakeIpc extends RecordedIpc {
   final _health = StreamController<HealthUpdate>.broadcast(sync: true);
   final _start = DateTime(2026, 5, 4, 9);
   int _second = 0;
@@ -86,6 +91,8 @@ void main() {
     final logger = AppLogger();
     final settings = SettingsController(logger: logger);
     await settings.load();
+    final library = TimelineLibraryController(logger: logger);
+    await library.load();
     await tester.pumpWidget(
       MultiProvider(
         providers: [
@@ -96,6 +103,16 @@ void main() {
             create: (_) => ServiceLifecycleController(logger: logger),
           ),
           Provider(create: (_) => ProcessDetailsLoader(ipc: ipc)),
+          ...historyProviders(
+            ipc: ipc,
+            session: TimelineSessionController(
+              ipc: ipc,
+              settings: settings,
+              logger: logger,
+            ),
+            library: library,
+            clock: () => kRecordedNow,
+          ),
         ],
         child: MaterialApp(
           theme: PulseTheme.dark(),
@@ -130,6 +147,48 @@ void main() {
     await open(tester);
     expect(find.text('Your PC is quiet.'), findsOneWidget);
     expect(find.text('Google Chrome'), findsNWidgets(5));
+    await close(tester);
+  });
+
+  testWidgets('a picked moment shows its recorded minute', (tester) async {
+    ipc
+      ..apps = [MinuteAppUsage(executable: 'blender.exe', cpu: 400)]
+      ..events = [recordedEvent(at(20, 55), 'Discord crashed')]
+      ..isMissing = (unixMs) => unixMs >= at(12, 0) && unixMs < at(13, 0);
+    await open(tester);
+    final moment = Provider.of<MomentController>(
+      tester.element(find.byType(SystemHealthPage)),
+      listen: false,
+    )..setPageVisible(true);
+    await tester.pump(const Duration(seconds: 1));
+
+    moment.goToPreviousProblem();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Discord crashed at 20:55.'), findsOneWidget);
+    // Read from the recording, whose hour is the chart.
+    expect(find.text('19:56'), findsNWidgets(5));
+    expect(find.text('blender'), findsOneWidget);
+    expect(find.text('40.0%'), findsOneWidget);
+    // Nothing that is only known about now.
+    expect(find.text('All apps and services'), findsNothing);
+    await tester.tap(find.text('Memory'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(HealthDetailsPanel), findsNothing);
+
+    moment.pick(at(12, 30));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Nothing was recorded at 12:30.'), findsOneWidget);
+    expect(
+      find.text('Nothing was recorded at this moment.'),
+      findsNWidgets(5),
+    );
+
+    // Asking for details of now leads back to it.
+    navigation.openPanel(HealthPanelKind.cpu);
+    await tester.pump(const Duration(seconds: 1));
+    expect(moment.isNow, isTrue);
+    expect(find.byType(HealthDetailsPanel), findsOneWidget);
+    moment.setPageVisible(false);
     await close(tester);
   });
 

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../app/theme/pulse_theme.dart';
+import '../utils/pulse_formatters.dart';
 import 'health_view_models.dart';
 import 'widgets/process_inventory/app_group_engine.dart';
 
@@ -98,7 +99,8 @@ class ChartMaximum {
   final String label;
 }
 
-/// What one column of System Health shows for a resource.
+/// What one column of System Health shows for a resource: its value now with
+/// the last seconds, or a recorded minute with the minutes before it.
 class ResourceReading {
   const ResourceReading({
     required this.kind,
@@ -107,7 +109,49 @@ class ResourceReading {
     required this.detail,
     required this.history,
     required this.maximum,
+    this.recordedUnixMs,
   });
+
+  /// A minute PulseService recorded. [value] is null when it did not, or when
+  /// Windows reported none.
+  factory ResourceReading.recorded({
+    required HealthPanelKind kind,
+    required double? value,
+    required double? highest,
+    required List<double?> history,
+    required ChartMaximum maximum,
+    required int unixMs,
+  }) {
+    final (number, unit) = value == null
+        ? (kUnavailableDash, '')
+        : switch (kind) {
+            HealthPanelKind.memory => (
+                (value / _bytesPerGigabyte).toStringAsFixed(1),
+                'GB',
+              ),
+            HealthPanelKind.disk => (_short(value / _bytesPerMegabyte), 'MB/s'),
+            HealthPanelKind.network => (
+                _short(value / _bytesPerMegabit),
+                'Mbps',
+              ),
+            _ => (_whole(value), '%'),
+          };
+    return ResourceReading(
+      kind: kind,
+      number: number,
+      unit: unit,
+      detail: switch (kind) {
+        _ when value == null => '',
+        HealthPanelKind.memory => maximum.label.isEmpty
+            ? ''
+            : '${_whole(value * 100 / maximum.value)}% in use',
+        _ => highest == null ? '' : 'Highest ${formatResource(kind, highest)}',
+      },
+      history: history,
+      maximum: maximum,
+      recordedUnixMs: unixMs,
+    );
+  }
 
   final HealthPanelKind kind;
 
@@ -118,21 +162,69 @@ class ResourceReading {
   /// One short addition, for example the clock speed.
   final String detail;
 
-  /// The last minute, oldest first, in the unit of [maximum]. Empty when
-  /// Windows reports no value.
-  final List<double> history;
+  /// At most [historyLength] values up to this one, oldest first, in the unit
+  /// of [maximum]: one a second, or one a minute of a recorded time. Null is a
+  /// minute without a value; empty when Windows reports none.
+  final List<double?> history;
   final ChartMaximum maximum;
+
+  /// Start of the recorded minute, or null for now.
+  final int? recordedUnixMs;
+
+  bool get isNow => recordedUnixMs == null;
+
+  /// What the left edge of the chart is called.
+  String get startLabel => switch (recordedUnixMs) {
+        null => '$historyLength seconds ago',
+        _ => _clock(historyLength - 1),
+      };
+
+  /// What the right edge of the chart is called.
+  String get endLabel => isNow ? 'Now' : _clock(0);
+
+  /// When the value [stepsAgo] before the last one was measured.
+  String timeOf(int stepsAgo) => !isNow
+      ? 'at ${_clock(stepsAgo)}'
+      : stepsAgo == 0
+          ? 'now'
+          : '$stepsAgo s ago';
+
+  String _clock(int minutesAgo) => PulseFormatters.clockTime(
+        DateTime.fromMillisecondsSinceEpoch(recordedUnixMs!)
+            .subtract(Duration(minutes: minutesAgo)),
+      );
 
   /// Writes a value of [history] or of an app with its unit.
   String format(double value) => formatResource(kind, value);
 
-  static const int historySeconds = 60;
+  static const int historyLength = 60;
 
-  static List<ResourceReading> all(HealthViewState view) => [
-        for (final kind in kChartedResources) ResourceReading.of(kind, view),
+  /// The five resources now. [highestDisk] and [highestNetwork] are the
+  /// highest recorded values, so that a chart keeps its scale when a past
+  /// moment is picked.
+  static List<ResourceReading> all(
+    HealthViewState view, {
+    double highestDisk = 0,
+    double highestNetwork = 0,
+  }) =>
+      [
+        for (final kind in kChartedResources)
+          ResourceReading.of(
+            kind,
+            view,
+            recordedHighest: switch (kind) {
+              HealthPanelKind.disk => highestDisk,
+              HealthPanelKind.network => highestNetwork,
+              _ => 0,
+            },
+          ),
       ];
 
-  factory ResourceReading.of(HealthPanelKind kind, HealthViewState view) {
+  factory ResourceReading.of(
+    HealthPanelKind kind,
+    HealthViewState view, {
+    double recordedHighest = 0,
+  }) {
     final s = view.sample;
     ResourceReading reading({
       required bool available,
@@ -149,7 +241,7 @@ class ResourceReading {
           unit: available ? unit : '',
           detail: available ? detail : '',
           history: available
-              ? recentHistory(history, max: historySeconds)
+              ? recentHistory(history, max: historyLength)
               : const [],
           maximum: maximum,
         );
@@ -190,7 +282,7 @@ class ResourceReading {
           detail: total > 0 ? '${_whole(used * 100 / total)}% in use' : '',
           history: [
             for (final gb in recentHistory(view.memoryHistory,
-                max: historySeconds))
+                max: historyLength))
               gb * _bytesPerGigabyte,
           ],
           maximum: ChartMaximum.memory(total),
@@ -209,7 +301,9 @@ class ResourceReading {
           detail: 'Read ${_short(read / _bytesPerMegabyte)}'
               ' · Write ${_short(write / _bytesPerMegabyte)}',
           history: history,
-          maximum: ChartMaximum.disk(_highest(history)),
+          maximum: ChartMaximum.disk(
+            math.max(_highest(history), recordedHighest),
+          ),
         );
       case HealthPanelKind.network:
         final down = s != null && s.hasNetDownloadBps ? s.netDownloadBps : 0.0;
@@ -226,7 +320,9 @@ class ResourceReading {
           detail: 'Down ${_short(down / _bytesPerMegabit)}'
               ' · Up ${_short(up / _bytesPerMegabit)}',
           history: history,
-          maximum: ChartMaximum.network(_highest(history)),
+          maximum: ChartMaximum.network(
+            math.max(_highest(history), recordedHighest),
+          ),
         );
       case HealthPanelKind.hardware:
         throw ArgumentError.value(kind, 'kind', 'has no chart');

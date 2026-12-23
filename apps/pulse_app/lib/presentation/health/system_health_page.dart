@@ -6,7 +6,9 @@ import 'package:provider/provider.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../application/health_navigation.dart';
+import '../../application/moment_controller.dart';
 import '../../app/theme/pulse_theme.dart';
+import '../../features/history/recorded_readings.dart';
 import '../../ipc/pulse_ipc_client.dart';
 import '../components/pulse_app_bar.dart';
 import '../components/pulse_button.dart';
@@ -28,8 +30,9 @@ import 'widgets/resource_columns.dart';
 
 enum _HealthList { whoUsesWhat, allApps }
 
-/// What the PC is doing now: one sentence, five resources on fixed scales and
-/// the apps behind them (ADR-018 B3).
+/// What the PC is doing now, or did at the moment picked in the time bar: one
+/// sentence, five resources on fixed scales and the apps behind them
+/// (ADR-018 B3).
 class SystemHealthPage extends StatefulWidget {
   const SystemHealthPage({super.key, required this.title});
 
@@ -111,6 +114,8 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
     if (pending == null) return;
     _healthNav?.consume();
     if (!mounted) return;
+    // The details show what is measured now.
+    context.read<MomentController>().backToNow();
     setState(() => _selectedPanel = pending);
   }
 
@@ -245,7 +250,12 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
     final waiting = state == IpcConnectionState.connecting ||
         (_loading && _view.sample == null);
     final failed = _error != null && _view.sample == null;
-    if (!offline && !waiting && !failed) return _buildLive(context);
+    if (!offline && !waiting && !failed) {
+      final moment = context.watch<MomentController>();
+      return moment.isNow
+          ? _buildLive(context, moment)
+          : _buildMoment(context, moment);
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -270,8 +280,52 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
     );
   }
 
-  Widget _buildLive(BuildContext context) {
-    final readings = ResourceReading.all(_view);
+  void _toggleMark(String id) =>
+      setState(() => _markedApp = _markedApp == id ? null : id);
+
+  /// A recorded minute. PulseService keeps the five totals and the apps that
+  /// used the most, so there are no details, processes or temperatures.
+  Widget _buildMoment(BuildContext context, MomentController moment) {
+    final history = moment.history;
+    final sentence = moment.sentence;
+    if (history == null || sentence == null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PulsePageHeadline(
+            title: moment.error == null
+                ? 'Loading that moment…'
+                : 'Could not load that moment.',
+            detail: moment.error ?? '',
+          ),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PulsePageHeadline(title: sentence.title, detail: sentence.detail),
+        Expanded(
+          child: ResourceColumns(
+            readings: recordedReadings(history, moment.pickedUnixMs!),
+            apps: moment.apps,
+            waitingNote: moment.point == null
+                ? 'Nothing was recorded at this moment.'
+                : 'Loading the apps of that minute…',
+            markedApp: _markedApp,
+            onMarkApp: _toggleMark,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLive(BuildContext context, MomentController moment) {
+    final readings = ResourceReading.all(
+      _view,
+      highestDisk: (moment.history?.highestDisk ?? 0).toDouble(),
+      highestNetwork: (moment.history?.highestNetwork ?? 0).toDouble(),
+    );
     final sentence = HealthSentence.of(_view, _apps ?? const []);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -315,12 +369,11 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
                 ? ResourceColumns(
                     readings: readings,
                     apps: _apps,
+                    waitingNote: 'Waiting for the list of apps…',
                     openDetails: _selectedPanel,
                     markedApp: _markedApp,
                     onOpenDetails: _toggleDetails,
-                    onMarkApp: (id) => setState(
-                      () => _markedApp = _markedApp == id ? null : id,
-                    ),
+                    onMarkApp: _toggleMark,
                   )
                 : AllAppsTable(
                     readings: readings,

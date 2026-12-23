@@ -52,6 +52,20 @@ class RecordedIpc extends PulseIpcClient {
       );
 
   @override
+  Future<void> startLiveMonitoring({String channel = 'System'}) async {}
+
+  @override
+  Future<void> stopLiveMonitoring() async {}
+
+  @override
+  Future<TimelineSnapshot> getTimelineSnapshot({
+    int limit = 100,
+    String channel = 'System',
+    bool singleChannel = false,
+  }) async =>
+      TimelineSnapshot(channel: channel, requestedLimit: limit);
+
+  @override
   Future<MetricRecording> getMetricRecording() async => recording;
 
   @override

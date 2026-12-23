@@ -36,7 +36,9 @@ class MomentController extends ChangeNotifier {
 
   /// What the time bar shows.
   static const int stripMs = 24 * 60 * kMsPerMinute;
-  static const int _stripMinutes = stripMs ~/ kMsPerMinute;
+
+  /// Loaded before the strip, for the charts of a moment at its start.
+  static const int _leadMs = 60 * kMsPerMinute;
 
   /// PulseService writes a minute with its next sample, up to 10 s after it.
   static const int _writtenAfterMs = 15 * 1000;
@@ -96,7 +98,8 @@ class MomentController extends ChangeNotifier {
   int get fromUnixMs => _toUnixMs - stripMs;
   int get toUnixMs => _toUnixMs;
 
-  /// One point a minute from [fromUnixMs] to [toUnixMs]. Null until loaded.
+  /// One point a minute from an hour before [fromUnixMs] to [toUnixMs]. Null
+  /// until loaded.
   MetricHistory? get history => _history;
 
   /// Warnings, errors and critical events of the 24 hours, newest first,
@@ -260,17 +263,21 @@ class MomentController extends ChangeNotifier {
     final samePower = before != null &&
         to >= before.toUnixMs &&
         to - before.toUnixMs <= 2 * kMsPerMinute;
-    final from = DateTime.fromMillisecondsSinceEpoch(to - stripMs);
+    final from = to - stripMs;
     final end = DateTime.fromMillisecondsSinceEpoch(to);
     try {
       final (history, problems) = await (
         ipc.getMetricHistory(
-          from: from,
+          from: DateTime.fromMillisecondsSinceEpoch(from - _leadMs),
           to: end,
-          maxPoints: _stripMinutes,
+          maxPoints: (stripMs + _leadMs) ~/ kMsPerMinute,
           includePowerPeriods: !samePower,
         ),
-        ipc.getTimelineRange(from: from, to: end, problemsOnly: true),
+        ipc.getTimelineRange(
+          from: DateTime.fromMillisecondsSinceEpoch(from),
+          to: end,
+          problemsOnly: true,
+        ),
       ).wait;
       if (serial != _loadSerial) return;
       if (samePower) history.powerPeriods = before.powerPeriods;
