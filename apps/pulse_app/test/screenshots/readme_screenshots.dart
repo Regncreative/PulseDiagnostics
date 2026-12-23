@@ -47,7 +47,9 @@ import 'package:pulse_protocol/pulse_constants.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/history_providers.dart';
 import 'sample_data.dart';
+import 'sample_history.dart';
 
 /// Window size of the screenshots (logical pixels) and output scale.
 const _windowSize = Size(1440, 900);
@@ -119,6 +121,45 @@ class _SampleIpc extends PulseIpcClient {
         requestedLimit: limit,
         collectedUnixMs: now.millisecondsSinceEpoch,
       );
+
+  @override
+  Future<TimelineSnapshot> getTimelineRange({
+    required DateTime from,
+    required DateTime to,
+    int limit = 500,
+    bool problemsOnly = false,
+  }) async =>
+      TimelineSnapshot(
+        events: [
+          for (final event in sampleTimelineEvents(now))
+            if (event.timestampUnixMs >= from.millisecondsSinceEpoch &&
+                event.timestampUnixMs < to.millisecondsSinceEpoch &&
+                (!problemsOnly || event.severity >= Severity.warning))
+              event,
+        ],
+      );
+
+  @override
+  Future<MetricRecording> getMetricRecording() async => MetricRecording(
+        enabled: true,
+        oldestUnixMs:
+            now.subtract(const Duration(days: 7)).millisecondsSinceEpoch,
+        fileBytes: 6 * 1024 * 1024,
+        retentionDays: 7,
+      );
+
+  @override
+  Future<MetricHistory> getMetricHistory({
+    required DateTime from,
+    required DateTime to,
+    required int maxPoints,
+    bool includePowerPeriods = false,
+  }) async =>
+      sampleHistory(now, from, to);
+
+  @override
+  Future<MinuteApps> getMinuteApps(DateTime minute) async =>
+      sampleMinuteApps(now, minute.millisecondsSinceEpoch);
 
   @override
   Future<TimelineEventDetail> getTimelineEventDetail({
@@ -250,6 +291,7 @@ Future<Widget> _app(_SampleIpc ipc) async {
   final settings = SettingsController(logger: logger);
   await settings.load();
   await settings.completeWelcome();
+  await settings.markHistoryNoticeSeen();
   await settings.setAssistantLocalAiSelection(providerId: 'ollama', modelId: 'qwen3:8b');
   final timelineLibrary = TimelineLibraryController(logger: logger);
   await timelineLibrary.load();
@@ -304,6 +346,11 @@ Future<Widget> _app(_SampleIpc ipc) async {
         ),
       ),
       ChangeNotifierProvider(create: (_) => CrashHistoryController(ipc: ipc, logger: logger)),
+      ...historyProviders(
+        ipc: ipc,
+        session: timeline,
+        library: timelineLibrary,
+      ),
     ],
     child: RepaintBoundary(key: _shotKey, child: const PulseApp()),
   );

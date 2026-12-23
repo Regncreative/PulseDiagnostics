@@ -8,7 +8,6 @@ import 'package:pulse/application/connection_controller.dart';
 import 'package:pulse/application/crash_history_controller.dart';
 import 'package:pulse/application/diagnostics_controller.dart';
 import 'package:pulse/application/health_navigation.dart';
-import 'package:pulse/application/metric_recording_controller.dart';
 import 'package:pulse/application/service_lifecycle_controller.dart';
 import 'package:pulse/application/settings_controller.dart';
 import 'package:pulse/application/shell_navigation.dart';
@@ -27,6 +26,8 @@ import 'package:pulse/presentation/health/widgets/process_inventory/process_inve
 import 'package:pulse/presentation/reports/reports_page.dart';
 import 'package:pulse/presentation/settings/settings_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/history_providers.dart';
 
 class _StoppedScm implements PulseServiceScm {
   @override
@@ -81,8 +82,10 @@ Future<Widget> _harness(Widget page) async {
         create: (_) => CrashHistoryController(ipc: ipc, logger: logger),
       ),
       ChangeNotifierProvider(create: (_) => ShellNavigation()),
-      ChangeNotifierProvider(
-        create: (_) => MetricRecordingController(ipc: ipc, logger: logger),
+      ...historyProviders(
+        ipc: ipc,
+        session: timeline,
+        library: timelineLibrary,
       ),
     ],
     child: MaterialApp(

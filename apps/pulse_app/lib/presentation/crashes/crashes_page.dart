@@ -9,7 +9,7 @@ import '../../features/crashes/crash_history_summary.dart';
 import '../../features/crashes/widgets/crash_group_panel.dart';
 import '../../features/crashes/widgets/crash_group_tile.dart';
 import '../../features/crashes/widgets/crash_overview_header.dart';
-import '../../features/timeline/widgets/timeline_details_panel.dart';
+import '../../features/timeline/widgets/event_side_panel.dart';
 import '../../ipc/pulse_ipc_client.dart';
 import '../components/pulse_app_bar.dart';
 import '../components/pulse_empty_state.dart';
@@ -201,7 +201,7 @@ class _CrashesBody extends StatelessWidget {
     if (group == null) return null;
     final event = openedEvent;
     if (event != null) {
-      return TimelineDetailsPanel(
+      return EventSidePanel(
         key: ValueKey('crash-event-${event.eventId}'),
         event: event,
         onClose: onCloseEvent,

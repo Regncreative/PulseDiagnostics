@@ -8,6 +8,7 @@ import '../../../app/theme/pulse_theme.dart';
 import '../../../application/timeline_library_controller.dart';
 import '../../../ipc/pulse_ipc_client.dart';
 import '../../../presentation/components/pulse_badge.dart';
+import '../../../presentation/components/pulse_segmented_control.dart';
 import '../../../presentation/utils/pulse_snack.dart';
 import '../evtx_import.dart';
 import '../hidden_event_types.dart';
@@ -16,32 +17,28 @@ import '../timeline_incident_engine.dart';
 import 'detail_section.dart';
 import 'metadata_table.dart';
 
-/// Right-side Event Details panel with Explained / Technical / Raw XML tabs
-/// (AGENTS.md information hierarchy).
+/// The opened event of the Timeline: Explained / Technical / Raw XML
+/// (AGENTS.md information hierarchy), below its title.
 /// Compact Wevtapi fields come from the list [TimelineEvent]; raw XML is lazy-loaded.
-class TimelineDetailsPanel extends StatefulWidget {
-  const TimelineDetailsPanel({
+class TimelineEventDetails extends StatefulWidget {
+  const TimelineEventDetails({
     super.key,
     required this.event,
-    required this.onClose,
     this.rcaHint,
     this.relatedEvents = const [],
     this.onSelectRelated,
-    this.isLive = false,
   });
 
   final TimelineEvent event;
-  final VoidCallback onClose;
   final TimelineRcaHint? rcaHint;
   final List<TimelineEvent> relatedEvents;
   final ValueChanged<TimelineEvent>? onSelectRelated;
-  final bool isLive;
 
   @override
-  State<TimelineDetailsPanel> createState() => _TimelineDetailsPanelState();
+  State<TimelineEventDetails> createState() => _TimelineEventDetailsState();
 }
 
-class _TimelineDetailsPanelState extends State<TimelineDetailsPanel> {
+class _TimelineEventDetailsState extends State<TimelineEventDetails> {
   String? _rawXml;
   bool _loadingXml = false;
   String? _xmlError;
@@ -51,7 +48,7 @@ class _TimelineDetailsPanelState extends State<TimelineDetailsPanel> {
   TimelineEvent get event => widget.event;
 
   @override
-  void didUpdateWidget(covariant TimelineDetailsPanel oldWidget) {
+  void didUpdateWidget(covariant TimelineEventDetails oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.event.eventId != widget.event.eventId) {
       _rawXml = widget.event.rawXml.isNotEmpty ? widget.event.rawXml : null;
@@ -221,104 +218,51 @@ class _TimelineDetailsPanelState extends State<TimelineDetailsPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final style = event.severityVisual;
     final library = context.watch<TimelineLibraryController>();
-    final textTheme = Theme.of(context).textTheme;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(0, 4, PulseTokens.pagePadX, 12),
-      child: Container(
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: PulseTokens.surface,
-          borderRadius: BorderRadius.circular(PulseTokens.radiusCard),
-          border: Border.all(color: PulseTokens.stroke),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ...switch (_level) {
+          _DetailLevel.explained => _explained(context, library),
+          _DetailLevel.technical => _technical(context),
+          _DetailLevel.raw => _raw(context),
+        },
+        const SizedBox(height: 12),
+        Row(
           children: [
-            _DetailsHeader(
-              onClose: widget.onClose,
+            Expanded(
+              child: PulseSegmentedControl<_DetailLevel>(
+                segments: const [
+                  PulseSegment(
+                    value: _DetailLevel.explained,
+                    label: 'Explained',
+                  ),
+                  PulseSegment(
+                    value: _DetailLevel.technical,
+                    label: 'Technical',
+                  ),
+                  PulseSegment(value: _DetailLevel.raw, label: 'Raw'),
+                ],
+                selected: _level,
+                onChanged: (level) {
+                  setState(() => _level = level);
+                  if (level == _DetailLevel.raw) _loadRawXml();
+                },
+              ),
+            ),
+            _EventActions(
               bookmarked: library.isBookmarked(event.eventId),
               pinned: library.isPinned(event.eventId),
-              onToggleBookmark: () => context
-                  .read<TimelineLibraryController>()
-                  .toggleBookmark(event.eventId),
-              onTogglePin: () => context
-                  .read<TimelineLibraryController>()
-                  .togglePin(event.eventId),
+              onToggleBookmark: () => library.toggleBookmark(event.eventId),
+              onTogglePin: () => library.togglePin(event.eventId),
               hiddenType: library.isHiddenType(event),
               onToggleHiddenType: hiddenEventTypeKeyOf(event) == null
                   ? null
                   : () => _toggleHiddenType(library),
             ),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-                children: [
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      PulseBadge(
-                        label: style.label,
-                        tone: style.tone,
-                        compact: true,
-                      ),
-                      if (widget.isLive)
-                        const PulseBadge(
-                          label: 'Live',
-                          tone: PulseBadgeTone.success,
-                          compact: true,
-                        ),
-                      Text(
-                        '${event.absoluteTimeLabel} · ${event.relativeTimeLabel}',
-                        style: textTheme.bodySmall?.copyWith(
-                          fontFamily: PulseTheme.monoFont,
-                          fontFamilyFallback: PulseTheme.monoFallback,
-                          color: PulseTokens.textTertiary,
-                          letterSpacing: 0,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    event.displayTitle,
-                    style: textTheme.headlineSmall?.copyWith(
-                      fontSize: 22,
-                      height: 1.25,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    event.displaySummary,
-                    style: textTheme.bodyLarge?.copyWith(
-                      color: PulseTokens.textSecondary,
-                      fontSize: 15,
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  _LevelTabs(
-                    selected: _level,
-                    onSelected: (level) {
-                      setState(() => _level = level);
-                      if (level == _DetailLevel.raw) _loadRawXml();
-                    },
-                  ),
-                  const SizedBox(height: 18),
-                  ...switch (_level) {
-                    _DetailLevel.explained => _explained(context, library),
-                    _DetailLevel.technical => _technical(context),
-                    _DetailLevel.raw => _raw(context),
-                  },
-                ],
-              ),
-            ),
           ],
         ),
-      ),
+      ],
     );
   }
 
@@ -327,93 +271,47 @@ class _TimelineDetailsPanelState extends State<TimelineDetailsPanel> {
     BuildContext context,
     TimelineLibraryController library,
   ) {
-    final textTheme = Theme.of(context).textTheme;
-    final needsAction = event.actionRequired;
-    final tone = needsAction ? PulseTokens.severityWarning : PulseTokens.success;
+    final style = Theme.of(context).textTheme.bodyMedium;
+    final hint = widget.rcaHint;
+    final onSelectRelated = widget.onSelectRelated;
     return [
-      Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: tone.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(PulseTokens.radiusLg),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(
-              needsAction ? LucideIcons.circleAlert : LucideIcons.circleCheck,
-              size: 20,
-              color: tone,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    needsAction ? 'Worth a look' : 'No action needed',
-                    style: textTheme.titleSmall?.copyWith(
-                      color: PulseTokens.textPrimary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    event.showRecommendationSection
-                        ? event.recommendation.trim()
-                        : needsAction
-                            ? event.actionGuidance
-                            : 'Windows logged this for your information. '
-                                'Nothing here needs fixing.',
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: PulseTokens.textSecondary,
-                    ),
-                  ),
-                ],
+      Text(
+        event.displaySummary,
+        style: style?.copyWith(color: PulseTokens.textSecondary),
+      ),
+      const SizedBox(height: 8),
+      if (event.actionRequired)
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: 'What you can do. ',
+                style: TextStyle(
+                  color: PulseTokens.warning,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-            ),
-          ],
-        ),
-      ),
-      const SizedBox(height: 14),
-      Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          PulseBadge(
-            label: '${event.importanceLabel} importance',
-            tone: needsAction ? PulseBadgeTone.warning : PulseBadgeTone.neutral,
-            compact: true,
+              TextSpan(text: event.actionGuidance),
+            ],
           ),
-          if (event.category.isNotEmpty)
-            PulseBadge(label: event.category, compact: true),
-          if (widget.rcaHint != null)
-            const PulseBadge(label: 'Correlated', compact: true),
-          if (library.isBookmarked(event.eventId))
-            const PulseBadge(label: 'Bookmarked', compact: true),
-          if (library.isPinned(event.eventId))
-            const PulseBadge(label: 'Pinned', compact: true),
-        ],
-      ),
-      if (widget.rcaHint != null) ...[
-        const SizedBox(height: 8),
-        DetailSection(
-          title: 'Possible cause',
-          child: _RcaHintBox(hint: widget.rcaHint!),
+          style: style?.copyWith(color: PulseTokens.textPrimary),
+        )
+      else
+        Text(
+          'Nothing here needs fixing.',
+          style: style?.copyWith(color: PulseTokens.textTertiary),
         ),
+      if (hint != null) ...[
+        const SizedBox(height: 10),
+        DetailSection(title: 'Possible cause', child: _RcaHintBox(hint: hint)),
       ],
-      if (widget.onSelectRelated != null) ...[
-        const SizedBox(height: 8),
-        DetailSection(
-          title: 'Event links',
-          child: _EventLinks(
-            event: event,
-            relatedIds: widget.rcaHint?.relatedEventIds ?? const [],
-            pool: widget.relatedEvents,
-            onSelect: widget.onSelectRelated!,
-          ),
+      if (onSelectRelated != null)
+        _EventLinks(
+          event: event,
+          relatedIds: hint?.relatedEventIds ?? const [],
+          pool: widget.relatedEvents,
+          onSelect: onSelectRelated,
         ),
-      ],
     ];
   }
 
@@ -467,68 +365,6 @@ class _TimelineDetailsPanelState extends State<TimelineDetailsPanel> {
 
 /// Information hierarchy from AGENTS.md: human → technical → raw.
 enum _DetailLevel { explained, technical, raw }
-
-class _LevelTabs extends StatelessWidget {
-  const _LevelTabs({required this.selected, required this.onSelected});
-
-  final _DetailLevel selected;
-  final ValueChanged<_DetailLevel> onSelected;
-
-  static const _labels = {
-    _DetailLevel.explained: 'Explained',
-    _DetailLevel.technical: 'Technical',
-    _DetailLevel.raw: 'Raw XML',
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: PulseTokens.canvas,
-        borderRadius: BorderRadius.circular(PulseTokens.radiusLg),
-        border: Border.all(color: PulseTokens.stroke),
-      ),
-      child: Row(
-        children: [
-          for (final level in _DetailLevel.values)
-            Expanded(
-              child: Semantics(
-                selected: level == selected,
-                button: true,
-                child: Material(
-                  color: level == selected
-                      ? PulseTokens.surfaceHover
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(PulseTokens.radiusSm),
-                  child: InkWell(
-                    onTap: () => onSelected(level),
-                    borderRadius: BorderRadius.circular(PulseTokens.radiusSm),
-                    child: SizedBox(
-                      height: 34,
-                      child: Center(
-                        child: Text(
-                          _labels[level]!,
-                          style: Theme.of(context)
-                              .textTheme
-                              .labelLarge
-                              ?.copyWith(
-                                color: level == selected
-                                    ? PulseTokens.textPrimary
-                                    : PulseTokens.textTertiary,
-                              ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
 
 class _RcaHintBox extends StatelessWidget {
   const _RcaHintBox({required this.hint});
@@ -644,13 +480,6 @@ class _EventLinks extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (related.isEmpty && sameProvider.isEmpty && sameProcess.isEmpty)
-          Text(
-            'No related events in the current Timeline view.',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: PulseTokens.textTertiary,
-                ),
-          ),
         for (var i = 0; i < related.length; i++)
           link(i == 0 ? 'Previous related' : 'Next related', related[i]),
         for (final e in sameProvider) link('Same provider', e),
@@ -739,9 +568,8 @@ class _RawXmlSection extends StatelessWidget {
   }
 }
 
-class _DetailsHeader extends StatelessWidget {
-  const _DetailsHeader({
-    required this.onClose,
+class _EventActions extends StatelessWidget {
+  const _EventActions({
     required this.bookmarked,
     required this.pinned,
     required this.onToggleBookmark,
@@ -750,7 +578,8 @@ class _DetailsHeader extends StatelessWidget {
     required this.onToggleHiddenType,
   });
 
-  final VoidCallback onClose;
+  static const double _iconSize = 17;
+
   final bool bookmarked;
   final bool pinned;
   final VoidCallback onToggleBookmark;
@@ -762,52 +591,37 @@ class _DetailsHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 10, 10, 2),
-      child: Row(
-        children: [
-          Text(
-            'Event details',
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: PulseTokens.textTertiary,
-                  fontWeight: FontWeight.w500,
-                ),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          tooltip: bookmarked ? 'Remove bookmark' : 'Bookmark',
+          onPressed: onToggleBookmark,
+          icon: Icon(
+            bookmarked ? LucideIcons.bookmarkCheck : LucideIcons.bookmark,
+            size: _iconSize,
           ),
-          const Spacer(),
+        ),
+        IconButton(
+          tooltip: pinned ? 'Unpin' : 'Pin to the top of the list',
+          onPressed: onTogglePin,
+          icon: Icon(
+            pinned ? LucideIcons.pinOff : LucideIcons.pin,
+            size: _iconSize,
+          ),
+        ),
+        if (onToggleHiddenType != null)
           IconButton(
-            tooltip: bookmarked ? 'Remove bookmark' : 'Bookmark',
-            onPressed: onToggleBookmark,
+            tooltip: hiddenType
+                ? 'Show events like this again'
+                : 'Hide events like this',
+            onPressed: onToggleHiddenType,
             icon: Icon(
-              bookmarked ? LucideIcons.bookmarkCheck : LucideIcons.bookmark,
-              size: 17,
+              hiddenType ? LucideIcons.eye : LucideIcons.eyeOff,
+              size: _iconSize,
             ),
           ),
-          IconButton(
-            tooltip: pinned ? 'Unpin' : 'Pin',
-            onPressed: onTogglePin,
-            icon: Icon(
-              pinned ? LucideIcons.pinOff : LucideIcons.pin,
-              size: 17,
-            ),
-          ),
-          if (onToggleHiddenType != null)
-            IconButton(
-              tooltip: hiddenType
-                  ? 'Show events like this again'
-                  : 'Hide events like this',
-              onPressed: onToggleHiddenType,
-              icon: Icon(
-                hiddenType ? LucideIcons.eye : LucideIcons.eyeOff,
-                size: 17,
-              ),
-            ),
-          IconButton(
-            tooltip: 'Close',
-            onPressed: onClose,
-            icon: const Icon(LucideIcons.x, size: 17),
-          ),
-        ],
-      ),
+      ],
     );
   }
 }

@@ -13,12 +13,14 @@ import '../application/evtx_import_controller.dart';
 import '../application/health_navigation.dart';
 import '../application/legacy_mcp_cleanup.dart';
 import '../application/metric_recording_controller.dart';
+import '../application/moment_controller.dart';
 import '../application/process_details_loader.dart';
 import '../application/service_lifecycle_controller.dart';
 import '../application/settings_controller.dart';
 import '../application/shell_navigation.dart';
 import '../application/timeline_library_controller.dart';
 import '../application/timeline_session_controller.dart';
+import '../application/timeline_window_controller.dart';
 import '../application/update_check_controller.dart';
 import '../ipc/pulse_ipc_client.dart';
 import '../logging/app_log_file.dart';
@@ -47,6 +49,8 @@ class AppServices {
     required this.channels,
     required this.processDetails,
     required this.metricRecording,
+    required this.moment,
+    required this.timelineWindow,
   });
 
   final PulseIpcClient ipcClient;
@@ -68,6 +72,8 @@ class AppServices {
   final ChannelsController channels;
   final ProcessDetailsLoader processDetails;
   final MetricRecordingController metricRecording;
+  final MomentController moment;
+  final TimelineWindowController timelineWindow;
 
   static Future<AppServices> create() async {
     final logger = AppLogger(file: AppLogFile.openDefault());
@@ -118,6 +124,18 @@ class AppServices {
     final crashHistory = CrashHistoryController(ipc: ipc, logger: logger);
     final channels = ChannelsController(ipc: ipc, logger: logger);
     final metricRecording = MetricRecordingController(ipc: ipc, logger: logger);
+    final moment = MomentController(
+      ipc: ipc,
+      recording: metricRecording,
+      library: timelineLibrary,
+      logger: logger,
+    );
+    final timelineWindow = TimelineWindowController(
+      ipc: ipc,
+      session: timeline,
+      moment: moment,
+      logger: logger,
+    );
     // GitHub edition only, and only when the user turned it on.
     if (!const WindowsPulseDeployment().isPackagedMsix) {
       unawaited(updateCheck.checkAutomaticallyIfDue());
@@ -149,6 +167,8 @@ class AppServices {
       channels: channels,
       processDetails: processDetails,
       metricRecording: metricRecording,
+      moment: moment,
+      timelineWindow: timelineWindow,
     );
   }
 }

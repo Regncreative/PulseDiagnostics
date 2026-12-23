@@ -100,6 +100,8 @@ class PulseRoot extends StatelessWidget {
         ChangeNotifierProvider.value(value: services.channels),
         Provider.value(value: services.processDetails),
         ChangeNotifierProvider.value(value: services.metricRecording),
+        ChangeNotifierProvider.value(value: services.moment),
+        ChangeNotifierProvider.value(value: services.timelineWindow),
       ],
       child: PulseApp(),
     );

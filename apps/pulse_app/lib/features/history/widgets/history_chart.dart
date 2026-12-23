@@ -73,9 +73,11 @@ class HistoryChart extends StatefulWidget {
     required this.resource,
     this.events = const [],
     this.style = HistoryChartStyle.big,
+    this.background,
     this.pickedUnixMs,
     this.window,
     this.onPick,
+    this.onOpenEvent,
     this.semanticLabel,
   });
 
@@ -89,12 +91,18 @@ class HistoryChart extends StatefulWidget {
   final List<TimelineEvent> events;
   final HistoryChartStyle style;
 
+  /// What the chart stands on; the canvas of the app when null.
+  final Color? background;
+
   /// Start of the picked minute.
   final int? pickedUnixMs;
 
   /// The part another chart of the page shows.
   final ({int fromUnixMs, int toUnixMs})? window;
   final ValueChanged<int>? onPick;
+
+  /// Called for a click on a marked event.
+  final ValueChanged<TimelineEvent>? onOpenEvent;
   final String? semanticLabel;
 
   @override
@@ -171,19 +179,21 @@ class _HistoryChartState extends State<HistoryChart> {
     return marks;
   }
 
-  void _pick(
+  void _click(
     double x,
     double width,
-    List<({double x, TimelineEvent event})> marks, {
-    bool snap = false,
-  }) {
-    if (snap) {
-      final mark = _markAt(x, marks);
-      if (mark != null) {
-        widget.onPick!(mark.timestampUnixMs);
-        return;
-      }
+    List<({double x, TimelineEvent event})> marks,
+  ) {
+    final event = _markAt(x, marks);
+    final onOpenEvent = widget.onOpenEvent;
+    if (event != null && onOpenEvent != null) {
+      onOpenEvent(event);
+    } else {
+      _pick(x, width);
     }
+  }
+
+  void _pick(double x, double width) {
     final share = (x / width).clamp(0.0, 1.0);
     widget.onPick!(
       widget.fromUnixMs +
@@ -206,7 +216,10 @@ class _HistoryChartState extends State<HistoryChart> {
               gaps: _gaps,
               marks: marks,
               pointerX: _pointerX,
-              colors: _ChartColors.of(widget.resource),
+              colors: _ChartColors.of(
+                widget.resource,
+                background: widget.background ?? PulseTokens.canvas,
+              ),
               textStyle: Theme.of(context).textTheme.labelMedium!,
               textScaler: MediaQuery.textScalerOf(context),
             ),
@@ -231,15 +244,11 @@ class _HistoryChartState extends State<HistoryChart> {
                 : GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     excludeFromSemantics: true,
-                    onTapUp: (details) => _pick(
-                      details.localPosition.dx,
-                      width,
-                      marks,
-                      snap: true,
-                    ),
+                    onTapUp: (details) =>
+                        _click(details.localPosition.dx, width, marks),
                     onHorizontalDragUpdate: (details) {
                       _pointerX.value = details.localPosition.dx;
-                      _pick(details.localPosition.dx, width, marks);
+                      _pick(details.localPosition.dx, width);
                     },
                     child: chart,
                   ),
@@ -284,13 +293,17 @@ class _ChartColors {
     required this.hatch,
     required this.text,
     required this.strongText,
-    required this.canvas,
+    required this.background,
     required this.label,
     required this.picked,
     required this.onPicked,
   });
 
-  factory _ChartColors.of(HealthPanelKind kind) => _ChartColors(
+  factory _ChartColors.of(
+    HealthPanelKind kind, {
+    required Color background,
+  }) =>
+      _ChartColors(
         resource: resourceColor(kind),
         others: {
           for (final other in kChartedResources)
@@ -301,7 +314,7 @@ class _ChartColors {
         hatch: PulseTokens.stroke,
         text: PulseTokens.textTertiary,
         strongText: PulseTokens.textPrimary,
-        canvas: PulseTokens.canvas,
+        background: background,
         label: PulseTokens.surfaceElevated,
         picked: PulseTokens.accent,
         onPicked: PulseTokens.onAccent,
@@ -314,7 +327,7 @@ class _ChartColors {
   final Color hatch;
   final Color text;
   final Color strongText;
-  final Color canvas;
+  final Color background;
   final Color label;
   final Color picked;
   final Color onPicked;
@@ -324,11 +337,11 @@ class _ChartColors {
       other is _ChartColors &&
       other.resource == resource &&
       other.edge == edge &&
-      other.canvas == canvas &&
+      other.background == background &&
       other.picked == picked;
 
   @override
-  int get hashCode => Object.hash(resource, edge, canvas, picked);
+  int get hashCode => Object.hash(resource, edge, background, picked);
 }
 
 class _HistoryChartPainter extends CustomPainter {
@@ -566,7 +579,7 @@ class _HistoryChartPainter extends CustomPainter {
           width: text.width + 2 * _labelPadX,
           height: text.height + 2 * _labelPadY,
         );
-        canvas.drawRect(box, Paint()..color = colors.canvas);
+        canvas.drawRect(box, Paint()..color = colors.background);
         text.paint(canvas, box.topLeft + const Offset(_labelPadX, _labelPadY));
       }
       text.dispose();
@@ -652,7 +665,7 @@ class _HistoryChartPainter extends CustomPainter {
       Rect.fromLTWH(left, top, text.width, text.height),
       Paint()
         ..color = style.grid
-            ? colors.canvas.withValues(alpha: 0.7)
+            ? colors.background.withValues(alpha: 0.7)
             : Colors.transparent,
     );
     text
@@ -757,6 +770,7 @@ class _HistoryChartPainter extends CustomPainter {
           style: textStyle.copyWith(
             color: color,
             fontWeight: weight,
+            letterSpacing: 0,
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),

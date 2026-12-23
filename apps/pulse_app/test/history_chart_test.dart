@@ -11,10 +11,12 @@ import 'support/recorded_day.dart';
 void main() {
   late RecordedIpc ipc;
   late List<int> picked;
+  late List<String> opened;
   const width = 720.0;
 
   setUp(() {
     picked = [];
+    opened = [];
     ipc = RecordedIpc()
       ..powerPeriods = [
         PowerPeriod(
@@ -54,6 +56,7 @@ void main() {
                 pickedUnixMs: pickedUnixMs,
                 window: (fromUnixMs: at(21, 0), toUnixMs: at(22, 0)),
                 onPick: picked.add,
+                onOpenEvent: (event) => opened.add(event.title),
                 semanticLabel: 'Graphics card',
               ),
             ),
@@ -89,13 +92,14 @@ void main() {
     }
   });
 
-  testWidgets('a click picks the event under it or the minute',
+  testWidgets('a click opens the event under it or picks the minute',
       (tester) async {
     await pump(tester);
     // Two events a minute apart: the error is marked, not the warning.
     await tester.tapAt(Offset(xOf(21, 46) - 2, 10));
     await tester.tapAt(Offset(xOf(21, 0), 100));
-    expect(picked, [at(21, 47), at(21, 0)]);
+    expect(opened, ['Discord closed']);
+    expect(picked, [at(21, 0)]);
   });
 
   testWidgets('dragging follows the pointer and stays on the chart',

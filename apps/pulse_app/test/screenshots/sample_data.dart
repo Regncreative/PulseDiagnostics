@@ -107,6 +107,22 @@ List<TimelineEvent> sampleTimelineEvents(DateTime now) => [
       ),
       _event(
         now,
+        ago: const Duration(minutes: 43),
+        record: 48203,
+        channel: 'System',
+        provider: 'Display',
+        id: 4101,
+        severity: Severity.warning,
+        title: 'Display Driver Recovered',
+        summary:
+            'The graphics driver stopped responding and Windows restarted it.',
+        recommendation: 'Update the graphics driver if this keeps happening.',
+        actionRequired: true,
+        category: 'Device',
+        importance: Importance.medium,
+      ),
+      _event(
+        now,
         ago: const Duration(hours: 2, minutes: 4),
         record: 48190,
         channel: 'System',
@@ -193,7 +209,7 @@ List<TimelineEvent> sampleTimelineEvents(DateTime now) => [
       ),
       _event(
         now,
-        ago: const Duration(hours: 19, minutes: 15),
+        ago: const Duration(hours: 13, minutes: 52),
         record: 48061,
         channel: 'System',
         provider: 'Service Control Manager',

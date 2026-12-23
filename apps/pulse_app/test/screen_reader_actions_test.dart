@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse/features/crashes/crash_history_summary.dart';
 import 'package:pulse/features/crashes/widgets/crash_overview_header.dart';
 import 'package:pulse/features/timeline/timeline_incident_engine.dart';
-import 'package:pulse/features/timeline/widgets/timeline_event_tile.dart';
+import 'package:pulse/features/timeline/widgets/timeline_event_row.dart';
 import 'package:pulse/features/timeline/widgets/timeline_missed_range_row.dart';
 import 'package:pulse/presentation/components/pulse_button.dart';
 import 'package:pulse/presentation/components/pulse_focus.dart';
@@ -90,15 +90,13 @@ void main() {
             selected: 0,
             onChanged: (v) => done.add('segment $v'),
           ),
-          TimelineEventTile(
+          TimelineEventRow(
             event: TimelineEvent(
               eventId: 'e1',
               timestampUnixMs: 1000,
               title: 'Windows restarted Explorer',
             ),
-            isFirst: true,
-            isLast: true,
-            onTap: () => done.add('event'),
+            onPressed: () => done.add('event'),
           ),
         ],
       ),
@@ -109,7 +107,10 @@ void main() {
     press(tester, find.text('Export'));
     press(tester, find.text('Cancel'));
     press(tester, find.text('Favorites'));
-    press(tester, find.text('Windows restarted Explorer'));
+    press(
+      tester,
+      find.bySemanticsLabel(RegExp('Windows restarted Explorer')),
+    );
     expect(done, ['button', 'secondary', 'segment 1', 'event']);
     expect(
       tester.getSemantics(find.text('All')),

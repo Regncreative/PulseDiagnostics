@@ -11,10 +11,14 @@ import '../../app/theme/pulse_window_chrome.dart';
 import '../../application/crash_history_controller.dart';
 import '../../application/diagnostics_controller.dart';
 import '../../application/health_navigation.dart';
+import '../../application/evtx_import_controller.dart';
 import '../../application/metric_recording_controller.dart';
+import '../../application/moment_controller.dart';
 import '../../application/settings_controller.dart';
 import '../../application/shell_navigation.dart';
 import '../../application/timeline_session_controller.dart';
+import '../../application/timeline_window_controller.dart';
+import '../../features/history/widgets/moment_bar.dart';
 import '../../ipc/pulse_ipc_client.dart';
 import '../assistant/assistant_host.dart';
 import '../assistant/assistant_page.dart';
@@ -133,6 +137,12 @@ class _AppShellState extends State<AppShell> {
     LogicalKeyboardKey.digit7,
   ];
 
+  /// Pages that look at a moment (ADR-018 B2).
+  static const _pagesWithTimeBar = {
+    PulseShellPages.timeline,
+    PulseShellPages.health,
+  };
+
   static const _titles = [
     'Timeline',
     'System Health',
@@ -195,6 +205,13 @@ class _AppShellState extends State<AppShell> {
     final timeline = context.read<TimelineSessionController>();
     final diag = context.read<DiagnosticsController>();
     unawaited(timeline.setPageVisible(index == PulseShellPages.timeline));
+    // The 24 hours first: the window of the Timeline is a part of them.
+    context
+        .read<MomentController>()
+        .setPageVisible(_pagesWithTimeBar.contains(index));
+    context
+        .read<TimelineWindowController>()
+        .setPageVisible(index == PulseShellPages.timeline);
     context
         .read<CrashHistoryController>()
         .setPageVisible(index == PulseShellPages.crashes);
@@ -446,6 +463,8 @@ class _AppShellState extends State<AppShell> {
                     child: ShellPageStack(index: _index, pages: _pages),
                   ),
                 ),
+                if (_pagesWithTimeBar.contains(_index))
+                  _TimeBar(onTimeline: _index == PulseShellPages.timeline),
               ],
             ),
           ),
@@ -475,6 +494,28 @@ class _AppShellState extends State<AppShell> {
       default:
         return SettingsPage(title: title);
     }
+  }
+}
+
+/// The time bar, unless there is no past to show: without the service, with
+/// one that does not record, or over an opened .evtx file.
+class _TimeBar extends StatelessWidget {
+  const _TimeBar({required this.onTimeline});
+
+  final bool onTimeline;
+
+  @override
+  Widget build(BuildContext context) {
+    final connected = context.select<PulseIpcClient, bool>(
+      (c) => c.status.state == IpcConnectionState.connected,
+    );
+    final tooOld = context.select<MetricRecordingController, bool>(
+      (c) => c.serviceTooOld,
+    );
+    final viewingFile = onTimeline &&
+        context.select<EvtxImportController, bool>((c) => c.current != null);
+    if (!connected || tooOld || viewingFile) return const SizedBox.shrink();
+    return MomentBar(showsWindow: onTimeline);
   }
 }
 

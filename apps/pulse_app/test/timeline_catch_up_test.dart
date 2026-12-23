@@ -9,13 +9,15 @@ import 'package:pulse/application/evtx_import_controller.dart';
 import 'package:pulse/application/settings_controller.dart';
 import 'package:pulse/application/timeline_library_controller.dart';
 import 'package:pulse/application/timeline_session_controller.dart';
-import 'package:pulse/features/timeline/widgets/timeline_details_panel.dart';
+import 'package:pulse/features/timeline/widgets/timeline_event_details.dart';
 import 'package:pulse/features/timeline/widgets/timeline_missed_range_row.dart';
 import 'package:pulse/ipc/pulse_ipc_client.dart';
 import 'package:pulse/logging/app_logger.dart';
 import 'package:pulse/presentation/timeline/timeline_page.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/history_providers.dart';
 
 /// Events logged before the test starts: older than any moment the test
 /// stops live monitoring, so a snapshot that reaches them covers a gap.
@@ -34,7 +36,7 @@ int _newestFirst(TimelineEvent a, TimelineEvent b) {
 /// service pushes an event live only between StartLiveMonitoring and
 /// StopLiveMonitoring (EvtSubscribeToFutureEvents sends nothing older), and a
 /// snapshot reads the newest events of the logs, as EvtQuery does.
-class _FakeEventLog extends PulseIpcClient {
+class _FakeEventLog extends NoHistoryIpc {
   _FakeEventLog({int oldEvents = 1}) {
     for (var i = 0; i < oldEvents; i++) {
       logLongAgo('old-$i', minutesAfter: i);
@@ -252,6 +254,16 @@ void main() {
           ChangeNotifierProvider.value(value: library),
           ChangeNotifierProvider.value(
             value: EvtxImportController(logger: logger),
+          ),
+          ...historyProviders(
+            ipc: service,
+            session: session,
+            library: library,
+            // The events of these tests span more than a day.
+            onWindow: (window) => window.setCustomRange(
+              _longAgo.subtract(const Duration(days: 1)),
+              DateTime.now().add(const Duration(days: 1)),
+            ),
           ),
         ],
         child: MaterialApp(
@@ -929,7 +941,6 @@ void main() {
     await tester.pump();
 
     // Loading: the events stay where they were, not a loading placeholder.
-    expect(find.byType(TimelineDetailsPanel), findsOneWidget);
     expect(list.position.pixels, 300);
 
     gate.complete();
@@ -937,14 +948,16 @@ void main() {
 
     expect(_ids(session).take(2), ['away-2', 'away-1']);
     expect(list.position.pixels, 300);
+    expect(find.text('2 new events'), findsOneWidget);
+    list.position.jumpTo(0);
+    await tester.pumpAndSettle();
     expect(
       tester
-          .widget<TimelineDetailsPanel>(find.byType(TimelineDetailsPanel))
+          .widget<TimelineEventDetails>(find.byType(TimelineEventDetails))
           .event
           .eventId,
       'old-39',
     );
-    expect(find.text('2 new events'), findsOneWidget);
   });
 
   group('the row where events may be missing', () {
@@ -988,6 +1001,8 @@ void main() {
 
     testWidgets('keeps its place while searching', (tester) async {
       await pumpWithGap(tester);
+      await tester.tap(find.byTooltip('Search events'));
+      await tester.pumpAndSettle();
 
       Future<void> search(String text) async {
         await tester.enterText(find.byType(TextField).first, text);
@@ -1004,7 +1019,7 @@ void main() {
 
       // Nothing found, but it may be among the missing ones.
       await search('no such event');
-      expect(find.text('Nothing matches'), findsOneWidget);
+      expect(find.text('Clear filters'), findsWidgets);
       expect(row, findsOneWidget);
     });
 

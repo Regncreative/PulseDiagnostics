@@ -54,6 +54,7 @@ class MomentController extends ChangeNotifier {
 
   HealthPanelKind _resource = HealthPanelKind.cpu;
   int? _pickedUnixMs;
+  TimelineEvent? _openEvent;
 
   /// End of the strip while it does not follow the clock.
   int? _fixedEndUnixMs;
@@ -79,6 +80,18 @@ class MomentController extends ChangeNotifier {
   /// Start of the picked minute, or null for now.
   int? get pickedUnixMs => _pickedUnixMs;
   bool get isNow => _pickedUnixMs == null;
+
+  /// The event that was picked rather than a minute; the Timeline shows it
+  /// opened.
+  TimelineEvent? get openEvent => _openEvent;
+
+  /// Whether the 24 hours end now, although a moment in them may be picked.
+  bool get followsClock => _fixedEndUnixMs == null;
+
+  /// Whether PulseService can tell about the past at all.
+  bool get isAvailable =>
+      ipc.status.state == IpcConnectionState.connected &&
+      !recording.serviceTooOld;
 
   int get fromUnixMs => _toUnixMs - stripMs;
   int get toUnixMs => _toUnixMs;
@@ -126,13 +139,33 @@ class MomentController extends ChangeNotifier {
 
   /// Picks the minute that contains [unixMs]. A minute outside the 24 hours
   /// moves them.
-  void pick(int unixMs) {
+  void pick(int unixMs) => _pick(unixMs, null);
+
+  /// Opens [event] and picks its minute.
+  void openEventAt(TimelineEvent event) => _pick(event.timestampUnixMs, event);
+
+  void closeEvent() {
+    if (_openEvent == null) return;
+    _openEvent = null;
+    notifyListeners();
+  }
+
+  void _pick(int unixMs, TimelineEvent? event) {
     final minute = _minuteOf(unixMs);
-    if (minute >= _lastFullMinuteEnd) {
-      backToNow();
+    if (minute >= _lastFullMinuteEnd || !isAvailable) {
+      // Of this minute nothing is recorded yet.
+      if (!isNow || _fixedEndUnixMs != null) backToNow();
+      if (event == _openEvent) return;
+      _openEvent = event;
+      notifyListeners();
       return;
     }
-    if (minute == _pickedUnixMs) return;
+    if (minute == _pickedUnixMs && event == _openEvent) return;
+    _openEvent = event;
+    if (minute == _pickedUnixMs) {
+      notifyListeners();
+      return;
+    }
     _pickedUnixMs = minute;
     if (minute < fromUnixMs || minute >= toUnixMs) {
       _moveStrip(math.min(minute + stripMs ~/ 2, _lastFullMinuteEnd));
@@ -147,6 +180,7 @@ class MomentController extends ChangeNotifier {
     if (isNow && _fixedEndUnixMs == null) return;
     _pickTimer?.cancel();
     _pickedUnixMs = null;
+    _openEvent = null;
     if (_fixedEndUnixMs != null) {
       _fixedEndUnixMs = null;
       _moveStrip(null);
@@ -184,13 +218,13 @@ class MomentController extends ChangeNotifier {
   }
 
   void goToPreviousProblem() {
-    if (problemBefore() case final event?) pick(event.timestampUnixMs);
+    if (problemBefore() case final event?) openEventAt(event);
   }
 
   /// The next problem; after the last one it is now again.
   void goToNextProblem() {
     if (problemAfter() case final event?) {
-      pick(event.timestampUnixMs);
+      openEventAt(event);
     } else {
       backToNow();
     }
@@ -209,8 +243,13 @@ class MomentController extends ChangeNotifier {
 
   /// Loads the 24 hours anew.
   Future<void> refresh() async {
-    if (ipc.status.state != IpcConnectionState.connected ||
-        recording.serviceTooOld) {
+    if (!isAvailable) {
+      // The window of the Timeline still moves on with the clock.
+      final now = _lastFullMinuteEnd;
+      if (_fixedEndUnixMs == null && _toUnixMs != now) {
+        _toUnixMs = now;
+        notifyListeners();
+      }
       return;
     }
     final serial = ++_loadSerial;

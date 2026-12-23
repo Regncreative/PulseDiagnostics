@@ -15,6 +15,8 @@ import 'package:pulse/presentation/timeline/timeline_page.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/history_providers.dart';
+
 const _task = 'Microsoft-Windows-TaskScheduler/Operational';
 
 TimelineEvent _event(String id, String channel, String title) => TimelineEvent(
@@ -56,6 +58,11 @@ Future<TimelineLibraryController> _pumpTimeline(
   final ipc = PulseIpcClient();
   final library = TimelineLibraryController(logger: logger);
   await library.load();
+  final session = TimelineSessionController(
+    ipc: ipc,
+    settings: settings,
+    logger: logger,
+  );
   for (final f in favorites) {
     await library.toggleFavoriteChannel(f);
   }
@@ -77,15 +84,14 @@ Future<TimelineLibraryController> _pumpTimeline(
           value: ConnectionController(ipc: ipc, logger: logger),
         ),
         ChangeNotifierProvider.value(value: settings),
-        ChangeNotifierProvider.value(
-          value: TimelineSessionController(
-            ipc: ipc,
-            settings: settings,
-            logger: logger,
-          ),
-        ),
+        ChangeNotifierProvider.value(value: session),
         ChangeNotifierProvider.value(value: library),
         ChangeNotifierProvider.value(value: imports),
+        ...historyProviders(
+          ipc: ipc,
+          session: session,
+          library: library,
+        ),
       ],
       child: MaterialApp(
         theme: PulseTheme.dark(),
@@ -93,6 +99,8 @@ Future<TimelineLibraryController> _pumpTimeline(
       ),
     ),
   );
+  await tester.pumpAndSettle();
+  await tester.tap(find.byTooltip('Filters'));
   await tester.pumpAndSettle();
   return library;
 }
@@ -143,8 +151,10 @@ void main() {
     expect(find.text('Service started'), findsOneWidget);
   });
 
-  testWidgets('no Manage button while a file is open', (tester) async {
+  testWidgets('no Manage event logs while a file is open', (tester) async {
     await _pumpTimeline(tester);
-    expect(find.byTooltip('Manage event logs'), findsNothing);
+    await tester.tap(find.byTooltip('More about these events'));
+    await tester.pumpAndSettle();
+    expect(find.text('Manage event logs'), findsNothing);
   });
 }
