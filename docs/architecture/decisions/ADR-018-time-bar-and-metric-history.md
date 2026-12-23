@@ -75,26 +75,27 @@ CREATE TABLE minute (              -- one row per recorded minute
     disk INTEGER, disk_max INTEGER,    -- bytes/s
     net INTEGER,  net_max INTEGER,     -- bytes/s
     gpu INTEGER,  gpu_max INTEGER      -- 0.1 %
-) STRICT;
+);
 CREATE TABLE sign_in (             -- see A5
     id INTEGER PRIMARY KEY,
     owner_sid TEXT                     -- NULL while unknown
-) STRICT;
+);
 CREATE TABLE app (
     id INTEGER PRIMARY KEY,
     executable TEXT NOT NULL,          -- "blender.exe"
-    sign_in INTEGER                    -- NULL: Windows and services
-) STRICT;
+    sign_in INTEGER NOT NULL,          -- 0: Windows and services
+    UNIQUE (executable, sign_in)
+);
 CREATE TABLE app_minute (
     minute_utc INTEGER, app INTEGER,
     cpu INTEGER, memory INTEGER, disk INTEGER, net INTEGER, gpu INTEGER,
     PRIMARY KEY (minute_utc, app)
-) STRICT, WITHOUT ROWID;
+) WITHOUT ROWID;
 ```
 
 - **Commit every minute with `synchronous=FULL`.** The minutes just before a blue screen are the ones people look for. At most the unfinished minute is lost.
 - **Size:** a week of simulated data with this schema takes 3.4 MB with 12 apps a minute and 10.2 MB with 40, the most A2 allows, on a PC that is never off. `max_page_count` caps the file at 64 MB.
-- **SQLite** is compiled in from the official amalgamation: public domain, pinned version and hash, stored in the repository. Nothing is downloaded during a build.
+- **SQLite** is the copy that is part of Windows, `winsqlite3.dll`, with the header and import library of the Windows SDK. Microsoft keeps it up to date, so Pulse carries no copy of its own and needs no release for a fix in SQLite. It is loaded on first use, like `wlanapi.dll`: without it only the history is missing. Older supported versions of Windows 10 have an SQLite without `STRICT` tables, so the schema does not use them.
 
 #### A4. How long, and the user's control
 
@@ -115,10 +116,9 @@ Today every user on the PC can see all running processes in Pulse, as in Task Ma
 
 **Finding the owner.** LocalService cannot open the processes of a signed-in user, so it cannot ask a process for its user. It knows the session ID of every process (`SYSTEM_PROCESS_INFORMATION.SessionId`) and works with *sign-ins*: a session from the moment the service first sees it until the user signs out (`SERVICE_CONTROL_SESSIONCHANGE`). A session that already exists when the service starts counts as a new sign-in, because the service may have missed a change.
 
-1. Preferred: the service asks Windows for the user of the session (`WTSQuerySessionInformation`, `WTSUserName` and `WTSDomainName`). For other sessions this needs the *Query Information* permission. Microsoft's page on these permissions does not say whether LocalService has it, so this is part of *Validation*.
-2. Always: when Pulse connects, the pipe tells the service the user (`ImpersonateNamedPipeClient`, then the SID) and the session (`GetNamedPipeClientSessionId`). That sign-in, including its past, belongs to that user.
+The service asks Windows for the user of the session (`WTSQuerySessionInformation`, `WTSUserName` and `WTSDomainName`, then `LookupAccountName`). For other sessions this needs the *Query Information* permission. The default access list of sessions (`DefaultSecurity` under `Terminal Server\WinStations`) grants it to LocalService; that a released service gets the answer is part of *Validation*. An unknown owner means nobody sees the names.
 
-An unknown owner means nobody sees the names. If only the second way works, apps are missing by name for sign-ins in which Pulse never ran, not even in the tray, and the interface says so.
+Who asks for the history is read from the pipe (`ImpersonateNamedPipeClient`, then the SID). The session of a pipe client is deliberately **not** used to find an owner: a program started with *Run as different user* runs in somebody else's session, and that person's past would be handed over.
 
 #### A6. Protocol
 
@@ -126,10 +126,10 @@ Additive, protocol version stays 1. Numbers are assigned with the code.
 
 | Message | Purpose |
 |---------|---------|
-| `GetMetricHistory` / `MetricHistory` | totals for a time range, at most `max_points` points. A point covering several minutes carries their average and their maximum, so spikes survive |
-| `GetAppUsage` / `AppUsage` | the recorded apps of one minute, filtered by A5 |
+| `GetMetricHistory` / `MetricHistory` | totals for a time range, at most `max_points` points. A point covering several minutes carries their average and their maximum, so spikes survive. On request also the times in which the PC was off or asleep, from the System log |
+| `GetMinuteApps` / `MinuteApps` | the recorded apps of one minute, filtered by A5 |
 | `GetMetricRecording`, `SetMetricRecording` / `MetricRecording` | on or off, since when, file size, last error; delete |
-| `GetTimelineSnapshot`: time range and lowest severity | events around a moment, and the warnings and problems of a day or a week. Without it, 500 events shared by all logs do not reach back a week. *Severity* means Pulse's own, from the rule catalog, which can differ from the level Windows wrote |
+| `GetTimelineSnapshot`: time range and *problems only* | events around a moment, and the warnings and problems of a day. Without it, 500 events shared by all logs do not reach back a week. *Problems* are the levels warning, error and critical, which Windows can filter itself; the rules of Pulse change the importance of an event, not its level |
 
 An older service answers with "unknown message". The app then says that PulseService must be updated and shows the live 5 minutes.
 
@@ -138,7 +138,7 @@ An older service answers with "unknown message". The app then says that PulseSer
 | Problem | What happens |
 |---------|--------------|
 | Disk full, file not writable | Recording pauses, tries again every 10 minutes. History and Diagnostics show why and since when |
-| Damaged file | It is renamed, a new one starts, the user is told that the older history could not be read |
+| Damaged file | It is renamed, a new one starts, the user is told that the older history could not be read. The renamed file is deleted with the history, and after 7 days at the latest |
 | Clock changed | Rows are keyed by UTC minute. A minute that exists already is kept |
 
 Live values never depend on the recorder.
@@ -170,7 +170,7 @@ A picked moment in the past shows recorded data only. System Health then hides w
 
 Every page starts with one sentence about Windows. Fixed rules, first match wins:
 
-1. The PC was off or asleep, if Windows logged it (Kernel-General 12/13, Kernel-Power 42/107). A gap without such an event is *Not recorded*, never *Off*.
+1. The PC was off or asleep, if Windows logged it (Kernel-General 12/13; Kernel-Power 42/107, and 506/507 for Modern Standby). A gap without such an event is *Not recorded*, never *Off*. A shutdown with fast startup is logged as sleep, and Windows documents no way to tell them apart, so the text for sleep is *asleep or off*.
 2. A problem or warning within two minutes: its title and time.
 3. CPU, memory or GPU at 80 % or more: who used most of it.
 4. Otherwise: all was quiet.
@@ -216,8 +216,8 @@ New texts follow [ADR-017](https://github.com/Regncreative/PulseDiagnostics/pull
 
 ## Validation (prototype before Accepted)
 
-- [ ] Can LocalService read the user name of another user's session, in the Setup and in the Store edition? (A5, way 1)
-- [ ] SID and session of a pipe client, in both editions. (A5, way 2)
+- [ ] LocalService reads the user name of another user's session, in the Setup and in the Store edition. (A5)
+- [ ] The SID of a pipe client, in both editions. (A5)
 - [ ] A standard user cannot open `metrics.db`, `-wal` and `-shm`; the service can, also after an update.
 - [ ] 24 hours without a window under LocalService: no crash, no lost connection.
 - [ ] One hour without a window: below 0.2 % of one core, below 10 MB more private memory, on a laptop too.
@@ -229,7 +229,7 @@ New texts follow [ADR-017](https://github.com/Regncreative/PulseDiagnostics/pull
 
 - PulseService does a little work all the time. Until now it did none without a window.
 - Pulse keeps usage data for the first time: which app was in use when. The privacy text, the Store listing and the README have to say so before the release that contains step 3.
-- New dependency: SQLite. New documents: metric history, time bar. Updated: [05](../05-ipc.md), [10](../10-storage.md), [11](../11-threading.md), [19](../19-windows-apis.md), [24](../24-health-metrics-task-manager.md), [31](../31-ui-design-system.md).
+- New dependency: the SQLite of Windows. New documents: metric history, time bar. Updated: [05](../05-ipc.md), [10](../10-storage.md), [11](../11-threading.md), [19](../19-windows-apis.md), [24](../24-health-metrics-task-manager.md), [31](../31-ui-design-system.md).
 - Screenshots, the guide and many widget tests of the shell change.
 - System Health loses the health score and *Customize dashboard*: the tiles they belong to no longer exist.
 - On acceptance, ADR-012 and doc 34 get a note that points here.
@@ -259,5 +259,5 @@ New texts follow [ADR-017](https://github.com/Regncreative/PulseDiagnostics/pull
 
 - [`SYSTEM_PROCESS_INFORMATION`](https://learn.microsoft.com/windows/win32/api/winternl/nf-winternl-ntquerysysteminformation) (`SessionId`), [`WTSQuerySessionInformation`](https://learn.microsoft.com/windows/win32/api/wtsapi32/nf-wtsapi32-wtsquerysessioninformationw), [Remote Desktop Services permissions](https://learn.microsoft.com/windows/win32/termserv/terminal-services-permissions)
 - [`HandlerEx`](https://learn.microsoft.com/windows/win32/api/winsvc/nc-winsvc-lphandler_function_ex): a service hears of a sign-in only if it was loaded before it
-- [`ImpersonateNamedPipeClient`](https://learn.microsoft.com/windows/win32/api/namedpipeapi/nf-namedpipeapi-impersonatenamedpipeclient), [`GetNamedPipeClientSessionId`](https://learn.microsoft.com/windows/win32/api/winbase/nf-winbase-getnamedpipeclientsessionid), [LocalService account](https://learn.microsoft.com/windows/win32/services/localservice-account)
-- SQLite: [WAL](https://www.sqlite.org/wal.html), [`synchronous`, `secure_delete`, `max_page_count`](https://www.sqlite.org/pragma.html), [public domain](https://www.sqlite.org/copyright.html)
+- [`ImpersonateNamedPipeClient`](https://learn.microsoft.com/windows/win32/api/namedpipeapi/nf-namedpipeapi-impersonatenamedpipeclient), [LocalService account](https://learn.microsoft.com/windows/win32/services/localservice-account)
+- SQLite: [in Windows](https://learn.microsoft.com/windows/apps/develop/data-access/sqlite-data-access), [WAL](https://www.sqlite.org/wal.html), [`synchronous`, `secure_delete`, `max_page_count`](https://www.sqlite.org/pragma.html), [public domain](https://www.sqlite.org/copyright.html)
