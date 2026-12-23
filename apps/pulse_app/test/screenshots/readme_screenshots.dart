@@ -268,6 +268,20 @@ class _RunningScm implements PulseServiceScm {
       const PulseServiceScmSnapshot(state: PulseServiceScmState.running);
 }
 
+/// What the window of a release build measures, not that of a test.
+class _SampleFrameMetrics extends ClientFrameMetrics {
+  _SampleFrameMetrics() {
+    avgBuildMs = 1.3;
+    avgRasterMs = 2.1;
+    avgTotalFrameMs = 4.1;
+    fps = 1000 / avgTotalFrameMs!;
+    rssBytes = 118 * 1024 * 1024;
+  }
+
+  @override
+  void refreshMemory() {}
+}
+
 /// Window and backdrop plugins have no host in tests; answer them quietly.
 void _mockPlatformChannels() {
   final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -293,7 +307,7 @@ Future<Widget> _app(_SampleIpc ipc) async {
   final timelineLibrary = TimelineLibraryController(logger: logger);
   await timelineLibrary.load();
   final timeline = TimelineSessionController(ipc: ipc, settings: settings, logger: logger);
-  final frameMetrics = ClientFrameMetrics();
+  final ClientFrameMetrics frameMetrics = _SampleFrameMetrics();
   final shellNavigation = ShellNavigation();
   final lifecycle = ServiceLifecycleController(logger: logger, scm: _RunningScm())
     ..refresh();

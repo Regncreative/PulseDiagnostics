@@ -5,10 +5,10 @@ import '../../presentation/health/health_view_models.dart';
 import '../../presentation/utils/pulse_formatters.dart';
 import '../crashes/crash_display.dart';
 import '../crashes/crash_history_summary.dart';
+import '../diagnostics/pulse_condition.dart';
 import '../inventory/inventory_items.dart';
 import '../inventory/inventory_summary.dart';
 import '../timeline/timeline_display.dart';
-import 'report_data.dart';
 import 'report_document.dart';
 import 'report_input.dart';
 import 'report_models.dart';
@@ -310,13 +310,41 @@ _Contents _health(HealthSnapshot? health, DateTime now) {
   );
 }
 
-_Contents _diagnostics(ReportInput input, DateTime now) => (
-      _moment(now),
-      input.diagnostics == null
-          ? 'The service of Pulse did not answer.'
-          : 'Everything Pulse measures about itself, for a bug report.',
-      [ReportFacts(_known(diagnosticsRows(input)))],
-    );
+_Contents _diagnostics(ReportInput input, DateTime now) {
+  final pulse = input.pulse;
+  if (pulse == null) {
+    return (_moment(now), 'Pulse could not be asked how it is doing.', []);
+  }
+  final condition = PulseCondition(pulse, now: now);
+  return (
+    _moment(now),
+    '${condition.summary.title} ${condition.summary.detail}',
+    [
+      ReportHeading(condition.limitsSentence),
+      ReportFacts([
+        for (final limit in condition.limits)
+          (limit.name, '${limit.value} (${_lowerFirst(limit.limit)})'),
+      ]),
+      for (final step in condition.steps) ...[
+        ReportHeading(step.name),
+        ReportFacts(_known([
+          (
+            _upperFirst(step.caption),
+            step.number == kUnavailableDash
+                ? ''
+                : '${step.number} ${step.unit}'.trim(),
+          ),
+          ...step.facts,
+          ...step.details,
+        ])),
+      ],
+    ],
+  );
+}
+
+String _lowerFirst(String text) => text[0].toLowerCase() + text.substring(1);
+
+String _upperFirst(String text) => text[0].toUpperCase() + text.substring(1);
 
 // ─── This PC ────────────────────────────────────────────────────────────────
 

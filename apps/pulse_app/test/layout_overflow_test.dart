@@ -19,7 +19,6 @@ import 'package:pulse/ipc/pulse_ipc_client.dart';
 import 'package:pulse/logging/app_logger.dart';
 import 'package:pulse/platform/pulse_service_scm.dart';
 import 'package:pulse/presentation/crashes/crashes_page.dart';
-import 'package:pulse/presentation/diagnostics/diagnostics_page.dart';
 import 'package:pulse/presentation/health/system_health_page.dart';
 import 'package:pulse/presentation/health/widgets/health_spec_rows.dart';
 import 'package:pulse/presentation/health/widgets/process_inventory/process_inventory_list.dart';
@@ -210,37 +209,6 @@ void main() {
       find.descendant(of: warning, matching: find.byType(RichText)),
     );
     expect(paragraph.didExceedMaxLines, isFalse);
-  });
-
-  testWidgets('Diagnostics offline recovery offers Start PulseService',
-      (tester) async {
-    await tester.binding.setSurfaceSize(const Size(640, 720));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-
-    await tester.pumpWidget(
-      await _harness(const DiagnosticsPage(title: 'Diagnostics')),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-
-    expect(tester.takeException(), isNull);
-    expect(find.text('PulseService is stopped'), findsOneWidget);
-    expect(find.text('Start PulseService'), findsWidgets);
-  });
-
-  testWidgets('Diagnostics offline recovery at very narrow width',
-      (tester) async {
-    await tester.binding.setSurfaceSize(const Size(480, 640));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-
-    await tester.pumpWidget(
-      await _harness(const DiagnosticsPage(title: 'Diagnostics')),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-
-    expect(tester.takeException(), isNull);
-    expect(find.text('PulseService is stopped'), findsOneWidget);
   });
 
   testWidgets('System Health shows offline recovery when disconnected',

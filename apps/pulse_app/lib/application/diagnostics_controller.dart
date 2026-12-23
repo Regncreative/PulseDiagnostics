@@ -7,10 +7,12 @@ import 'package:flutter/services.dart';
 import 'package:pulse_protocol/pulse_constants.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
+import '../features/diagnostics/pulse_measurements.dart';
 import '../features/privacy/personal_data_redactor.dart';
 import '../ipc/pulse_ipc_client.dart';
 import '../logging/app_logger.dart';
 import '../platform/export_writer.dart';
+import '../platform/pulse_service_scm.dart';
 import '../presentation/utils/pulse_user_errors.dart';
 import 'client_frame_metrics.dart';
 import 'settings_controller.dart';
@@ -59,6 +61,34 @@ class DiagnosticsController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// What is known now. [serviceState] and [recording] belong to other
+  /// controllers; without them the steps leave them out.
+  PulseMeasurements measure({
+    PulseServiceScmState? serviceState,
+    MetricRecording? recording,
+    bool recordingNeedsUpdate = false,
+  }) =>
+      PulseMeasurements(
+        ipc: ipc.status,
+        service: snapshot,
+        serviceError: snapshotError,
+        serviceState: serviceState,
+        snapshotMs: lastSnapshotLatencyMs,
+        window: WindowMeasurements(
+          fps: frameMetrics.fps,
+          frameMs: frameMetrics.avgTotalFrameMs,
+          buildMs: frameMetrics.avgBuildMs,
+          rasterMs: frameMetrics.avgRasterMs,
+          rssBytes: frameMetrics.rssBytes,
+          eventsReceived: timeline.clientLiveReceived,
+          eventsPerMinute: timeline.clientEventsPerMinute,
+        ),
+        recording: recording,
+        recordingNeedsUpdate: recordingNeedsUpdate,
+        wantsLiveUpdates: settings.liveMonitoringEnabled,
+        reconnects: List.of(ipc.reconnectHistory),
+      );
+
   void startPolling() {
     if (polling) return;
     polling = true;
@@ -101,6 +131,18 @@ class DiagnosticsController extends ChangeNotifier {
     } catch (e) {
       snapshotError = PulseUserErrors.fromObject(e);
       notifyListeners();
+      return;
+    }
+    if (polling) await _measureAnswer();
+  }
+
+  /// The time of the smallest question there is. A failure needs no words: the
+  /// connection itself then says that it is gone.
+  Future<void> _measureAnswer() async {
+    try {
+      await ipc.ping();
+    } catch (e) {
+      logger.warn('Diagnostics', 'Ping failed: $e');
     }
   }
 
@@ -124,15 +166,6 @@ class DiagnosticsController extends ChangeNotifier {
       notifyListeners();
     }
   }
-
-  Future<String> ping() => _guarded(() async {
-        final pong = await ipc.ping();
-        final msg =
-            'Pong nonce=${pong.nonce} service=${pong.serviceVersion} '
-            'latency=${ipc.status.lastPingLatencyMs ?? '—'} ms';
-        logger.info('Diagnostics', msg);
-        return msg;
-      });
 
   Future<void> restartIpc() => _guarded(() async {
         logger.info('Diagnostics', 'Restarting IPC connection');

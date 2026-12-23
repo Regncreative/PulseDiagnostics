@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pulse/features/diagnostics/pulse_measurements.dart';
 import 'package:pulse/features/reports/report_contents.dart';
 import 'package:pulse/features/reports/report_data.dart';
 import 'package:pulse/features/reports/report_document.dart';
@@ -10,6 +11,7 @@ import 'package:pulse/features/reports/report_html.dart';
 import 'package:pulse/features/reports/report_input.dart';
 import 'package:pulse/features/reports/report_models.dart';
 import 'package:pulse/features/reports/report_pdf.dart';
+import 'package:pulse/ipc/pulse_ipc_client.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import 'screenshots/sample_data.dart';
@@ -277,7 +279,10 @@ void main() {
         ReportInput(
           template: ReportTemplate.diagnostics,
           format: ReportFormat.json,
-          diagnostics: snap,
+          pulse: PulseMeasurements(
+            ipc: const IpcStatus(state: IpcConnectionState.connected),
+            service: snap,
+          ),
         ),
       );
 
@@ -658,7 +663,10 @@ void main() {
             info: sampleHealthInfo(),
             sample: sampleHealthSample(now, 59),
           ),
-          diagnostics: sampleDiagnostics(now, '1.7.0'),
+          pulse: PulseMeasurements(
+            ipc: const IpcStatus(state: IpcConnectionState.connected),
+            service: sampleDiagnostics(now, '1.7.0'),
+          ),
           inventory: _parts([
             for (final domain in template.domains) sampleInventory(now, domain),
           ]),

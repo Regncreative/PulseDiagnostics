@@ -24,7 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Crashes** shows each cause as a line with a mark for every time it happened. A click opens it in place: what happened, what helps, and the way to that moment. The counters and the panel at the side are gone.
 - **Inventory** starts with the whole PC on one page, one line for each part, and says whether every device works. A line opens its list with filters, sorting and details that open in place. The search covers everything at once.
 - **Reports** shows the file before it is saved: the first page of the PDF, the web page, or the lines of the CSV or JSON file. PDF and web page are new: they start with a sentence that says what matters, then list what it is made of in plain words. The folder can be changed on the page and opened after saving.
-- Diagnostics, Settings and Assistant have the same look as the Timeline: lines and columns instead of framed cards. Their layout stays the same.
+- **Diagnostics** shows whether Pulse works in one sentence, and the way of an event from Windows to the window in four steps with the number that says most about each. The line ends at the step that does not work. Every other value opens below its step, and the bottom shows how much of its own limits Pulse uses.
+- Settings and Assistant have the same look as the Timeline: lines and columns instead of framed cards. Their layout stays the same.
 
 ### Removed
 

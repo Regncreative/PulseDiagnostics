@@ -94,7 +94,7 @@ const _inventorySource = 'inventory_engine';
 /// Windows and what the report is about, at the top of every file.
 List<(String, String)> _systemIdentity(ReportInput input) {
   final info = input.health?.info;
-  final diagnostics = input.diagnostics;
+  final diagnostics = input.pulse?.service;
   final windows = [
     if (info != null) '${info.windowsEdition} ${info.windowsVersion}'.trim(),
     if (diagnostics != null)
@@ -418,10 +418,11 @@ String _csvCell(Object? value) {
 
 /// Every field of the diagnostics, for a bug report.
 List<(String, String)> diagnosticsRows(ReportInput input) {
-  final snap = input.diagnostics;
-  final status = input.ipcStatus;
-  final window = input.window;
-  final snapshotError = input.snapshotError;
+  final pulse = input.pulse;
+  final snap = pulse?.service;
+  final status = pulse?.ipc;
+  final window = pulse?.window;
+  final snapshotError = pulse?.serviceError;
   final rows = <(String, String)>[
     ('pulse_version', kAppVersion),
     if (snapshotError != null && snapshotError.isNotEmpty)

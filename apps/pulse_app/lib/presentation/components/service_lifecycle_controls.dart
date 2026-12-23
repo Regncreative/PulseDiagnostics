@@ -5,21 +5,14 @@ import 'package:provider/provider.dart';
 import '../../application/service_lifecycle_controller.dart';
 import '../../app/theme/pulse_theme.dart';
 import '../../platform/pulse_service_scm.dart';
-import 'pulse_badge.dart';
 import 'pulse_button.dart';
 import '../utils/pulse_snack.dart';
 import '../utils/pulse_user_errors.dart';
 
-/// Start / Stop / Restart / Repair controls shared by Diagnostics + offline UX.
+/// What can be done about PulseService now: restart and stop it, start it, or
+/// install it again.
 class ServiceLifecycleControls extends StatelessWidget {
-  const ServiceLifecycleControls({
-    super.key,
-    this.compact = false,
-    this.showStopRestart = true,
-  });
-
-  final bool compact;
-  final bool showStopRestart;
+  const ServiceLifecycleControls({super.key});
 
   Future<void> _run(
     BuildContext context,
@@ -139,24 +132,7 @@ class ServiceLifecycleControls extends StatelessWidget {
                   )
               : null,
         ),
-      if (showStopRestart &&
-          (life.canStop || life.state == PulseServiceScmState.running))
-        PulseButton(
-          label: 'Stop',
-          icon: LucideIcons.square,
-          variant: PulseButtonVariant.danger,
-          loading: busy && life.state == PulseServiceScmState.stopPending,
-          onPressed: life.canStop
-              ? () => _run(
-                    context,
-                    life.stopService,
-                    fallbackOk: 'PulseService stopped',
-                    confirmStop: true,
-                  )
-              : null,
-        ),
-      if (showStopRestart &&
-          (life.canRestart || life.state == PulseServiceScmState.running))
+      if (life.canRestart || life.state == PulseServiceScmState.running)
         PulseButton(
           label: 'Restart',
           icon: LucideIcons.refreshCw,
@@ -171,37 +147,27 @@ class ServiceLifecycleControls extends StatelessWidget {
                   )
               : null,
         ),
+      if (life.canStop || life.state == PulseServiceScmState.running)
+        PulseButton(
+          label: 'Stop',
+          icon: LucideIcons.square,
+          variant: PulseButtonVariant.secondary,
+          loading: busy && life.state == PulseServiceScmState.stopPending,
+          onPressed: life.canStop
+              ? () => _run(
+                    context,
+                    life.stopService,
+                    fallbackOk: 'PulseService stopped',
+                    confirmStop: true,
+                  )
+              : null,
+        ),
     ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Text(
-              'Windows service',
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: PulseTokens.textSecondary,
-                  ),
-            ),
-            const SizedBox(width: 10),
-            PulseBadge(
-              label: life.statusLabel,
-              tone: switch (life.state) {
-                PulseServiceScmState.running => PulseBadgeTone.success,
-                PulseServiceScmState.stopped ||
-                PulseServiceScmState.notInstalled =>
-                  PulseBadgeTone.warning,
-                PulseServiceScmState.startPending ||
-                PulseServiceScmState.stopPending =>
-                  PulseBadgeTone.info,
-                PulseServiceScmState.unknown => PulseBadgeTone.neutral,
-              },
-            ),
-          ],
-        ),
-        if (!compact) ...[
-          const SizedBox(height: 8),
+        if (life.state == PulseServiceScmState.notInstalled && !life.canRepair)
           Text(
             life.recoveryMessage,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -209,8 +175,6 @@ class ServiceLifecycleControls extends StatelessWidget {
                   height: 1.45,
                 ),
           ),
-        ],
-        const SizedBox(height: 14),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -236,11 +200,9 @@ class ServiceOfflineRecovery extends StatelessWidget {
   const ServiceOfflineRecovery({
     super.key,
     required this.titleFallback,
-    this.showFullControls = false,
   });
 
   final String titleFallback;
-  final bool showFullControls;
 
   @override
   Widget build(BuildContext context) {
@@ -308,12 +270,6 @@ class ServiceOfflineRecovery extends StatelessWidget {
                             }
                           },
                   ),
-                if (showFullControls) ...[
-                  const SizedBox(height: PulseTokens.spaceLg),
-                  Divider(height: 1, color: PulseTokens.strokeSubtle),
-                  const SizedBox(height: PulseTokens.spaceLg),
-                  const ServiceLifecycleControls(compact: true),
-                ],
               ],
             ),
           ),

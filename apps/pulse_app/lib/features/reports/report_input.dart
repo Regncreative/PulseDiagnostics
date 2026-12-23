@@ -1,16 +1,7 @@
 import 'package:pulse_protocol/pulse_wire.dart';
 
-import '../../ipc/pulse_ipc_client.dart';
+import '../diagnostics/pulse_measurements.dart';
 import 'report_models.dart';
-
-/// How the window of Pulse draws, as measured when the report was made.
-class ReportWindowMetrics {
-  const ReportWindowMetrics({this.fps, this.frameMs, this.rssBytes});
-
-  final double? fps;
-  final double? frameMs;
-  final int? rssBytes;
-}
 
 /// Everything one report is made of: plain data, so that it can be handed to
 /// another isolate.
@@ -23,10 +14,7 @@ class ReportInput {
     this.inventory = const {},
     this.events = const [],
     this.crashHistory,
-    this.diagnostics,
-    this.ipcStatus,
-    this.window,
-    this.snapshotError,
+    this.pulse,
   });
 
   final ReportTemplate template;
@@ -40,24 +28,7 @@ class ReportInput {
   final Map<InventoryDomainId, InventoryDomainSnapshot> inventory;
   final List<TimelineEvent> events;
   final CrashHistory? crashHistory;
-  final DiagnosticsSnapshot? diagnostics;
-  final IpcStatus? ipcStatus;
-  final ReportWindowMetrics? window;
 
-  /// Why [diagnostics] is missing.
-  final String? snapshotError;
-
-  ReportInput withFormat(ReportFormat format) => ReportInput(
-        template: template,
-        format: format,
-        windowsName: windowsName,
-        health: health,
-        inventory: inventory,
-        events: events,
-        crashHistory: crashHistory,
-        diagnostics: diagnostics,
-        ipcStatus: ipcStatus,
-        window: window,
-        snapshotError: snapshotError,
-      );
+  /// What Pulse knows about itself.
+  final PulseMeasurements? pulse;
 }

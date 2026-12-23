@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
+import '../features/diagnostics/pulse_measurements.dart';
 import '../features/reports/report_exporter.dart';
 import '../features/reports/report_input.dart';
 import '../features/reports/report_models.dart';
@@ -14,7 +15,6 @@ import '../logging/app_logger.dart';
 import '../platform/export_writer.dart';
 import '../presentation/utils/pulse_formatters.dart';
 import '../presentation/utils/pulse_user_errors.dart';
-import 'client_frame_metrics.dart';
 import 'crash_history_controller.dart';
 import 'diagnostics_controller.dart';
 import 'inventory_controller.dart';
@@ -74,7 +74,7 @@ class ReportsController extends ChangeNotifier {
   // What only the reports read, as it was when they were read.
   List<TimelineEvent>? _events;
   HealthSnapshot? _health;
-  ReportInput? _diagnosticsInput;
+  PulseMeasurements? _pulse;
 
   ReportDraft? _draft;
 
@@ -183,7 +183,7 @@ class ReportsController extends ChangeNotifier {
         _health = await ipc.getHealthSnapshot();
       } else {
         await diagnostics.refresh();
-        _diagnosticsInput = _diagnosticsNow();
+        _pulse = diagnostics.measure();
       }
     } catch (e) {
       _readError = PulseUserErrors.fromObject(e);
@@ -193,23 +193,6 @@ class ReportsController extends ChangeNotifier {
     }
     // Another one was chosen in the meantime.
     if (!_disposed && _template != template) await _read();
-  }
-
-  ReportInput _diagnosticsNow() {
-    final ClientFrameMetrics window = diagnostics.frameMetrics;
-    return ReportInput(
-      template: ReportTemplate.diagnostics,
-      format: _format,
-      windowsName: inventory.windowsName,
-      diagnostics: diagnostics.snapshot,
-      snapshotError: diagnostics.snapshotError,
-      ipcStatus: ipc.status,
-      window: ReportWindowMetrics(
-        fps: window.fps,
-        frameMs: window.avgTotalFrameMs,
-        rssBytes: window.rssBytes,
-      ),
-    );
   }
 
   void _onSourceChanged() {
@@ -232,6 +215,7 @@ class ReportsController extends ChangeNotifier {
       CrashHistory? crashHistory,
       HealthSnapshot? health,
       Map<InventoryDomainId, InventoryDomainSnapshot> parts = const {},
+      PulseMeasurements? pulse,
     }) =>
         ReportInput(
           template: _template,
@@ -241,6 +225,7 @@ class ReportsController extends ChangeNotifier {
           crashHistory: crashHistory,
           health: health,
           inventory: parts,
+          pulse: pulse,
         );
     switch (_template) {
       case ReportTemplate.crashHistory:
@@ -255,7 +240,8 @@ class ReportsController extends ChangeNotifier {
         final health = _health;
         return health == null ? null : input(health: health);
       case ReportTemplate.diagnostics:
-        return _diagnosticsInput?.withFormat(_format);
+        final pulse = _pulse;
+        return pulse == null ? null : input(pulse: pulse);
       case ReportTemplate.systemInventory ||
             ReportTemplate.hardwareInventory ||
             ReportTemplate.softwareInventory ||
@@ -288,7 +274,7 @@ class ReportsController extends ChangeNotifier {
       input.events,
       input.crashHistory,
       input.health,
-      input.diagnostics,
+      input.pulse,
       ...input.inventory.values,
     ];
     if (listEquals(madeFrom, _madeFrom)) {
