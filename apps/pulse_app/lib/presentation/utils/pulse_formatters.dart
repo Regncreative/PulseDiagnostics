@@ -33,14 +33,17 @@ abstract final class PulseFormatters {
 
   static String _short(String name) => name.substring(0, 3);
 
+  /// `18 Oct`, in local time.
+  static String dayAndMonth(DateTime local) =>
+      '${local.day} ${_short(_months[local.month - 1])}';
+
   /// `18 Oct 14:00`, in local time.
   static String dateAndTime(DateTime local) =>
-      '${local.day} ${_short(_months[local.month - 1])} ${clockTime(local)}';
+      '${dayAndMonth(local)} ${clockTime(local)}';
 
   /// `Wed 16 Dec`, in local time.
   static String shortDate(DateTime local) =>
-      '${_short(_weekdays[local.weekday - 1])} ${local.day} '
-      '${_short(_months[local.month - 1])}';
+      '${_short(_weekdays[local.weekday - 1])} ${dayAndMonth(local)}';
 
   /// `10 h 27 min`, `27 min` or `10 h`.
   static String hoursAndMinutes(int minutes) {

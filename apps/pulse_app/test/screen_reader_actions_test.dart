@@ -4,8 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pulse/features/crashes/crash_history_summary.dart';
-import 'package:pulse/features/crashes/widgets/crash_overview_header.dart';
+import 'package:pulse/features/crashes/widgets/crash_lanes.dart';
 import 'package:pulse/features/timeline/timeline_incident_engine.dart';
 import 'package:pulse/features/timeline/widgets/timeline_event_row.dart';
 import 'package:pulse/features/timeline/widgets/timeline_missed_range_row.dart';
@@ -119,32 +118,46 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('each crash category is one button', (tester) async {
+  testWidgets('a crash lane is one button, and a slider while open',
+      (tester) async {
     final semantics = tester.ensureSemantics();
-    CrashCategory? picked;
-    await pump(
-      tester,
-      SizedBox(
-        width: 780,
-        child: CrashOverviewHeader(
-          summary: CrashHistorySummary.from(
-            CrashHistory(days: 30),
-            now: DateTime(2026, 12, 20),
+    final day = const Duration(days: 1).inMilliseconds;
+    final group = CrashGroup(
+      kind: CrashKind.appCrash,
+      subject: 'Tool.exe',
+      count: 2,
+      firstUnixMs: 2 * day,
+      lastUnixMs: 5 * day,
+      occurrenceUnixMs: [5 * day, 2 * day],
+    );
+    final picked = <int>[];
+    var toggles = 0;
+    Widget lane({required bool isOpen}) => SizedBox(
+          width: 1200,
+          child: CrashLane(
+            group: group,
+            period: (fromUnixMs: 0, toUnixMs: 7 * day),
+            isOpen: isOpen,
+            pickedUnixMs: 5 * day,
+            onToggle: () => toggles++,
+            onPick: picked.add,
           ),
-          selectedDays: 30,
-          selectedCategory: null,
-          onCategory: (category) => picked = category,
-          onDays: (_) {},
-        ),
-      ),
-    );
+        );
 
-    expect(
-      buttons(tester).where((label) => label.contains('show only these')),
-      hasLength(CrashCategory.values.length),
+    await pump(tester, lane(isOpen: false));
+    expect(buttons(tester), hasLength(1));
+    final label = find.bySemanticsLabel(
+      RegExp(r'^Tool\. Closed by itself\. 2 times'),
     );
-    press(tester, find.bySemanticsLabel(RegExp('^Blue screens: ')));
-    expect(picked, CrashCategory.blueScreens);
+    press(tester, label);
+    expect(toggles, 1);
+
+    await pump(tester, lane(isOpen: true));
+    tester.semantics.performAction(
+      find.semantics.byLabel(RegExp('^Tool')),
+      SemanticsAction.decrease,
+    );
+    expect(picked, [2 * day]);
     semantics.dispose();
   });
 

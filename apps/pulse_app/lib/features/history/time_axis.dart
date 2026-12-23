@@ -4,7 +4,8 @@ import '../../presentation/utils/pulse_formatters.dart';
 typedef TimeTick = ({int unixMs, String label});
 
 const List<int> _tickMinutes = [
-  1, 2, 5, 10, 15, 20, 30, 60, 120, 180, 240, 360, 720, 1440, 2880, 10080, //
+  1, 2, 5, 10, 15, 20, 30, 60, 120, 180, 240, 360, 720, //
+  1440, 2880, 10080, 20160, 40320,
 ];
 const int _msPerMinute = 60 * 1000;
 const int _minutesPerDay = 24 * 60;

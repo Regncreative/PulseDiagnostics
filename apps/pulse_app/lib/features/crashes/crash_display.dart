@@ -3,9 +3,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../app/theme/pulse_theme.dart';
-import '../../presentation/components/pulse_badge.dart';
+import '../../presentation/health/widgets/process_inventory/app_group_engine.dart';
 import '../../presentation/utils/pulse_formatters.dart';
-import '../timeline/timeline_display.dart';
 
 /// How a crash kind looks in the Crashes page.
 class CrashKindVisual {
@@ -13,14 +12,12 @@ class CrashKindVisual {
     required this.label,
     required this.icon,
     required this.color,
-    required this.tone,
   });
 
   /// Singular label, e.g. "Blue screen".
   final String label;
   final IconData icon;
   final Color color;
-  final PulseBadgeTone tone;
 
   static CrashKindVisual of(CrashKind kind) {
     return switch (kind) {
@@ -28,52 +25,118 @@ class CrashKindVisual {
           label: 'Blue screen',
           icon: LucideIcons.monitorX,
           color: PulseTokens.severityCritical,
-          tone: PulseBadgeTone.error,
         ),
       CrashKind.appCrash => CrashKindVisual(
           label: 'App crash',
           icon: LucideIcons.appWindow,
           color: PulseTokens.severityError,
-          tone: PulseBadgeTone.error,
         ),
       CrashKind.appHang => CrashKindVisual(
           label: 'Not responding',
           icon: LucideIcons.hourglass,
           color: PulseTokens.severityWarning,
-          tone: PulseBadgeTone.warning,
         ),
       CrashKind.unexpectedRestart => CrashKindVisual(
           label: 'Unexpected restart',
           icon: LucideIcons.power,
           color: PulseTokens.severityError,
-          tone: PulseBadgeTone.error,
         ),
       CrashKind.gpuReset => CrashKindVisual(
           label: 'Graphics driver reset',
           icon: LucideIcons.gpu,
           color: PulseTokens.severityWarning,
-          tone: PulseBadgeTone.warning,
         ),
       CrashKind.serviceCrash => CrashKindVisual(
           label: 'Service crash',
           icon: LucideIcons.cog,
           color: PulseTokens.severityWarning,
-          tone: PulseBadgeTone.warning,
         ),
       CrashKind.hardwareError => CrashKindVisual(
           label: 'Hardware error',
           icon: LucideIcons.cpu,
           color: PulseTokens.severityCritical,
-          tone: PulseBadgeTone.error,
         ),
       CrashKind.unspecified => CrashKindVisual(
           label: 'Crash',
           icon: LucideIcons.octagonAlert,
           color: PulseTokens.severityError,
-          tone: PulseBadgeTone.error,
         ),
     };
   }
+}
+
+/// What crashed and how, for people who do not know the terms of Windows.
+class CrashWords {
+  const CrashWords(this.name, this.what, this.sentence);
+
+  factory CrashWords.of(CrashGroup group) {
+    final subject = group.subject;
+    // The second part of the key says which kind it was (doc 43).
+    final cause = group.key.split('|').elementAtOrNull(1) ?? '';
+    switch (group.kind) {
+      case CrashKind.appCrash:
+        final app = _appName(subject);
+        return CrashWords(app, 'Closed by itself', '$app crashed');
+      case CrashKind.appHang:
+        final app = _appName(subject);
+        return CrashWords(app, 'Stopped responding', '$app stopped responding');
+      case CrashKind.blueScreen:
+        // DRIVER_POWER_STATE_FAILURE reads well without its underscores.
+        final code = subject.contains('_')
+            ? subject.toLowerCase().replaceAll('_', ' ')
+            : subject;
+        return CrashWords(
+          'Windows',
+          code.isEmpty ? 'Blue screen' : 'Blue screen, $code',
+          'Windows stopped with a blue screen',
+        );
+      case CrashKind.unexpectedRestart:
+        return CrashWords(
+          'The whole PC',
+          switch (cause) {
+            'power_loss' => 'Lost power or stopped suddenly',
+            'power_button' => 'Forced off with the power button',
+            _ => 'Restarted unexpectedly',
+          },
+          'Your PC stopped without shutting down',
+        );
+      case CrashKind.gpuReset:
+        return const CrashWords(
+          'Graphics card',
+          'Its driver stopped and Windows restarted it',
+          'The graphics driver stopped responding',
+        );
+      case CrashKind.serviceCrash:
+        final service = subject.isEmpty ? 'A Windows service' : subject;
+        return CrashWords(
+          service,
+          'A Windows service that stopped by itself',
+          '$service stopped by itself',
+        );
+      case CrashKind.hardwareError:
+        return const CrashWords(
+          'Hardware',
+          'Reported a fatal error',
+          'Hardware reported a fatal error',
+        );
+      case CrashKind.unspecified:
+        final title = group.title.isEmpty ? 'Something' : group.title;
+        return CrashWords(title, 'Crashed', '$title crashed');
+    }
+  }
+
+  static String _appName(String executable) => executable.isEmpty
+      ? 'An app'
+      : AppGroupEngine.displayNameOf(executable);
+
+  /// What it happened to, for example `Discord` or `Windows`.
+  final String name;
+
+  /// What happened to it, for example `Closed by itself`.
+  final String what;
+
+  /// Both in the past tense, without how often: `Discord crashed`.
+  final String sentence;
 }
 
 /// "0xC0000005" — the eight-digit form Windows shows codes in.
@@ -94,18 +157,76 @@ String faultingModuleOriginLabel(FaultingModuleOrigin origin) {
 /// "1 time" / "12 times".
 String crashTimesLabel(int count) => count == 1 ? '1 time' : '$count times';
 
+/// What is known about a crash besides its explanation, the most telling
+/// first. With [complete] also what the page leaves out for being long.
+List<(String name, String value)> crashFacts(
+  CrashGroup group, {
+  bool complete = false,
+}) {
+  final file = group.moduleName.toLowerCase() == 'unknown'
+      ? ''
+      : group.moduleName;
+  final origin = [
+    faultingModuleOriginLabel(group.moduleOrigin),
+    group.moduleCompany,
+  ].where((part) => part.isNotEmpty).join(', ');
+  final code = group.hasCode ? formatCrashCode(group.code) : '';
+  final isApp =
+      group.kind == CrashKind.appCrash || group.kind == CrashKind.appHang;
+  final versions = [
+    for (final version in group.versions)
+      '${version.version}, ${crashTimesLabel(version.count)}',
+  ];
+  final shown = complete ? versions.length : _shownVersions;
+  return [
+    (
+      switch (group.kind) {
+        _ when isApp => 'App',
+        CrashKind.blueScreen => 'Stop code',
+        CrashKind.gpuReset => 'Driver',
+        CrashKind.serviceCrash => 'Service',
+        _ => 'Source',
+      },
+      group.subject,
+    ),
+    if (group.kind == CrashKind.appCrash) ...[
+      ('File', file.isEmpty ? 'Unknown' : file),
+      if (file.isNotEmpty) ('Belongs to', origin),
+      if (file.isNotEmpty && complete) ('Path', group.modulePath),
+    ],
+    ('Error code', code == group.subject ? '' : code),
+    (
+      versions.length == 1 ? 'Version' : 'Versions',
+      [
+        ...versions.take(shown),
+        if (versions.length > shown) 'and ${versions.length - shown} more',
+      ].join('\n'),
+    ),
+    if (complete) ...[
+      ('Last time', formatCrashTime(group.lastUnixMs)),
+      if (group.count > 1) ('First time', formatCrashTime(group.firstUnixMs)),
+    ],
+  ];
+}
+
+const int _shownVersions = 3;
+
+/// Everything about [group] as text, for the clipboard.
+String crashAsText(CrashGroup group) => [
+      group.title,
+      group.summary,
+      if (group.recommendation.isNotEmpty)
+        'What you can do: ${group.recommendation}',
+      '',
+      'Happened: ${crashTimesLabel(group.count)}',
+      for (final (name, value) in crashFacts(group, complete: true))
+        if (value.isNotEmpty) '$name: ${value.replaceAll('\n', '; ')}',
+    ].join('\n');
+
 /// Local date and clock time, e.g. "2026-10-24 19:32".
 String formatCrashTime(int unixMs) {
   final local = DateTime.fromMillisecondsSinceEpoch(unixMs);
   String two(int n) => n.toString().padLeft(2, '0');
   return '${local.year}-${two(local.month)}-${two(local.day)} '
       '${PulseFormatters.clockTime(local)}';
-}
-
-/// "2d ago" within a week, the date after that ("4 Oct").
-String formatCrashAgo(int unixMs) {
-  final local = DateTime.fromMillisecondsSinceEpoch(unixMs);
-  return DateTime.now().difference(local).inDays < DateTime.daysPerWeek
-      ? formatRelativeTime(unixMs, '')
-      : PulseFormatters.shortDate(local);
 }

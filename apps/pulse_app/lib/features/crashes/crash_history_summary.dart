@@ -2,177 +2,72 @@ import 'package:pulse_protocol/pulse_wire.dart';
 
 import 'crash_display.dart';
 
-/// The five counters of the Crashes page; each also filters the list.
-enum CrashCategory {
-  blueScreens('Blue screens'),
-  appCrashes('App crashes'),
-  notResponding('Not responding'),
-  restarts('Unexpected restarts'),
-  other('Other');
-
-  const CrashCategory(this.label);
-
-  final String label;
-
-  static CrashCategory of(CrashKind kind) {
-    return switch (kind) {
-      CrashKind.blueScreen => CrashCategory.blueScreens,
-      CrashKind.appCrash => CrashCategory.appCrashes,
-      CrashKind.appHang => CrashCategory.notResponding,
-      CrashKind.unexpectedRestart => CrashCategory.restarts,
-      CrashKind.gpuReset ||
-      CrashKind.serviceCrash ||
-      CrashKind.hardwareError ||
-      CrashKind.unspecified =>
-        CrashCategory.other,
-    };
-  }
-}
-
-/// Crashes on one local calendar day.
-class CrashDayBucket {
-  const CrashDayBucket({
-    required this.day,
-    required this.count,
-    required this.worst,
-  });
-
-  /// Local midnight.
-  final DateTime day;
-  final int count;
-
-  /// The most serious kind that day; null without crashes.
-  final CrashKind? worst;
-}
-
-/// Plain-language overview of a [CrashHistory] for the Crashes page hero.
+/// The two sentences the Crashes page starts with.
 class CrashHistorySummary {
-  const CrashHistorySummary._({
-    required this.days,
-    required this.total,
-    required this.counts,
-    required this.buckets,
-    required this.headline,
-    required this.detail,
-    required this.lastCrashUnixMs,
-  });
+  const CrashHistorySummary._(this.headline, this.detail);
 
-  factory CrashHistorySummary.from(
-    CrashHistory history, {
-    required DateTime now,
-  }) {
-    final days = history.days > 0 ? history.days : _fallbackDays;
-    final counts = {for (final c in CrashCategory.values) c: 0};
+  factory CrashHistorySummary.from(CrashHistory history) {
+    final days = history.days > 0 ? history.days : fallbackDays;
     var total = 0;
-    var lastCrash = 0;
-    CrashGroup? mostFrequent;
+    var blueScreens = 0;
     for (final group in history.groups) {
-      counts[CrashCategory.of(group.kind)] =
-          counts[CrashCategory.of(group.kind)]! + group.count;
       total += group.count;
-      if (group.lastUnixMs > lastCrash) lastCrash = group.lastUnixMs;
-      // Groups arrive newest first, so ties go to the more recent one.
-      if (mostFrequent == null || group.count > mostFrequent.count) {
-        mostFrequent = group;
-      }
+      if (group.kind == CrashKind.blueScreen) blueScreens += group.count;
+    }
+    final mostFrequent = mostFrequentCrash(history.groups);
+    if (mostFrequent == null) {
+      return CrashHistorySummary._(
+        'No crashes in the last $days days.',
+        'Windows recorded no blue screens, app crashes or unexpected '
+            'restarts.',
+      );
     }
 
-    final today = DateTime(now.year, now.month, now.day);
-    final first = DateTime(today.year, today.month, today.day - (days - 1));
-    final bucketCounts = List<int>.filled(days, 0);
-    final bucketWorst = List<CrashKind?>.filled(days, null);
-    for (final group in history.groups) {
-      for (final unixMs in group.occurrenceUnixMs) {
-        final local = DateTime.fromMillisecondsSinceEpoch(unixMs);
-        final day = DateTime(local.year, local.month, local.day);
-        // Whole days between local midnights; rounding absorbs DST hours.
-        final index = (day.difference(first).inHours / 24).round();
-        if (index < 0 || index >= days) continue;
-        bucketCounts[index]++;
-        final worst = bucketWorst[index];
-        if (worst == null || _rank(group.kind) > _rank(worst)) {
-          bucketWorst[index] = group.kind;
-        }
-      }
+    final top = CrashWords.of(mostFrequent).sentence;
+    if (total == 1) {
+      return CrashHistorySummary._(
+        '$top once in $days days.',
+        'Nothing else crashed.',
+      );
     }
-    final buckets = [
-      for (var i = 0; i < days; i++)
-        CrashDayBucket(
-          day: DateTime(first.year, first.month, first.day + i),
-          count: bucketCounts[i],
-          worst: bucketWorst[i],
-        ),
-    ];
-
-    final blueScreens = counts[CrashCategory.blueScreens]!;
-    final String headline;
-    final String detail;
-    if (total == 0) {
-      headline = 'No crashes in the last $days days.';
-      detail = 'Windows recorded no blue screens, app crashes or unexpected '
-          'restarts.';
-    } else {
-      headline = '$total ${total == 1 ? 'crash' : 'crashes'} '
-          'in the last $days days.';
-      final top = mostFrequent!;
-      final most = top.count > 1
-          ? 'Most often: ${top.title}, ${crashTimesLabel(top.count)}.'
-          : '';
-      detail = [
-        if (blueScreens > 0)
-          'Windows stopped with a blue screen ${crashTimesLabel(blueScreens)}.',
-        if (most.isNotEmpty) most,
-        if (blueScreens == 0 && most.isEmpty)
-          'Each one is listed below with what it means.',
-      ].join(' ');
+    final repeats = mostFrequent.count > 1;
+    final ofThem = switch (blueScreens) {
+      _ when repeats && mostFrequent.kind == CrashKind.blueScreen => '',
+      0 => '',
+      1 => 'one of them a blue screen',
+      _ => '$blueScreens of them blue screens',
+    };
+    if (!repeats) {
+      return CrashHistorySummary._(
+        '$total crashes in $days days.',
+        ofThem.isEmpty
+            ? 'Each of them happened once.'
+            : 'Each of them happened once, $ofThem.',
+      );
     }
-
     return CrashHistorySummary._(
-      days: days,
-      total: total,
-      counts: counts,
-      buckets: buckets,
-      headline: headline,
-      detail: detail,
-      lastCrashUnixMs: lastCrash,
+      '$top ${mostFrequent.count} times in $days days.',
+      total == mostFrequent.count
+          ? 'Nothing else crashed.'
+          : ofThem.isEmpty
+              ? '$total crashes altogether.'
+              : '$total crashes altogether, $ofThem.',
     );
   }
 
   /// Used when the reply does not say its period (older services).
-  static const int _fallbackDays = 30;
+  static const int fallbackDays = 30;
 
-  final int days;
-  final int total;
-  final Map<CrashCategory, int> counts;
-
-  /// One per day, oldest first, ending today.
-  final List<CrashDayBucket> buckets;
   final String headline;
   final String detail;
-
-  /// 0 without crashes.
-  final int lastCrashUnixMs;
-
-  int get peakBucketCount =>
-      buckets.fold(0, (peak, b) => b.count > peak ? b.count : peak);
-
-  /// How serious a kind is, for colouring a day by its worst crash.
-  static int _rank(CrashKind kind) {
-    return switch (kind) {
-      CrashKind.blueScreen || CrashKind.hardwareError => 4,
-      CrashKind.unexpectedRestart => 3,
-      CrashKind.appCrash || CrashKind.serviceCrash => 2,
-      CrashKind.gpuReset || CrashKind.appHang => 1,
-      CrashKind.unspecified => 0,
-    };
-  }
 }
 
-/// Groups of [history] in [category]; all groups when [category] is null.
-List<CrashGroup> crashGroupsIn(CrashHistory history, CrashCategory? category) {
-  if (category == null) return history.groups;
-  return [
-    for (final group in history.groups)
-      if (CrashCategory.of(group.kind) == category) group,
-  ];
+/// The group that happened most often; of equal ones the more recent.
+CrashGroup? mostFrequentCrash(List<CrashGroup> groups) {
+  CrashGroup? most;
+  // They arrive newest first.
+  for (final group in groups) {
+    if (most == null || group.count > most.count) most = group;
+  }
+  return most;
 }

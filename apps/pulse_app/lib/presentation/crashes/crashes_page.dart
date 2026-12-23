@@ -1,26 +1,33 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../app/theme/pulse_theme.dart';
 import '../../application/crash_history_controller.dart';
+import '../../application/metric_recording_controller.dart';
+import '../../application/moment_controller.dart';
+import '../../application/shell_navigation.dart';
+import '../../features/crashes/crash_display.dart';
 import '../../features/crashes/crash_history_summary.dart';
-import '../../features/crashes/widgets/crash_group_panel.dart';
-import '../../features/crashes/widgets/crash_group_tile.dart';
-import '../../features/crashes/widgets/crash_overview_header.dart';
+import '../../features/crashes/widgets/crash_explanation.dart';
+import '../../features/crashes/widgets/crash_lanes.dart';
 import '../../features/timeline/widgets/event_side_panel.dart';
 import '../../ipc/pulse_ipc_client.dart';
 import '../components/pulse_app_bar.dart';
 import '../components/pulse_empty_state.dart';
 import '../components/pulse_loading.dart';
+import '../components/pulse_page_headline.dart';
+import '../components/pulse_segmented_control.dart';
 import '../components/service_lifecycle_controls.dart';
 import '../utils/pulse_snack.dart';
 import '../utils/pulse_user_errors.dart';
 
 /// Crash history (doc 43): blue screens, app crashes and hangs, unexpected
-/// restarts and other failures of the last days, grouped by cause and
-/// explained. Read from the Event Log by PulseService on demand.
+/// restarts and other failures of the last days. One lane per cause with a
+/// mark for each time, opened in place to explain it. Read from the Event Log
+/// by PulseService on demand.
 class CrashesPage extends StatefulWidget {
   const CrashesPage({super.key, required this.title});
 
@@ -31,28 +38,36 @@ class CrashesPage extends StatefulWidget {
 }
 
 class _CrashesPageState extends State<CrashesPage> {
-  String? _selectedKey;
-  CrashCategory? _category;
+  /// Key of the open lane; null for none.
+  String? _openKey;
 
-  /// A Windows event opened from the selected group.
+  /// Until the user opens or closes a lane, the most frequent one is open.
+  bool _choseLane = false;
+
+  /// The picked crash of the open lane; null for its newest.
+  int? _pickedUnixMs;
+
+  /// The Windows event of a crash, opened beside the lanes.
   TimelineEvent? _openedEvent;
   int? _openingRecordId;
 
-  void _select(CrashGroup group) {
+  void _open(String? key, {int? pickedUnixMs}) => setState(() {
+        _choseLane = true;
+        _openKey = key;
+        _pickedUnixMs = pickedUnixMs;
+        _openedEvent = null;
+      });
+
+  void _setDays(CrashHistoryController controller, int days) {
     setState(() {
-      _selectedKey = group.key == _selectedKey ? null : group.key;
+      _choseLane = false;
+      _pickedUnixMs = null;
       _openedEvent = null;
     });
+    controller.setDays(days);
   }
 
-  void _clearSelection() {
-    setState(() {
-      _selectedKey = null;
-      _openedEvent = null;
-    });
-  }
-
-  Future<void> _openOccurrence(CrashOccurrence occurrence) async {
+  Future<void> _openEvent(CrashOccurrence occurrence) async {
     if (_openingRecordId != null) return;
     setState(() => _openingRecordId = occurrence.recordId);
     try {
@@ -78,6 +93,27 @@ class _CrashesPageState extends State<CrashesPage> {
     }
   }
 
+  Future<void> _copy(CrashGroup group) async {
+    await Clipboard.setData(ClipboardData(text: crashAsText(group)));
+    if (mounted) PulseSnack.success(context, 'Copied.');
+  }
+
+  /// Whether PulseService recorded what ran at [unixMs].
+  bool _wasRecorded(int unixMs) {
+    final oldest =
+        context.read<MetricRecordingController>().recording?.oldestUnixMs ?? 0;
+    return oldest != 0 && unixMs >= oldest;
+  }
+
+  void _goTo(int unixMs) {
+    context.read<MomentController>().pick(unixMs);
+    context.read<ShellNavigation>().open(
+          _wasRecorded(unixMs)
+              ? PulseNavTarget.systemHealth
+              : PulseNavTarget.eventLogs,
+        );
+  }
+
   @override
   Widget build(BuildContext context) {
     final controller = context.watch<CrashHistoryController>();
@@ -87,236 +123,204 @@ class _CrashesPageState extends State<CrashesPage> {
     final offline = state == IpcConnectionState.disconnected ||
         state == IpcConnectionState.error;
     final history = controller.history;
-
-    final Widget body;
-    if (offline) {
-      body = const ServiceOfflineRecovery(titleFallback: 'Ready when Windows is');
-    } else if (history == null && controller.error != null) {
-      body = PulseEmptyState(
-        useBrandIllustration: true,
-        title: 'Could not read the crash history',
-        message: controller.error!,
-        actionLabel: 'Retry',
-        onAction: controller.load,
-      );
-    } else if (history == null) {
-      body = const _CrashesLoading();
-    } else {
-      final groups = crashGroupsIn(history, _category);
-      CrashGroup? selected;
-      for (final group in groups) {
-        if (group.key == _selectedKey) selected = group;
-      }
-      body = _CrashesBody(
-        history: history,
-        summary: CrashHistorySummary.from(history, now: DateTime.now()),
-        groups: groups,
-        selectedDays: controller.days,
-        loading: controller.loading,
-        refreshError: controller.error,
-        category: _category,
-        selected: selected,
-        openedEvent: _openedEvent,
-        openingRecordId: _openingRecordId,
-        onCategory: (category) => setState(() => _category = category),
-        onDays: (days) {
-          _clearSelection();
-          controller.setDays(days);
-        },
-        onRefresh: controller.loading ? null : controller.load,
-        onSelect: _select,
-        onClear: _clearSelection,
-        onOpenOccurrence: _openOccurrence,
-        onCloseEvent: () => setState(() => _openedEvent = null),
-      );
-    }
+    if (!offline && history != null) return _lanes(controller, history);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // With a history, its sentence is the title.
-        if (body is! _CrashesBody) PulseAppBar(title: widget.title),
-        Expanded(child: body),
+        PulseAppBar(title: widget.title),
+        Expanded(
+          child: offline
+              ? const ServiceOfflineRecovery(
+                  titleFallback: 'Ready when Windows is',
+                )
+              : controller.error != null
+                  ? PulseEmptyState(
+                      useBrandIllustration: true,
+                      title: 'Could not read the crash history',
+                      message: controller.error!,
+                      actionLabel: 'Retry',
+                      onAction: controller.load,
+                    )
+                  : const _CrashesLoading(),
+        ),
       ],
     );
   }
-}
 
-class _CrashesBody extends StatelessWidget {
-  const _CrashesBody({
-    required this.history,
-    required this.summary,
-    required this.groups,
-    required this.selectedDays,
-    required this.loading,
-    required this.refreshError,
-    required this.category,
-    required this.selected,
-    required this.openedEvent,
-    required this.openingRecordId,
-    required this.onCategory,
-    required this.onDays,
-    required this.onRefresh,
-    required this.onSelect,
-    required this.onClear,
-    required this.onOpenOccurrence,
-    required this.onCloseEvent,
-  });
-
-  final CrashHistory history;
-  final CrashHistorySummary summary;
-
-  /// Groups in [category], newest first.
-  final List<CrashGroup> groups;
-  final int selectedDays;
-  final bool loading;
-
-  /// A failed reload; the previous history stays on screen.
-  final String? refreshError;
-  final CrashCategory? category;
-  final CrashGroup? selected;
-  final TimelineEvent? openedEvent;
-  final int? openingRecordId;
-  final ValueChanged<CrashCategory?> onCategory;
-  final ValueChanged<int> onDays;
-  final VoidCallback? onRefresh;
-  final ValueChanged<CrashGroup> onSelect;
-  final VoidCallback onClear;
-  final ValueChanged<CrashOccurrence> onOpenOccurrence;
-  final VoidCallback onCloseEvent;
-
-  static const double _detailsPanelWidth = 440;
-  static const double _wideLayoutWidth = 980;
-
-  Widget? _inspector() {
-    final group = selected;
-    if (group == null) return null;
-    final event = openedEvent;
-    if (event != null) {
-      return EventSidePanel(
-        key: ValueKey('crash-event-${event.eventId}'),
-        event: event,
-        onClose: onCloseEvent,
-      );
-    }
-    return CrashGroupPanel(
-      key: ValueKey('crash-group-${group.key}'),
-      group: group,
-      onClose: onClear,
-      onOpenOccurrence: onOpenOccurrence,
-      openingRecordId: openingRecordId,
+  Widget _lanes(CrashHistoryController controller, CrashHistory history) {
+    final summary = CrashHistorySummary.from(history);
+    final now = history.collectedUnixMs > 0
+        ? history.collectedUnixMs
+        : DateTime.now().millisecondsSinceEpoch;
+    final days =
+        history.days > 0 ? history.days : CrashHistorySummary.fallbackDays;
+    final period = (
+      fromUnixMs: now - Duration(days: days).inMilliseconds,
+      toUnixMs: now,
     );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final wide = constraints.maxWidth >= _wideLayoutWidth;
-        final inspector = _inspector();
-        final list = CustomScrollView(
+    final groups = history.groups;
+    final openKey = _choseLane ? _openKey : mostFrequentCrash(groups)?.key;
+    final note = Theme.of(context).textTheme.bodyMedium?.copyWith(
+          fontSize: 13.5,
+          color: PulseTokens.textTertiary,
+        );
+    final event = _openedEvent;
+    return Stack(
+      children: [
+        CustomScrollView(
           slivers: [
             SliverToBoxAdapter(
-              child: CrashOverviewHeader(
-                summary: summary,
-                selectedDays: selectedDays,
-                selectedCategory: category,
-                onCategory: onCategory,
-                onDays: onDays,
-                onRefresh: onRefresh,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _headline(controller, summary),
+                  for (final (icon, text) in _notices(controller, history))
+                    _Notice(icon: icon, text: text),
+                  if (controller.loading) const LinearProgressIndicator(),
+                  if (groups.isNotEmpty) CrashDateAxis(period: period),
+                ],
               ),
             ),
-            for (final (icon, text) in _notices())
-              SliverToBoxAdapter(child: _Notice(icon: icon, text: text)),
-            if (loading)
-              const SliverToBoxAdapter(child: LinearProgressIndicator()),
-            if (groups.isEmpty)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 40),
-                  child: _emptyState(),
-                ),
-              )
-            else
-              SliverList.builder(
-                itemCount: groups.length,
-                itemBuilder: (context, i) {
-                  final group = groups[i];
-                  return CrashGroupTile(
-                    key: ValueKey(group.key),
-                    group: group,
-                    selected: group.key == selected?.key,
-                    onTap: () => onSelect(group),
-                  );
-                },
+            SliverList.builder(
+              itemCount: groups.length,
+              itemBuilder: (context, i) => _lane(
+                groups[i],
+                period: period,
+                isOpen: groups[i].key == openKey,
               ),
-            const SliverPadding(
-              padding: EdgeInsets.only(bottom: PulseTokens.pagePadBottom),
             ),
-          ],
-        );
-
-        if (wide) {
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(child: list),
-              if (inspector != null)
-                SizedBox(width: _detailsPanelWidth, child: inspector),
-            ],
-          );
-        }
-        return Stack(
-          children: [
-            Positioned.fill(child: list),
-            if (inspector != null)
-              Positioned.fill(
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: GestureDetector(
-                        onTap: onClear,
-                        child: ColoredBox(
-                          color: Colors.black.withValues(alpha: 0.38),
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: groups.isEmpty
+                  ? const PulseEmptyState(
+                      useBrandIllustration: true,
+                      title: 'Nothing to show',
+                      message: 'Crashes appear here as marks on a time line, '
+                          'each with what happened and what helps.',
+                    )
+                  : DecoratedBox(
+                      decoration: BoxDecoration(
+                        border: Border(
+                          top: BorderSide(color: PulseTokens.stroke),
+                        ),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          PulseTokens.pagePadX,
+                          PulseTokens.spaceMd,
+                          PulseTokens.pagePadX,
+                          PulseTokens.spaceMd,
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Each mark is one crash. Click a row to see '
+                                'the reason.',
+                                style: note,
+                              ),
+                            ),
+                            Text('Read from the Windows event logs', style: note),
+                          ],
                         ),
                       ),
                     ),
-                    SizedBox(
-                      width: constraints.maxWidth.clamp(300, 420),
-                      child: inspector,
-                    ),
-                  ],
-                ),
-              ),
+            ),
           ],
-        );
-      },
+        ),
+        if (event != null)
+          Positioned(
+            top: 0,
+            right: 0,
+            bottom: 0,
+            width: _eventPanelWidth,
+            child: EventSidePanel(
+              key: ValueKey(event.eventId),
+              event: event,
+              onClose: () => setState(() => _openedEvent = null),
+            ),
+          ),
+      ],
     );
   }
 
-  Widget _emptyState() {
-    if (summary.total == 0) {
-      return const PulseEmptyState(
-        useBrandIllustration: true,
-        title: 'No crashes',
-        message: 'Windows recorded no blue screens, app crashes, hangs or '
-            'unexpected restarts in this period.',
+  static const double _eventPanelWidth = 440;
+
+  Widget _headline(
+    CrashHistoryController controller,
+    CrashHistorySummary summary,
+  ) =>
+      PulsePageHeadline(
+        title: summary.headline,
+        detail: summary.detail,
+        actions: [
+          PulseSegmentedControl<int>(
+            segments: [
+              for (final days in CrashHistoryController.periods)
+                PulseSegment(value: days, label: '$days days'),
+            ],
+            selected: controller.days,
+            onChanged: (days) => _setDays(controller, days),
+          ),
+          IconButton(
+            tooltip: 'Read the crash history again',
+            onPressed: controller.loading ? null : controller.load,
+            icon: const Icon(LucideIcons.refreshCw, size: 16),
+          ),
+        ],
       );
-    }
-    return PulseEmptyState(
-      icon: LucideIcons.listFilter,
-      title: 'Nothing in this category',
-      message: 'Other kinds of crashes happened in this period.',
-      actionLabel: 'Show all',
-      onAction: () => onCategory(null),
+
+  Widget _lane(
+    CrashGroup group, {
+    required CrashPeriod period,
+    required bool isOpen,
+  }) {
+    final picked = isOpen ? _pickedUnixMs ?? group.lastUnixMs : group.lastUnixMs;
+    final lane = CrashLane(
+      group: group,
+      period: period,
+      isOpen: isOpen,
+      pickedUnixMs: picked,
+      onToggle: () => _open(isOpen ? null : group.key),
+      onPick: (unixMs) => _open(group.key, pickedUnixMs: unixMs),
+    );
+    if (!isOpen) return KeyedSubtree(key: ValueKey(group.key), child: lane);
+    final occurrence =
+        group.recent.where((o) => o.timestampUnixMs == picked).firstOrNull;
+    return Column(
+      key: ValueKey(group.key),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        lane,
+        CrashExplanation(
+          group: group,
+          pickedUnixMs: picked,
+          momentNote: _wasRecorded(picked)
+              ? 'See what else was running then.'
+              : 'See what else Windows reported then.',
+          onGoToMoment: context.watch<MomentController>().isAvailable
+              ? () => _goTo(picked)
+              : null,
+          onCopy: () => _copy(group),
+          onOpenEvent: occurrence == null ? null : () => _openEvent(occurrence),
+          openingEvent: occurrence != null &&
+              occurrence.recordId == _openingRecordId,
+        ),
+      ],
     );
   }
 
-  List<(IconData, String)> _notices() => [
-        if (refreshError != null)
+  List<(IconData, String)> _notices(
+    CrashHistoryController controller,
+    CrashHistory history,
+  ) =>
+      [
+        if (controller.error != null)
           (
             LucideIcons.triangleAlert,
-            'Could not refresh: $refreshError Showing the last result.',
+            'Could not refresh: ${controller.error} Showing the last result.',
           ),
         if (history.truncated)
           (

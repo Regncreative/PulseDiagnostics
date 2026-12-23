@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../../app/theme/pulse_theme.dart';
+import '../../../presentation/components/pulse_link.dart';
 import '../../../presentation/health/health_view_models.dart';
 import '../../../presentation/health/resource_usage.dart';
 import '../../../presentation/health/widgets/process_app_icon.dart';
@@ -305,16 +306,9 @@ class _MomentRowState extends State<_MomentRow> {
     final rest = users.length - _firstApps;
     final more = rest <= 0
         ? null
-        : TextButton(
+        : PulseLink(
+            label: _showsAll ? 'Show fewer' : 'Show $rest more',
             onPressed: () => setState(() => _showsAll = !_showsAll),
-            style: TextButton.styleFrom(
-              foregroundColor: PulseTokens.accent,
-              padding: EdgeInsets.zero,
-              minimumSize: const Size(0, 28),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              alignment: Alignment.centerLeft,
-            ),
-            child: Text(_showsAll ? 'Show fewer' : 'Show $rest more'),
           );
     final shown = _showsAll ? users : users.take(_firstApps).toList();
     return Center(
