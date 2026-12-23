@@ -60,6 +60,17 @@ enum class Importance : int32_t {
   Critical = 3,
 };
 
+struct ExplanationValue {
+  std::string name;
+  std::string value;
+};
+
+/// The text a title, summary or recommendation was made from (ADR-017).
+struct ExplanationText {
+  std::string id;
+  std::vector<ExplanationValue> values;
+};
+
 struct TimelineEvent {
   std::string event_id;
   int64_t timestamp_unix_ms = 0;
@@ -96,6 +107,10 @@ struct TimelineEvent {
   std::string related_activity_id;
   std::string level_name;
   std::string raw_xml;
+
+  std::vector<ExplanationText> title_texts;
+  std::vector<ExplanationText> summary_texts;
+  std::vector<ExplanationText> recommendation_texts;
 };
 
 struct GetTimelineEventDetail {
@@ -942,6 +957,9 @@ struct CrashGroup {
   std::vector<int64_t> occurrence_unix_ms;
   std::vector<CrashVersion> versions;
   std::vector<CrashOccurrence> recent;
+  std::vector<ExplanationText> title_texts;
+  std::vector<ExplanationText> summary_texts;
+  std::vector<ExplanationText> recommendation_texts;
 };
 
 struct GetCrashHistory {

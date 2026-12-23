@@ -134,6 +134,26 @@ std::vector<uint8_t> EncodeError(const ErrorResponse& m) {
   return out;
 }
 
+std::vector<uint8_t> EncodeExplanationText(const ExplanationText& m) {
+  std::vector<uint8_t> out;
+  WriteString(1, m.id, &out);
+  for (const auto& value : m.values) {
+    std::vector<uint8_t> entry;
+    WriteString(1, value.name, &entry);
+    WriteString(2, value.value, &entry);
+    WriteBytesField(2, entry, &out);
+  }
+  return out;
+}
+
+void WriteExplanationTexts(uint32_t field,
+                           const std::vector<ExplanationText>& texts,
+                           std::vector<uint8_t>* out) {
+  for (const auto& text : texts) {
+    WriteBytesField(field, EncodeExplanationText(text), out);
+  }
+}
+
 std::vector<uint8_t> EncodeTimelineEvent(const TimelineEvent& m) {
   std::vector<uint8_t> out;
   WriteString(1, m.event_id, &out);
@@ -169,6 +189,9 @@ std::vector<uint8_t> EncodeTimelineEvent(const TimelineEvent& m) {
   WriteString(31, m.related_activity_id, &out);
   WriteString(32, m.level_name, &out);
   WriteString(33, m.raw_xml, &out);
+  WriteExplanationTexts(34, m.title_texts, &out);
+  WriteExplanationTexts(35, m.summary_texts, &out);
+  WriteExplanationTexts(36, m.recommendation_texts, &out);
   return out;
 }
 
@@ -1237,6 +1260,62 @@ bool DecodeError(const uint8_t* data, size_t len, ErrorResponse* m) {
   return true;
 }
 
+/// Decodes one length-delimited sub-message at `p` with `decode`.
+template <typename T, typename Decode>
+bool DecodeNested(const uint8_t*& p, const uint8_t* end, Decode decode,
+                  std::vector<T>* out) {
+  uint64_t blen = 0;
+  if (!ReadVarint(p, end, &blen)) return false;
+  if (p + blen > end) return false;
+  T entry;
+  if (!decode(p, static_cast<size_t>(blen), &entry)) return false;
+  out->push_back(std::move(entry));
+  p += static_cast<size_t>(blen);
+  return true;
+}
+
+bool DecodeExplanationValue(const uint8_t* data, size_t len,
+                            ExplanationValue* m) {
+  const uint8_t* p = data;
+  const uint8_t* end = data + len;
+  while (p < end) {
+    uint64_t tag = 0;
+    if (!ReadVarint(p, end, &tag)) return false;
+    const uint32_t field = static_cast<uint32_t>(tag >> 3);
+    const uint32_t wire = static_cast<uint32_t>(tag & 7);
+    if (field == 1 && wire == 2) {
+      if (!DecodeString(p, end, &m->name)) return false;
+    } else if (field == 2 && wire == 2) {
+      if (!DecodeString(p, end, &m->value)) return false;
+    } else if (!SkipField(wire, p, end)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+bool DecodeExplanationText(const uint8_t* data, size_t len,
+                           ExplanationText* m) {
+  const uint8_t* p = data;
+  const uint8_t* end = data + len;
+  while (p < end) {
+    uint64_t tag = 0;
+    if (!ReadVarint(p, end, &tag)) return false;
+    const uint32_t field = static_cast<uint32_t>(tag >> 3);
+    const uint32_t wire = static_cast<uint32_t>(tag & 7);
+    if (field == 1 && wire == 2) {
+      if (!DecodeString(p, end, &m->id)) return false;
+    } else if (field == 2 && wire == 2) {
+      if (!DecodeNested(p, end, DecodeExplanationValue, &m->values)) {
+        return false;
+      }
+    } else if (!SkipField(wire, p, end)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 bool DecodeTimelineEvent(const uint8_t* data, size_t len, TimelineEvent* m) {
   const uint8_t* p = data;
   const uint8_t* end = data + len;
@@ -1343,6 +1422,19 @@ bool DecodeTimelineEvent(const uint8_t* data, size_t len, TimelineEvent* m) {
       if (!DecodeString(p, end, &m->level_name)) return false;
     } else if (field == 33 && wire == 2) {
       if (!DecodeString(p, end, &m->raw_xml)) return false;
+    } else if (field == 34 && wire == 2) {
+      if (!DecodeNested(p, end, DecodeExplanationText, &m->title_texts)) {
+        return false;
+      }
+    } else if (field == 35 && wire == 2) {
+      if (!DecodeNested(p, end, DecodeExplanationText, &m->summary_texts)) {
+        return false;
+      }
+    } else if (field == 36 && wire == 2) {
+      if (!DecodeNested(p, end, DecodeExplanationText,
+                        &m->recommendation_texts)) {
+        return false;
+      }
     } else if (!SkipField(wire, p, end)) {
       return false;
     }
@@ -4182,6 +4274,9 @@ std::vector<uint8_t> EncodeCrashGroup(const CrashGroup& m) {
   for (const auto& occurrence : m.recent) {
     WriteBytesField(18, EncodeCrashOccurrence(occurrence), &out);
   }
+  WriteExplanationTexts(19, m.title_texts, &out);
+  WriteExplanationTexts(20, m.summary_texts, &out);
+  WriteExplanationTexts(21, m.recommendation_texts, &out);
   return out;
 }
 
@@ -4204,20 +4299,6 @@ std::vector<uint8_t> EncodeCrashHistory(const CrashHistory& m) {
     WriteString(6, channel, &out);
   }
   return out;
-}
-
-/// Decodes one length-delimited sub-message at `p` with `decode`.
-template <typename T, typename Decode>
-bool DecodeNested(const uint8_t*& p, const uint8_t* end, Decode decode,
-                  std::vector<T>* out) {
-  uint64_t blen = 0;
-  if (!ReadVarint(p, end, &blen)) return false;
-  if (p + blen > end) return false;
-  T entry;
-  if (!decode(p, static_cast<size_t>(blen), &entry)) return false;
-  out->push_back(std::move(entry));
-  p += static_cast<size_t>(blen);
-  return true;
 }
 
 bool DecodeCrashOccurrence(const uint8_t* data, size_t len,
@@ -4325,6 +4406,19 @@ bool DecodeCrashGroup(const uint8_t* data, size_t len, CrashGroup* m) {
       if (!DecodeNested(p, end, DecodeCrashVersion, &m->versions)) return false;
     } else if (field == 18 && wire == 2) {
       if (!DecodeNested(p, end, DecodeCrashOccurrence, &m->recent)) return false;
+    } else if (field == 19 && wire == 2) {
+      if (!DecodeNested(p, end, DecodeExplanationText, &m->title_texts)) {
+        return false;
+      }
+    } else if (field == 20 && wire == 2) {
+      if (!DecodeNested(p, end, DecodeExplanationText, &m->summary_texts)) {
+        return false;
+      }
+    } else if (field == 21 && wire == 2) {
+      if (!DecodeNested(p, end, DecodeExplanationText,
+                        &m->recommendation_texts)) {
+        return false;
+      }
     } else if (!SkipField(wire, p, end)) {
       return false;
     }
