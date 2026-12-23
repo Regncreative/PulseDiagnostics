@@ -175,6 +175,9 @@ Full notes: [v1.4.3](docs/releases/v1.4.3.md) · [v1.4.2](docs/releases/v1.4.2.m
 - Settings for appearance, background mode, System Health, Timeline, diagnostics, performance, privacy and updates; all stored locally
 
 <p align="center">
+  <img src="docs/readme/history.png" alt="History: the last seven days" width="99%" />
+</p>
+<p align="center">
   <img src="docs/readme/crashes.png" alt="Crashes" width="49%" />
   <img src="docs/readme/system-health.png" alt="System Health" width="49%" />
 </p>

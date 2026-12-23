@@ -29,6 +29,7 @@ import 'package:pulse/application/crash_history_controller.dart';
 import 'package:pulse/application/diagnostics_controller.dart';
 import 'package:pulse/application/evtx_import_controller.dart';
 import 'package:pulse/application/health_navigation.dart';
+import 'package:pulse/application/moment_controller.dart';
 import 'package:pulse/application/service_lifecycle_controller.dart';
 import 'package:pulse/application/settings_controller.dart';
 import 'package:pulse/application/shell_navigation.dart';
@@ -42,6 +43,7 @@ import 'package:pulse/ipc/pulse_ipc_client.dart';
 import 'package:pulse/logging/app_logger.dart';
 import 'package:pulse/platform/pulse_service_scm.dart';
 import 'package:pulse/presentation/components/pulse_top_bar.dart';
+import 'package:pulse/presentation/health/health_view_models.dart';
 import 'package:pulse/presentation/health/widgets/process_inventory/process_window_classifier.dart';
 import 'package:pulse_protocol/pulse_constants.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
@@ -58,11 +60,15 @@ const _pixelRatio = 1.0;
 /// Health history the charts show (one sample per second).
 const _healthSeconds = 60;
 
+/// The Timeline shows this problem, counted back from now.
+const _problemsBack = 2;
+
 /// Output file per screen: README name, website name (null = not used).
 const _outputs = <String, (String?, String?)>{
   'timeline': ('timeline', 'timeline'),
   'crashes': ('crashes', 'crashes'),
   'health': ('system-health', 'health'),
+  'history': ('history', 'history'),
   'inventory': ('inventory', 'inventory'),
   'reports': ('reports', 'reports'),
   'diagnostics': ('diagnostics', null),
@@ -421,7 +427,18 @@ void main() {
       const IpcStatus(state: IpcConnectionState.connected, serviceVersion: kAppVersion),
     );
     await _settle(tester, seconds: 3);
+    // A picked moment shows what the Timeline is for: an event, and what was
+    // using the PC then.
+    final moment = Provider.of<MomentController>(
+      tester.element(find.byType(PulseTopBar)),
+      listen: false,
+    )..selectResource(HealthPanelKind.gpu);
+    for (var i = 0; i < _problemsBack; i++) {
+      moment.goToPreviousProblem();
+      await _settle(tester);
+    }
     await _capture(tester, 'timeline');
+    moment.backToNow();
 
     await _openPage(tester, 'Crashes');
     await tester.tap(find.text('Discord Crashed').first);
@@ -436,6 +453,9 @@ void main() {
     }
     await _settle(tester);
     await _capture(tester, 'health');
+
+    await _openPage(tester, 'History');
+    await _capture(tester, 'history');
 
     await _openPage(tester, 'Inventory');
     await tester.tap(find.text('PulseService · running · automatic').first);

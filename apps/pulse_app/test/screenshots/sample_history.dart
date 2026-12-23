@@ -12,6 +12,7 @@ const int _megabyte = 1024 * 1024;
 
 /// Times in minutes before now, matching [sampleTimelineEvents].
 const int _renderingSince = 85;
+const int _renderingUntil = 9;
 const int _driverRestart = 43;
 const int _awakeSince = 124;
 const int _asleepSince = 271;
@@ -47,7 +48,7 @@ double _wave(int minute, double base, double swing) =>
 
 bool _isBusy(DateTime now, int unixMs) {
   final ago = _minutesAgo(now, unixMs);
-  if (ago <= _renderingSince) return true;
+  if (ago <= _renderingSince) return ago > _renderingUntil;
   final day = ago ~/ (24 * 60);
   final hours = _busyHours[day];
   if (hours == null) return false;
