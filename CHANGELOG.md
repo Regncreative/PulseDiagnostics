@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Refresh in the Timeline's row for missing events works for logs with very long texts, such as *Windows PowerShell*. PulseService can send 2 MB at once. When 500 events were larger than that, it sent nothing, and the Timeline waited up to 90 seconds and then showed an error. It now sends the newest events that fit, and the row stays for the rest.
+- Pulse no longer waits for an answer that PulseService cannot send. It gets an error at once.
 - Wireless events say what happened. Pulse had the two the wrong way round: it called a connection to a wireless network a disconnection, and a disconnection a connection (WLAN-AutoConfig 8001 and 8003).
 - Schannel event 36874 says that a client and this PC share no cipher suite. Pulse said that credentials could not be created, which is a different event.
 - Ntfs event 7 says that NTFS found an incomplete write. Pulse reported a bad cluster.
