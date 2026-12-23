@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The pages stand by name in one row at the top of the window, with search, theme and settings beside them. They were icons at the left edge, and an icon alone does not tell what a page is. Names that do not fit, for example with large text, move into a *More* menu. The shortcuts stay the same.
 - *Mask personal details in exports* no longer says that masked files are safe to share. Windows writes names into the text of messages, where Pulse cannot always tell them from other words, so the setting now asks to look through a file first.
 
 ### Fixed

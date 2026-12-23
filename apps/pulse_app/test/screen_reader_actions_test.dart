@@ -11,7 +11,6 @@ import 'package:pulse/features/timeline/widgets/timeline_event_tile.dart';
 import 'package:pulse/features/timeline/widgets/timeline_missed_range_row.dart';
 import 'package:pulse/presentation/components/pulse_button.dart';
 import 'package:pulse/presentation/components/pulse_focus.dart';
-import 'package:pulse/presentation/components/pulse_nav_rail.dart';
 import 'package:pulse/presentation/components/pulse_segmented_control.dart';
 import 'package:pulse/presentation/health/health_cards.dart';
 import 'package:pulse/presentation/health/health_overview_bento.dart';
@@ -72,33 +71,6 @@ void main() {
     );
     return labels;
   }
-
-  testWidgets('navigation rail items open their page', (tester) async {
-    final semantics = tester.ensureSemantics();
-    final opened = <int>[];
-    await pump(
-      tester,
-      SizedBox(
-        height: 600,
-        child: PulseNavRail(
-          selectedIndex: 0,
-          onSelected: opened.add,
-          primaryItems: const [
-            PulseNavItem(label: 'Timeline', icon: Icons.list, pageIndex: 0),
-            PulseNavItem(label: 'Health', icon: Icons.favorite, pageIndex: 2),
-          ],
-          secondaryItems: const [
-            PulseNavItem(label: 'Settings', icon: Icons.tune, pageIndex: 6),
-          ],
-        ),
-      ),
-    );
-
-    press(tester, find.bySemanticsLabel(RegExp('Health')));
-    press(tester, find.bySemanticsLabel(RegExp('Settings')));
-    expect(opened, [2, 6]);
-    semantics.dispose();
-  });
 
   testWidgets('health cards open their details', (tester) async {
     final semantics = tester.ensureSemantics();

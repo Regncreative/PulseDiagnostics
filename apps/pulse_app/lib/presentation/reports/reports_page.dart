@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../application/client_frame_metrics.dart';
-import '../../application/connection_controller.dart';
 import '../../application/crash_history_controller.dart';
 import '../../application/diagnostics_controller.dart';
 import '../../application/settings_controller.dart';
@@ -207,9 +206,6 @@ class _ReportsPageState extends State<ReportsPage> {
   @override
   Widget build(BuildContext context) {
     Theme.of(context);
-    final connectionLabel = context.select<ConnectionController, String>(
-      (c) => c.statusLabel,
-    );
     final state = context.select<PulseIpcClient, IpcConnectionState>(
       (c) => c.status.state,
     );
@@ -224,8 +220,6 @@ class _ReportsPageState extends State<ReportsPage> {
       children: [
         PulseAppBar(
           title: widget.title,
-          connectionState: state,
-          connectionLabel: connectionLabel,
         ),
         Expanded(
           child: LayoutBuilder(

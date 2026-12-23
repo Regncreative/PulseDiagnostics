@@ -41,7 +41,7 @@ import 'package:pulse/assistant/local_ai_types.dart';
 import 'package:pulse/ipc/pulse_ipc_client.dart';
 import 'package:pulse/logging/app_logger.dart';
 import 'package:pulse/platform/pulse_service_scm.dart';
-import 'package:pulse/presentation/components/pulse_nav_rail.dart';
+import 'package:pulse/presentation/components/pulse_top_bar.dart';
 import 'package:pulse_protocol/pulse_constants.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -309,10 +309,10 @@ Future<void> _settle(WidgetTester tester, {int seconds = 2}) async {
   }
 }
 
-Future<void> _openPage(WidgetTester tester, String railLabel) async {
+Future<void> _openPage(WidgetTester tester, String pageName) async {
   final item = find.descendant(
-    of: find.byType(PulseNavRail),
-    matching: find.text(railLabel),
+    of: find.byType(PulseTopBar),
+    matching: find.text(pageName),
   );
   await tester.tap(item.first);
   await _settle(tester);
@@ -367,7 +367,7 @@ void main() {
     await _settle(tester);
     await _capture(tester, 'crashes');
 
-    await _openPage(tester, 'Health');
+    await _openPage(tester, 'System Health');
     for (var i = 0; i < _healthSeconds; i++) {
       ipc.emitHealth(sampleHealthSample(now, i, total: _healthSeconds));
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
@@ -386,12 +386,12 @@ void main() {
     await _settle(tester);
     await _capture(tester, 'reports');
 
-    await _openPage(tester, 'Diagnose');
+    await _openPage(tester, 'Diagnostics');
     await _capture(tester, 'diagnostics');
 
     await _openPage(tester, 'Assistant');
     final assistant = Provider.of<AssistantController>(
-      tester.element(find.byType(PulseNavRail)),
+      tester.element(find.byType(PulseTopBar)),
       listen: false,
     );
     await _settle(tester);

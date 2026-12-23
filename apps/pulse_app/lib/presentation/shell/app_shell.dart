@@ -19,8 +19,7 @@ import '../assistant/assistant_host.dart';
 import '../assistant/assistant_page.dart';
 import '../components/pulse_content_frame.dart';
 import '../components/connection_indicator.dart';
-import '../components/pulse_nav_rail.dart';
-import '../components/pulse_title_bar.dart';
+import '../components/pulse_top_bar.dart';
 import '../crashes/crashes_page.dart';
 import '../diagnostics/diagnostics_page.dart';
 import '../health/health_view_models.dart';
@@ -33,8 +32,8 @@ import '../utils/pulse_snack.dart';
 import 'command_palette.dart';
 import 'shell_page_stack.dart';
 
-/// Sidebar / shell page indices. Append new pages: indices are stable ids
-/// (the rail order and Ctrl+number shortcuts are set separately below).
+/// Shell page indices. Append new pages: indices are stable ids (the order in
+/// the top bar and the Ctrl+number shortcuts are set separately below).
 abstract final class PulseShellPages {
   static const timeline = 0;
   static const health = 1;
@@ -71,61 +70,47 @@ class _AppShellState extends State<AppShell> {
       ),
   ];
 
-  static const _primaryNav = [
+  static const _pageItems = [
     PulseNavItem(
       label: 'Timeline',
-      icon: LucideIcons.listTree,
       pageIndex: PulseShellPages.timeline,
-      tooltip: 'Timeline (Ctrl+1)',
+      shortcut: 'Ctrl+1',
     ),
     PulseNavItem(
       label: 'Crashes',
-      icon: LucideIcons.octagonAlert,
       pageIndex: PulseShellPages.crashes,
-      tooltip: 'Crashes (Ctrl+2)',
+      shortcut: 'Ctrl+2',
     ),
     PulseNavItem(
-      label: 'Health',
-      icon: LucideIcons.heartPulse,
+      label: 'System Health',
       pageIndex: PulseShellPages.health,
-      tooltip: 'System Health (Ctrl+3)',
+      shortcut: 'Ctrl+3',
     ),
     PulseNavItem(
       label: 'Inventory',
-      icon: LucideIcons.packageSearch,
       pageIndex: PulseShellPages.inventory,
-      tooltip: 'Inventory (Ctrl+4)',
+      shortcut: 'Ctrl+4',
     ),
     PulseNavItem(
       label: 'Reports',
-      icon: LucideIcons.fileText,
       pageIndex: PulseShellPages.reports,
-      tooltip: 'Reports (Ctrl+5)',
+      shortcut: 'Ctrl+5',
     ),
     PulseNavItem(
-      label: 'Diagnose',
-      icon: LucideIcons.stethoscope,
+      label: 'Diagnostics',
       pageIndex: PulseShellPages.diagnostics,
-      tooltip: 'Diagnostics (Ctrl+6)',
+      shortcut: 'Ctrl+6',
     ),
+    PulseNavItem(label: 'Assistant', pageIndex: PulseShellPages.assistant),
   ];
 
-  static const _secondaryNav = [
-    PulseNavItem(
-      label: 'Assistant',
-      icon: LucideIcons.sparkles,
-      pageIndex: PulseShellPages.assistant,
-      tooltip: 'Assistant — local AI',
-    ),
-    PulseNavItem(
-      label: 'Settings',
-      icon: LucideIcons.settings,
-      pageIndex: PulseShellPages.settings,
-      tooltip: 'Settings (Ctrl+7)',
-    ),
-  ];
+  static const _settingsItem = PulseNavItem(
+    label: 'Settings',
+    pageIndex: PulseShellPages.settings,
+    shortcut: 'Ctrl+7',
+  );
 
-  /// Ctrl+1…7 follow the rail from the top.
+  /// Ctrl+1…7 follow the pages in the top bar, then Settings.
   static const _shortcutPages = [
     PulseShellPages.timeline,
     PulseShellPages.crashes,
@@ -405,9 +390,15 @@ class _AppShellState extends State<AppShell> {
       PulseThemeScope.sync(pulse);
     }
     PulseWindowChrome.syncLater(materialTheme.brightness);
+    final themeLabel = switch (
+        context.select<SettingsController, String>((s) => s.themeMode)) {
+      'light' => 'Light',
+      'system' => 'same as Windows',
+      _ => 'Dark',
+    };
 
     // Do not watch IPC here — that rebuilt the entire page tree (and every
-    // MouseRegion) on each connection tick. Sidebar status is isolated below.
+    // MouseRegion) on each connection tick. The status dot is isolated below.
     return CallbackShortcuts(
       bindings: <ShortcutActivator, VoidCallback>{
         const SingleActivator(LogicalKeyboardKey.keyK, control: true):
@@ -428,40 +419,23 @@ class _AppShellState extends State<AppShell> {
           body: AssistantHost(
             child: Column(
               children: [
-                PulseTitleBar(
+                PulseTopBar(
+                  selectedIndex: _index,
+                  onSelected: _selectPage,
+                  pages: _pageItems,
+                  settingsPage: _settingsItem,
+                  status: const _ServiceStatus(),
                   onOpenSearch: () => _openCommandPalette(),
+                  onCycleTheme: () =>
+                      context.read<SettingsController>().cycleThemeMode(),
+                  themeLabel: themeLabel,
                 ),
                 Expanded(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          PulseTokens.shellGutter,
-                          0,
-                          0,
-                          PulseTokens.shellGutter,
-                        ),
-                        child: PulseNavRail(
-                          selectedIndex: _index,
-                          onSelected: _selectPage,
-                          primaryItems: _primaryNav,
-                          secondaryItems: _secondaryNav,
-                          footer: const _RailServiceStatus(),
-                        ),
-                      ),
-                      Expanded(
-                        child: ColoredBox(
-                          color: PulseTokens.canvas,
-                          child: PulseContentFrame(
-                            // Keep every page Element alive. AnimatedSwitcher was
-                            // fading through a transparent frame (canvas flash)
-                            // and disposing Inventory on every leave.
-                            child: ShellPageStack(index: _index, pages: _pages),
-                          ),
-                        ),
-                      ),
-                    ],
+                  child: PulseContentFrame(
+                    // Keep every page Element alive. AnimatedSwitcher was
+                    // fading through a transparent frame (canvas flash)
+                    // and disposing Inventory on every leave.
+                    child: ShellPageStack(index: _index, pages: _pages),
                   ),
                 ),
               ],
@@ -496,13 +470,12 @@ class _AppShellState extends State<AppShell> {
   }
 }
 
-/// Rail footer: a calm status dot for PulseService. Rebuilds only when the
-/// connection state or service version changes.
-class _RailServiceStatus extends StatelessWidget {
-  const _RailServiceStatus();
+/// Top bar: a calm status dot for PulseService with one word beside it.
+/// Rebuilds only when the connection state or service version changes.
+class _ServiceStatus extends StatelessWidget {
+  const _ServiceStatus();
 
-  static const double _dotSize = 9;
-  static const double _hitSize = 44;
+  static const double _dotSize = 7;
 
   @override
   Widget build(BuildContext context) {
@@ -512,22 +485,35 @@ class _RailServiceStatus extends StatelessWidget {
     final version = context.select<PulseIpcClient, String>(
       (c) => c.status.serviceVersion,
     );
-    final status = switch (state) {
-      IpcConnectionState.connected => 'PulseService connected',
-      IpcConnectionState.connecting => 'Connecting to PulseService',
-      IpcConnectionState.error => 'PulseService unavailable',
-      IpcConnectionState.disconnected => 'PulseService offline',
+    final (word, status) = switch (state) {
+      IpcConnectionState.connected => ('Watching', 'PulseService connected'),
+      IpcConnectionState.connecting => (
+          'Connecting',
+          'Connecting to PulseService',
+        ),
+      IpcConnectionState.error => ('Offline', 'PulseService unavailable'),
+      IpcConnectionState.disconnected => ('Offline', 'PulseService offline'),
     };
     final message = version.isEmpty ? status : '$status · v$version';
     return Tooltip(
       message: message,
-      preferBelow: false,
+      excludeFromSemantics: true,
       child: Semantics(
         label: message,
-        child: SizedBox(
-          width: _hitSize,
-          height: _hitSize,
-          child: Center(child: ConnectionDot(state: state, size: _dotSize)),
+        excludeSemantics: true,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ConnectionDot(state: state, size: _dotSize),
+            const SizedBox(width: 2),
+            Text(
+              word,
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: PulseTokens.textSecondary,
+                    fontWeight: FontWeight.w400,
+                  ),
+            ),
+          ],
         ),
       ),
     );

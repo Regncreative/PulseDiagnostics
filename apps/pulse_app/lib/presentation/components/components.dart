@@ -12,5 +12,4 @@ export 'pulse_header_action.dart';
 export 'pulse_loading.dart';
 export 'pulse_section_header.dart';
 export 'pulse_segmented_control.dart';
-export 'pulse_nav_rail.dart';
-export 'pulse_title_bar.dart';
+export 'pulse_top_bar.dart';

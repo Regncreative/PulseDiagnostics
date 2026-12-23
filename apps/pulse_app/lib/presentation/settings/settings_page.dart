@@ -7,7 +7,6 @@ import 'package:provider/provider.dart';
 import 'package:pulse_protocol/pulse_constants.dart';
 
 import '../../application/assistant_controller.dart';
-import '../../application/connection_controller.dart';
 import '../../application/diagnostics_controller.dart';
 import '../../application/settings_controller.dart';
 import '../../application/shell_navigation.dart';
@@ -193,9 +192,6 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     Theme.of(context);
-    final connectionLabel = context.select<ConnectionController, String>(
-      (c) => c.statusLabel,
-    );
     final state = context.select<PulseIpcClient, IpcConnectionState>(
       (c) => c.status.state,
     );
@@ -223,8 +219,6 @@ class _SettingsPageState extends State<SettingsPage> {
       children: [
         PulseAppBar(
           title: widget.title,
-          connectionState: state,
-          connectionLabel: connectionLabel,
         ),
         Expanded(
           child: Padding(

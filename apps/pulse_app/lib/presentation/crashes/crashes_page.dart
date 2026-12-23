@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../app/theme/pulse_theme.dart';
-import '../../application/connection_controller.dart';
 import '../../application/crash_history_controller.dart';
 import '../../features/crashes/crash_history_summary.dart';
 import '../../features/crashes/widgets/crash_group_panel.dart';
@@ -82,9 +81,6 @@ class _CrashesPageState extends State<CrashesPage> {
   @override
   Widget build(BuildContext context) {
     final controller = context.watch<CrashHistoryController>();
-    final connectionLabel = context.select<ConnectionController, String>(
-      (c) => c.statusLabel,
-    );
     final state = context.select<PulseIpcClient, IpcConnectionState>(
       (c) => c.status.state,
     );
@@ -139,8 +135,6 @@ class _CrashesPageState extends State<CrashesPage> {
       children: [
         PulseAppBar(
           title: widget.title,
-          connectionState: state,
-          connectionLabel: connectionLabel,
           headerActions: [
             PulseHeaderAction(
               label: 'Refresh',

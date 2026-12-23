@@ -219,8 +219,6 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
       children: [
         PulseAppBar(
           title: widget.title,
-          connectionState: state,
-          connectionLabel: connectionLabel,
           headerActions: [
             PulseHeaderAction(
               label: 'Copy diagnostics',

@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/theme/pulse_theme.dart';
-import '../../ipc/pulse_ipc_client.dart';
-import 'connection_indicator.dart';
 import 'pulse_button.dart';
 import 'pulse_header_action.dart';
 import 'safe_hover.dart';
@@ -14,8 +12,6 @@ class PulseAppBar extends StatelessWidget {
   const PulseAppBar({
     super.key,
     required this.title,
-    required this.connectionState,
-    required this.connectionLabel,
     this.actions,
     this.headerActions,
     this.searchHint,
@@ -25,8 +21,6 @@ class PulseAppBar extends StatelessWidget {
   });
 
   final String title;
-  final IpcConnectionState connectionState;
-  final String connectionLabel;
 
   /// Legacy widget actions (not auto-responsive). Prefer [headerActions].
   final List<Widget>? actions;
@@ -58,7 +52,6 @@ class PulseAppBar extends StatelessWidget {
           LayoutBuilder(
             builder: (context, constraints) {
               final windowW = MediaQuery.sizeOf(context).width;
-              final narrowBadge = windowW < 1100;
               final actionSlot = _resolveActions(
                 context: context,
                 windowWidth: windowW,
@@ -68,37 +61,21 @@ class PulseAppBar extends StatelessWidget {
                 height: 40,
                 child: Row(
                   children: [
-                    // Title + connection shrink first; actions keep intrinsic width.
+                    // The title shrinks first; actions keep intrinsic width.
                     Expanded(
-                      child: Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleLarge
-                                  ?.copyWith(
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style:
+                              Theme.of(context).textTheme.titleLarge?.copyWith(
                                     fontSize: 24,
                                     letterSpacing: -0.7,
                                     color: PulseTokens.primaryText,
                                   ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Flexible(
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: ConnectionIndicator(
-                                state: connectionState,
-                                label: connectionLabel,
-                                compact: narrowBadge,
-                              ),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
                     if (actionSlot != null) ...[

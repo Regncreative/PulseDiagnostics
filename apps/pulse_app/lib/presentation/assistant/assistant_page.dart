@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../application/assistant_controller.dart';
-import '../../application/connection_controller.dart';
-import '../../ipc/pulse_ipc_client.dart';
 import '../components/pulse_app_bar.dart';
 import 'assistant_panel.dart';
 
@@ -29,21 +27,10 @@ class _AssistantPageState extends State<AssistantPage> {
 
   @override
   Widget build(BuildContext context) {
-    final state = context.select<PulseIpcClient, IpcConnectionState>(
-      (c) => c.status.state,
-    );
-    final connectionLabel = context.select<ConnectionController, String>(
-      (c) => c.statusLabel,
-    );
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PulseAppBar(
-          title: widget.title,
-          connectionState: state,
-          connectionLabel: connectionLabel,
-        ),
+        PulseAppBar(title: widget.title),
         const Expanded(child: AssistantView()),
       ],
     );

@@ -9,7 +9,6 @@ import 'package:pulse_protocol/pulse_wire.dart';
 import 'inventory_catalog.dart';
 import 'inventory_detail_model.dart';
 
-import '../../application/connection_controller.dart';
 import '../../app/theme/pulse_theme.dart';
 import '../../ipc/pulse_ipc_client.dart';
 import '../../logging/app_logger.dart';
@@ -789,9 +788,6 @@ class _InventoryPageState extends State<InventoryPage>
   Widget build(BuildContext context) {
     super.build(context); // AutomaticKeepAliveClientMixin
     Theme.of(context); // keep Inventory on Material theme animation ticks
-    final connectionLabel = context.select<ConnectionController, String>(
-      (c) => c.statusLabel,
-    );
     final state = context.select<PulseIpcClient, IpcConnectionState>(
       (c) => c.status.state,
     );
@@ -833,8 +829,6 @@ class _InventoryPageState extends State<InventoryPage>
       children: [
         PulseAppBar(
           title: widget.title,
-          connectionState: state,
-          connectionLabel: connectionLabel,
           searchEnabled: !offline && (node?.implemented ?? false),
           searchHint: 'Search this domain…',
           searchQuery: _filter,
