@@ -15,6 +15,7 @@ import '../../application/settings_controller.dart';
 import '../../application/shell_navigation.dart';
 import '../../application/timeline_session_controller.dart';
 import '../../ipc/pulse_ipc_client.dart';
+import '../../l10n/l10n.dart';
 import '../assistant/assistant_host.dart';
 import '../assistant/assistant_page.dart';
 import '../components/pulse_content_frame.dart';
@@ -63,65 +64,80 @@ class _AppShellState extends State<AppShell> {
 
   /// Stable page instances — ShellPageStack keeps state alive so Timeline ↔
   /// Inventory never tears down Inventory (root cause of the open flash).
-  late final List<Widget> _pages = [
-    for (var i = 0; i < PulseShellPages.count; i++)
-      KeyedSubtree(
-        key: ValueKey('shell-page-$i'),
-        child: _pageFor(i, _titles[i]),
+  /// Made again only when the language changes; the keys keep the state then.
+  List<Widget> _pages = const [];
+  String? _pagesLanguage;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final texts = context.l10n;
+    if (texts.localeName == _pagesLanguage) return;
+    _pagesLanguage = texts.localeName;
+    _pages = [
+      for (var i = 0; i < PulseShellPages.count; i++)
+        KeyedSubtree(
+          key: ValueKey('shell-page-$i'),
+          child: _pageFor(i, _pageTitle(texts, i)),
+        ),
+    ];
+  }
+
+  static String _pageTitle(PulseLocalizations texts, int page) =>
+      switch (page) {
+        PulseShellPages.timeline => texts.pageTimeline,
+        PulseShellPages.health => texts.pageHealth,
+        PulseShellPages.inventory => texts.pageInventory,
+        PulseShellPages.reports => texts.pageReports,
+        PulseShellPages.diagnostics => texts.pageDiagnostics,
+        PulseShellPages.assistant => texts.pageAssistant,
+        PulseShellPages.crashes => texts.pageCrashes,
+        _ => texts.pageSettings,
+      };
+
+  /// Page title with its shortcut, such as "Timeline (Ctrl+1)".
+  static String _pageTooltip(PulseLocalizations texts, int page) {
+    final position = _shortcutPages.indexOf(page);
+    return '${_pageTitle(texts, page)} (Ctrl+${position + 1})';
+  }
+
+  static List<PulseNavItem> _primaryNav(PulseLocalizations texts) => [
+    for (final (page, label, icon) in [
+      (PulseShellPages.timeline, texts.railTimeline, LucideIcons.listTree),
+      (PulseShellPages.crashes, texts.railCrashes, LucideIcons.octagonAlert),
+      (PulseShellPages.health, texts.railHealth, LucideIcons.heartPulse),
+      (
+        PulseShellPages.inventory,
+        texts.railInventory,
+        LucideIcons.packageSearch,
+      ),
+      (PulseShellPages.reports, texts.railReports, LucideIcons.fileText),
+      (
+        PulseShellPages.diagnostics,
+        texts.railDiagnostics,
+        LucideIcons.stethoscope,
+      ),
+    ])
+      PulseNavItem(
+        label: label,
+        icon: icon,
+        pageIndex: page,
+        tooltip: _pageTooltip(texts, page),
       ),
   ];
 
-  static const _primaryNav = [
+  static List<PulseNavItem> _secondaryNav(PulseLocalizations texts) => [
     PulseNavItem(
-      label: 'Timeline',
-      icon: LucideIcons.listTree,
-      pageIndex: PulseShellPages.timeline,
-      tooltip: 'Timeline (Ctrl+1)',
-    ),
-    PulseNavItem(
-      label: 'Crashes',
-      icon: LucideIcons.octagonAlert,
-      pageIndex: PulseShellPages.crashes,
-      tooltip: 'Crashes (Ctrl+2)',
-    ),
-    PulseNavItem(
-      label: 'Health',
-      icon: LucideIcons.heartPulse,
-      pageIndex: PulseShellPages.health,
-      tooltip: 'System Health (Ctrl+3)',
-    ),
-    PulseNavItem(
-      label: 'Inventory',
-      icon: LucideIcons.packageSearch,
-      pageIndex: PulseShellPages.inventory,
-      tooltip: 'Inventory (Ctrl+4)',
-    ),
-    PulseNavItem(
-      label: 'Reports',
-      icon: LucideIcons.fileText,
-      pageIndex: PulseShellPages.reports,
-      tooltip: 'Reports (Ctrl+5)',
-    ),
-    PulseNavItem(
-      label: 'Diagnose',
-      icon: LucideIcons.stethoscope,
-      pageIndex: PulseShellPages.diagnostics,
-      tooltip: 'Diagnostics (Ctrl+6)',
-    ),
-  ];
-
-  static const _secondaryNav = [
-    PulseNavItem(
-      label: 'Assistant',
+      label: texts.railAssistant,
       icon: LucideIcons.sparkles,
       pageIndex: PulseShellPages.assistant,
-      tooltip: 'Assistant — local AI',
+      tooltip: texts.assistantTooltip,
     ),
     PulseNavItem(
-      label: 'Settings',
+      label: texts.railSettings,
       icon: LucideIcons.settings,
       pageIndex: PulseShellPages.settings,
-      tooltip: 'Settings (Ctrl+7)',
+      tooltip: _pageTooltip(texts, PulseShellPages.settings),
     ),
   ];
 
@@ -144,17 +160,6 @@ class _AppShellState extends State<AppShell> {
     LogicalKeyboardKey.digit5,
     LogicalKeyboardKey.digit6,
     LogicalKeyboardKey.digit7,
-  ];
-
-  static const _titles = [
-    'Timeline',
-    'System Health',
-    'Inventory',
-    'Reports',
-    'Diagnostics',
-    'Settings',
-    'Assistant',
-    'Crashes',
   ];
 
   @override
@@ -240,8 +245,29 @@ class _AppShellState extends State<AppShell> {
   List<PulseCommand> _buildCommands() {
     final settings = context.read<SettingsController>();
     final healthNav = context.read<HealthNavigation>();
+    final texts = context.l10n;
 
-    void go(int page) => _selectPage(page);
+    /// The English name stays findable in every language: guides and issue
+    /// reports use it.
+    PulseCommand goTo(
+      int page, {
+      required String id,
+      required IconData icon,
+      String? subtitle,
+      List<String> keywords = const [],
+    }) => PulseCommand(
+      id: id,
+      title: texts.paletteGoToPage(_pageTitle(texts, page)),
+      subtitle: subtitle,
+      icon: icon,
+      keywords: [
+        'navigate',
+        'page',
+        _pageTitle(englishTexts, page),
+        ...keywords,
+      ],
+      onInvoke: () => _selectPage(page),
+    );
 
     void openHealthPanel(HealthPanelKind kind) {
       _selectPage(PulseShellPages.health);
@@ -255,136 +281,137 @@ class _AppShellState extends State<AppShell> {
         PulseSnack.success(context, saved.summary);
       } catch (e) {
         if (!mounted) return;
-        PulseSnack.error(context, 'Failed: $e');
+        PulseSnack.error(context, texts.messageFailed('$e'));
       }
     }
 
+    PulseCommand openPanel(
+      HealthPanelKind kind, {
+      required String id,
+      required String panel,
+      required IconData icon,
+      List<String> keywords = const [],
+    }) => PulseCommand(
+      id: id,
+      title: texts.paletteOpenPanel(panel),
+      icon: icon,
+      keywords: ['health', 'panel', ...keywords],
+      onInvoke: () => openHealthPanel(kind),
+    );
+
     return [
-      PulseCommand(
+      goTo(
+        PulseShellPages.timeline,
         id: 'nav.timeline',
-        title: 'Go to Timeline',
         icon: LucideIcons.listTree,
-        keywords: const ['navigate', 'page'],
-        onInvoke: () => go(PulseShellPages.timeline),
       ),
-      PulseCommand(
+      goTo(
+        PulseShellPages.crashes,
         id: 'nav.crashes',
-        title: 'Go to Crashes',
-        subtitle: 'Blue screens, app crashes and restarts',
+        subtitle: texts.paletteCrashesNote,
         icon: LucideIcons.octagonAlert,
-        keywords: const ['navigate', 'page', 'crash', 'bsod', 'blue screen'],
-        onInvoke: () => go(PulseShellPages.crashes),
+        keywords: const ['crash', 'bsod', 'blue screen'],
       ),
-      PulseCommand(
+      goTo(
+        PulseShellPages.health,
         id: 'nav.health',
-        title: 'Go to System Health',
         icon: LucideIcons.heartPulse,
-        keywords: const ['navigate', 'page', 'health'],
-        onInvoke: () => go(PulseShellPages.health),
       ),
-      PulseCommand(
+      goTo(
+        PulseShellPages.inventory,
         id: 'nav.inventory',
-        title: 'Go to Inventory',
         icon: LucideIcons.packageSearch,
-        keywords: const ['navigate', 'page', 'services', 'drivers', 'software'],
-        onInvoke: () => go(PulseShellPages.inventory),
+        keywords: const ['services', 'drivers', 'software'],
       ),
-      PulseCommand(
+      goTo(
+        PulseShellPages.reports,
         id: 'nav.reports',
-        title: 'Go to Reports',
         icon: LucideIcons.fileText,
-        keywords: const ['navigate', 'page', 'export'],
-        onInvoke: () => go(PulseShellPages.reports),
+        keywords: const ['export'],
       ),
-      PulseCommand(
+      goTo(
+        PulseShellPages.diagnostics,
         id: 'nav.diagnostics',
-        title: 'Go to Diagnostics',
         icon: LucideIcons.activity,
-        keywords: const ['navigate', 'page'],
-        onInvoke: () => go(PulseShellPages.diagnostics),
       ),
-      PulseCommand(
+      goTo(
+        PulseShellPages.settings,
         id: 'nav.settings',
-        title: 'Go to Settings',
         icon: LucideIcons.settings,
-        keywords: const ['navigate', 'page', 'preferences'],
-        onInvoke: () => go(PulseShellPages.settings),
+        keywords: const ['preferences', 'language', 'dil'],
       ),
-      PulseCommand(
+      goTo(
+        PulseShellPages.assistant,
         id: 'nav.assistant',
-        title: 'Go to Assistant',
-        subtitle: 'Local AI diagnostics chat',
+        subtitle: texts.paletteAssistantNote,
         icon: LucideIcons.bot,
-        keywords: const ['assistant', 'ai', 'chat', 'ollama', 'lm studio'],
-        onInvoke: () => go(PulseShellPages.assistant),
+        keywords: const ['ai', 'chat', 'ollama', 'lm studio'],
       ),
       PulseCommand(
         id: 'theme.cycle',
-        title: 'Toggle theme',
-        subtitle: 'Cycle light / dark / system',
+        title: texts.paletteToggleTheme,
+        subtitle: texts.paletteToggleThemeNote,
         icon: LucideIcons.sun,
-        keywords: const ['appearance', 'dark', 'light', 'system'],
+        keywords: const ['theme', 'appearance', 'dark', 'light', 'system'],
         onInvoke: () {
           settings.cycleThemeMode();
         },
       ),
-      PulseCommand(
+      openPanel(
+        HealthPanelKind.cpu,
         id: 'health.cpu',
-        title: 'Open CPU panel',
+        panel: texts.panelCpu,
         icon: LucideIcons.cpu,
-        keywords: const ['health', 'panel'],
-        onInvoke: () => openHealthPanel(HealthPanelKind.cpu),
       ),
-      PulseCommand(
+      openPanel(
+        HealthPanelKind.memory,
         id: 'health.memory',
-        title: 'Open Memory panel',
+        panel: texts.panelMemory,
         icon: LucideIcons.memoryStick,
-        keywords: const ['health', 'panel', 'ram'],
-        onInvoke: () => openHealthPanel(HealthPanelKind.memory),
+        keywords: const ['memory', 'ram'],
       ),
-      PulseCommand(
+      openPanel(
+        HealthPanelKind.gpu,
         id: 'health.gpu',
-        title: 'Open GPU panel',
+        panel: texts.panelGpu,
         icon: LucideIcons.circuitBoard,
-        keywords: const ['health', 'panel'],
-        onInvoke: () => openHealthPanel(HealthPanelKind.gpu),
       ),
-      PulseCommand(
+      openPanel(
+        HealthPanelKind.network,
         id: 'health.network',
-        title: 'Open Network panel',
+        panel: texts.panelNetwork,
         icon: LucideIcons.wifi,
-        keywords: const ['health', 'panel'],
-        onInvoke: () => openHealthPanel(HealthPanelKind.network),
+        keywords: const ['network'],
       ),
-      PulseCommand(
+      openPanel(
+        HealthPanelKind.disk,
         id: 'health.disk',
-        title: 'Open Disk panel',
+        panel: texts.panelDisk,
         icon: LucideIcons.hardDrive,
-        keywords: const ['health', 'panel', 'storage'],
-        onInvoke: () => openHealthPanel(HealthPanelKind.disk),
+        keywords: const ['storage'],
       ),
-      PulseCommand(
+      openPanel(
+        HealthPanelKind.hardware,
         id: 'health.hardware',
-        title: 'Open Hardware panel',
+        panel: texts.panelHardware,
         icon: LucideIcons.thermometer,
-        keywords: const ['health', 'panel', 'sensors'],
-        onInvoke: () => openHealthPanel(HealthPanelKind.hardware),
+        keywords: const ['hardware', 'sensors'],
       ),
       PulseCommand(
         id: 'settings.export',
-        title: 'Export settings',
+        title: texts.exportSettingsTitle,
         icon: LucideIcons.download,
-        keywords: const ['backup', 'json'],
+        keywords: const ['export', 'settings', 'backup', 'json'],
         onInvoke: () {
           exportSettings();
         },
       ),
       PulseCommand(
         id: 'search.focus',
-        title: 'Focus search',
-        subtitle: 'Open command palette',
+        title: texts.paletteFocusSearch,
+        subtitle: texts.paletteFocusSearchNote,
         icon: LucideIcons.search,
-        keywords: const ['find', 'command'],
+        keywords: const ['find', 'search', 'command'],
         onInvoke: () {
           // Palette already closed; reopen empty for focus.
           WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -405,6 +432,7 @@ class _AppShellState extends State<AppShell> {
       PulseThemeScope.sync(pulse);
     }
     PulseWindowChrome.syncLater(materialTheme.brightness);
+    final texts = context.l10n;
 
     // Do not watch IPC here — that rebuilt the entire page tree (and every
     // MouseRegion) on each connection tick. Sidebar status is isolated below.
@@ -445,8 +473,8 @@ class _AppShellState extends State<AppShell> {
                         child: PulseNavRail(
                           selectedIndex: _index,
                           onSelected: _selectPage,
-                          primaryItems: _primaryNav,
-                          secondaryItems: _secondaryNav,
+                          primaryItems: _primaryNav(texts),
+                          secondaryItems: _secondaryNav(texts),
                           footer: const _RailServiceStatus(),
                         ),
                       ),
@@ -512,11 +540,12 @@ class _RailServiceStatus extends StatelessWidget {
     final version = context.select<PulseIpcClient, String>(
       (c) => c.status.serviceVersion,
     );
+    final texts = context.l10n;
     final status = switch (state) {
-      IpcConnectionState.connected => 'PulseService connected',
-      IpcConnectionState.connecting => 'Connecting to PulseService',
-      IpcConnectionState.error => 'PulseService unavailable',
-      IpcConnectionState.disconnected => 'PulseService offline',
+      IpcConnectionState.connected => texts.serviceConnected,
+      IpcConnectionState.connecting => texts.serviceConnecting,
+      IpcConnectionState.error => texts.serviceUnavailable,
+      IpcConnectionState.disconnected => texts.serviceOffline,
     };
     final message = version.isEmpty ? status : '$status · v$version';
     return Tooltip(

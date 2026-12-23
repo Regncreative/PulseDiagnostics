@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Pulse in Turkish, first part: *Settings > General > App language* offers *Same as Windows*, *English* and *Türkçe* and applies at once. The navigation, the command palette and the Settings page are translated; the other pages and the explanations of events and crashes are still in English. English stays the default until they are translated too.
+
 ### Changed
 
 - *Mask personal details in exports* no longer says that masked files are safe to share. Windows writes names into the text of messages, where Pulse cannot always tell them from other words, so the setting now asks to look through a file first.

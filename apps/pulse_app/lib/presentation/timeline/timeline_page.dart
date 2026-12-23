@@ -10,7 +10,6 @@ import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../app/dev_flags.dart';
 import '../../app/theme/pulse_theme.dart';
-import '../../application/connection_controller.dart';
 import '../../application/evtx_import_controller.dart';
 import '../../application/settings_controller.dart';
 import '../../application/timeline_library_controller.dart';
@@ -532,9 +531,6 @@ class _TimelinePageState extends State<TimelinePage> {
   @override
   Widget build(BuildContext context) {
     Theme.of(context);
-    final connectionLabel = context.select<ConnectionController, String>(
-      (c) => c.statusLabel,
-    );
     final state = context.select<PulseIpcClient, IpcConnectionState>(
       (c) => c.status.state,
     );
@@ -603,7 +599,6 @@ class _TimelinePageState extends State<TimelinePage> {
         PulseAppBar(
           title: widget.title,
           connectionState: state,
-          connectionLabel: connectionLabel,
           searchEnabled: !offlineView && !busy && loadError == null,
           searchHint: offlineView
               ? 'Connect PulseService to search events'

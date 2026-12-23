@@ -7,7 +7,6 @@ import 'package:pulse_protocol/pulse_constants.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../application/client_frame_metrics.dart';
-import '../../application/connection_controller.dart';
 import '../../application/diagnostics_controller.dart';
 import '../../application/settings_controller.dart';
 import '../../application/timeline_session_controller.dart';
@@ -199,9 +198,6 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
   @override
   Widget build(BuildContext context) {
     Theme.of(context);
-    final connectionLabel = context.select<ConnectionController, String>(
-      (c) => c.statusLabel,
-    );
     final state = context.select<PulseIpcClient, IpcConnectionState>(
       (c) => c.status.state,
     );
@@ -220,7 +216,6 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
         PulseAppBar(
           title: widget.title,
           connectionState: state,
-          connectionLabel: connectionLabel,
           headerActions: [
             PulseHeaderAction(
               label: 'Copy diagnostics',
@@ -287,7 +282,6 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
                                   ),
                                   trailing: ConnectionIndicator(
                                     state: state,
-                                    label: connectionLabel,
                                   ),
                                 ),
                                 const SizedBox(height: PulseTokens.spaceMd),

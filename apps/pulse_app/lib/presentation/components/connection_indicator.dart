@@ -5,23 +5,36 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/theme/pulse_theme.dart';
 import '../../ipc/pulse_ipc_client.dart';
-import '../utils/pulse_user_errors.dart';
+import '../../l10n/l10n.dart';
 import 'pulse_badge.dart';
 
 class ConnectionIndicator extends StatelessWidget {
   const ConnectionIndicator({
     super.key,
     required this.state,
-    required this.label,
     this.compact = false,
   });
 
   final IpcConnectionState state;
-  final String label;
   final bool compact;
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
+    final (label, hint) = switch (state) {
+      IpcConnectionState.connected => (
+        texts.connectionConnected,
+        texts.connectionConnectedHint,
+      ),
+      IpcConnectionState.connecting => (
+        texts.connectionConnecting,
+        texts.connectionConnectingHint,
+      ),
+      IpcConnectionState.error || IpcConnectionState.disconnected => (
+        texts.connectionOffline,
+        texts.connectionOfflineHint,
+      ),
+    };
     final tone = switch (state) {
       IpcConnectionState.connected => PulseBadgeTone.success,
       IpcConnectionState.connecting => PulseBadgeTone.warning,
@@ -30,24 +43,15 @@ class ConnectionIndicator extends StatelessWidget {
     };
 
     return Tooltip(
-      message: PulseUserErrors.connectionHint(state),
+      message: hint,
       waitDuration: const Duration(milliseconds: 400),
       child: _AnimatedConnectionBadge(
         state: state,
         tone: tone,
-        label: compact ? _shortLabel(state) : label,
+        label: label,
         compact: compact,
       ),
     );
-  }
-
-  static String _shortLabel(IpcConnectionState state) {
-    return switch (state) {
-      IpcConnectionState.connected => 'Connected',
-      IpcConnectionState.connecting => 'Connecting',
-      IpcConnectionState.error => 'Offline',
-      IpcConnectionState.disconnected => 'Offline',
-    };
   }
 }
 

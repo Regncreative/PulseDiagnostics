@@ -5,7 +5,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
-import '../../application/connection_controller.dart';
 import '../../application/health_navigation.dart';
 import '../../application/settings_controller.dart';
 import '../../app/theme/pulse_theme.dart';
@@ -192,9 +191,6 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
   @override
   Widget build(BuildContext context) {
     Theme.of(context);
-    final connectionLabel = context.select<ConnectionController, String>(
-      (c) => c.statusLabel,
-    );
     final state = context.select<PulseIpcClient, IpcConnectionState>(
       (c) => c.status.state,
     );
@@ -212,7 +208,6 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
         PulseAppBar(
           title: widget.title,
           connectionState: state,
-          connectionLabel: connectionLabel,
           actions: [
             if (showDashboard)
               IconButton(

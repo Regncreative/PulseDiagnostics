@@ -1,4 +1,3 @@
-import '../../ipc/pulse_ipc_client.dart';
 import '../../platform/export_writer.dart';
 
 /// Maps technical IPC / transport failures to calm, user-facing copy.
@@ -80,16 +79,5 @@ abstract final class PulseUserErrors {
     return cleaned.isEmpty
         ? 'Something went wrong talking to PulseService.'
         : cleaned;
-  }
-
-  static String connectionHint(IpcConnectionState state) {
-    return switch (state) {
-      IpcConnectionState.connected =>
-        'Connected to PulseService over the local named pipe.',
-      IpcConnectionState.connecting =>
-        'Looking for PulseService on this PC…',
-      IpcConnectionState.disconnected || IpcConnectionState.error =>
-        'Offline — start PulseService from this screen to observe Windows events.',
-    };
   }
 }
