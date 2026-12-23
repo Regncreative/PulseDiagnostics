@@ -2,6 +2,7 @@
 
 #include "intelligence/crash_explainer.hpp"
 #include "util/text_match.hpp"
+#include "util/utf8.hpp"
 
 #include <cctype>
 #include <string>
@@ -43,10 +44,7 @@ std::string ShortenForTitle(const std::string& text) {
   // are single bytes.
   std::size_t cut = text.rfind(' ', kMaxTitleSourceLength);
   if (cut == std::string::npos || cut == 0) {
-    cut = kMaxTitleSourceLength;
-    while (cut > 0 && (static_cast<unsigned char>(text[cut]) & 0xC0) == 0x80) {
-      --cut;  // Do not split a multi-byte UTF-8 character.
-    }
+    cut = Utf8Prefix(text, kMaxTitleSourceLength).size();
   }
   return text.substr(0, cut) + kEllipsis;
 }

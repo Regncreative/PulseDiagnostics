@@ -33,7 +33,7 @@ Matching: exact `win_event_id` + case-insensitive provider substring hint. More 
 | 42 | Kernel-Power | Windows Entered Sleep |
 | 107 | Kernel-Power | Windows Resumed From Sleep |
 | 1 | Power-Troubleshooter | Windows Woke From Sleep |
-| 158 | Time-Service | Time Synchronization Stopped |
+| 158 | Time-Service | A Time Provider Stopped |
 | 1001 | WER-SystemErrorReporting | Windows Stopped Unexpectedly |
 | 1001 | BugCheck | Windows Stopped Unexpectedly |
 | 1000 | Application Error | Application Crashed |
@@ -66,22 +66,22 @@ Matching: exact `win_event_id` + case-insensitive provider substring hint. More 
 | 7026 | Service Control Manager | Windows Service Boot Driver Issue |
 | 55 | Ntfs | NTFS Structure Corruption Detected |
 | 50 | Ntfs | Delayed Write Failed |
-| 7 | Ntfs | NTFS Reported a Bad Cluster |
+| 7 | Ntfs | NTFS Found an Incomplete Write |
 | 1014 | DNS-Client | DNS Name Resolution Timed Out |
 | 1001 | Dhcp-Client | DHCP Lease Acquisition Issue |
-| 8001 | WLAN-AutoConfig | Wireless Network Disconnected |
+| 8001 | WLAN-AutoConfig | Wireless Network Connected |
 | 8002 | WLAN-AutoConfig | Wireless Connection Attempt Failed |
-| 8003 | WLAN-AutoConfig | Wireless Network Connected |
+| 8003 | WLAN-AutoConfig | Wireless Network Disconnected |
 | 36887 | Schannel | Schannel Received a Fatal Alert |
-| 36874 | Schannel | Schannel Could Not Create Credentials |
+| 36874 | Schannel | Secure Connection Failed: No Shared Cipher Suite |
 | 2004 | Resource-Exhaustion-Detector | Windows Is Low on Virtual Memory |
-| 100 | Diagnostics-Performance | Boot Performance Degraded |
+| 100 | Diagnostics-Performance | Windows Boot Time Recorded |
 | 1129 | GroupPolicy | Group Policy Processing Failed |
 | 4625 | Security-Auditing | Sign-In Failed |
 | 4648 | Security-Auditing | Explicit Credentials Sign-In |
 | 4720 | Security-Auditing | User Account Created |
 | 4732 | Security-Auditing | Member Added to Security Group |
-| 1102 | Security-Auditing | Audit Log Cleared |
+| 1102 | EventLog | Audit Log Cleared |
 | 1116 | Windows Defender | Windows Defender Detected Malware |
 | 1117 | Windows Defender | Windows Defender Took Action on Malware |
 | 104 | EventLog | Event Log Cleared |
@@ -100,5 +100,6 @@ See [37-timeline-correlation-rules.md](37-timeline-correlation-rules.md). Count:
 
 - Unmatched events fall back to a softened provider title + first-line summary — never invented Event IDs.
 - Since 1.6 the crash explainer reads the data of Application Error 1000, Application Hang 1002 and Service Control Manager 7031 / 7034, so their titles name the app or service ("Discord Crashed", "Spooler Service Crashed"); the catalog titles above remain the fallback when the event has no data. See [43 — Crash history](43-crash-history.md).
+- Event 7 of the `DiskDiagnostic` and `DiskDiagnosticResolver` providers has its own rule, "Disk Diagnostics Could Not Be Turned Off", because the `disk` hint matches them too.
 - Security-channel rules only surface when the Security log is readable under the user’s privileges.
 - Further expansions require Microsoft-documented IDs + this inventory update in the same change.
