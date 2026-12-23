@@ -111,6 +111,11 @@ Filename: "{app}\service\PulseService.exe"; \
   Flags: runhidden waituntilterminated; \
   RunOnceId: "UninstallPulseService"
 
+[UninstallDelete]
+; What the PC was used for in the last week (ADR-018). Settings and logs stay,
+; as before. A link in its place is removed without following it.
+Type: filesandordirs; Name: "{commonappdata}\Pulse\history"
+
 [Code]
 // Close PulseMCP processes left by 1.2 (the status daemon and AI-client
 // sessions run runtime\node.exe) so [InstallDelete] can remove them. Setup
