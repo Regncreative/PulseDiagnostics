@@ -7,8 +7,8 @@ import 'package:provider/provider.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../../app/theme/pulse_theme.dart';
+import '../../../application/process_details_loader.dart';
 import '../../../application/settings_controller.dart';
-import '../../../ipc/pulse_ipc_client.dart';
 import '../../design_system/design_system.dart';
 import '../health_cards.dart';
 import '../health_utilization_colors.dart';
@@ -157,7 +157,7 @@ class _CpuPanelBody extends StatefulWidget {
 }
 
 class _CpuPanelBodyState extends State<_CpuPanelBody> {
-  ProcessDetails? _details;
+  LoadedProcessDetails? _details;
   bool _detailsLoading = false;
   String? _detailsError;
   int? _loadedPid;
@@ -210,8 +210,7 @@ class _CpuPanelBodyState extends State<_CpuPanelBody> {
       _details = null;
     });
     try {
-      final ipc = context.read<PulseIpcClient>();
-      final d = await ipc.getProcessDetails(pid);
+      final d = await context.read<ProcessDetailsLoader>().load(pid);
       if (!mounted || widget.inventory?.selectedPid != pid) return;
       setState(() {
         _details = d;
@@ -444,7 +443,8 @@ class _CpuPanelBodyState extends State<_CpuPanelBody> {
             height: 260,
             child: ProcessDetailPanel(
               entry: selectedEntry,
-              details: _details,
+              details: _details?.details,
+              access: _details?.access ?? ProcessDetailsAccess.open,
               loading: _detailsLoading,
               error: _detailsError,
               compact: true,

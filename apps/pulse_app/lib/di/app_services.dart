@@ -12,6 +12,7 @@ import '../application/diagnostics_controller.dart';
 import '../application/evtx_import_controller.dart';
 import '../application/health_navigation.dart';
 import '../application/legacy_mcp_cleanup.dart';
+import '../application/process_details_loader.dart';
 import '../application/service_lifecycle_controller.dart';
 import '../application/settings_controller.dart';
 import '../application/shell_navigation.dart';
@@ -43,6 +44,7 @@ class AppServices {
     required this.assistant,
     required this.crashHistory,
     required this.channels,
+    required this.processDetails,
   });
 
   final PulseIpcClient ipcClient;
@@ -62,6 +64,7 @@ class AppServices {
   final AssistantController assistant;
   final CrashHistoryController crashHistory;
   final ChannelsController channels;
+  final ProcessDetailsLoader processDetails;
 
   static Future<AppServices> create() async {
     final logger = AppLogger(file: AppLogFile.openDefault());
@@ -101,9 +104,11 @@ class AppServices {
       timelineLibrary: timelineLibrary,
       logger: logger,
     );
+    final processDetails = ProcessDetailsLoader(ipc: ipc, logger: logger);
     final assistant = AssistantController(
       settings: settings,
       ipc: ipc,
+      processDetails: processDetails,
       tokenStore: WindowsCredentialTokenStore(logger: logger),
     );
     final updateCheck = UpdateCheckController(settings: settings, logger: logger);
@@ -138,6 +143,7 @@ class AppServices {
       assistant: assistant,
       crashHistory: crashHistory,
       channels: channels,
+      processDetails: processDetails,
     );
   }
 }

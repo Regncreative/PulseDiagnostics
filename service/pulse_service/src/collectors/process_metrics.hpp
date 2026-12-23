@@ -29,6 +29,13 @@ struct ProcessKeyHash {
   }
 };
 
+/// Whether the process that has a parent's ID now can be that parent. Windows
+/// gives the ID of an ended process to a new one, and a process that started
+/// after its supposed child is such a new one. An unknown time (0) rules
+/// nothing out.
+[[nodiscard]] bool CouldHaveStarted(const ProcessKey& parent,
+                                    uint64_t child_create_time_100ns);
+
 /// How per-process CPU % is derived from SPI samples.
 enum class ProcessCpuMode {
   /// Δ(Kernel+User) / Δt / logical_processors × 100 (SI time-based / TM Details).

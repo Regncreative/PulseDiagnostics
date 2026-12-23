@@ -346,6 +346,15 @@ target_link_libraries(event_process_name_tests PRIVATE
 )
 add_test(NAME event_process_name_tests COMMAND event_process_name_tests)
 
+add_executable(process_metrics_tests
+  test/process_metrics_test.cpp
+  src/collectors/process_metrics.cpp
+)
+target_include_directories(process_metrics_tests PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}/src"
+)
+add_test(NAME process_metrics_tests COMMAND process_metrics_tests)
+
 add_executable(gpu_engine_load_tests
   test/gpu_engine_load_test.cpp
   src/collectors/gpu_engine_load.cpp
