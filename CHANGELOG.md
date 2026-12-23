@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Wireless events say what happened. Pulse had the two the wrong way round: it called a connection to a wireless network a disconnection, and a disconnection a connection (WLAN-AutoConfig 8001 and 8003).
+- Schannel event 36874 says that a client and this PC share no cipher suite. Pulse said that credentials could not be created, which is a different event.
+- Ntfs event 7 says that NTFS found an incomplete write. Pulse reported a bad cluster.
+- Time-Service event 158 says that one time provider stopped, which is normal for the Hyper-V provider on a PC that is not a virtual machine. Pulse said that time synchronization had stopped, while Windows went on synchronizing the time.
+- Diagnostics-Performance event 100 says that Windows recorded how long it took to start. Pulse always called the start degraded, also when the event itself says that it was not.
+- Event 7 of Windows Disk Diagnostics says that the diagnostics could not be turned off. Pulse reported a bad block on a disk.
 - A long message of an event Pulse cannot explain yet is no longer cut inside a letter. A letter such as "ş" at the cut showed as a replacement character.
 
 ## [1.6.3] — 2026-12-23

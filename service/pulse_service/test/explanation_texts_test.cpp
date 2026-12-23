@@ -138,8 +138,9 @@ void TestRules() {
       "Kernel-General", "EventLog", "User32", "Kernel-Power",
       "Power-Troubleshooter", "Time-Service", "WER-SystemErrorReporting",
       "BugCheck", "Application Error", "Application Hang",
-      "Windows Error Reporting", "WindowsUpdateClient", "Kernel-PnP", "disk",
-      "Security-Auditing", "Display", "Ntfs", "DNS-Client", "Dhcp-Client",
+      "Windows Error Reporting", "WindowsUpdateClient", "Kernel-PnP",
+      "DiskDiagnostic", "disk", "Security-Auditing", "Display", "Ntfs",
+      "DNS-Client", "Dhcp-Client",
       "WLAN-AutoConfig", "Schannel", "Resource-Exhaustion-Detector",
       "Diagnostics-Performance", "GroupPolicy", "Windows Defender", "TPM-WMI"};
   constexpr std::uint32_t kLastEventId = 40000;

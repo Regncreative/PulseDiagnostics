@@ -243,6 +243,57 @@ int main() {
       CHECK(kept.size() <= 179 && kept.size() + letter.size() > 179);
     }
   }
+
+  // The explanation says what Windows says about the event. The comments quote
+  // the message of the provider.
+  struct Expected {
+    const char* provider;
+    std::uint32_t event_id;
+    const char* title_id;
+    const char* title;
+  };
+  constexpr Expected kExpected[] = {
+      // "WLAN AutoConfig service has successfully connected to a wireless
+      // network."
+      {"Microsoft-Windows-WLAN-AutoConfig", 8001, "event.wifi_connected.title",
+       "Wireless Network Connected"},
+      // "WLAN AutoConfig service has successfully disconnected from a wireless
+      // network."
+      {"Microsoft-Windows-WLAN-AutoConfig", 8003,
+       "event.wifi_disconnected.title", "Wireless Network Disconnected"},
+      // "... none of the cipher suites supported by the client application are
+      // supported by the server."
+      {"Schannel", 36874, "event.tls_no_shared_cipher_suite.title",
+       "Secure Connection Failed: No Shared Cipher Suite"},
+      // "NTFS detected a torn write on a volume."
+      {"Microsoft-Windows-Ntfs", 7, "event.ntfs_torn_write.title",
+       "NTFS Found an Incomplete Write"},
+      // "The time provider 'VMICTimeProvider' has indicated that the current
+      // hardware and operating environment is not supported and has stopped."
+      // Other time providers go on.
+      {"Microsoft-Windows-Time-Service", 158,
+       "event.time_provider_not_supported.title", "A Time Provider Stopped"},
+      // "Windows has started up: ... IsDegradation : false"
+      {"Microsoft-Windows-Diagnostics-Performance", 100,
+       "event.boot_time_recorded.title", "Windows Boot Time Recorded"},
+      // "Windows Disk Diagnostic Resolver could not be disabled."
+      {"Microsoft-Windows-DiskDiagnostic", 7,
+       "event.disk_diagnostics_not_turned_off.title",
+       "Disk Diagnostics Could Not Be Turned Off"},
+      {"Microsoft-Windows-DiskDiagnosticResolver", 7,
+       "event.disk_diagnostics_not_turned_off.title",
+       "Disk Diagnostics Could Not Be Turned Off"},
+      // "The device, %1, has a bad block."
+      {"disk", 7, "event.disk_bad_block.title", "Storage Reported a Bad Block"},
+  };
+  for (const auto& expected : kExpected) {
+    ipc::TimelineEvent e;
+    e.provider_name = expected.provider;
+    e.win_event_id = expected.event_id;
+    const auto insight = engine.Analyze(e);
+    CHECK(insight.title == expected.title);
+    CHECK(insight.title_texts.at(0).id == expected.title_id);
+  }
 #undef CHECK
 
   std::cout << "event_intelligence_tests OK\n";

@@ -163,11 +163,14 @@ constexpr IntelligenceRule kRules[] = {
      InsightCategory::Power},
 
     // --- Time (existing) ---
-    {158, "Time-Service", "time_provider_stopped",
-     "Time Synchronization Stopped",
-     "The Windows time synchronization provider stopped.",
-     "Usually expected on systems without Hyper-V.", false, Importance::Low,
-     InsightCategory::Time},
+    // One of several providers: NtpClient goes on synchronizing the time.
+    {158, "Time-Service", "time_provider_not_supported",
+     "A Time Provider Stopped",
+     "One of the Windows time providers stopped because it does not support "
+     "this PC's hardware or operating environment.",
+     "Expected for VMICTimeProvider, which only works in a Hyper-V virtual "
+     "machine.",
+     false, Importance::Low, InsightCategory::Time},
 
     // --- Crash / BSOD / application faults ---
     // Prefer specific bugcheck providers before generic WER 1001.
@@ -245,6 +248,15 @@ constexpr IntelligenceRule kRules[] = {
      Importance::Medium, InsightCategory::Device},
 
     // --- Storage (classic disk provider events) ---
+    // The disk hint also matches the DiskDiagnostic and DiskDiagnosticResolver
+    // providers, whose event 7 is not about a bad block.
+    {7, "DiskDiagnostic", "disk_diagnostics_not_turned_off",
+     "Disk Diagnostics Could Not Be Turned Off",
+     "Windows could not turn off the Disk Diagnostic Resolver, which warns "
+     "about disks that may fail.",
+     "The event details contain the error code.", false, Importance::Medium,
+     InsightCategory::Storage},
+
     {7, "disk", "disk_bad_block",
      "Storage Reported a Bad Block",
      "Windows reported that a storage device has a bad block.",
@@ -325,11 +337,12 @@ constexpr IntelligenceRule kRules[] = {
      "Check disk health, cable/power, and free space.", true,
      Importance::High, InsightCategory::Storage},
 
-    {7, "Ntfs", "ntfs_bad_cluster",
-     "NTFS Reported a Bad Cluster",
-     "NTFS reported a bad cluster on a volume.",
-     "Back up data and check the drive health tools for that volume.", true,
-     Importance::High, InsightCategory::Storage},
+    {7, "Ntfs", "ntfs_torn_write",
+     "NTFS Found an Incomplete Write",
+     "NTFS found data on a volume that was only partly written (a torn write).",
+     "Back up important data and check the health of the drive if this "
+     "repeats.",
+     true, Importance::High, InsightCategory::Storage},
 
     {1014, "DNS-Client", "dns_timed_out",
      "DNS Name Resolution Timed Out",
@@ -343,10 +356,10 @@ constexpr IntelligenceRule kRules[] = {
      "Check the network adapter link and DHCP server availability.", true,
      Importance::Medium, InsightCategory::Network},
 
-    {8001, "WLAN-AutoConfig", "wifi_disconnected",
-     "Wireless Network Disconnected",
-     "The wireless connection was disconnected.", "", false, Importance::Low,
-     InsightCategory::Network},
+    {8001, "WLAN-AutoConfig", "wifi_connected",
+     "Wireless Network Connected",
+     "The wireless adapter connected to a network.", "", false,
+     Importance::Low, InsightCategory::Network},
 
     {8002, "WLAN-AutoConfig", "wifi_connection_failed",
      "Wireless Connection Attempt Failed",
@@ -354,10 +367,10 @@ constexpr IntelligenceRule kRules[] = {
      "Verify SSID credentials and radio interference.", false,
      Importance::Medium, InsightCategory::Network},
 
-    {8003, "WLAN-AutoConfig", "wifi_connected",
-     "Wireless Network Connected",
-     "The wireless adapter connected to a network.", "", false,
-     Importance::Low, InsightCategory::Network},
+    {8003, "WLAN-AutoConfig", "wifi_disconnected",
+     "Wireless Network Disconnected",
+     "The wireless connection was disconnected.", "", false, Importance::Low,
+     InsightCategory::Network},
 
     {36887, "Schannel", "tls_fatal_alert",
      "Schannel Received a Fatal Alert",
@@ -365,11 +378,13 @@ constexpr IntelligenceRule kRules[] = {
      "Inspect the alert code and the remote endpoint if a service is failing.",
      true, Importance::Medium, InsightCategory::Network},
 
-    {36874, "Schannel", "tls_credentials_failed",
-     "Schannel Could Not Create Credentials",
-     "Schannel could not create credentials required for a secure connection.",
-     "Check certificate stores and clock skew.", true, Importance::Medium,
-     InsightCategory::Network},
+    {36874, "Schannel", "tls_no_shared_cipher_suite",
+     "Secure Connection Failed: No Shared Cipher Suite",
+     "A client asked this PC for a TLS connection, but the PC supports none of "
+     "the client's cipher suites, so the connection failed.",
+     "If a client cannot connect, compare its TLS versions and cipher suites "
+     "with those enabled on this PC.",
+     true, Importance::Medium, InsightCategory::Network},
 
     {2004, "Resource-Exhaustion-Detector", "low_virtual_memory",
      "Windows Is Low on Virtual Memory",
@@ -377,11 +392,13 @@ constexpr IntelligenceRule kRules[] = {
      "Close memory-heavy apps and check for leaks if this repeats.", true,
      Importance::High, InsightCategory::General},
 
-    {100, "Diagnostics-Performance", "boot_degraded",
-     "Boot Performance Degraded",
-     "Windows recorded that boot performance was degraded.",
-     "Review the boot details and recently installed startup programs.", false,
-     Importance::Medium, InsightCategory::Boot},
+    // Also logged with "IsDegradation : false".
+    {100, "Diagnostics-Performance", "boot_time_recorded",
+     "Windows Boot Time Recorded",
+     "Windows recorded how long it took to start.",
+     "The event details show the boot duration in milliseconds. IsDegradation "
+     "tells whether Windows counted this start as a slowdown.",
+     false, Importance::Medium, InsightCategory::Boot},
 
     {1129, "GroupPolicy", "group_policy_failed",
      "Group Policy Processing Failed",
