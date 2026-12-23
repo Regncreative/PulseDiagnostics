@@ -4742,6 +4742,7 @@ std::vector<uint8_t> EncodeMetricHistory(const MetricHistory& m) {
   WriteI64(6, m.oldest_unix_ms, &out);
   WriteU64(7, m.highest_disk, &out);
   WriteU64(8, m.highest_network, &out);
+  WriteU64(9, m.installed_memory, &out);
   return out;
 }
 
@@ -4755,6 +4756,7 @@ bool DecodeMetricHistory(const uint8_t* data, size_t len, MetricHistory* m) {
         if (field == 6) m->oldest_unix_ms = static_cast<int64_t>(v);
         if (field == 7) m->highest_disk = v;
         if (field == 8) m->highest_network = v;
+        if (field == 9) m->installed_memory = v;
       },
       [m](uint32_t field, const uint8_t* bytes, size_t size) {
         if (field == 4) {

@@ -1085,6 +1085,8 @@ struct MetricHistory {
   int64_t oldest_unix_ms = 0;
   uint64_t highest_disk = 0;
   uint64_t highest_network = 0;
+  /// Bytes, the top of a memory chart; 0 = unknown.
+  uint64_t installed_memory = 0;
 };
 
 struct GetMinuteApps {

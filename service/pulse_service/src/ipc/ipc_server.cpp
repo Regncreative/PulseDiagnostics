@@ -768,6 +768,11 @@ ipc::EnvelopeBody IpcServer::CollectMetricHistory(
       request,
       recorder_->Read(range.from_minute, range.to_minute, range.max_points),
       recorder_->Extent());
+  MEMORYSTATUSEX memory{};
+  memory.dwLength = sizeof(memory);
+  if (GlobalMemoryStatusEx(&memory)) {
+    history.installed_memory = memory.ullTotalPhys;
+  }
   if (request.include_power_periods) {
     history.power_periods = PowerHistoryCollector().Collect(
         request.from_unix_ms, request.to_unix_ms);

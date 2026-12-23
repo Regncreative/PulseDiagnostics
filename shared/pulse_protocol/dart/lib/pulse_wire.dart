@@ -1957,6 +1957,7 @@ class MetricHistory {
     this.oldestUnixMs = 0,
     this.highestDisk = 0,
     this.highestNetwork = 0,
+    this.installedMemory = 0,
   })  : points = points ?? <MetricPoint>[],
         powerPeriods = powerPeriods ?? <PowerPeriod>[];
   int fromUnixMs;
@@ -1971,6 +1972,9 @@ class MetricHistory {
   int oldestUnixMs;
   int highestDisk;
   int highestNetwork;
+
+  /// Bytes, the top of a memory chart; 0 = unknown.
+  int installedMemory;
 }
 
 class GetMinuteApps {
@@ -3247,6 +3251,7 @@ Uint8List _encodeMetricHistory(MetricHistory m) {
   _writeU64(6, m.oldestUnixMs, out);
   _writeU64(7, m.highestDisk, out);
   _writeU64(8, m.highestNetwork, out);
+  _writeU64(9, m.installedMemory, out);
   return out.toBytes();
 }
 
@@ -5794,6 +5799,7 @@ MetricHistory _decodeMetricHistory(Uint8List data) {
     if (field == 6) m.oldestUnixMs = v;
     if (field == 7) m.highestDisk = v;
     if (field == 8) m.highestNetwork = v;
+    if (field == 9) m.installedMemory = v;
   }, (field, bytes) {
     if (field == 4) m.points.add(_decodeMetricPoint(bytes));
     if (field == 5) m.powerPeriods.add(_decodePowerPeriod(bytes));

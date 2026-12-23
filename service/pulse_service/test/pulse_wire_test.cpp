@@ -1122,6 +1122,7 @@ int main() {
   history.oldest_unix_ms = 1'789'000'000'000;
   history.highest_disk = 5'000'000'000;
   history.highest_network = 7;
+  history.installed_memory = 34'359'738'368;
   Envelope history_env;
   history_env.body = history;
   Envelope history_decoded;
@@ -1144,7 +1145,8 @@ int main() {
       history_out.minutes_per_point != 2 ||
       history_out.oldest_unix_ms != history.oldest_unix_ms ||
       history_out.highest_disk != history.highest_disk ||
-      history_out.highest_network != 7) {
+      history_out.highest_network != 7 ||
+      history_out.installed_memory != 34'359'738'368) {
     std::cerr << "MetricHistory payload mismatch\n";
     return 52;
   }

@@ -553,6 +553,7 @@ void main() {
         oldestUnixMs: 1789000000000,
         highestDisk: 5000000000,
         highestNetwork: 7,
+        installedMemory: 34359738368,
       ));
       expect(history.minutesPerPoint, 2);
       expect(history.points, hasLength(2));
@@ -566,6 +567,7 @@ void main() {
       expect(history.oldestUnixMs, 1789000000000);
       expect(history.highestDisk, 5000000000);
       expect(history.highestNetwork, 7);
+      expect(history.installedMemory, 34359738368);
     });
 
     test('apps of a minute, with and without other users', () {

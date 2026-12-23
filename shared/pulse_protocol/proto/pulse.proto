@@ -1161,6 +1161,8 @@ message MetricHistory {
   int64 oldest_unix_ms = 6;     // of the whole history; 0 = empty
   uint64 highest_disk = 7;      // highest minute average of the whole history
   uint64 highest_network = 8;
+  // Installed memory in bytes, the top of a memory chart; 0 = unknown.
+  uint64 installed_memory = 9;
 }
 
 // Client -> Service: the apps that used the most in one recorded minute.
