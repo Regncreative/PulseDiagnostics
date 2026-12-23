@@ -247,8 +247,35 @@ bool TryOpenChannel(const std::wstring& channel, DWORD* out_error) {
   return true;
 }
 
+FILETIME UnixMsToFileTime(std::int64_t unix_ms) {
+  // 1601-01-01 to 1970-01-01 in 100 ns, the inverse of FileTimeToUnixMs.
+  constexpr std::int64_t kEpochDifference = 116'444'736'000'000'000LL;
+  constexpr std::int64_t kTicksPerMillisecond = 10'000;
+  ULARGE_INTEGER ticks{};
+  ticks.QuadPart = static_cast<ULONGLONG>(unix_ms * kTicksPerMillisecond +
+                                          kEpochDifference);
+  return FILETIME{ticks.LowPart, ticks.HighPart};
+}
+
+std::wstring TimeCondition(std::int64_t from_unix_ms,
+                           std::int64_t to_unix_ms) {
+  const auto quoted = [](std::int64_t unix_ms) {
+    return L"'" + Utf8ToWide(FileTimeToIso8601Utc(UnixMsToFileTime(unix_ms))) +
+           L"'";
+  };
+  std::wstring condition = L"TimeCreated[";
+  if (from_unix_ms != 0) {
+    condition += L"@SystemTime >= " + quoted(from_unix_ms);
+  }
+  if (to_unix_ms != 0) {
+    if (from_unix_ms != 0) condition += L" and ";
+    condition += L"@SystemTime <= " + quoted(to_unix_ms);
+  }
+  return condition + L"]";
+}
+
 EvtHandle QueryChannel(const std::wstring& channel, bool reverse_direction,
-                       DWORD* out_error) {
+                       DWORD* out_error, const std::wstring& query) {
   DWORD flags = EvtQueryChannelPath;
   if (reverse_direction) {
     flags |= EvtQueryReverseDirection;
@@ -257,7 +284,7 @@ EvtHandle QueryChannel(const std::wstring& channel, bool reverse_direction,
   }
 
   EVT_HANDLE raw =
-      EvtQuery(nullptr, channel.c_str(), L"*", flags);
+      EvtQuery(nullptr, channel.c_str(), query.c_str(), flags);
   if (raw == nullptr) {
     if (out_error != nullptr) {
       *out_error = GetLastError();

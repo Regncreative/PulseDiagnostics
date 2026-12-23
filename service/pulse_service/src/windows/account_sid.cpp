@@ -8,7 +8,6 @@
 #define NOMINMAX
 #endif
 #include <Windows.h>
-#include <sddl.h>
 #include <wtsapi32.h>
 
 #include <cstdlib>
@@ -45,12 +44,7 @@ std::wstring SessionString(std::uint32_t session_id, WTS_INFO_CLASS what) {
 }  // namespace
 
 std::wstring SidToWideString(void* sid) {
-  if (sid == nullptr || !IsValidSid(sid)) return {};
-  LPWSTR value = nullptr;
-  if (!ConvertSidToStringSidW(sid, &value)) return {};
-  std::wstring out(value);
-  LocalFree(value);
-  return out;
+  return wevt::Utf8ToWide(wevt::SidToString(sid));
 }
 
 std::wstring CurrentAccountSid() {

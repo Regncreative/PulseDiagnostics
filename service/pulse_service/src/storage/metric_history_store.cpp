@@ -239,8 +239,9 @@ StoreStatus MetricHistoryStore::Open(const std::wstring& path) {
 
 void MetricHistoryStore::Close() {
   if (db_ == nullptr) return;
-  // Every Statement is a local, so nothing keeps the connection open.
-  sqlite3_close(db_);
+  // Open gives up while its last statement still exists; this form closes the
+  // file as soon as that is gone, where sqlite3_close would refuse.
+  sqlite3_close_v2(db_);
   db_ = nullptr;
 }
 

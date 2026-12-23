@@ -1133,22 +1133,24 @@ struct MetricRecording {
   int64_t problem_since_unix_ms = 0;
 };
 
+using EnvelopeBody =
+    std::variant<std::monostate, ClientHello, ServerHello, Ping, Pong, Heartbeat,
+                 GetTimelineSnapshot, TimelineSnapshot, TimelineEvent,
+                 StartLiveMonitoring, StopLiveMonitoring, GetHealthSnapshot,
+                 HealthSnapshot, HealthUpdate, StartHealthMonitoring,
+                 StopHealthMonitoring, GetDiagnosticsSnapshot,
+                 DiagnosticsSnapshot, InjectDiagnosticsTestEvent,
+                 GetProcessDetails, ProcessDetails, GetTimelineEventDetail,
+                 TimelineEventDetail, GetInventoryDomain, InventoryDomainSnapshot,
+                 GetCrashHistory, CrashHistory, ListEventLogChannels,
+                 EventLogChannelList, SetTrackedChannels, TrackedChannels,
+                 GetMetricHistory, MetricHistory, GetMinuteApps, MinuteApps,
+                 GetMetricRecording, SetMetricRecording, MetricRecording,
+                 ErrorResponse>;
+
 struct Envelope {
   uint64_t request_id = 0;
-  std::variant<std::monostate, ClientHello, ServerHello, Ping, Pong, Heartbeat,
-               GetTimelineSnapshot, TimelineSnapshot, TimelineEvent,
-               StartLiveMonitoring, StopLiveMonitoring, GetHealthSnapshot,
-               HealthSnapshot, HealthUpdate, StartHealthMonitoring,
-               StopHealthMonitoring, GetDiagnosticsSnapshot,
-               DiagnosticsSnapshot, InjectDiagnosticsTestEvent,
-               GetProcessDetails, ProcessDetails, GetTimelineEventDetail,
-               TimelineEventDetail, GetInventoryDomain, InventoryDomainSnapshot,
-               GetCrashHistory, CrashHistory, ListEventLogChannels,
-               EventLogChannelList, SetTrackedChannels, TrackedChannels,
-               GetMetricHistory, MetricHistory, GetMinuteApps, MinuteApps,
-               GetMetricRecording, SetMetricRecording, MetricRecording,
-               ErrorResponse>
-      body;
+  EnvelopeBody body;
 };
 
 bool EncodeEnvelope(const Envelope& env, std::vector<uint8_t>* out);

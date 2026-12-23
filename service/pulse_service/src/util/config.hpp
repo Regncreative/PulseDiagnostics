@@ -12,6 +12,9 @@ struct ServiceConfig {
   std::wstring data_dir;
   std::wstring log_dir;
   std::string log_level = "info";
+  /// Folder of the metric history (ADR-018); empty = do not record. Not read
+  /// from config.json: every user of the PC can write that file.
+  std::wstring history_dir;
 };
 
 bool LoadConfig(const std::wstring& path, ServiceConfig* out, std::string* error);

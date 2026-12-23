@@ -40,6 +40,7 @@ add_executable(PulseService WIN32
   src/service_core/service_core.cpp
   src/ipc/ipc_server.cpp
   src/ipc/event_mapper.cpp
+  src/ipc/metric_history_mapper.cpp
   src/intelligence/event_intelligence.cpp
   src/intelligence/crash_explainer.cpp
   src/intelligence/wake_explainer.cpp
@@ -52,6 +53,8 @@ add_executable(PulseService WIN32
   src/collectors/event_log_subscriber.cpp
   src/collectors/crash_history_collector.cpp
   src/intelligence/crash_history.cpp
+  src/collectors/power_history_collector.cpp
+  src/intelligence/power_periods.cpp
   src/windows/file_version_info.cpp
   src/windows/service_executable_paths.cpp
   src/windows/account_sid.cpp
@@ -71,7 +74,9 @@ add_executable(PulseService WIN32
   src/collectors/system_overview_info.cpp
   src/collectors/process_metrics.cpp
   src/diagnostics/service_identity.cpp
+  src/metrics/metric_recorder.cpp
   src/metrics/metric_sampler.cpp
+  src/metrics/sign_in_tracker.cpp
   src/metrics/minute_aggregator.cpp
   src/storage/metric_history_store.cpp
   src/inventory/inventory_engine.cpp
@@ -402,6 +407,47 @@ target_link_libraries(metric_history_store_tests PRIVATE
   winsqlite3 advapi32 wevtapi
 )
 add_test(NAME metric_history_store_tests COMMAND metric_history_store_tests)
+
+add_executable(metric_recorder_tests
+  test/metric_recorder_test.cpp
+  src/metrics/metric_recorder.cpp
+  src/metrics/minute_aggregator.cpp
+  src/metrics/sign_in_tracker.cpp
+  src/storage/metric_history_store.cpp
+  src/windows/protected_folder.cpp
+  src/windows/account_sid.cpp
+  src/windows/wevt_helpers.cpp
+  src/logging/logger.cpp
+)
+target_include_directories(metric_recorder_tests PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}/src"
+  "${PULSE_ROOT}/shared/pulse_protocol/cpp"
+  "${PULSE_ROOT}/shared/pulse_common/include"
+)
+target_link_libraries(metric_recorder_tests PRIVATE
+  winsqlite3 advapi32 wevtapi wtsapi32
+)
+add_test(NAME metric_recorder_tests COMMAND metric_recorder_tests)
+
+add_executable(metric_history_mapper_tests
+  test/metric_history_mapper_test.cpp
+  src/ipc/metric_history_mapper.cpp
+)
+target_include_directories(metric_history_mapper_tests PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}/src"
+  "${PULSE_ROOT}/shared/pulse_protocol/cpp"
+)
+add_test(NAME metric_history_mapper_tests COMMAND metric_history_mapper_tests)
+
+add_executable(power_periods_tests
+  test/power_periods_test.cpp
+  src/intelligence/power_periods.cpp
+)
+target_include_directories(power_periods_tests PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}/src"
+  "${PULSE_ROOT}/shared/pulse_protocol/cpp"
+)
+add_test(NAME power_periods_tests COMMAND power_periods_tests)
 
 add_executable(protected_folder_tests
   test/protected_folder_test.cpp

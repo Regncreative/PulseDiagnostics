@@ -13,6 +13,7 @@
 #include <Windows.h>
 #include <appmodel.h>
 #include <winsvc.h>
+#include <wtsapi32.h>
 
 namespace pulse {
 namespace {
@@ -49,7 +50,9 @@ void ReportStatus(DWORD state, DWORD exit_code = NO_ERROR, DWORD wait_hint_ms = 
     g_status.dwControlsAccepted = 0;
     g_status.dwCheckPoint = checkpoint++;
   } else {
-    g_status.dwControlsAccepted = SERVICE_ACCEPT_STOP | SERVICE_ACCEPT_SHUTDOWN;
+    g_status.dwControlsAccepted = SERVICE_ACCEPT_STOP |
+                                  SERVICE_ACCEPT_SHUTDOWN |
+                                  SERVICE_ACCEPT_SESSIONCHANGE;
     g_status.dwCheckPoint = 0;
   }
   if (g_status_handle) {
@@ -57,12 +60,21 @@ void ReportStatus(DWORD state, DWORD exit_code = NO_ERROR, DWORD wait_hint_ms = 
   }
 }
 
-DWORD WINAPI ServiceCtrlHandler(DWORD control, DWORD, LPVOID, LPVOID) {
+DWORD WINAPI ServiceCtrlHandler(DWORD control, DWORD event_type,
+                                LPVOID event_data, LPVOID) {
   switch (control) {
     case SERVICE_CONTROL_STOP:
     case SERVICE_CONTROL_SHUTDOWN:
       ReportStatus(SERVICE_STOP_PENDING, NO_ERROR, 10000);
       if (g_core) g_core->Stop();
+      return NO_ERROR;
+    case SERVICE_CONTROL_SESSIONCHANGE:
+      if (g_core && event_data != nullptr) {
+        g_core->OnSessionChange(
+            event_type,
+            static_cast<const WTSSESSION_NOTIFICATION*>(event_data)
+                ->dwSessionId);
+      }
       return NO_ERROR;
     default:
       return ERROR_CALL_NOT_IMPLEMENTED;
@@ -108,6 +120,7 @@ void WINAPI ServiceMain(DWORD, LPWSTR*) {
     ReportStatus(SERVICE_STOPPED, ERROR_SERVICE_SPECIFIC_ERROR);
     return;
   }
+  config.history_dir = DefaultProgramDataPulseDir() + L"\\history";
 
   ServiceCore core;
   g_core = &core;
@@ -142,6 +155,7 @@ bool ServiceCore::Initialize(const ServiceConfig& config) {
                                      config_.max_pipe_instances);
   ipc_->SetTrackedChannelsPath(DefaultProgramDataPulseDir() +
                                L"\\tracked_channels.json");
+  ipc_->SetHistoryFolder(config_.history_dir);
   EventEnginePlaceholder engine;
   Logger::Instance().Info("ServiceCore",
                           std::string("Initialized placeholder ") + engine.Name());
@@ -150,6 +164,13 @@ bool ServiceCore::Initialize(const ServiceConfig& config) {
 
 void ServiceCore::SetRunMode(std::string mode) {
   if (ipc_) ipc_->SetRunMode(std::move(mode));
+}
+
+void ServiceCore::OnSessionChange(unsigned long event,
+                                  unsigned long session_id) {
+  if (!running_) return;
+  if (event == WTS_SESSION_LOGON) ipc_->OnSignedIn(session_id);
+  if (event == WTS_SESSION_LOGOFF) ipc_->OnSignedOut(session_id);
 }
 
 bool ServiceCore::Start() {
@@ -472,9 +493,13 @@ int RunConsoleMode(int argc, wchar_t** argv) {
 
   // Development only: `--pipe <name>` runs a second instance next to the
   // installed service (e.g. to test client reconnect without stopping it).
+  // It records a metric history only with `--history <folder>`, so it never
+  // touches the one of the installed service.
   for (int i = 1; i + 1 < argc; ++i) {
     if (std::wstring(argv[i]) == L"--pipe") {
       config.pipe_name = argv[i + 1];
+    } else if (std::wstring(argv[i]) == L"--history") {
+      config.history_dir = argv[i + 1];
     }
   }
 

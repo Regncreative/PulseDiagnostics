@@ -187,6 +187,10 @@ void TellsDamageFromOtherFailures(const TestFolder& folder) {
   CHECK(store.Open(damaged) == StoreStatus::Damaged);
   CHECK(!store.is_open());
   CHECK(!store.last_error().empty());
+  // Nothing keeps the file open, so it can be put aside.
+  std::error_code rename_error;
+  std::filesystem::rename(damaged, damaged + L".old", rename_error);
+  CHECK(!rename_error);
 
   CHECK(store.Open(folder.File(L"no such folder\\metrics.db")) ==
         StoreStatus::Failed);

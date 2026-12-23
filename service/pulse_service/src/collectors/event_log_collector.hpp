@@ -3,6 +3,7 @@
 #include "models/event_record.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <utility>
@@ -52,6 +53,20 @@ enum class EventOrigin {
   LogFile,
 };
 
+/// Events of a time range (ADR-018).
+struct EventRange {
+  std::int64_t from_unix_ms = 0;  // included; 0 = from the oldest event
+  std::int64_t to_unix_ms = 0;    // included; 0 = up to now
+  /// Only the levels critical, error and warning.
+  bool problems_only = false;
+};
+
+struct RangeEvents {
+  std::vector<EventRecord> events;  // newest first
+  /// There were more than the limit; the oldest are missing.
+  bool truncated = false;
+};
+
 /// Reads recent events from a Windows Event Log channel via Wevtapi.
 /// Win32 details live in windows/wevt_helpers — this class is business logic only.
 class EventLogCollector {
@@ -69,6 +84,15 @@ class EventLogCollector {
   [[nodiscard]] CollectResult<std::vector<EventRecord>> CollectLatestMulti(
       const std::vector<std::wstring>& channels,
       std::size_t limit = 100) const;
+
+  /// The newest `limit` events of a time range from all `channels` together.
+  /// Unlike CollectLatestMulti no log gets a share of its own: a range is
+  /// asked for to see everything in it. Channels that cannot be read are
+  /// skipped; if every channel fails, returns Failure.
+  [[nodiscard]] CollectResult<RangeEvents> CollectRange(
+      const std::vector<std::wstring>& channels,
+      const EventRange& range,
+      std::size_t limit) const;
 
   /// Fetch one event by record id (XPath EventRecordID). Optionally render raw XML.
   /// Returns Failure when the channel cannot be queried; Success with empty

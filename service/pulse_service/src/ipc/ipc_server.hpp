@@ -4,6 +4,7 @@
 #include "collectors/tracked_channels.hpp"
 #include "inventory/inventory_engine.hpp"
 #include "ipc/live_idle_timer.hpp"
+#include "metrics/metric_recorder.hpp"
 #include "metrics/metric_sampler.hpp"
 #include "pulse_wire.hpp"
 
@@ -33,6 +34,14 @@ class IpcServer {
   /// without it the list lives in memory only.
   void SetTrackedChannelsPath(std::wstring path);
 
+  /// Folder of the metric history (ADR-018). Set before Start; without it
+  /// nothing is recorded.
+  void SetHistoryFolder(std::wstring folder);
+
+  /// Somebody signed in to or out of a Windows session.
+  void OnSignedIn(uint32_t session_id);
+  void OnSignedOut(uint32_t session_id);
+
  private:
   struct ClientConnection {
     void* pipe_handle = nullptr;  // HANDLE
@@ -58,6 +67,14 @@ class IpcServer {
                        ipc::Envelope env);
   void HandleEnvelope(const std::shared_ptr<ClientConnection>& conn,
                       const ipc::Envelope& env);
+  bool Reply(const std::shared_ptr<ClientConnection>& conn,
+             uint64_t request_id, ipc::EnvelopeBody body);
+  /// Events of a time range, for GetTimelineSnapshot with a range (ADR-018).
+  [[nodiscard]] ipc::EnvelopeBody CollectTimelineRange(
+      const std::vector<std::wstring>& channels,
+      const ipc::GetTimelineSnapshot& request, uint32_t limit);
+  [[nodiscard]] ipc::EnvelopeBody CollectMetricHistory(
+      const ipc::GetMetricHistory& request);
   void* CreatePipeInstance();
 
   void EnsureLiveSubscriber();
@@ -120,6 +137,8 @@ class IpcServer {
   std::mutex live_lifecycle_mu_;
   LiveIdleTimer live_idle_timer_{kLiveIdleStopDelayMs};
 
+  /// Before the sampler, which hands it every sample.
+  std::unique_ptr<MetricRecorder> recorder_;
   MetricSampler sampler_;
   std::thread housekeeping_thread_;
 

@@ -18,6 +18,7 @@ void PrintUsage() {
              << L"Usage:\n"
              << L"  PulseService.exe --console         Run interactively\n"
              << L"      [--pipe \\\\.\\pipe\\Name]          Use another pipe (development)\n"
+             << L"      [--history <folder>]           Record the metric history there (development)\n"
              << L"  PulseService.exe --install         Install Windows service (admin)\n"
              << L"  PulseService.exe --install-start   Install, start, verify (admin)\n"
              << L"  PulseService.exe --start           Start installed service (admin)\n"
