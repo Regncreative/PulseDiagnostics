@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:pulse_protocol/pulse_wire.dart';
 
+import '../application/process_details_loader.dart';
 import '../features/crashes/crash_display.dart';
 import '../ipc/pulse_ipc_client.dart';
 import 'assistant_tools.dart';
@@ -34,9 +35,14 @@ String assistantToolActivityLabel(String toolName) {
 /// Calls PulseService over IPC. This layer does not mutate Windows or Pulse
 /// configuration.
 class IpcAssistantToolLayer implements AssistantToolLayer {
-  IpcAssistantToolLayer({required this._ipc});
+  IpcAssistantToolLayer({
+    required this._ipc,
+    ProcessDetailsLoader? processDetails,
+  }) : _processDetailsLoader =
+            processDetails ?? ProcessDetailsLoader(ipc: _ipc);
 
   final PulseIpcClient _ipc;
+  final ProcessDetailsLoader _processDetailsLoader;
 
   @override
   List<AssistantToolDescriptor> listTools() =>
@@ -312,7 +318,7 @@ class IpcAssistantToolLayer implements AssistantToolLayer {
         errorMessage: 'pid is required',
       );
     }
-    final details = await _ipc.getProcessDetails(pid);
+    final details = (await _processDetailsLoader.load(pid)).details;
     return AssistantToolResult(
       ok: true,
       data: {

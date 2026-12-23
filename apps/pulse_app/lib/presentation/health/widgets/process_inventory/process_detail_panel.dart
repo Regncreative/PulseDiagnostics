@@ -2,11 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../../../app/theme/pulse_theme.dart';
+import '../../../../application/process_details_loader.dart';
 import '../../health_view_models.dart';
 import '../process_app_icon.dart';
 import 'process_display_name.dart';
 
 const String kNotAvailable = 'Not available';
+
+/// Why some of the details below are empty.
+const String kProcessProtectedNote =
+    'Windows protects this process, so Pulse can read only some of its details.';
+const String kProcessReadFailedNote =
+    'Some details could not be read. Close them and select the process again to retry.';
 
 /// Detail sheet for a selected process (lazy enrichment from service).
 class ProcessDetailPanel extends StatelessWidget {
@@ -14,6 +21,7 @@ class ProcessDetailPanel extends StatelessWidget {
     super.key,
     required this.entry,
     required this.details,
+    this.access = ProcessDetailsAccess.open,
     required this.loading,
     required this.error,
     required this.onClose,
@@ -22,6 +30,7 @@ class ProcessDetailPanel extends StatelessWidget {
 
   final HealthProcessEntry entry;
   final ProcessDetails? details;
+  final ProcessDetailsAccess access;
   final bool loading;
   final String? error;
   final VoidCallback onClose;
@@ -85,6 +94,12 @@ class ProcessDetailPanel extends StatelessWidget {
           d?.hasArchitecture == true && (d?.architecture.isNotEmpty ?? false),
       value: d?.architecture,
     );
+
+    final note = switch (access) {
+      ProcessDetailsAccess.open => null,
+      ProcessDetailsAccess.protected => kProcessProtectedNote,
+      ProcessDetailsAccess.failed => kProcessReadFailedNote,
+    };
 
     return Container(
       decoration: BoxDecoration(
@@ -159,6 +174,16 @@ class ProcessDetailPanel extends StatelessWidget {
           Expanded(
             child: ListView(
               children: [
+                if (d != null && note != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Text(
+                      note,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: PulseTokens.textSecondary,
+                          ),
+                    ),
+                  ),
                 _kv(context, 'PID', '${entry.pid}'),
                 _kv(context, 'Parent PID', parentPid),
                 _kv(context, 'Parent Process', parentName),

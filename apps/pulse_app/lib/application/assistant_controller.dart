@@ -11,6 +11,7 @@ import '../assistant/providers/lm_studio_provider.dart';
 import '../assistant/providers/ollama_provider.dart';
 import '../ipc/pulse_ipc_client.dart';
 import '../platform/local_ai_token_store.dart';
+import 'process_details_loader.dart';
 import 'settings_controller.dart';
 
 /// Session-scoped Pulse Assistant state (local LLM chat + read-only tools).
@@ -20,6 +21,7 @@ class AssistantController extends ChangeNotifier {
     AssistantToolLayer? tools,
     SettingsController? settings,
     PulseIpcClient? ipc,
+    ProcessDetailsLoader? processDetails,
     AssistantOrchestrator? orchestrator,
     LocalAiTokenStore? tokenStore,
   })  : _settings = settings,
@@ -35,7 +37,10 @@ class AssistantController extends ChangeNotifier {
             ),
         _tools = tools ??
             (ipc != null
-                ? IpcAssistantToolLayer(ipc: ipc)
+                ? IpcAssistantToolLayer(
+                    ipc: ipc,
+                    processDetails: processDetails,
+                  )
                 : _RejectingToolLayer()) {
     _orchestrator = orchestrator ?? AssistantOrchestrator(tools: _tools);
   }

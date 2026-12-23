@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - *Mask personal details in exports* also hides the account names in the exported events: accounts of other PCs in an opened event log file, and other accounts of this PC. Only the user running Pulse was hidden, so names such as `OTHERPC\alice` stayed readable in Timeline exports, reports and diagnostics.
 - *Mask personal details in exports* also hides computers that only a field of an event names, such as the PC a sign-in came from, and the accounts that services run under in the Services report. Built-in accounts such as LocalSystem stay readable.
 - An event no longer shows the name of a process that did not write it. Pulse looked up the process ID of an event among the processes running now, but Windows gives the ID of an ended process to a new one. Older events and the events of an opened .evtx file from another PC could therefore name the wrong process. Pulse now shows a name only when that process already ran at the time of the event, and none for .evtx files.
+- The details of a process show its path, publisher, user, privileges, architecture and command line. They were empty for nearly every program the user had started: PulseService runs as LocalService, and Windows does not let that account open the programs of a signed-in user. Pulse now reads them itself, without administrator rights, and the Assistant gets them too. For a process that Windows protects, the details say so.
+- A process no longer names an unrelated program as its parent. When the parent had ended and Windows had given its ID to a new process, Pulse showed the name of that new process.
 
 ## [1.6.2] — 2026-12-20
 
