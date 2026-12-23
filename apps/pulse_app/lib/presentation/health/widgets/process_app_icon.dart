@@ -12,11 +12,12 @@ import 'package:win32/win32.dart';
 
 import '../../../app/theme/pulse_theme.dart';
 import '../../../platform/process_details_reader.dart';
+import '../../../platform/program_locator.dart';
 
 /// Loads a native Windows shell icon for a process (read-only).
 ///
-/// Prefer [path] from IPC. When empty, resolve via [pid] then known SystemRoot
-/// binaries. Without a readable file, such as for System, Windows' own icon
+/// Prefer [path] from IPC. When empty, resolve via [pid], then known SystemRoot
+/// binaries, then by [name] ([ProgramLocator]). Without a readable file, such as for System, Windows' own icon
 /// for programs stands in, as in Task Manager. A line icon shows until the
 /// icon has loaded.
 ///
@@ -88,6 +89,10 @@ class _ProcessAppIconState extends State<ProcessAppIcon> {
       addCandidate(_ProcessPathCache.resolve(widget.pid, widget.name));
     }
     addCandidate(knownSystemExecutablePath(widget.name));
+    if (candidates.isEmpty) {
+      addCandidate(await ProgramLocator.find(widget.name));
+      if (!mounted || generation != _loadGeneration) return;
+    }
     // No such file: the shell answers with its icon for the file type.
     addCandidate(_genericProgram);
 
