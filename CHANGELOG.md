@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Pulse in Turkish, first part: *Settings > General > App language* offers *Same as Windows*, *English* and *Türkçe* and applies at once. The navigation, the command palette and the Settings page are translated; the other pages and the explanations of events and crashes are still in English. English stays the default until they are translated too.
 
+### Fixed
+
+- Refresh in the Timeline's row for missing events works for logs with very long texts, such as *Windows PowerShell*. PulseService can send 2 MB at once. When 500 events were larger than that, it sent nothing, and the Timeline waited up to 90 seconds and then showed an error. It now sends the newest events that fit, and the row stays for the rest.
+- Pulse no longer waits for an answer that PulseService cannot send. It gets an error at once.
+
 ## [1.6.3] — 2026-12-23
 
 ### Changed

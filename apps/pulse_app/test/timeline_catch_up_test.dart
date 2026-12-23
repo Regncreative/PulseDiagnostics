@@ -54,6 +54,10 @@ class _FakeEventLog extends PulseIpcClient {
   /// ignores that field, as it does every field it does not know.
   bool isOlderService = false;
 
+  /// How many events fit into one answer. PulseService leaves out the oldest
+  /// ones and lowers [TimelineSnapshot.requestedLimit] to what it sends.
+  int eventsPerAnswer = 500;
+
   /// Answers the next snapshot request late when set.
   Completer<void>? snapshotGate;
 
@@ -132,10 +136,11 @@ class _FakeEventLog extends PulseIpcClient {
     final afterRead = afterSnapshotRead;
     afterSnapshotRead = null;
     afterRead?.call();
+    final sent = events.take(limit).take(eventsPerAnswer).toList();
     return TimelineSnapshot(
-      events: events.take(limit).toList(),
+      events: sent,
       channel: channels.join(','),
-      requestedLimit: limit,
+      requestedLimit: sent.length < events.length ? sent.length : limit,
     );
   }
 
@@ -579,6 +584,45 @@ void main() {
     expect(
       session.missedRanges.single.toUnixMs,
       session.events.firstWhere((e) => e.eventId == 'app-100').timestampUnixMs,
+    );
+  });
+
+  test('an answer cut short by its size does not pass for the whole log',
+      () async {
+    await startWithBusyApplicationLog();
+    service.eventsPerAnswer = 255;
+
+    expect(await session.loadMissedEvents(), isFalse);
+
+    // The newest 255 of the 260: fewer than asked for, but not all there is.
+    expect(_ids(session), contains('app-5'));
+    expect(_ids(session), isNot(contains('app-4')));
+    expect(session.missedRanges.single.log, 'Application');
+    expect(
+      session.missedRanges.single.toUnixMs,
+      session.events.firstWhere((e) => e.eventId == 'app-5').timestampUnixMs,
+    );
+
+    service.eventsPerAnswer = 500;
+    expect(await session.loadMissedEvents(), isTrue);
+    expect(_ids(session), contains('app-0'));
+  });
+
+  test('a catch-up cut short by its size says what may be missing', () async {
+    await start();
+    service.eventsPerAnswer = 30;
+
+    await leaveAndReturn(() {
+      for (var i = 0; i < 40; i++) {
+        service.log('away-$i');
+      }
+    });
+
+    expect(_ids(session), contains('away-10'));
+    expect(_ids(session), isNot(contains('away-9')));
+    expect(
+      session.missedRanges.single.toUnixMs,
+      session.events.firstWhere((e) => e.eventId == 'away-10').timestampUnixMs,
     );
   });
 
