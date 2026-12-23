@@ -52,6 +52,11 @@ Magic 4 bytes "PULS" (0x50554C53) | Length uint32 LE | Protobuf Envelope
 
 Reject frames over 2 MB; close connection.
 
+PulseService keeps its own replies below that (`service/pulse_service/src/ipc/reply_frame.cpp`):
+
+- A `TimelineSnapshot` that is too large loses its oldest events. `requested_limit` then holds the number of events sent, so that the app sees where the snapshot was cut off and does not take it for the whole log.
+- Any other reply that is too large is answered with an `ErrorResponse`. A request never stays without an answer.
+
 ---
 
 ## Envelope
