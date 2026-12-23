@@ -30,7 +30,7 @@ Only these features use the network, and only when you use them:
 Diagnostic data never leaves this PC, and there is no setting that changes that.
 
 - The Assistant connects only to `127.0.0.1` or `::1`. Names such as `localhost` are refused, because the hosts file can point them at another machine.
-- Settings → Privacy → Assistant lets you change the **port** of Ollama or LM Studio. There is no field for an address, so other computers on your network and cloud services cannot be configured.
+- Settings → Assistant lets you change the **port** of Ollama or LM Studio. There is no field for an address, so other computers on your network and cloud services cannot be configured.
 - Redirects are never followed and system or environment proxies are ignored, so a local server cannot pass your data on.
 - The optional **LM Studio API key** is kept in Windows Credential Manager (this PC only, not roaming). It is never written to settings, the settings export, logs, reports or diagnostics bundles. *Reset all settings* removes it.
 
@@ -41,12 +41,12 @@ PulseService records once a minute how busy the PC is and which apps use the mos
 - **Recorded:** use of processor, memory, disk, network and graphics card, and the file names of the apps that used the most, such as `chrome.exe`.
 - **Never recorded:** window titles, file paths, command lines, websites, addresses, or anything you typed or opened.
 - **Who sees it:** everyone who uses this PC sees the totals and the apps of Windows. Your own apps are named only to you; other users see their sum. The file can be opened only by PulseService, SYSTEM and administrators. Administrators can read every file on a PC.
-- **Your choice:** *Settings → Privacy → History* turns it off, shows its size and deletes it. Any user of the PC may do that. Uninstalling Pulse deletes it too; with the Microsoft Store edition, use *Delete history* before you uninstall.
+- **Your choice:** *Settings → Privacy and history* turns it off, shows its size and deletes it. Any user of the PC may do that. Uninstalling Pulse deletes it too; with the Microsoft Store edition, delete it there before you uninstall.
 
 ## Exports and shared reports
 
 - Reports, Timeline exports and diagnostics bundles are written to **Downloads\Pulse** (or a folder you choose). Nothing is uploaded.
-- **Settings → Privacy → Mask personal details in exports** (on by default) replaces user and computer names, profile paths, account SIDs, e-mail, IP and MAC addresses and hardware serial numbers with tokens such as `[user]` before the file is written. This includes the accounts and computers the exported events name, also those of another PC, and the accounts services run under. Windows writes some names into free text, where they cannot be told from other words: look through a file before you publish it.
+- **Settings → Privacy and history → Hide personal details in reports** (on by default) replaces user and computer names, profile paths, account SIDs, e-mail, IP and MAC addresses and hardware serial numbers with tokens such as `[user]` before the file is written. This includes the accounts and computers the exported events name, also those of another PC, and the accounts services run under. Windows writes some names into free text, where they cannot be told from other words: look through a file before you publish it.
 
 ## Opening an .evtx from another PC
 

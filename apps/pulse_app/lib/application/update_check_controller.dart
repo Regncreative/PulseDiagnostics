@@ -69,6 +69,12 @@ class UpdateCheckController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Turns the weekly check on or off; the first one follows at once.
+  Future<void> setAutomatic(bool isOn) async {
+    await settings.setCheckUpdatesAutomatically(isOn);
+    await checkAutomaticallyIfDue();
+  }
+
   /// Runs [check] when automatic checks are on and the last one was more
   /// than [automaticCheckInterval] ago.
   Future<void> checkAutomaticallyIfDue() async {

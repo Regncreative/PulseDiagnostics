@@ -76,6 +76,7 @@ Each feature should answer: **"What is Windows doing right now?"**
 | 46 | [Reports](46-reports.md) | What a report holds, the preview, PDF/HTML/CSV/JSON, masking, limits |
 | 47 | [Diagnostics](47-diagnostics.md) | Whether Pulse itself works: four steps, its limits, words shared with the report |
 | 48 | [Assistant](48-assistant.md) | Questions answered by a local model, and what was read for each answer |
+| 49 | [Settings](49-settings.md) | Seven parts, everything Pulse keeps, what each reset forgets |
 
 **Architecture Decision Records:** [decisions/](decisions/)
 

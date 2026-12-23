@@ -142,4 +142,4 @@ Future<ExportResult> saveReport(
     );
 
 /// Below Downloads.
-const List<String> reportsSubfolder = ['Pulse', 'Reports'];
+const List<String> reportsSubfolder = [pulseSubfolder, 'Reports'];

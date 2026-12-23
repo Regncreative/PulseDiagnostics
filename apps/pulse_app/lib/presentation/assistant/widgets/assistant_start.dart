@@ -4,7 +4,8 @@ import 'package:provider/provider.dart';
 import '../../../app/theme/pulse_theme.dart';
 import '../../../application/assistant_controller.dart';
 import '../../../assistant/assistant_models.dart';
-import 'assistant_columns.dart';
+import '../../components/pulse_two_columns.dart';
+import 'assistant_question_row.dart';
 
 /// Before the first question: what could be asked, and what can be read for it.
 class AssistantStart extends StatelessWidget {
@@ -13,11 +14,11 @@ class AssistantStart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final assistant = context.watch<AssistantController>();
-    return AssistantColumns(
+    return PulseTwoColumns(
       main: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const AssistantHeading('Start with one of these'),
+          const PulseHeading('Start with one of these'),
           const SizedBox(height: 14),
           for (final question in AssistantSuggestedPrompts.values)
             AssistantQuestionRow(
@@ -37,7 +38,7 @@ class AssistantStart extends StatelessWidget {
 List<Widget> assistantReach(BuildContext context) {
   final textTheme = Theme.of(context).textTheme;
   return [
-    const AssistantHeading('What it can read'),
+    const PulseHeading('What it can read'),
     const SizedBox(height: 14),
     for (final (name, detail) in const [
       ('System Health', 'How busy the parts of this PC are right now'),

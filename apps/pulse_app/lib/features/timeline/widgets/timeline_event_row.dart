@@ -26,9 +26,10 @@ class TimelineEventRow extends StatelessWidget {
   static const double iconWidth = 30;
 
   /// Without details, at the normal text size.
-  static const double height = 39;
+  static double get height => _lineHeight + 2 * _padY;
 
-  static const double _padY = 9;
+  static const double _lineHeight = 21;
+  static double get _padY => PulseThemeScope.closeRows ? 5 : 9;
   static const double _iconSize = 16;
   static const double _dotSize = 6;
 

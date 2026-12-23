@@ -157,7 +157,7 @@ void main() {
       final lmStudio = LmStudioProvider()..useLoopbackPort(runtime.port);
       final missing = await lmStudio.probe();
       expect(missing.state, LocalAiConnectionState.unavailable);
-      expect(missing.detail, contains('Settings → Privacy'));
+      expect(missing.detail, contains('Settings → Assistant'));
 
       lmStudio.apiToken = 'wrong';
       final rejected = await lmStudio.probe();

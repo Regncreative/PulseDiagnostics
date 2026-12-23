@@ -159,10 +159,19 @@ class AssistantController extends ChangeNotifier {
   bool get hasModelSelection => selectedModel != null;
 
   /// What each runtime reported, e.g. "Ollama is not running on
-  /// 127.0.0.1:11434", so the empty state says where Pulse looked.
+  /// 127.0.0.1:11434", so the user sees where Pulse looked.
   List<String> get providerStatusLines => [
         for (final p in _registry.providers)
-          ?_snapshot.statusFor(p.id)?.detail,
+          if (_snapshot.statusFor(p.id) case final status?)
+            ?switch (status) {
+              LocalAiProviderStatus(
+                state: LocalAiConnectionState.ready,
+                :final models,
+              ) =>
+                '${p.displayName} answers and has ${models.length} '
+                    '${models.length == 1 ? 'model' : 'models'}.',
+              _ => status.detail,
+            },
       ];
 
   Future<void> load() async {

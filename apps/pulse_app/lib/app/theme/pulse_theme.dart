@@ -9,6 +9,9 @@ enum PulseAccentPreset { lime, blue, green, purple, orange, custom }
 class PulseThemeScope {
   static PulseThemeData current = PulseThemeData.dark();
 
+  /// The rows of long lists stand closer together.
+  static bool closeRows = false;
+
   /// Bumped whenever [apply] installs a new palette. UI that cannot depend on
   /// [Theme.of] may listen to this to force a rebuild.
   static final ValueNotifier<int> revision = ValueNotifier<int>(0);

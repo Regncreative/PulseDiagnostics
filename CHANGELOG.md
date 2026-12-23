@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **History**: PulseService records once a minute how busy the PC is and which apps use the most, and keeps the last seven days on this PC. No window titles, files or websites are recorded. Settings → Privacy turns it off, shows its size and deletes it, and Pulse tells about it once after the update. Uninstalling deletes it too. Other Windows users of the PC see the sum of your apps, not their names.
+- **History**: PulseService records once a minute how busy the PC is and which apps use the most, and keeps the last seven days on this PC. No window titles, files or websites are recorded. Settings → Privacy and history turns it off, shows its size and deletes it, and Pulse tells about it once after the update. Uninstalling deletes it too. Other Windows users of the PC see the sum of your apps, not their names.
 - The **Timeline** shows the events next to what the PC was doing: a chart of processor, memory, disk, network and graphics card, and the apps that used the most at that moment. The time bar at the bottom covers the last 24 hours. A click on it, on the chart or on an event shows that moment, with the time the PC was asleep or off marked.
 - **System Health** shows a picked moment of the last 24 hours as five charts around it, half an hour before and after, with the apps that used the most.
 - **History** page (Ctrl+8): the last seven days, one row each, with a sentence, the day's chart and its problems. An event or a whole day opens on the Timeline.
@@ -26,11 +26,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Reports** shows the file before it is saved: the first page of the PDF, the web page, or the lines of the CSV or JSON file. PDF and web page are new: they start with a sentence that says what matters, then list what it is made of in plain words. The folder can be changed on the page and opened after saving.
 - **Diagnostics** shows whether Pulse works in one sentence, and the way of an event from Windows to the window in four steps with the number that says most about each. The line ends at the step that does not work. Every other value opens below its step, and the bottom shows how much of its own limits Pulse uses.
 - **Assistant** makes your question the headline and shows beside the answer what Pulse read for it, so you can check it. It offers questions that follow from the answer, earlier questions stay one click away, and the first steps say what is still missing for an AI on this PC.
-- Settings has the same look as the Timeline: lines and columns instead of framed cards. Their layout stays the same.
+- **Settings** has seven parts instead of ten, and each starts with a sentence that says what is set now. *Look* shows every change at once on a small example. *Privacy and history* lists everything Pulse keeps on this PC and for how long, on one line of days, with the way to delete each. *Reset the look* puts back only how Pulse looks.
+- *Closer rows* in Settings brings the rows of the Timeline, the lists of apps and Inventory closer together. As *Compact mode* it only made the text smaller.
+- The export folder is chosen in the folder window of Windows instead of typed, and settings can be loaded from any file. A file that is not from Pulse is refused; it used to say *Done*.
+- *Reset all settings* takes effect everywhere at once. Hidden events stayed hidden until the next start.
 
 ### Removed
 
 - The health score and *Customize dashboard* in System Health. The page no longer consists of tiles that could be hidden or moved.
+- *Performance mode* in Settings. *Performance* changed nothing, and *Battery* only turned animations off, which *Movement* does.
 
 ### Fixed
 

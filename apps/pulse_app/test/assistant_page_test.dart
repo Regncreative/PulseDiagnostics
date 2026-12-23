@@ -264,7 +264,7 @@ void main() {
       );
       expect(find.byType(TextField), findsNothing);
       await tester.tap(find.text('Change the ports or the key'));
-      expect(navigation.pendingSettingsCategory, SettingsCategoryId.privacy);
+      expect(navigation.pendingSettingsCategory, SettingsCategoryId.assistant);
 
       provider.status = LocalAiProviderStatus.noModels();
       await tester.tap(find.text('Look again'));

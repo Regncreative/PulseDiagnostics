@@ -57,6 +57,12 @@ abstract final class PulseFormatters {
   static String shortDate(DateTime local) =>
       '${_short(_weekdays[local.weekday - 1])} ${dayAndMonth(local)}';
 
+  /// A count with a comma between thousands, such as `10,000`.
+  static String grouped(int count) => '$count'.replaceAllMapped(
+        RegExp(r'(?<=\d)(?=(\d{3})+$)'),
+        (_) => ',',
+      );
+
   /// `10 h 27 min`, `27 min` or `10 h`.
   static String hoursAndMinutes(int minutes) {
     const minutesPerHour = 60;

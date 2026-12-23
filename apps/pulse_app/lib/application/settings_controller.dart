@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app/theme/pulse_theme.dart';
@@ -35,7 +34,6 @@ class SettingsController extends ChangeNotifier {
   static const _kByteUnitBinary = 'health.byte_unit_binary';
   static const _kTemperatureCelsius = 'health.temperature_celsius';
   static const _kClock24h = 'health.clock_24h';
-  static const _kPerformanceMode = 'performance.mode';
   static const _kShowAdvancedDiagnostics = 'diagnostics.show_advanced';
   static const _kMaskPersonalDataInExports = 'privacy.mask_exports';
   static const _kHistoryNoticeSeen = 'privacy.history_notice_seen';
@@ -102,9 +100,6 @@ class SettingsController extends ChangeNotifier {
 
   /// 24-hour vs 12-hour clock formatting preference.
   bool clock24h = true;
-
-  /// `balanced` | `performance` | `battery`
-  String performanceMode = 'balanced';
 
   bool showAdvancedDiagnostics = false;
 
@@ -221,7 +216,6 @@ class SettingsController extends ChangeNotifier {
     byteUnitBinary = p.getBool(_kByteUnitBinary) ?? true;
     temperatureCelsius = p.getBool(_kTemperatureCelsius) ?? true;
     clock24h = p.getBool(_kClock24h) ?? true;
-    performanceMode = _normalizePerformanceMode(p.getString(_kPerformanceMode));
     showAdvancedDiagnostics = p.getBool(_kShowAdvancedDiagnostics) ?? false;
     maskPersonalDataInExports =
         p.getBool(_kMaskPersonalDataInExports) ?? true;
@@ -380,16 +374,6 @@ class SettingsController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> setPerformanceMode(String value) async {
-    performanceMode = _normalizePerformanceMode(value);
-    await _prefs?.setString(_kPerformanceMode, performanceMode);
-    if (performanceMode == 'battery' && animationsEnabled) {
-      animationsEnabled = false;
-      await _prefs?.setBool(_kAnimations, false);
-    }
-    notifyListeners();
-  }
-
   Future<void> setShowAdvancedDiagnostics(bool value) async {
     showAdvancedDiagnostics = value;
     await _prefs?.setBool(_kShowAdvancedDiagnostics, value);
@@ -466,6 +450,20 @@ class SettingsController extends ChangeNotifier {
     await setThemeMode(next);
   }
 
+  /// Back to how Pulse looks after installing it, with its units.
+  Future<void> resetLook() async {
+    await setThemeMode('dark');
+    await setAccentPreset('lime');
+    await setCustomAccentArgb(defaultCustomAccentArgb);
+    await setTextScale(1);
+    await setCompactMode(false);
+    await setAnimationsEnabled(true);
+    await setAnimationSpeed(1);
+    await setClock24h(true);
+    await setTemperatureCelsius(true);
+    await setByteUnitBinary(true);
+  }
+
   Future<void> resetAll() async {
     maxStoredEvents = 500;
     startupSnapshotSize = 100;
@@ -485,7 +483,6 @@ class SettingsController extends ChangeNotifier {
     byteUnitBinary = true;
     temperatureCelsius = true;
     clock24h = true;
-    performanceMode = 'balanced';
     showAdvancedDiagnostics = false;
     maskPersonalDataInExports = true;
     checkUpdatesAutomatically = false;
@@ -575,7 +572,6 @@ class SettingsController extends ChangeNotifier {
         'byte_unit_binary': byteUnitBinary,
         'temperature_celsius': temperatureCelsius,
         'clock_24h': clock24h,
-        'performance_mode': performanceMode,
         'show_advanced_diagnostics': showAdvancedDiagnostics,
         'mask_personal_data_in_exports': maskPersonalDataInExports,
         'check_updates_automatically': checkUpdatesAutomatically,
@@ -647,10 +643,6 @@ class SettingsController extends ChangeNotifier {
       temperatureCelsius = map['temperature_celsius'] as bool;
     }
     if (map['clock_24h'] is bool) clock24h = map['clock_24h'] as bool;
-    if (map['performance_mode'] is String) {
-      performanceMode =
-          _normalizePerformanceMode(map['performance_mode'] as String);
-    }
     if (map['show_advanced_diagnostics'] is bool) {
       showAdvancedDiagnostics = map['show_advanced_diagnostics'] as bool;
     }
@@ -724,7 +716,6 @@ class SettingsController extends ChangeNotifier {
       await p.setBool(_kByteUnitBinary, byteUnitBinary);
       await p.setBool(_kTemperatureCelsius, temperatureCelsius);
       await p.setBool(_kClock24h, clock24h);
-      await p.setString(_kPerformanceMode, performanceMode);
       await p.setBool(_kShowAdvancedDiagnostics, showAdvancedDiagnostics);
       await p.setBool(
         _kMaskPersonalDataInExports,
@@ -759,16 +750,6 @@ class SettingsController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Where [exportSettingsJson] writes by default (nothing is created).
-  Future<String> defaultSettingsExportPath() async {
-    final custom = exportDirectory.trim();
-    final dir = custom.isNotEmpty
-        ? custom
-        : [(await ExportWriter().defaultRoot())?.path ?? '', 'Pulse']
-            .join(Platform.pathSeparator);
-    return '$dir${Platform.pathSeparator}$defaultSettingsExportFileName';
-  }
-
   /// Writes current settings JSON (see [ExportWriter] for where).
   Future<ExportResult> exportSettingsJson() async {
     const encoder = JsonEncoder.withIndent('  ');
@@ -792,30 +773,13 @@ class SettingsController extends ChangeNotifier {
     await importSettingsFromJsonString(raw);
   }
 
-  /// Restores settings from the last export. Exports made before 1.4 were
-  /// written to Documents/Pulse; reading them is not blocked by Windows.
-  Future<void> importSettingsFromLastExport() async {
-    final defaultPath = await defaultSettingsExportPath();
-    final documents = await getApplicationDocumentsDirectory();
-    final candidates = [
-      defaultPath,
-      if (exportDirectory.trim().isEmpty)
-        [documents.path, 'Pulse', defaultSettingsExportFileName]
-            .join(Platform.pathSeparator),
-    ];
-    for (final path in candidates) {
-      if (await File(path).exists()) {
-        await importSettingsJson(path);
-        return;
-      }
-    }
-    await importSettingsJson(defaultPath);
-  }
-
   Future<void> importSettingsFromJsonString(String raw) async {
     final decoded = jsonDecode(raw);
     if (decoded is! Map) {
       throw const FormatException('Settings JSON must be an object');
+    }
+    if (!toMap().keys.any(decoded.containsKey)) {
+      throw const FormatException('Not one setting of Pulse in this file');
     }
     await applyFromMap(Map<String, dynamic>.from(decoded));
   }
@@ -842,17 +806,6 @@ class SettingsController extends ChangeNotifier {
         return value!;
       default:
         return 'lime';
-    }
-  }
-
-  static String _normalizePerformanceMode(String? value) {
-    switch (value) {
-      case 'balanced':
-      case 'performance':
-      case 'battery':
-        return value!;
-      default:
-        return 'balanced';
     }
   }
 

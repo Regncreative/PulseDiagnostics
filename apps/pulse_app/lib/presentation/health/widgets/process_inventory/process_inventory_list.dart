@@ -109,7 +109,8 @@ class _ProcessInventoryListState extends State<ProcessInventoryList> {
           );
         }
 
-        final rowH = widget.compact ? 36.0 : 40.0;
+        final rowH =
+            widget.compact || PulseThemeScope.closeRows ? 36.0 : 40.0;
         final headerH = widget.compact ? 26.0 : 28.0;
         final metrics = widget.metrics;
 

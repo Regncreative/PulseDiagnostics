@@ -8,9 +8,11 @@ import '../../../application/shell_navigation.dart';
 import '../../components/pulse_button.dart';
 import '../../components/pulse_link.dart';
 import '../../components/pulse_page_headline.dart';
+import '../../components/pulse_two_columns.dart';
 import '../../settings/settings_category.dart';
-import 'assistant_columns.dart';
+import 'assistant_question_row.dart';
 import 'assistant_start.dart';
+import 'assistant_state_words.dart';
 
 /// The three steps to an AI that can answer. Pulse only looks for one; it
 /// never downloads or installs anything.
@@ -20,27 +22,8 @@ class AssistantSetup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final assistant = context.watch<AssistantController>();
-    final modelless = assistant.providerWithoutModels?.displayName;
     final isReady = assistant.showReadyState;
-    final (title, detail) = switch (assistant) {
-      AssistantController(showCheckingState: true) => (
-          'Looking for an AI on this PC.',
-          'Pulse asks Ollama and LM Studio, nowhere else.',
-        ),
-      AssistantController(showReadyState: true) => (
-          'Which model should answer?',
-          'These were found on this PC. You can change it at any time.',
-        ),
-      AssistantController(showNoModelsState: true) => (
-          '${modelless ?? 'The AI program'} has no model yet.',
-          'It runs on this PC, but needs a model to answer.',
-        ),
-      _ => (
-          'No AI was found on this PC.',
-          'With one, you can ask about this PC in your own words. It runs '
-              'here, so nothing leaves the PC.',
-        ),
-    };
+    final (title, detail) = assistantStateWords(assistant);
     final step = isReady
         ? 3
         : assistant.showNoModelsState
@@ -65,7 +48,7 @@ class AssistantSetup extends StatelessWidget {
         Expanded(
           child: assistant.showCheckingState
               ? const SizedBox.shrink()
-              : AssistantColumns(
+              : PulseTwoColumns(
                   main: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -109,23 +92,10 @@ class AssistantSetup extends StatelessWidget {
     AssistantController assistant,
   ) =>
       [
-        const AssistantHeading('Where Pulse looked'),
+        const PulseHeading('Where Pulse looked'),
         const SizedBox(height: 14),
         for (final line in assistant.providerStatusLines)
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 11),
-            decoration: BoxDecoration(
-              border: Border(top: BorderSide(color: PulseTokens.stroke)),
-            ),
-            child: Text(
-              line,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: PulseTokens.textSecondary,
-                    height: 1.45,
-                    letterSpacing: 0,
-                  ),
-            ),
-          ),
+          AssistantStatusLine(line),
         Divider(height: 1, color: PulseTokens.stroke),
         const SizedBox(height: 12),
         Align(
@@ -134,7 +104,7 @@ class AssistantSetup extends StatelessWidget {
             label: 'Change the ports or the key',
             onPressed: () => context
                 .read<ShellNavigation>()
-                .openSettings(SettingsCategoryId.privacy),
+                .openSettings(SettingsCategoryId.assistant),
           ),
         ),
       ];

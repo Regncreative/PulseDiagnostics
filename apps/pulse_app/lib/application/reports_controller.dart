@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
@@ -13,6 +14,7 @@ import '../features/reports/report_pdf.dart';
 import '../ipc/pulse_ipc_client.dart';
 import '../logging/app_logger.dart';
 import '../platform/export_writer.dart';
+import '../platform/saved_files.dart';
 import '../presentation/utils/pulse_formatters.dart';
 import '../presentation/utils/pulse_user_errors.dart';
 import 'crash_history_controller.dart';
@@ -95,6 +97,25 @@ class ReportsController extends ChangeNotifier {
 
   /// The file of the report that is shown, once it was saved.
   ExportResult? get saved => _saved;
+
+  /// What Pulse has saved in the export folder so far, or null when Windows
+  /// does not say where Downloads is.
+  Future<SavedFiles?> findSaved() async {
+    final chosen = settings.exportDirectory.trim();
+    if (chosen.isNotEmpty) {
+      return findSavedFiles(Directory(chosen), withSubfolders: false);
+    }
+    try {
+      final downloads = await _writer.defaultRoot();
+      if (downloads == null) return null;
+      final folder =
+          [downloads.path, pulseSubfolder].join(Platform.pathSeparator);
+      return await findSavedFiles(Directory(folder), withSubfolders: true);
+    } catch (e) {
+      logger.warn(_scope, 'Downloads folder not available: $e');
+      return null;
+    }
+  }
 
   bool get _connected => ipc.status.state == IpcConnectionState.connected;
 

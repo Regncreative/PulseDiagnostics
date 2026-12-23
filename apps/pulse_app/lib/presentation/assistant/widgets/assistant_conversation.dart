@@ -12,8 +12,9 @@ import '../../../features/assistant/follow_up_questions.dart';
 import '../../../features/crashes/widgets/crash_overview.dart';
 import '../../components/pulse_button.dart';
 import '../../components/pulse_facts.dart';
+import '../../components/pulse_two_columns.dart';
 import '../assistant_markdown.dart';
-import 'assistant_columns.dart';
+import 'assistant_question_row.dart';
 
 /// One question with its answer, and beside it what Pulse read for it.
 class AssistantConversation extends StatelessWidget {
@@ -42,7 +43,7 @@ class AssistantConversation extends StatelessWidget {
       turn,
       asked: [for (final asked in turns) asked.question.text],
     );
-    return AssistantColumns(
+    return PulseTwoColumns(
       key: ValueKey(turn.question.id),
       main: Column(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -54,7 +55,7 @@ class AssistantConversation extends StatelessWidget {
             children: [
               if (others.isNotEmpty) ...[
                 const SizedBox(height: 36),
-                const AssistantHeading('Also asked', isQuiet: true),
+                const PulseHeading('Also asked', isQuiet: true),
                 const SizedBox(height: 9),
                 for (final other in others)
                   AssistantQuestionRow(
@@ -65,7 +66,7 @@ class AssistantConversation extends StatelessWidget {
               ],
               if (!turn.answer.isStreaming && next.isNotEmpty) ...[
                 const SizedBox(height: 36),
-                const AssistantHeading('Ask next', isQuiet: true),
+                const PulseHeading('Ask next', isQuiet: true),
                 const SizedBox(height: 9),
                 for (final question in next)
                   AssistantQuestionRow(
@@ -99,7 +100,7 @@ class AssistantConversation extends StatelessWidget {
           (evidence, facts),
     ];
     return [
-      const AssistantHeading('What it read for this'),
+      const PulseHeading('What it read for this'),
       const SizedBox(height: 3),
       if (read.isEmpty)
         Text(

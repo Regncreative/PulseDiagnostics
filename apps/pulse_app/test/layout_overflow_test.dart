@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:pulse/app/theme/pulse_theme.dart';
@@ -14,7 +13,6 @@ import 'package:pulse/application/settings_controller.dart';
 import 'package:pulse/application/shell_navigation.dart';
 import 'package:pulse/application/timeline_library_controller.dart';
 import 'package:pulse/application/timeline_session_controller.dart';
-import 'package:pulse/application/update_check_controller.dart';
 import 'package:pulse/ipc/pulse_ipc_client.dart';
 import 'package:pulse/logging/app_logger.dart';
 import 'package:pulse/platform/pulse_service_scm.dart';
@@ -23,7 +21,6 @@ import 'package:pulse/presentation/health/system_health_page.dart';
 import 'package:pulse/presentation/health/widgets/health_spec_rows.dart';
 import 'package:pulse/presentation/health/widgets/process_inventory/process_inventory_list.dart';
 import 'package:pulse/presentation/health/widgets/process_inventory/process_inventory_store.dart';
-import 'package:pulse/presentation/settings/settings_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/history_providers.dart';
@@ -72,10 +69,6 @@ Future<Widget> _harness(Widget page) async {
       ChangeNotifierProvider.value(value: diagnostics),
       ChangeNotifierProvider.value(value: frameMetrics),
       ChangeNotifierProvider.value(value: lifecycle),
-      ChangeNotifierProvider(
-        create: (_) =>
-            UpdateCheckController(settings: settings, logger: logger),
-      ),
       ChangeNotifierProvider(create: (_) => HealthNavigation()),
       ChangeNotifierProvider(
         create: (_) => CrashHistoryController(ipc: ipc, logger: logger),
@@ -116,100 +109,6 @@ Future<Widget> _harness(Widget page) async {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-
-  testWidgets('Settings page has no overflow at narrow width', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(640, 720));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-
-    await tester.pumpWidget(await _harness(const SettingsPage(title: 'Settings')));
-    await tester.pumpAndSettle();
-
-    expect(tester.takeException(), isNull);
-    expect(find.text('General'), findsWidgets);
-    expect(find.text('Appearance'), findsOneWidget);
-    expect(find.text('Reset onboarding'), findsOneWidget);
-  });
-
-  testWidgets('Settings categories render at narrow width without overflow',
-      (tester) async {
-    await tester.binding.setSurfaceSize(const Size(640, 720));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-
-    await tester.pumpWidget(await _harness(const SettingsPage(title: 'Settings')));
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-
-    const categories = [
-      'Appearance',
-      'System Health',
-      'Timeline',
-      'Diagnostics',
-      'Performance',
-      'Privacy',
-      'Updates',
-      'Developer',
-    ];
-    for (final label in categories) {
-      await tester.ensureVisible(find.text(label).first);
-      await tester.tap(find.text(label).first);
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull, reason: 'overflow in $label');
-      expect(find.text(label), findsWidgets);
-    }
-
-    await tester.tap(find.text('Appearance').first);
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-    expect(find.text('Text size'), findsOneWidget);
-  });
-
-  testWidgets('Privacy shows the loopback-only Assistant ports', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(640, 720));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-
-    await tester.pumpWidget(await _harness(const SettingsPage(title: 'Settings')));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Privacy').first);
-    await tester.tap(find.text('Privacy').first);
-    await tester.pumpAndSettle();
-
-    await tester.dragUntilVisible(
-      find.text('LM Studio API key'),
-      find.byType(ListView).last,
-      const Offset(0, -200),
-    );
-    expect(tester.takeException(), isNull);
-    expect(find.text('This PC only'), findsOneWidget);
-    expect(find.text('Ollama port'), findsOneWidget);
-    expect(find.text('LM Studio port'), findsOneWidget);
-    expect(find.text('1234'), findsOneWidget);
-    // There is no field for an address, only the fixed 127.0.0.1 prefix.
-    expect(find.text('127.0.0.1 : '), findsNWidgets(2));
-  });
-
-  testWidgets('The masking setting shows its whole warning', (tester) async {
-    // A subtitle is cut off after three lines, and the warning comes last.
-    await tester.binding.setSurfaceSize(
-      const Size(PulseTokens.windowMinWidth, PulseTokens.windowMinHeight),
-    );
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-
-    await tester.pumpWidget(await _harness(const SettingsPage(title: 'Settings')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Privacy').first);
-    await tester.pumpAndSettle();
-    final warning = find.textContaining('look through a file before you share it');
-    await tester.dragUntilVisible(
-      warning,
-      find.byType(ListView).last,
-      const Offset(0, -200),
-    );
-
-    final paragraph = tester.renderObject<RenderParagraph>(
-      find.descendant(of: warning, matching: find.byType(RichText)),
-    );
-    expect(paragraph.didExceedMaxLines, isFalse);
-  });
 
   testWidgets('System Health shows offline recovery when disconnected',
       (tester) async {

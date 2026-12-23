@@ -31,7 +31,7 @@ class InventoryTable extends StatefulWidget {
   State<InventoryTable> createState() => _InventoryTableState();
 }
 
-const double _rowHeight = 46;
+double get _rowHeight => PulseThemeScope.closeRows ? 38 : 46;
 
 class _InventoryTableState extends State<InventoryTable> {
   /// 0 is the name, then the three columns.
@@ -226,7 +226,7 @@ class _ItemRow extends StatelessWidget {
     required this.onCopy,
   });
 
-  static const double _padY = 12;
+  static double get _padY => PulseThemeScope.closeRows ? 8 : 12;
 
   final InventoryItem item;
   final _ColumnWidths widths;
@@ -253,9 +253,9 @@ class _ItemRow extends StatelessWidget {
           hoverColor: isOpen ? Colors.transparent : PulseTokens.surface,
           focusColor: PulseTokens.surfaceHover,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: _rowHeight - 1),
+            constraints: BoxConstraints(minHeight: _rowHeight - 1),
             child: Padding(
-              padding: const EdgeInsets.symmetric(
+              padding: EdgeInsets.symmetric(
                 horizontal: PulseTokens.pagePadX,
                 vertical: _padY,
               ),

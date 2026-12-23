@@ -120,7 +120,7 @@ Each resource has one color on every page (`PulseThemeData.resources`, read thro
 
 - **Top bar / command palette:** page buttons and the palette search field expose `Semantics` labels for screen readers and automation.
 - **Focus:** primary `PulseButton`s wrap with `PulseFocus` (Windows-style focus ring) for keyboard users.
-- **Text size:** Settings → Appearance → Text size (`textScale` 0.9–1.3) multiplies with compact mode in `PulseApp`’s `MediaQuery` builder.
+- **Text size:** Settings → Look → Text size (`textScale` 0.9–1.3) multiplies with *Closer rows* in `PulseApp`’s `MediaQuery` builder. *Closer rows* also sets `PulseThemeScope.closeRows`, which long lists use for the height of their rows.
 - **Reduced motion:** `SettingsController.animationsEnabled` sets `MediaQuery.disableAnimations`. Page transitions (`AppShell` `AnimatedSwitcher`), command palette fade/scale, `PulseSection` expand, and the page selection honor that flag (duration → `Duration.zero`). Prefer `MediaQuery.disableAnimationsOf(context)` over ad-hoc checks.
 - **Motion speed:** when animations are on, shell page transitions use `PulseTokens.scaleMotion(PulseTokens.motionPage, settings.animationSpeed)`.
 - **Performance:** `PulseSection` takes a `WidgetBuilder` and builds body content only while expanded.
