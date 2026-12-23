@@ -31,7 +31,8 @@ Constraints:
 Texts live in ARB files, `apps/pulse_app/lib/l10n/pulse_en.arb` (the template) and `pulse_tr.arb`. `flutter pub get` and every build generate the class `PulseLocalizations` from them. The translations are compiled into `Pulse.exe`; nothing is loaded at run time and nothing uses the network.
 
 - New dependencies: `flutter_localizations` (Flutter SDK; dates, numbers and the texts of Flutter's own widgets) and `intl` (the version the SDK pins).
-- `l10n.yaml` sets `nullable-getter: false`, `required-resource-attributes: true` (every text has a note for translators) and `preferred-supported-locales: [en]`. Without the last one Flutter falls back to the alphabetically first language, so adding German would show German to a French user.
+- `l10n.yaml` sets `required-resource-attributes: true` (every text has a note for translators) and `preferred-supported-locales: [en]`. Without the last one Flutter falls back to the alphabetically first language, so adding German would show German to a French user.
+- Widgets read texts with `context.l10n`. Where no language was set up, as in a test of a single widget, it returns the English texts.
 - Generated Dart files are not committed. They would conflict in every pull request, and CI, the packaging scripts and developers all run `flutter pub get` first.
 - Code without a `BuildContext` (tray, notifications, reports) uses `lookupPulseLocalizations(locale)`. Controllers keep states and values, not finished sentences, so a text follows the language when it changes.
 
@@ -111,7 +112,7 @@ Windows features are called what Turkish Windows calls them (*Olay Görüntüley
 
 ### 5. The setting
 
-*Settings > Appearance > Language*: *Same as Windows*, *English*, *Türkçe*. It applies at once, is part of the settings export, and is stored as `interface.language` (`system`, `en`, `tr`). An unknown value, for example from a newer version, counts as unset.
+*Settings > General > App language*: *Same as Windows*, *English*, *Türkçe*. It is the first setting of the first category, because someone who cannot read the app must find it. It applies at once, is part of the settings export, and is stored as `interface.language` (`system`, `en`, `tr`). An unknown value, for example from a newer version, counts as unset.
 
 **English stays the default until the Timeline and Crashes are translated.** With *Same as Windows* as default, the next release would show every Turkish user Turkish menus around English pages without asking. Until then the setting says that some pages are still English. After that the default for people who never chose becomes *Same as Windows*.
 
