@@ -45,53 +45,19 @@ class _AssistantHeader extends StatelessWidget {
     );
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 16, 12),
+      padding: const EdgeInsets.fromLTRB(PulseTokens.pagePadX, 0, PulseTokens.pagePadX, 12),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: PulseTokens.surface.withValues(alpha: 0.9),
-              borderRadius: BorderRadius.circular(PulseTokens.radiusMd),
-              border: Border.all(color: PulseTokens.border),
-            ),
-            child: Icon(
-              LucideIcons.bot,
-              size: 18,
-              color: PulseTokens.textSecondary,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Local AI diagnostics chat',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: -0.2,
-                      ),
-                ),
-                const SizedBox(height: 2),
-                Row(
-                  children: [
-                    _StatusDot(availability: availability),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        connection,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: PulseTokens.textSecondary,
-                              height: 1.3,
-                            ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+          _StatusDot(availability: availability),
+          const SizedBox(width: 9),
+          Flexible(
+            child: Text(
+              connection,
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                    color: PulseTokens.textSecondary,
+                    height: 1.4,
+                    letterSpacing: 0,
+                  ),
             ),
           ),
         ],
@@ -208,7 +174,7 @@ class _EmptyLocalAiState extends StatelessWidget {
 
   Widget _buildEmpty(BuildContext context, List<String> statusLines) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+      padding: const EdgeInsets.fromLTRB(PulseTokens.pagePadX, 4, PulseTokens.pagePadX, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -389,7 +355,7 @@ class _NoModelsState extends StatelessWidget {
     });
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+      padding: const EdgeInsets.fromLTRB(PulseTokens.pagePadX, 8, PulseTokens.pagePadX, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -482,7 +448,7 @@ class _ModelPickerState extends StatelessWidget {
         if (assistant.showLocalPrivacyIndicator) const _PrivacyStrip(),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            padding: const EdgeInsets.fromLTRB(PulseTokens.pagePadX, 12, PulseTokens.pagePadX, 12),
             children: [
               Text(
                 'Local AI connected',
@@ -506,7 +472,7 @@ class _ModelPickerState extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          padding: const EdgeInsets.fromLTRB(PulseTokens.pagePadX, 0, PulseTokens.pagePadX, 16),
           child: PulseButton(
             label: 'Refresh',
             icon: LucideIcons.refreshCw,
@@ -725,8 +691,6 @@ class _ChatReadyStateState extends State<_ChatReadyState> {
     final assistant = context.watch<AssistantController>();
     final messages = assistant.messages;
     final activity = assistant.toolActivity;
-    final modelLabel = assistant.selectedModel?.displayName ?? 'model';
-    final providerLabel = assistant.selectedProvider?.displayName ?? 'Local AI';
 
     if (messages.isNotEmpty || assistant.awaitingReply) {
       _scrollToLatest();
@@ -737,31 +701,18 @@ class _ChatReadyStateState extends State<_ChatReadyState> {
       children: [
         if (assistant.showLocalPrivacyIndicator) const _PrivacyStrip(),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          padding: const EdgeInsets.fromLTRB(PulseTokens.pagePadX, 14, PulseTokens.pagePadX, 0),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '$providerLabel · $modelLabel',
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                            color: PulseTokens.textTertiary,
-                          ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: assistant.awaitingReply
-                        ? null
-                        : () => assistant.clearConversation(),
-                    child: const Text('Clear chat'),
-                  ),
-                ],
+              const Expanded(child: _LocalAiSelectionControls(compact: true)),
+              const SizedBox(width: 12),
+              TextButton(
+                onPressed: assistant.awaitingReply
+                    ? null
+                    : () => assistant.clearConversation(),
+                child: const Text('Clear chat'),
               ),
-              const SizedBox(height: 6),
-              const _LocalAiSelectionControls(compact: true),
             ],
           ),
         ),
@@ -776,7 +727,7 @@ class _ChatReadyStateState extends State<_ChatReadyState> {
                 )
               : ListView.builder(
                   controller: _scroll,
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                  padding: const EdgeInsets.fromLTRB(PulseTokens.pagePadX, 8, PulseTokens.pagePadX, 12),
                   itemCount: messages.length,
                   itemBuilder: (context, index) {
                     return _ChatBubble(message: messages[index]);
@@ -785,7 +736,7 @@ class _ChatReadyStateState extends State<_ChatReadyState> {
         ),
         if (activity != null)
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            padding: const EdgeInsets.fromLTRB(PulseTokens.pagePadX, 0, PulseTokens.pagePadX, 8),
             child: Row(
               children: [
                 SizedBox(
@@ -810,7 +761,7 @@ class _ChatReadyStateState extends State<_ChatReadyState> {
           ),
         SoftDivider(),
         Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+          padding: const EdgeInsets.fromLTRB(PulseTokens.pagePadX, 10, PulseTokens.pagePadX, 12),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
@@ -890,24 +841,8 @@ class _EmptyChatHints extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 32, 20, 16),
+      padding: const EdgeInsets.fromLTRB(PulseTokens.pagePadX, 32, PulseTokens.pagePadX, 16),
       children: [
-        Center(
-          child: Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: PulseTokens.accentSoft,
-              borderRadius: BorderRadius.circular(PulseTokens.radiusLg + 4),
-            ),
-            child: Icon(
-              LucideIcons.sparkles,
-              size: 24,
-              color: PulseTokens.accent,
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
         Text(
           'Ask about this Windows PC',
           textAlign: TextAlign.center,
@@ -1160,7 +1095,7 @@ class _PrivacyStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      padding: const EdgeInsets.fromLTRB(PulseTokens.pagePadX, 14, PulseTokens.pagePadX, 0),
       child: Row(
         children: [
           Icon(LucideIcons.shieldCheck, size: 14, color: PulseTokens.success),

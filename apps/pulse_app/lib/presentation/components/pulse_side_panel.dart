@@ -11,6 +11,7 @@ class PulseSidePanel extends StatelessWidget {
     required this.label,
     required this.children,
     this.onClose,
+    this.topLine = false,
   });
 
   static const double padX = 24;
@@ -20,6 +21,9 @@ class PulseSidePanel extends StatelessWidget {
   final List<Widget> children;
   final VoidCallback? onClose;
 
+  /// For a panel that reaches up to the top bar.
+  final bool topLine;
+
   @override
   Widget build(BuildContext context) {
     final onClose = this.onClose;
@@ -27,7 +31,7 @@ class PulseSidePanel extends StatelessWidget {
       color: PulseTokens.surface,
       shape: Border(
         left: BorderSide(color: PulseTokens.stroke),
-        top: BorderSide(color: PulseTokens.stroke),
+        top: topLine ? BorderSide(color: PulseTokens.stroke) : BorderSide.none,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

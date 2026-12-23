@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../app/theme/pulse_theme.dart';
 import 'pulse_button.dart';
 import 'pulse_header_action.dart';
+import 'pulse_page_headline.dart';
 import 'safe_hover.dart';
 
 export 'pulse_header_action.dart';
@@ -37,14 +38,13 @@ class PulseAppBar extends StatelessWidget {
   Widget build(BuildContext context) {
     // Rebuild with Material theme animation frames.
     Theme.of(context);
-    // Midnight: the page header sits directly on the canvas; panels below
-    // carry the structure, so no bar fill or divider.
+    // The title is where [PulsePageHeadline] has its sentence.
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         PulseTokens.pagePadX,
-        6,
+        8,
         PulseTokens.pagePadX,
-        12,
+        18,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -57,8 +57,8 @@ class PulseAppBar extends StatelessWidget {
                 windowWidth: windowW,
                 barWidth: constraints.maxWidth,
               );
-              return SizedBox(
-                height: 40,
+              return ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 40),
                 child: Row(
                   children: [
                     // The title shrinks first; actions keep intrinsic width.
@@ -69,12 +69,7 @@ class PulseAppBar extends StatelessWidget {
                           title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style:
-                              Theme.of(context).textTheme.titleLarge?.copyWith(
-                                    fontSize: 24,
-                                    letterSpacing: -0.7,
-                                    color: PulseTokens.primaryText,
-                                  ),
+                          style: PulsePageHeadline.titleStyle(context),
                         ),
                       ),
                     ),

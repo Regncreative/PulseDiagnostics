@@ -38,6 +38,7 @@ class CrashGroupPanel extends StatelessWidget {
     return PulseSidePanel(
       label: 'Crash details',
       onClose: onClose,
+      topLine: true,
       children: [
         Wrap(
           spacing: 8,

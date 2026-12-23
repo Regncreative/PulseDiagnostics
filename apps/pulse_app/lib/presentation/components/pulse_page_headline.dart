@@ -26,12 +26,25 @@ class PulsePageHeadline extends StatelessWidget {
   static const double _titleSize = 36;
   static const double _titleSizeNarrow = 30;
 
+  /// Type of the title of every page, sentence or name.
+  static TextStyle? titleStyle(BuildContext context) {
+    final size = _sizeFor(context);
+    return Theme.of(context).textTheme.headlineMedium?.copyWith(
+          fontSize: size,
+          height: 1.12,
+          letterSpacing: size * -0.036,
+        );
+  }
+
+  static double _sizeFor(BuildContext context) =>
+      MediaQuery.sizeOf(context).width >= _wideWindow
+          ? _titleSize
+          : _titleSizeNarrow;
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final titleSize = MediaQuery.sizeOf(context).width >= _wideWindow
-        ? _titleSize
-        : _titleSizeNarrow;
+    final titleSize = _sizeFor(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         PulseTokens.pagePadX,
@@ -59,11 +72,7 @@ class PulsePageHeadline extends StatelessWidget {
                           title,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: textTheme.headlineMedium?.copyWith(
-                            fontSize: titleSize,
-                            height: 1.12,
-                            letterSpacing: titleSize * -0.036,
-                          ),
+                          style: titleStyle(context),
                         ),
                       ),
                     ),

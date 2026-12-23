@@ -18,8 +18,9 @@ import '../components/connection_indicator.dart';
 import '../components/pulse_app_bar.dart';
 import '../components/pulse_badge.dart';
 import '../components/pulse_button.dart';
-import '../components/pulse_card.dart';
+import '../components/pulse_page_columns.dart';
 import '../components/pulse_section_header.dart';
+import '../components/pulse_side_nav.dart';
 import '../components/service_lifecycle_controls.dart';
 import '../design_system/pulse_skeleton.dart';
 import '../health/health_view_models.dart';
@@ -185,15 +186,13 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
                 fallbackOk: 'Export complete',
               ),
             )
-          : PulseCard(
-              child: Text(
-                'Advanced developer tools are hidden. Enable them in '
-                'Settings → Diagnostics → Show advanced diagnostics.',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: PulseTokens.textSecondary,
-                      height: 1.45,
-                    ),
-              ),
+          : Text(
+              'Advanced developer tools are hidden. Enable them in '
+              'Settings → Diagnostics → Show advanced diagnostics.',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: PulseTokens.textSecondary,
+                    height: 1.45,
+                  ),
             ),
     };
   }
@@ -256,53 +255,59 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
                         spacing: 12,
                       ),
                     )
-                  : Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        PulseTokens.pagePadX,
-                        PulseTokens.spaceMd,
-                        PulseTokens.pagePadX,
-                        PulseTokens.spaceLg,
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          SizedBox(
-                            width: 220,
-                            child: _DiagnosticsNav(
-                              selected: _section,
-                              advancedEnabled: advanced,
-                              onSelected: (id) =>
-                                  setState(() => _section = id),
+                  : PulsePageColumns(
+                      children: [
+                        PulseSideNav(
+                          children: [
+                            for (final id in _DiagSectionId.values)
+                              PulseSideNavItem(
+                                label: _diagSectionTitle(id),
+                                icon: _diagSectionIcon(id),
+                                selected: id == _section,
+                                trailing:
+                                    id == _DiagSectionId.advanced && !advanced
+                                        ? Icon(
+                                            LucideIcons.lock,
+                                            size: 13,
+                                            color: PulseTokens.textTertiary,
+                                          )
+                                        : null,
+                                onPressed: () => setState(() => _section = id),
+                              ),
+                          ],
+                        ),
+                        Expanded(
+                          child: ListView(
+                            padding: const EdgeInsets.fromLTRB(
+                              PulseTokens.pagePadX,
+                              22,
+                              PulseTokens.pagePadX,
+                              PulseTokens.pagePadBottom,
                             ),
-                          ),
-                          const SizedBox(width: PulseTokens.spaceMd),
-                          Expanded(
-                            child: ListView(
-                              children: [
-                                PulseSectionHeader(
-                                  title: _diagSectionTitle(_section),
-                                  subtitle: _diagSectionSubtitle(
-                                    _section,
-                                    advanced: advanced,
-                                  ),
-                                  trailing: ConnectionIndicator(
-                                    state: state,
-                                    label: connectionLabel,
-                                  ),
-                                ),
-                                const SizedBox(height: PulseTokens.spaceMd),
-                                _sectionBody(
-                                  diag: diag,
-                                  timeline: timeline,
-                                  ipcStatus: ipcStatus,
-                                  frameMetrics: frameMetrics,
+                            children: [
+                              PulseSectionHeader(
+                                title: _diagSectionTitle(_section),
+                                subtitle: _diagSectionSubtitle(
+                                  _section,
                                   advanced: advanced,
                                 ),
-                              ],
-                            ),
+                                trailing: ConnectionIndicator(
+                                  state: state,
+                                  label: connectionLabel,
+                                ),
+                              ),
+                              const SizedBox(height: PulseTokens.spaceLg),
+                              _sectionBody(
+                                diag: diag,
+                                timeline: timeline,
+                                ipcStatus: ipcStatus,
+                                frameMetrics: frameMetrics,
+                                advanced: advanced,
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
         ),
       ],
@@ -346,105 +351,16 @@ String _diagSectionSubtitle(
           : 'Hidden until enabled in Settings → Diagnostics.',
     };
 
-class _DiagnosticsNav extends StatelessWidget {
-  const _DiagnosticsNav({
-    required this.selected,
-    required this.advancedEnabled,
-    required this.onSelected,
-  });
-
-  final _DiagSectionId selected;
-  final bool advancedEnabled;
-  final ValueChanged<_DiagSectionId> onSelected;
-
-  static const _items = <(_DiagSectionId, IconData, String)>[
-    (_DiagSectionId.service, LucideIcons.server, 'Service'),
-    (_DiagSectionId.ipc, LucideIcons.cable, 'IPC'),
-    (_DiagSectionId.live, LucideIcons.radio, 'Live Monitoring'),
-    (_DiagSectionId.pipeline, LucideIcons.gitBranch, 'Event Pipeline'),
-    (_DiagSectionId.collectors, LucideIcons.layers, 'Collectors'),
-    (_DiagSectionId.performance, LucideIcons.gauge, 'Performance'),
-    (_DiagSectionId.healthChecks, LucideIcons.heartPulse, 'Health Checks'),
-    (_DiagSectionId.advanced, LucideIcons.wrench, 'Advanced'),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return PulseCard(
-      child: ListView(
-        children: [
-          Text(
-            'Diagnostics',
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: PulseTokens.textTertiary,
-                  fontWeight: FontWeight.w700,
-                ),
-          ),
-          const SizedBox(height: 10),
-          for (final item in _items)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Material(
-                color: selected == item.$1
-                    ? PulseTokens.accentSoft
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(PulseTokens.radiusSm),
-                child: Semantics(
-                  button: true,
-                  selected: selected == item.$1,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(PulseTokens.radiusSm),
-                    onTap: () => onSelected(item.$1),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 9,
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            item.$2,
-                            size: 15,
-                            color: selected == item.$1
-                                ? PulseTokens.accent
-                                : PulseTokens.textSecondary,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              item.$3,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodyMedium
-                                  ?.copyWith(
-                                    color: selected == item.$1
-                                        ? PulseTokens.accent
-                                        : PulseTokens.textPrimary,
-                                    fontWeight: selected == item.$1
-                                        ? FontWeight.w600
-                                        : FontWeight.w500,
-                                  ),
-                            ),
-                          ),
-                          if (item.$1 == _DiagSectionId.advanced &&
-                              !advancedEnabled)
-                            Icon(
-                              LucideIcons.lock,
-                              size: 12,
-                              color: PulseTokens.textTertiary,
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
+IconData _diagSectionIcon(_DiagSectionId id) => switch (id) {
+      _DiagSectionId.service => LucideIcons.server,
+      _DiagSectionId.ipc => LucideIcons.cable,
+      _DiagSectionId.live => LucideIcons.radio,
+      _DiagSectionId.pipeline => LucideIcons.gitBranch,
+      _DiagSectionId.collectors => LucideIcons.layers,
+      _DiagSectionId.performance => LucideIcons.gauge,
+      _DiagSectionId.healthChecks => LucideIcons.heartPulse,
+      _DiagSectionId.advanced => LucideIcons.wrench,
+    };
 
 class _ServiceCard extends StatelessWidget {
   const _ServiceCard({
@@ -467,14 +383,11 @@ class _ServiceCard extends StatelessWidget {
         ? (error ?? 'Unavailable — waiting for PulseService')
         : null;
     return _DiagSection(
-      title: 'Service',
-      icon: LucideIcons.server,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           HealthSpecSection(
             title: 'Status',
-            compact: true,
             rows: [
               HealthSpecRow(label: 'Windows service', value: life.statusLabel),
               HealthSpecRow(
@@ -530,11 +443,10 @@ class _ServiceCard extends StatelessWidget {
             ],
           ),
           if (advanced) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 26),
             HealthSpecSection(
               title: 'Identity',
-              compact: true,
-              rows: [
+                rows: [
                 HealthSpecRow(
                   label: 'Build version',
                   value: snap?.buildVersion.isNotEmpty == true
@@ -637,45 +549,29 @@ class _LiveCard extends StatelessWidget {
                 ? 'Unavailable — service offline'
                 : 'No live event received yet'));
 
-    return _DiagSection(
-      title: 'Live Monitoring',
-      icon: LucideIcons.radio,
-      child: Column(
-        children: [
-          _kv(
-            'Status',
-            snap == null
+    return HealthSpecSection(
+      rows: [
+          HealthSpecRow(label: 'Status', value: snap == null
                 ? (status.state == IpcConnectionState.connected
                     ? 'Waiting for service snapshot…'
                     : 'Unavailable — service offline')
                 : (snap!.liveSubscribed ? 'Subscribed' : 'Not subscribed'),
           ),
-          _kv(
-            'Active channel',
-            snap?.liveChannel.isNotEmpty == true
+          HealthSpecRow(label: 'Active channel', value: snap?.liveChannel.isNotEmpty == true
                 ? snap!.liveChannel
                 : (snap == null ? '—' : 'None'),
           ),
-          _kv(
-            'Events pushed (service)',
-            snap == null ? '—' : '${snap!.liveEventsPushed}',
+          HealthSpecRow(label: 'Events pushed (service)', value: snap == null ? '—' : '${snap!.liveEventsPushed}',
           ),
-          _kv(
-            'Events dropped (service)',
-            snap == null ? '—' : '${snap!.liveEventsDropped}',
+          HealthSpecRow(label: 'Events dropped (service)', value: snap == null ? '—' : '${snap!.liveEventsDropped}',
           ),
-          _kv(
-            'Events / minute (client)',
-            timeline.clientEventsPerMinute.toStringAsFixed(0),
+          HealthSpecRow(label: 'Events / minute (client)', value: timeline.clientEventsPerMinute.toStringAsFixed(0),
           ),
-          _kv('Events received (client)', '${timeline.clientLiveReceived}'),
-          _kv('Last received event', lastTitle),
-          _kv(
-            'Subscription reconnects',
-            snap == null ? '—' : '${snap!.liveSubscriberReconnects}',
+          HealthSpecRow(label: 'Events received (client)', value: '${timeline.clientLiveReceived}'),
+          HealthSpecRow(label: 'Last received event', value: lastTitle),
+          HealthSpecRow(label: 'Subscription reconnects', value: snap == null ? '—' : '${snap!.liveSubscriberReconnects}',
           ),
-        ],
-      ),
+      ],
     );
   }
 }
@@ -706,20 +602,13 @@ class _IpcCard extends StatelessWidget {
     final ipcClient = context.watch<PulseIpcClient>();
     final history = ipcClient.reconnectHistory;
     return _DiagSection(
-      title: 'IPC',
-      icon: LucideIcons.plug,
-      trailing: const PulseBadge(
-        label: kPipeName,
-        compact: true,
-        icon: LucideIcons.plug,
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           HealthSpecSection(
             title: 'Latency & recovery',
-            compact: true,
             rows: [
+              const HealthSpecRow(label: 'Pipe', value: kPipeName),
               HealthSpecRow(
                 label: 'Last ping',
                 value: status.lastPingLatencyMs == null
@@ -756,11 +645,10 @@ class _IpcCard extends StatelessWidget {
             ],
           ),
           if (advanced) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 26),
             HealthSpecSection(
               title: 'Throughput',
-              compact: true,
-              rows: [
+                rows: [
                 HealthSpecRow(
                   label: 'Messages received',
                   value: snap == null
@@ -812,11 +700,10 @@ class _IpcCard extends StatelessWidget {
             ),
           ],
           if (advanced && history.isNotEmpty) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 26),
             HealthSpecSection(
               title: 'Reconnect history',
-              compact: true,
-              rows: [
+                rows: [
                 for (final e in history.reversed.take(6))
                   HealthSpecRow(
                     label: DateTime.fromMillisecondsSinceEpoch(e.unixMs)
@@ -948,8 +835,6 @@ class _PipelineCard extends StatelessWidget {
     ];
 
     return _DiagSection(
-      title: 'Event Pipeline',
-      icon: LucideIcons.gitBranch,
       child: Column(
         children: [
           for (var i = 0; i < stages.length; i++) ...[
@@ -1056,10 +941,7 @@ class _CollectorsCard extends StatelessWidget {
         ? (error ?? 'Unavailable — waiting for PulseService')
         : null;
     return _DiagSection(
-      title: 'Collectors',
-      icon: LucideIcons.activity,
       child: HealthSpecSection(
-        compact: true,
         rows: [
           HealthSpecRow(
             label: 'Health monitoring',
@@ -1138,14 +1020,11 @@ class _PerformanceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _DiagSection(
-      title: 'Pulse Performance',
-      icon: LucideIcons.gauge,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           HealthSpecSection(
             title: 'Service process',
-            compact: true,
             rows: snap == null
                 ? [
                     HealthSpecRow(
@@ -1193,10 +1072,9 @@ class _PerformanceCard extends StatelessWidget {
                     ],
                   ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 26),
           HealthSpecSection(
             title: 'Flutter client',
-            compact: true,
             rows: [
               HealthSpecRow(
                 label: 'FPS',
@@ -1275,9 +1153,7 @@ class _BudgetsCard extends StatelessWidget {
 
     return _DiagSection(
       title: 'Performance budgets',
-      icon: LucideIcons.clipboardCheck,
       child: HealthSpecSection(
-        compact: true,
         rows: [
           HealthSpecRow(
             label: 'Cold start (UI)',
@@ -1360,7 +1236,6 @@ class _DeveloperToolsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return _DiagSection(
       title: 'Developer Tools',
-      icon: LucideIcons.wrench,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1406,91 +1281,30 @@ class _DeveloperToolsCard extends StatelessWidget {
 }
 
 class _DiagSection extends StatelessWidget {
-  const _DiagSection({
-    required this.title,
-    required this.icon,
-    required this.child,
-    this.trailing,
-  });
+  const _DiagSection({required this.child, this.title});
 
-  final String title;
-  final IconData icon;
+  /// Null where the title of the page part says enough.
+  final String? title;
   final Widget child;
-  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
-    return PulseCard(
-      elevated: true,
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 16, color: PulseTokens.accent),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  title,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                      ),
-                ),
+    final title = this.title;
+    if (title == null) return child;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          title,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontSize: 16,
               ),
-              ?trailing,
-            ],
-          ),
-          const SizedBox(height: 10),
-          child,
-        ],
-      ),
+        ),
+        const SizedBox(height: 14),
+        child,
+      ],
     );
   }
-}
-
-Widget _kv(String label, String value) {
-  return Padding(
-    padding: const EdgeInsets.symmetric(vertical: 3),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Flexible(
-          flex: 2,
-          child: Text(
-            label,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: PulseTokens.textTertiary,
-              fontSize: 12.5,
-              height: 1.35,
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          flex: 3,
-          child: Tooltip(
-            message: value,
-            waitDuration: const Duration(milliseconds: 450),
-            child: Text(
-              value,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: PulseTokens.textPrimary,
-                fontSize: 12.5,
-                fontWeight: FontWeight.w500,
-                height: 1.35,
-              ),
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
 }
 
 String _formatDuration(Duration d) {

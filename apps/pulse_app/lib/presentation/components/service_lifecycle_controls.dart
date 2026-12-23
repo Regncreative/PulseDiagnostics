@@ -7,7 +7,6 @@ import '../../app/theme/pulse_theme.dart';
 import '../../platform/pulse_service_scm.dart';
 import 'pulse_badge.dart';
 import 'pulse_button.dart';
-import 'pulse_card.dart';
 import '../utils/pulse_snack.dart';
 import '../utils/pulse_user_errors.dart';
 
@@ -250,16 +249,14 @@ class ServiceOfflineRecovery extends StatelessWidget {
     final actionLabel = life.primaryActionLabel;
 
     return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 520),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: PulseTokens.spaceXl,
-            vertical: PulseTokens.space2xl,
-          ),
-          child: PulseCard(
-            elevated: true,
-            padding: const EdgeInsets.all(PulseTokens.spaceXl),
+      child: SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: PulseTokens.spaceXl,
+              vertical: PulseTokens.space2xl,
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [

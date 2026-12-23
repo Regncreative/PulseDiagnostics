@@ -3,7 +3,6 @@ library;
 
 export '../components/pulse_badge.dart';
 export '../components/pulse_button.dart';
-export '../components/pulse_card.dart';
 export '../components/pulse_empty_state.dart';
 export '../components/pulse_focus.dart';
 export '../components/pulse_loading.dart';

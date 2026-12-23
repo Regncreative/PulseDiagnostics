@@ -24,8 +24,9 @@ import '../../platform/pulse_deployment.dart';
 import '../components/pulse_app_bar.dart';
 import '../components/pulse_badge.dart';
 import '../components/pulse_button.dart';
-import '../components/pulse_card.dart';
+import '../components/pulse_page_columns.dart';
 import '../components/pulse_section_header.dart';
+import '../components/pulse_side_nav.dart';
 import '../design_system/pulse_dialog.dart';
 import '../health/health_view_models.dart' show formatBytesBinary;
 import '../history/turn_off_recording.dart';
@@ -227,47 +228,46 @@ class _SettingsPageState extends State<SettingsPage> {
           title: widget.title,
         ),
         Expanded(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              PulseTokens.pagePadX,
-              16,
-              PulseTokens.pagePadX,
-              PulseTokens.pagePadBottom,
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(
-                  width: 200,
-                  child: _CategoryRail(
-                    selected: _category,
-                    onSelect: (c) => setState(() => _category = c),
+          child: PulsePageColumns(
+            children: [
+              PulseSideNav(
+                children: [
+                  for (final category in SettingsCategoryId.values)
+                    PulseSideNavItem(
+                      label: category.label,
+                      icon: category.icon,
+                      selected: category == _category,
+                      onPressed: () => setState(() => _category = category),
+                    ),
+                ],
+              ),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(
+                    PulseTokens.pagePadX,
+                    22,
+                    PulseTokens.pagePadX,
+                    PulseTokens.pagePadBottom,
                   ),
+                  children: [
+                    PulseSectionHeader(
+                      title: _category.label,
+                      subtitle: _categorySubtitle(_category),
+                    ),
+                    const SizedBox(height: PulseTokens.spaceLg),
+                    ..._buildCategoryContent(
+                      context,
+                      category: _category,
+                      settings: settings,
+                      timeline: timeline,
+                      diag: diag,
+                      serviceVersion: serviceVersion,
+                      windowsLabel: windowsLabel,
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: ListView(
-                    padding: const EdgeInsets.only(right: 4),
-                    children: [
-                      PulseSectionHeader(
-                        title: _category.label,
-                        subtitle: _categorySubtitle(_category),
-                      ),
-                      const SizedBox(height: PulseTokens.spaceMd),
-                      ..._buildCategoryContent(
-                        context,
-                        category: _category,
-                        settings: settings,
-                        timeline: timeline,
-                        diag: diag,
-                        serviceVersion: serviceVersion,
-                        windowsLabel: windowsLabel,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ],
@@ -366,7 +366,7 @@ class _SettingsPageState extends State<SettingsPage> {
             title: 'Accent',
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                padding: const EdgeInsets.fromLTRB(0, 14, 0, 8),
                 child: Wrap(
                   spacing: 10,
                   runSpacing: 10,
@@ -405,9 +405,9 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
               ),
               if (settings.accentPreset == 'custom') ...[
-                const SoftDivider(indent: 16),
+                const SoftDivider(),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                  padding: const EdgeInsets.fromLTRB(0, 12, 0, 14),
                   child: Row(
                     children: [
                       Container(
@@ -502,7 +502,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   },
                 ),
               ),
-              const SoftDivider(indent: 52),
+              const SoftDivider(),
               _SettingsRow(
                 icon: LucideIcons.type,
                 title: 'Text size',
@@ -524,7 +524,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   },
                 ),
               ),
-              const SoftDivider(indent: 52),
+              const SoftDivider(),
               _SettingsRow(
                 icon: LucideIcons.sparkles,
                 title: 'Animations',
@@ -546,7 +546,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         },
                 ),
               ),
-              const SoftDivider(indent: 52),
+              const SoftDivider(),
               _SettingsRow(
                 icon: LucideIcons.gauge,
                 title: 'Animation speed',
@@ -576,7 +576,7 @@ class _SettingsPageState extends State<SettingsPage> {
             title: 'Tray',
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                padding: const EdgeInsets.fromLTRB(0, 12, 0, 4),
                 child: Text(
                   'Background Mode keeps Pulse running in the system tray so it can monitor your system and notify you about critical conditions even when the main window is closed.',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -585,7 +585,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                 ),
               ),
-              const SoftDivider(indent: 52),
+              const SoftDivider(),
               _SettingsRow(
                 icon: LucideIcons.panelBottom,
                 title: 'Background Mode',
@@ -604,7 +604,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   },
                 ),
               ),
-              const SoftDivider(indent: 52),
+              const SoftDivider(),
               _SettingsRow(
                 icon: LucideIcons.power,
                 title: 'Start Pulse with Windows',
@@ -626,7 +626,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                padding: const EdgeInsets.fromLTRB(0, 8, 0, 12),
                 child: Text(
                   'PulseService continues to run independently. Exiting Pulse only closes the desktop application.',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -660,7 +660,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   },
                 ),
               ),
-              const SoftDivider(indent: 52),
+              const SoftDivider(),
               _SettingsRow(
                 icon: LucideIcons.timer,
                 title: 'Notification cooldown',
@@ -710,7 +710,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   },
                 ),
               ),
-              const SoftDivider(indent: 52),
+              const SoftDivider(),
               _SettingsRow(
                 icon: LucideIcons.thermometer,
                 title: 'Temperature',
@@ -727,7 +727,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   },
                 ),
               ),
-              const SoftDivider(indent: 52),
+              const SoftDivider(),
               _SettingsRow(
                 icon: LucideIcons.clock,
                 title: 'Clock format',
@@ -742,7 +742,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   },
                 ),
               ),
-              const SoftDivider(indent: 52),
+              const SoftDivider(),
               _SettingsRow(
                 icon: LucideIcons.activity,
                 title: 'Sample rate',
@@ -783,7 +783,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   },
                 ),
               ),
-              const SoftDivider(indent: 52),
+              const SoftDivider(),
               _SettingsRow(
                 icon: LucideIcons.download,
                 title: 'Startup snapshot size',
@@ -802,7 +802,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   },
                 ),
               ),
-              const SoftDivider(indent: 52),
+              const SoftDivider(),
               _SettingsRow(
                 icon: LucideIcons.arrowDownToLine,
                 title: 'Auto-scroll',
@@ -820,7 +820,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   },
                 ),
               ),
-              const SoftDivider(indent: 52),
+              const SoftDivider(),
               _SettingsRow(
                 icon: LucideIcons.radio,
                 title: 'Live Monitoring',
@@ -873,7 +873,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   },
                 ),
               ),
-              const SoftDivider(indent: 52),
+              const SoftDivider(),
               _SettingsRow(
                 icon: LucideIcons.layers,
                 title: 'Show advanced diagnostics',
@@ -894,7 +894,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   },
                 ),
               ),
-              const SoftDivider(indent: 52),
+              const SoftDivider(),
               _SettingsRow(
                 icon: LucideIcons.fileText,
                 title: 'Export logs',
@@ -917,7 +917,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   },
                 ),
               ),
-              const SoftDivider(indent: 52),
+              const SoftDivider(),
               _SettingsRow(
                 icon: LucideIcons.rotateCcw,
                 title: 'Reset diagnostics',
@@ -992,7 +992,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   color: PulseTokens.success,
                 ),
               ),
-              const SoftDivider(indent: 52),
+              const SoftDivider(),
               _SettingsRow(
                 icon: LucideIcons.eyeOff,
                 title: 'No telemetry',
@@ -1003,7 +1003,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   color: PulseTokens.success,
                 ),
               ),
-              const SoftDivider(indent: 52),
+              const SoftDivider(),
               _SettingsRow(
                 icon: LucideIcons.userX,
                 title: 'Mask personal details in exports',
@@ -1017,7 +1017,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   onChanged: settings.setMaskPersonalDataInExports,
                 ),
               ),
-              const SoftDivider(indent: 52),
+              const SoftDivider(),
               _SettingsRow(
                 icon: LucideIcons.listX,
                 title: 'Clear the Timeline',
@@ -1035,7 +1035,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                 ),
               ),
-              const SoftDivider(indent: 52),
+              const SoftDivider(),
               _SettingsRow(
                 icon: LucideIcons.slidersHorizontal,
                 title: 'Reset all settings',
@@ -1083,31 +1083,31 @@ class _SettingsPageState extends State<SettingsPage> {
                   compact: true,
                 ),
               ),
-              const SoftDivider(indent: 52),
+              const SoftDivider(),
               _SettingsRow(
                 icon: LucideIcons.calendar,
                 title: 'Build date',
                 subtitle: SettingsController.buildDate,
               ),
-              const SoftDivider(indent: 52),
+              const SoftDivider(),
               _SettingsRow(
                 icon: LucideIcons.server,
                 title: 'Service version',
                 subtitle: serviceVersion,
               ),
-              const SoftDivider(indent: 52),
+              const SoftDivider(),
               _SettingsRow(
                 icon: LucideIcons.hash,
                 title: 'Protocol version',
                 subtitle: '$kProtocolVersion',
               ),
-              const SoftDivider(indent: 52),
+              const SoftDivider(),
               _SettingsRow(
                 icon: LucideIcons.monitor,
                 title: 'Windows version',
                 subtitle: windowsLabel,
               ),
-              const SoftDivider(indent: 52),
+              const SoftDivider(),
               _SettingsRow(
                 icon: LucideIcons.externalLink,
                 title: 'Releases',
@@ -1157,7 +1157,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   },
                 ),
               ),
-              const SoftDivider(indent: 52),
+              const SoftDivider(),
               _SettingsRow(
                 icon: LucideIcons.import,
                 title: 'Restore from last export',
@@ -1178,7 +1178,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                 ),
               ),
-              const SoftDivider(indent: 52),
+              const SoftDivider(),
               _SettingsRow(
                 icon: LucideIcons.folder,
                 title: 'Export directory',
@@ -1231,7 +1231,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   },
                 ),
               ),
-              const SoftDivider(indent: 52),
+              const SoftDivider(),
               _SettingsRow(
                 icon: LucideIcons.slidersHorizontal,
                 title: 'Reset all settings',
@@ -1259,103 +1259,6 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         ],
     };
-  }
-}
-
-class _CategoryRail extends StatelessWidget {
-  const _CategoryRail({
-    required this.selected,
-    required this.onSelect,
-  });
-
-  final SettingsCategoryId selected;
-  final ValueChanged<SettingsCategoryId> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    return PulseCard(
-      elevated: true,
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: ListView(
-        children: [
-          for (final category in SettingsCategoryId.values)
-            _CategoryTile(
-              category: category,
-              selected: category == selected,
-              onTap: () => onSelect(category),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _CategoryTile extends StatefulWidget {
-  const _CategoryTile({
-    required this.category,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final SettingsCategoryId category;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  State<_CategoryTile> createState() => _CategoryTileState();
-}
-
-class _CategoryTileState extends State<_CategoryTile> {
-  bool _hover = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final selected = widget.selected;
-    final bg = selected
-        ? PulseTokens.accentSoft
-        : _hover
-            ? PulseTokens.surfaceHover
-            : Colors.transparent;
-    final fg = selected ? PulseTokens.accent : PulseTokens.textSecondary;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      child: Material(
-        color: bg,
-        borderRadius: BorderRadius.circular(PulseTokens.radiusMd),
-        child: Semantics(
-          button: true,
-          selected: selected,
-          child: InkWell(
-            onTap: widget.onTap,
-            onHover: (v) => setState(() => _hover = v),
-            borderRadius: BorderRadius.circular(PulseTokens.radiusMd),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-              child: Row(
-                children: [
-                  Icon(widget.category.icon, size: 16, color: fg),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      widget.category.label,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            fontSize: 13,
-                            fontWeight:
-                                selected ? FontWeight.w600 : FontWeight.w500,
-                            color: selected
-                                ? PulseTokens.textPrimary
-                                : PulseTokens.textSecondary,
-                          ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
   }
 }
 
@@ -1478,7 +1381,7 @@ class _UpdatesGroup extends StatelessWidget {
                   onPressed: updates.check,
                 ),
         ),
-        const SoftDivider(indent: 52),
+        const SoftDivider(),
         _SettingsRow(
           icon: LucideIcons.calendarClock,
           title: 'Check automatically',
@@ -1675,7 +1578,7 @@ class _AssistantConnectionGroupState extends State<_AssistantConnectionGroup> {
             color: PulseTokens.success,
           ),
         ),
-        const SoftDivider(indent: 52),
+        const SoftDivider(),
         _SettingsRow(
           icon: LucideIcons.bot,
           title: 'Ollama port',
@@ -1686,7 +1589,7 @@ class _AssistantConnectionGroupState extends State<_AssistantConnectionGroup> {
             settings.assistantOllamaPort,
           ),
         ),
-        const SoftDivider(indent: 52),
+        const SoftDivider(),
         _SettingsRow(
           icon: LucideIcons.bot,
           title: 'LM Studio port',
@@ -1697,7 +1600,7 @@ class _AssistantConnectionGroupState extends State<_AssistantConnectionGroup> {
             settings.assistantLmStudioPort,
           ),
         ),
-        const SoftDivider(indent: 52),
+        const SoftDivider(),
         _SettingsRow(
           icon: LucideIcons.keyRound,
           title: 'LM Studio API key',
@@ -1809,7 +1712,7 @@ class _HistoryGroup extends StatelessWidget {
                   },
           ),
         ),
-        const SoftDivider(indent: 52),
+        const SoftDivider(),
         _SettingsRow(
           icon: LucideIcons.database,
           title: 'Recorded history',
@@ -1847,7 +1750,7 @@ class _HiddenEventTypesGroup extends StatelessWidget {
                 'and exports.',
           ),
         for (final (index, type) in hidden.indexed) ...[
-          if (index > 0) const SoftDivider(indent: 52),
+          if (index > 0) const SoftDivider(),
           _SettingsRow(
             icon: LucideIcons.eyeOff,
             title: type.title.isNotEmpty
@@ -1876,24 +1779,19 @@ class _SettingsGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: 8),
-          child: Text(
-            title.toUpperCase(),
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  letterSpacing: 0.7,
-                  fontSize: 11,
-                  color: PulseTokens.textTertiary,
-                ),
-          ),
+        Text(
+          title,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontSize: 16,
+              ),
         ),
-        PulseCard(
-          elevated: true,
-          padding: EdgeInsets.zero,
-          child: Column(children: children),
-        ),
+        const SizedBox(height: 6),
+        const SoftDivider(),
+        ...children,
+        const SoftDivider(),
+        const SizedBox(height: PulseTokens.spaceMd),
       ],
     );
   }
@@ -1915,7 +1813,7 @@ class _SettingsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(vertical: 13),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final stackTrailing =
@@ -1946,14 +1844,10 @@ class _SettingsRow extends StatelessWidget {
               ],
             ),
           );
-          final iconWell = Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: PulseTokens.surfaceHover,
-              borderRadius: BorderRadius.circular(PulseTokens.radiusIconWell),
-            ),
-            child: Icon(icon, size: 18, color: PulseTokens.textSecondary),
+          final leading = Icon(
+            icon,
+            size: 18,
+            color: PulseTokens.textSecondary,
           );
 
           if (stackTrailing) {
@@ -1963,8 +1857,8 @@ class _SettingsRow extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    iconWell,
-                    const SizedBox(width: 14),
+                    leading,
+                    const SizedBox(width: 16),
                     label,
                   ],
                 ),
@@ -1980,8 +1874,8 @@ class _SettingsRow extends StatelessWidget {
           return Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              iconWell,
-              const SizedBox(width: 14),
+              leading,
+              const SizedBox(width: 16),
               label,
               if (trailing != null) ...[
                 const SizedBox(width: 12),

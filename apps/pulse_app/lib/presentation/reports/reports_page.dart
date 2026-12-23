@@ -12,7 +12,7 @@ import '../../app/theme/pulse_theme.dart';
 import '../../ipc/pulse_ipc_client.dart';
 import '../components/pulse_app_bar.dart';
 import '../components/pulse_button.dart';
-import '../components/pulse_card.dart';
+import '../components/pulse_page_columns.dart';
 import '../components/pulse_segmented_control.dart';
 import '../utils/pulse_snack.dart';
 import '../utils/pulse_user_errors.dart';
@@ -28,6 +28,9 @@ class ReportsPage extends StatefulWidget {
   @override
   State<ReportsPage> createState() => _ReportsPageState();
 }
+
+/// Width of the export summary beside the choices.
+const double _summaryWidth = 372;
 
 class _ReportsPageState extends State<ReportsPage> {
   ReportTemplate _template = ReportTemplate.healthSnapshot;
@@ -253,90 +256,40 @@ class _ReportsPageState extends State<ReportsPage> {
                     onExport: _exporting ? null : _export,
                   );
 
+              final choices = ListView(
+                padding: const EdgeInsets.fromLTRB(
+                  PulseTokens.pagePadX,
+                  22,
+                  PulseTokens.pagePadX,
+                  PulseTokens.pagePadBottom,
+                ),
+                children: [
+                  const _StepTitle('What to export'),
+                  templates,
+                  const SizedBox(height: 30),
+                  const _StepTitle('Format'),
+                  formatPicker,
+                ],
+              );
+
               if (!wide) {
                 return Column(
                   children: [
                     Expanded(
-                      child: ListView(
-                        padding: EdgeInsets.fromLTRB(
-                          PulseTokens.pagePadX,
-                          16,
-                          PulseTokens.pagePadX,
-                          16,
-                        ),
-                        children: [
-                          Text(
-                            'Choose a template',
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleSmall
-                                ?.copyWith(color: PulseTokens.textSecondary),
-                          ),
-                          const SizedBox(height: PulseTokens.spaceSm),
-                          templates,
-                          const SizedBox(height: PulseTokens.spaceLg),
-                          Text(
-                            'Format',
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleSmall
-                                ?.copyWith(color: PulseTokens.textSecondary),
-                          ),
-                          const SizedBox(height: PulseTokens.spaceSm),
-                          formatPicker,
-                        ],
+                      child: PulsePageColumns(
+                        children: [Expanded(child: choices)],
                       ),
                     ),
                     summary(fillHeight: false),
                   ],
                 );
               }
-
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              return PulsePageColumns(
                 children: [
-                  Expanded(
-                    child: ListView(
-                      padding: EdgeInsets.fromLTRB(
-                        PulseTokens.pagePadX,
-                        16,
-                        12,
-                        PulseTokens.pagePadBottom,
-                      ),
-                      children: [
-                        Text(
-                          'Choose a template',
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleSmall
-                              ?.copyWith(color: PulseTokens.textSecondary),
-                        ),
-                        const SizedBox(height: PulseTokens.spaceSm),
-                        templates,
-                        const SizedBox(height: PulseTokens.spaceLg),
-                        Text(
-                          'Format',
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleSmall
-                              ?.copyWith(color: PulseTokens.textSecondary),
-                        ),
-                        const SizedBox(height: PulseTokens.spaceSm),
-                        formatPicker,
-                      ],
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      12,
-                      16,
-                      PulseTokens.pagePadX,
-                      PulseTokens.pagePadBottom,
-                    ),
-                    child: SizedBox(
-                      width: 340,
-                      child: summary(fillHeight: true),
-                    ),
+                  Expanded(child: choices),
+                  SizedBox(
+                    width: _summaryWidth,
+                    child: summary(fillHeight: true),
                   ),
                 ],
               );
@@ -346,6 +299,23 @@ class _ReportsPageState extends State<ReportsPage> {
       ],
     );
   }
+}
+
+class _StepTitle extends StatelessWidget {
+  const _StepTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Text(
+          text,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontSize: 16,
+              ),
+        ),
+      );
 }
 
 class _TemplateGrid extends StatelessWidget {
@@ -377,59 +347,109 @@ class _TemplateGrid extends StatelessWidget {
             for (final template in ReportTemplate.values)
               SizedBox(
                 width: width,
-                height: 128,
-                child: PulseCard(
+                child: _TemplateChoice(
+                  template: template,
+                  description: template == ReportTemplate.timeline
+                      ? '${template.description} ($eventCount loaded)'
+                      : template.description,
                   selected: selected == template,
-                  onTap: () => onSelected(template),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: selected == template
-                              ? PulseTokens.accentSoft
-                              : PulseTokens.surfaceHover,
-                          borderRadius:
-                              BorderRadius.circular(PulseTokens.radiusSm),
-                        ),
-                        child: Icon(
-                          _templateIcon(template),
-                          size: 18,
-                          color: selected == template
-                              ? PulseTokens.accent
-                              : PulseTokens.textSecondary,
-                        ),
-                      ),
-                      const Spacer(),
-                      Text(
-                        template.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        template == ReportTemplate.timeline
-                            ? '${template.description} ($eventCount loaded)'
-                            : template.description,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: PulseTokens.textSecondary,
-                              height: 1.35,
-                            ),
-                      ),
-                    ],
-                  ),
+                  onPressed: () => onSelected(template),
                 ),
               ),
           ],
         );
       },
+    );
+  }
+}
+
+class _TemplateChoice extends StatelessWidget {
+  const _TemplateChoice({
+    required this.template,
+    required this.description,
+    required this.selected,
+    required this.onPressed,
+  });
+
+  /// Room for three lines below the title, so that the choices of a row are
+  /// equally high.
+  static const double _minHeight = 104;
+
+  final ReportTemplate template;
+  final String description;
+  final bool selected;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final text = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          template.title,
+          style: textTheme.bodyLarge?.copyWith(
+            color: PulseTokens.textPrimary,
+            fontWeight: FontWeight.w500,
+            height: 1.35,
+            letterSpacing: 0,
+          ),
+        ),
+        const SizedBox(height: 3),
+        Text(
+          description,
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+          style: textTheme.bodySmall?.copyWith(
+            color: PulseTokens.textSecondary,
+            height: 1.4,
+          ),
+        ),
+      ],
+    );
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        selected: selected,
+        child: Material(
+          color: selected ? PulseTokens.surfaceElevated : Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(PulseTokens.radiusLg),
+            side: BorderSide(
+              color: selected ? PulseTokens.accent : PulseTokens.stroke,
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onPressed,
+            hoverColor: PulseTokens.surface,
+            focusColor: PulseTokens.surfaceHover,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: _minHeight),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 1),
+                      child: Icon(
+                        _templateIcon(template),
+                        size: 18,
+                        color: selected
+                            ? PulseTokens.accent
+                            : PulseTokens.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(child: text),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -489,7 +509,9 @@ class _ExportSummaryBar extends StatelessWidget {
     final body = <Widget>[
       Text(
         'Export summary',
-        style: Theme.of(context).textTheme.titleLarge,
+        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              fontSize: 16,
+            ),
       ),
       const SizedBox(height: PulseTokens.spaceMd),
       _SummaryRow(label: 'Template', value: template.title),
@@ -533,15 +555,11 @@ class _ExportSummaryBar extends StatelessWidget {
       ],
     ];
 
-    // Wide: a floating Midnight panel. Narrow: a bottom bar with a top rule.
+    // Wide: a column beside the choices. Narrow: a bar below them.
+    final line = BorderSide(color: PulseTokens.stroke);
     return Material(
       color: PulseTokens.surface,
-      shape: fillHeight
-          ? RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(PulseTokens.radiusCard),
-              side: BorderSide(color: PulseTokens.stroke),
-            )
-          : Border(top: BorderSide(color: PulseTokens.stroke)),
+      shape: fillHeight ? Border(left: line) : Border(top: line),
       child: Container(
         padding: const EdgeInsets.fromLTRB(24, 22, 24, 22),
         child: Column(

@@ -17,6 +17,7 @@ class EventSidePanel extends StatelessWidget {
   Widget build(BuildContext context) => PulseSidePanel(
         label: '${event.severityVisual.label}, ${event.absoluteTimeLabel}',
         onClose: onClose,
+        topLine: true,
         children: [
           Text(
             event.displayTitle,

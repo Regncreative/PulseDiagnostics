@@ -27,12 +27,12 @@ class PulseSectionHeader extends StatelessWidget {
                 title,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       letterSpacing: -0.35,
                     ),
               ),
               if (subtitle != null) ...[
-                const SizedBox(height: 8),
+                const SizedBox(height: 4),
                 Text(
                   subtitle!,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -46,12 +46,7 @@ class PulseSectionHeader extends StatelessWidget {
         ),
         if (trailing != null) ...[
           const SizedBox(width: 12),
-          Flexible(
-            child: Align(
-              alignment: Alignment.topRight,
-              child: trailing!,
-            ),
-          ),
+          trailing!,
         ],
       ],
     );

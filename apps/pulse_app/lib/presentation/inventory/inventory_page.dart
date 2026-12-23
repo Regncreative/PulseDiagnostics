@@ -10,11 +10,14 @@ import 'inventory_catalog.dart';
 import 'inventory_detail_model.dart';
 
 import '../../app/theme/pulse_theme.dart';
+import '../../features/timeline/widgets/detail_section.dart';
 import '../../ipc/pulse_ipc_client.dart';
 import '../../logging/app_logger.dart';
 import '../components/pulse_app_bar.dart';
 import '../components/pulse_badge.dart';
-import '../components/pulse_card.dart';
+import '../components/pulse_page_columns.dart';
+import '../components/pulse_side_nav.dart';
+import '../components/pulse_side_panel.dart';
 import '../components/pulse_empty_state.dart';
 import '../components/service_lifecycle_controls.dart';
 import '../health/health_view_models.dart' show formatBytesBinary;
@@ -36,6 +39,9 @@ class InventoryPage extends StatefulWidget {
   @override
   State<InventoryPage> createState() => _InventoryPageState();
 }
+
+/// Space beside the texts of the middle column.
+const double _columnPadX = 24;
 
 class _InventoryPageState extends State<InventoryPage>
     with AutomaticKeepAliveClientMixin {
@@ -868,19 +874,9 @@ class _InventoryPageState extends State<InventoryPage>
               ? const ServiceOfflineRecovery(
                   titleFallback: 'Connect to PulseService to browse inventory.',
                 )
-              : Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    PulseTokens.pagePadX,
-                    PulseTokens.spaceMd,
-                    PulseTokens.pagePadX,
-                    PulseTokens.spaceLg,
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+              : PulsePageColumns(
                     children: [
-                      SizedBox(
-                        width: 240,
-                        child: _InventoryTree(
+                      _InventoryTree(
                           selected: _domain,
                           expandedGroups: _expandedGroups,
                           onToggleGroup: (id) {
@@ -894,8 +890,6 @@ class _InventoryPageState extends State<InventoryPage>
                           },
                           onSelected: _selectDomain,
                         ),
-                      ),
-                      const SizedBox(width: PulseTokens.spaceMd),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -917,8 +911,13 @@ class _InventoryPageState extends State<InventoryPage>
                                   () => _sortAscending = !_sortAscending),
                             ),
                             if (_error != null) ...[
-                              const SizedBox(height: PulseTokens.spaceSm),
-                              PulseCard(
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  _columnPadX,
+                                  0,
+                                  _columnPadX,
+                                  12,
+                                ),
                                 child: Text(
                                   _error!,
                                   style: Theme.of(context)
@@ -928,7 +927,6 @@ class _InventoryPageState extends State<InventoryPage>
                                 ),
                               ),
                             ],
-                            const SizedBox(height: PulseTokens.spaceMd),
                             Expanded(
                               child: _buildCatalog(
                                 context,
@@ -943,7 +941,6 @@ class _InventoryPageState extends State<InventoryPage>
                         ),
                       ),
                     ],
-                  ),
                 ),
         ),
       ],
@@ -1031,53 +1028,27 @@ class _InventoryPageState extends State<InventoryPage>
           loading: _loading,
           onSelected: (id) => setState(() => _selectedId = id),
         );
+        final detail = _InventoryDetail(
+          row: selected,
+          onCopyValue: (v) async {
+            await Clipboard.setData(ClipboardData(text: v));
+            if (!context.mounted) return;
+            PulseSnack.success(context, 'Copied value');
+          },
+        );
         if (!wide) {
           return Column(
             children: [
               Expanded(child: list),
-              if (selected != null) ...[
-                const SizedBox(height: PulseTokens.spaceMd),
-                SizedBox(
-                  height: 240,
-                  child: _InventoryDetail(
-                    row: selected,
-                    onCopyValue: (v) async {
-                      await Clipboard.setData(ClipboardData(text: v));
-                      if (!context.mounted) return;
-                      PulseSnack.success(context, 'Copied value');
-                    },
-                  ),
-                ),
-              ],
+              if (selected != null) SizedBox(height: 240, child: detail),
             ],
           );
         }
         return Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(flex: 3, child: list),
-            const SizedBox(width: PulseTokens.spaceMd),
-            SizedBox(
-              width: 360,
-              child: selected == null
-                  ? PulseCard(
-                      child: Text(
-                        'Select an item to inspect Identity, Hardware, '
-                        'Firmware, Driver, Capabilities, Power, and Advanced.',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: PulseTokens.textSecondary,
-                            ),
-                      ),
-                    )
-                  : _InventoryDetail(
-                      row: selected,
-                      onCopyValue: (v) async {
-                        await Clipboard.setData(ClipboardData(text: v));
-                        if (!context.mounted) return;
-                        PulseSnack.success(context, 'Copied value');
-                      },
-                    ),
-            ),
+            Expanded(child: list),
+            SizedBox(width: 380, child: detail),
           ],
         );
       },
@@ -1122,122 +1093,43 @@ class _InventoryTree extends StatelessWidget {
   final ValueChanged<InventoryDomainId> onSelected;
 
   @override
-  Widget build(BuildContext context) {
-    return PulseCard(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: ListView(
+  Widget build(BuildContext context) => PulseSideNav(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 4, 14, 10),
-            child: Text(
-              'Inventory',
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-            ),
-          ),
           for (final group in kInventoryBrowserGroups) ...[
-            Semantics(
-              button: true,
+            PulseSideNavItem(
+              label: group.label,
               expanded: expandedGroups.contains(group.id),
-              child: InkWell(
-                onTap: () => onToggleGroup(group.id),
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  child: Row(
-                    children: [
-                      Icon(
-                        expandedGroups.contains(group.id)
-                            ? LucideIcons.chevronDown
-                            : LucideIcons.chevronRight,
-                        size: 14,
-                        color: PulseTokens.textSecondary,
-                      ),
-                      const SizedBox(width: 6),
-                      Icon(group.icon, size: 15, color: PulseTokens.textSecondary),
-                      const SizedBox(width: 8),
-                      Text(
-                        group.label,
-                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                      ),
-                    ],
-                  ),
-                ),
+              trailing: Icon(
+                expandedGroups.contains(group.id)
+                    ? LucideIcons.chevronDown
+                    : LucideIcons.chevronRight,
+                size: 14,
+                color: PulseTokens.textTertiary,
               ),
+              onPressed: () => onToggleGroup(group.id),
             ),
-            if (expandedGroups.contains(group.id))
+            if (expandedGroups.contains(group.id)) ...[
               for (final node in group.domains)
-                _TreeLeaf(
-                  node: node,
+                PulseSideNavItem(
+                  label: node.label,
+                  icon: node.icon,
                   selected: node.id == selected,
-                  onTap: () => onSelected(node.id),
+                  trailing: node.implemented
+                      ? null
+                      : Text(
+                          'P2',
+                          style:
+                              Theme.of(context).textTheme.labelSmall?.copyWith(
+                                    color: PulseTokens.textSecondary,
+                                  ),
+                        ),
+                  onPressed: () => onSelected(node.id),
                 ),
+              const SizedBox(height: 10),
+            ],
           ],
         ],
-      ),
-    );
-  }
-}
-
-class _TreeLeaf extends StatelessWidget {
-  const _TreeLeaf({
-    required this.node,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final InventoryDomainNode node;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: selected ? PulseTokens.accentSoft : Colors.transparent,
-      child: Semantics(
-        button: true,
-        selected: selected,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(34, 7, 12, 7),
-            child: Row(
-              children: [
-                Icon(
-                  node.icon,
-                  size: 14,
-                  color: selected ? PulseTokens.accent : PulseTokens.textSecondary,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    node.label,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: selected
-                              ? PulseTokens.accent
-                              : PulseTokens.textPrimary,
-                          fontWeight:
-                              selected ? FontWeight.w600 : FontWeight.w500,
-                        ),
-                  ),
-                ),
-                if (!node.implemented)
-                  Text(
-                    'P2',
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: PulseTokens.textSecondary,
-                        ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+      );
 }
 
 class _DomainHeader extends StatelessWidget {
@@ -1298,25 +1190,22 @@ class _DomainHeader extends StatelessWidget {
             _ => 0,
           };
 
-    return PulseCard(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(_columnPadX, 18, _columnPadX, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
               if (node != null) ...[
-                Icon(node!.icon, size: 18, color: PulseTokens.accent),
-                const SizedBox(width: 8),
                 Text(
                   node!.label,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                  style: Theme.of(context).textTheme.titleLarge,
                 ),
                 const SizedBox(width: 10),
               ],
-              if (snap != null)
+              // Only worth a word when something is missing.
+              if (snap != null && snap.status != InventoryStatus.available)
                 PulseBadge(
                   label: inventoryStatusLabel(snap.status),
                   tone: inventoryStatusTone(snap.status),
@@ -1337,10 +1226,9 @@ class _DomainHeader extends StatelessWidget {
                     : snap == null
                         ? (loading ? 'Loading…' : 'Not loaded')
                         : [
-                            '$count items',
-                            if (snap.generation > 0) 'gen ${snap.generation}',
-                            if (snap.truncated) 'truncated',
-                          ].join(' · '),
+                            count == 1 ? '1 item' : '$count items',
+                            if (snap.truncated) 'not all of them',
+                          ].join(', '),
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: PulseTokens.textSecondary,
                     ),
@@ -1359,7 +1247,7 @@ class _DomainHeader extends StatelessWidget {
             ),
           ],
           if (node?.implemented == true) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 14),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -1450,132 +1338,169 @@ class _InventoryList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PulseCard(
-      padding: EdgeInsets.zero,
-      child: Stack(
-        children: [
-          ListView.separated(
-            itemCount: rows.length,
-            separatorBuilder: (_, _) => Divider(
-              height: 1,
-              color: PulseTokens.strokeSubtle,
-            ),
-            itemBuilder: (context, index) {
-              final row = rows[index];
-              final selected = row.id == selectedId;
-              return ListTile(
+    final textTheme = Theme.of(context).textTheme;
+    return Stack(
+      children: [
+        ListView.builder(
+          padding: const EdgeInsets.only(bottom: PulseTokens.spaceMd),
+          itemCount: rows.length,
+          itemBuilder: (context, index) {
+            final row = rows[index];
+            final selected = row.id == selectedId;
+            return MergeSemantics(
+              child: Semantics(
+                button: true,
                 selected: selected,
-                selectedTileColor: PulseTokens.accentSoft,
-                title: Text(
-                  row.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                subtitle: Text(
-                  row.subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: PulseTokens.textSecondary,
+                child: Material(
+                  color: selected
+                      ? PulseTokens.surfaceElevated
+                      : Colors.transparent,
+                  shape: Border(top: BorderSide(color: PulseTokens.stroke)),
+                  child: InkWell(
+                    onTap: () => onSelected(row.id),
+                    hoverColor: PulseTokens.surface,
+                    focusColor: PulseTokens.surfaceHover,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: _columnPadX,
+                        vertical: 11,
                       ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            row.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.bodyLarge?.copyWith(
+                              color: PulseTokens.textPrimary,
+                              fontWeight: FontWeight.w500,
+                              height: 1.35,
+                              letterSpacing: 0,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            row.subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.bodySmall?.copyWith(
+                              color: PulseTokens.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
-                onTap: () => onSelected(row.id),
-              );
-            },
-          ),
-          if (loading)
-            const Positioned(
-              top: 8,
-              right: 8,
-              child: SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(strokeWidth: 2),
               ),
+            );
+          },
+        ),
+        if (loading)
+          const Positioned(
+            top: 12,
+            right: 12,
+            child: SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 }
 
 class _InventoryDetail extends StatelessWidget {
-  const _InventoryDetail({
-    required this.row,
-    required this.onCopyValue,
-  });
+  const _InventoryDetail({required this.row, required this.onCopyValue});
 
-  final _InventoryRow row;
+  /// Null until the user selects one.
+  final _InventoryRow? row;
   final ValueChanged<String> onCopyValue;
 
   @override
   Widget build(BuildContext context) {
-    final sections = row.displaySections;
-    return PulseCard(
-      child: ListView(
+    final textTheme = Theme.of(context).textTheme;
+    final small = textTheme.bodySmall?.copyWith(
+      color: PulseTokens.textTertiary,
+    );
+    final row = this.row;
+    if (row == null) {
+      return PulseSidePanel(
+        label: 'Details',
+        topLine: true,
         children: [
-          Text(row.title, style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 4),
-          SelectableText(
-            row.id,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: PulseTokens.textSecondary,
-                  fontFamily: PulseTheme.monoFont,
-                  fontFamilyFallback: PulseTheme.monoFallback,
-                ),
+          Text(
+            'Select an item to see everything Windows knows about it.',
+            style: textTheme.bodyMedium?.copyWith(
+              color: PulseTokens.textSecondary,
+            ),
           ),
-          if (sections.isEmpty) ...[
-            const SizedBox(height: PulseTokens.spaceMd),
-            Text(
-              'No structured fields returned for this item.',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: PulseTokens.textSecondary,
-                  ),
-            ),
-          ],
-          for (final section in sections) ...[
-            const SizedBox(height: PulseTokens.spaceLg),
-            Text(
-              section.title,
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: PulseTokens.accent,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.2,
-                  ),
-            ),
-            const SizedBox(height: 6),
-            Divider(height: 1, color: PulseTokens.strokeSubtle),
-            const SizedBox(height: PulseTokens.spaceSm),
-            for (final field in section.fields) ...[
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      field.$1,
-                      style:
-                          Theme.of(context).textTheme.labelSmall?.copyWith(
-                                color: PulseTokens.textSecondary,
+        ],
+      );
+    }
+    final sections = row.displaySections;
+    return PulseSidePanel(
+      label: 'Details',
+      topLine: true,
+      children: [
+        Text(row.title, style: textTheme.headlineSmall),
+        const SizedBox(height: 4),
+        SelectableText(
+          row.id,
+          style: small?.copyWith(
+            fontFamily: PulseTheme.monoFont,
+            fontFamilyFallback: PulseTheme.monoFallback,
+          ),
+        ),
+        if (sections.isEmpty) ...[
+          const SizedBox(height: PulseTokens.spaceMd),
+          Text('No structured fields returned for this item.', style: small),
+        ],
+        for (final section in sections)
+          DetailSection(
+            title: section.title,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (name, value) in section.fields)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(name, style: small),
+                              const SizedBox(height: 1),
+                              SelectableText(
+                                value,
+                                style: textTheme.bodyMedium?.copyWith(
+                                  color: PulseTokens.textPrimary,
+                                  letterSpacing: 0,
+                                ),
                               ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Copy value',
+                          visualDensity: VisualDensity.compact,
+                          iconSize: 14,
+                          color: PulseTokens.textTertiary,
+                          onPressed: () => onCopyValue(value),
+                          icon: const Icon(LucideIcons.copy),
+                        ),
+                      ],
                     ),
                   ),
-                  IconButton(
-                    tooltip: 'Copy value',
-                    visualDensity: VisualDensity.compact,
-                    iconSize: 14,
-                    onPressed: () => onCopyValue(field.$2),
-                    icon: const Icon(LucideIcons.copy),
-                  ),
-                ],
-              ),
-              SelectableText(
-                field.$2,
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-              const SizedBox(height: PulseTokens.spaceSm),
-            ],
-          ],
-        ],
-      ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }
