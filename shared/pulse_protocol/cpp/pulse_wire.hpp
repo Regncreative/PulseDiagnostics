@@ -5,6 +5,7 @@
 // Replace with protoc-generated code when codegen is wired in CI.
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <variant>
 #include <vector>
@@ -113,6 +114,11 @@ struct GetTimelineSnapshot {
   std::string channel = "System";
   /// Read only the log named in channel, also when that is "System".
   bool single_channel = false;
+  /// Only events of this range (ADR-018); 0 = no bound.
+  int64_t from_unix_ms = 0;
+  int64_t to_unix_ms = 0;
+  /// Only warnings, errors and critical events. Needs a range.
+  bool problems_only = false;
 };
 
 struct TimelineSnapshot {
@@ -121,6 +127,11 @@ struct TimelineSnapshot {
   std::string channel;
   uint32_t requested_limit = 0;
   int64_t collected_unix_ms = 0;
+  /// The range that was read; both 0 when none was requested.
+  int64_t from_unix_ms = 0;
+  int64_t to_unix_ms = 0;
+  /// The range holds more events than the limit; the oldest are missing.
+  bool truncated = false;
 };
 
 struct StartLiveMonitoring {
@@ -1026,6 +1037,102 @@ struct TrackedChannels {
   std::vector<std::string> tracked;
 };
 
+// Metric history (ADR-018). Units: cpu and gpu in 0.1 % of the PC, memory in
+// MB, disk and network in bytes per second.
+
+struct GetMetricHistory {
+  int64_t from_unix_ms = 0;
+  int64_t to_unix_ms = 0;
+  uint32_t max_points = 0;
+  bool include_power_periods = false;
+};
+
+/// One minute, or several joined: average of the averages, highest maximum.
+/// A value Windows did not report is absent.
+struct MetricPoint {
+  int64_t start_unix_ms = 0;
+  std::optional<uint64_t> cpu;
+  std::optional<uint64_t> cpu_max;
+  std::optional<uint64_t> memory;
+  std::optional<uint64_t> memory_max;
+  std::optional<uint64_t> disk;
+  std::optional<uint64_t> disk_max;
+  std::optional<uint64_t> network;
+  std::optional<uint64_t> network_max;
+  std::optional<uint64_t> gpu;
+  std::optional<uint64_t> gpu_max;
+};
+
+enum class PowerState : uint32_t {
+  Unspecified = 0,
+  Off = 1,
+  Asleep = 2,
+};
+
+struct PowerPeriod {
+  int64_t start_unix_ms = 0;
+  int64_t end_unix_ms = 0;
+  PowerState state = PowerState::Unspecified;
+};
+
+struct MetricHistory {
+  int64_t from_unix_ms = 0;
+  int64_t to_unix_ms = 0;
+  uint32_t minutes_per_point = 0;
+  std::vector<MetricPoint> points;
+  std::vector<PowerPeriod> power_periods;
+  /// Of the whole history, not only this range; 0 = empty.
+  int64_t oldest_unix_ms = 0;
+  uint64_t highest_disk = 0;
+  uint64_t highest_network = 0;
+};
+
+struct GetMinuteApps {
+  int64_t minute_unix_ms = 0;
+};
+
+struct MinuteAppUsage {
+  std::string executable;
+  uint64_t cpu = 0;
+  uint64_t memory = 0;
+  uint64_t disk = 0;
+  uint64_t network = 0;
+  uint64_t gpu = 0;
+};
+
+struct MinuteApps {
+  int64_t minute_unix_ms = 0;
+  bool recorded = false;
+  std::vector<MinuteAppUsage> apps;
+  /// Sum of the apps of other users, without names.
+  std::optional<MinuteAppUsage> other_users;
+};
+
+struct GetMetricRecording {};
+
+struct SetMetricRecording {
+  bool enabled = false;
+  bool delete_history = false;
+};
+
+enum class RecordingProblem : uint32_t {
+  None = 0,
+  Unavailable = 1,
+  FolderNotClosed = 2,
+  CannotWrite = 3,
+  OlderDamaged = 4,
+};
+
+struct MetricRecording {
+  bool enabled = false;
+  int64_t oldest_unix_ms = 0;
+  uint64_t file_bytes = 0;
+  uint32_t retention_days = 0;
+  RecordingProblem problem = RecordingProblem::None;
+  std::string problem_detail;
+  int64_t problem_since_unix_ms = 0;
+};
+
 struct Envelope {
   uint64_t request_id = 0;
   std::variant<std::monostate, ClientHello, ServerHello, Ping, Pong, Heartbeat,
@@ -1038,6 +1145,8 @@ struct Envelope {
                TimelineEventDetail, GetInventoryDomain, InventoryDomainSnapshot,
                GetCrashHistory, CrashHistory, ListEventLogChannels,
                EventLogChannelList, SetTrackedChannels, TrackedChannels,
+               GetMetricHistory, MetricHistory, GetMinuteApps, MinuteApps,
+               GetMetricRecording, SetMetricRecording, MetricRecording,
                ErrorResponse>
       body;
 };

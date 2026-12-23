@@ -3,6 +3,7 @@
 #include "pulse/constants.hpp"
 
 #include <cstring>
+#include <iterator>
 
 namespace pulse::ipc {
 namespace {
@@ -536,6 +537,9 @@ std::vector<uint8_t> EncodeGetTimelineSnapshot(const GetTimelineSnapshot& m) {
   WriteU32(1, m.limit, &out);
   WriteString(2, m.channel, &out);
   WriteBool(3, m.single_channel, &out);
+  if (m.from_unix_ms != 0) WriteI64(4, m.from_unix_ms, &out);
+  if (m.to_unix_ms != 0) WriteI64(5, m.to_unix_ms, &out);
+  if (m.problems_only) WriteBool(6, m.problems_only, &out);
   return out;
 }
 
@@ -547,6 +551,9 @@ std::vector<uint8_t> EncodeTimelineSnapshot(const TimelineSnapshot& m) {
   WriteString(2, m.channel, &out);
   WriteU32(3, m.requested_limit, &out);
   WriteI64(4, m.collected_unix_ms, &out);
+  if (m.from_unix_ms != 0) WriteI64(5, m.from_unix_ms, &out);
+  if (m.to_unix_ms != 0) WriteI64(6, m.to_unix_ms, &out);
+  if (m.truncated) WriteBool(7, m.truncated, &out);
   return out;
 }
 
@@ -2439,6 +2446,12 @@ bool DecodeGetTimelineSnapshot(const uint8_t* data, size_t len,
       uint64_t v = 0;
       if (!ReadVarint(p, end, &v)) return false;
       m->single_channel = v != 0;
+    } else if (field >= 4 && field <= 6 && wire == 0) {
+      uint64_t v = 0;
+      if (!ReadVarint(p, end, &v)) return false;
+      if (field == 4) m->from_unix_ms = static_cast<int64_t>(v);
+      if (field == 5) m->to_unix_ms = static_cast<int64_t>(v);
+      if (field == 6) m->problems_only = v != 0;
     } else if (!SkipField(wire, p, end)) {
       return false;
     }
@@ -2473,6 +2486,12 @@ bool DecodeTimelineSnapshot(const uint8_t* data, size_t len,
       uint64_t v = 0;
       if (!ReadVarint(p, end, &v)) return false;
       m->collected_unix_ms = static_cast<int64_t>(v);
+    } else if (field >= 5 && field <= 7 && wire == 0) {
+      uint64_t v = 0;
+      if (!ReadVarint(p, end, &v)) return false;
+      if (field == 5) m->from_unix_ms = static_cast<int64_t>(v);
+      if (field == 6) m->to_unix_ms = static_cast<int64_t>(v);
+      if (field == 7) m->truncated = v != 0;
     } else if (!SkipField(wire, p, end)) {
       return false;
     }
@@ -4600,6 +4619,282 @@ bool DecodeTrackedChannels(const uint8_t* data, size_t len,
   return true;
 }
 
+// Metric history (ADR-018).
+
+/// Reads every field of a message. `number(field, value)` gets the varints and
+/// `bytes(field, data, size)` the length-delimited ones; both return false for
+/// content that is not valid. Fields they do not know are ignored.
+template <typename Number, typename Bytes>
+bool DecodeFields(const uint8_t* data, size_t len, Number number, Bytes bytes) {
+  const uint8_t* p = data;
+  const uint8_t* end = data + len;
+  while (p < end) {
+    uint64_t tag = 0;
+    if (!ReadVarint(p, end, &tag)) return false;
+    const uint32_t field = static_cast<uint32_t>(tag >> 3);
+    const uint32_t wire = static_cast<uint32_t>(tag & 7);
+    if (wire == 0) {
+      uint64_t value = 0;
+      if (!ReadVarint(p, end, &value)) return false;
+      number(field, value);
+    } else if (wire == 2) {
+      uint64_t size = 0;
+      if (!ReadVarint(p, end, &size)) return false;
+      if (size > static_cast<uint64_t>(end - p)) return false;
+      if (!bytes(field, p, static_cast<size_t>(size))) return false;
+      p += static_cast<size_t>(size);
+    } else if (!SkipField(wire, p, end)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+bool NoBytes(uint32_t, const uint8_t*, size_t) { return true; }
+
+std::vector<uint8_t> EncodeGetMetricHistory(const GetMetricHistory& m) {
+  std::vector<uint8_t> out;
+  WriteI64(1, m.from_unix_ms, &out);
+  WriteI64(2, m.to_unix_ms, &out);
+  WriteU32(3, m.max_points, &out);
+  WriteBool(4, m.include_power_periods, &out);
+  return out;
+}
+
+bool DecodeGetMetricHistory(const uint8_t* data, size_t len,
+                            GetMetricHistory* m) {
+  return DecodeFields(
+      data, len,
+      [m](uint32_t field, uint64_t v) {
+        if (field == 1) m->from_unix_ms = static_cast<int64_t>(v);
+        if (field == 2) m->to_unix_ms = static_cast<int64_t>(v);
+        if (field == 3) m->max_points = static_cast<uint32_t>(v);
+        if (field == 4) m->include_power_periods = v != 0;
+      },
+      NoBytes);
+}
+
+/// The optional values of a point in field order, the first one is field 2.
+constexpr uint32_t kFirstPointValue = 2;
+constexpr std::optional<uint64_t> MetricPoint::* kPointValues[] = {
+    &MetricPoint::cpu,     &MetricPoint::cpu_max,    &MetricPoint::memory,
+    &MetricPoint::memory_max, &MetricPoint::disk,    &MetricPoint::disk_max,
+    &MetricPoint::network, &MetricPoint::network_max, &MetricPoint::gpu,
+    &MetricPoint::gpu_max};
+
+std::vector<uint8_t> EncodeMetricPoint(const MetricPoint& m) {
+  std::vector<uint8_t> out;
+  WriteI64(1, m.start_unix_ms, &out);
+  uint32_t field = kFirstPointValue;
+  for (const auto value : kPointValues) {
+    if (m.*value) WriteU64(field, *(m.*value), &out);
+    ++field;
+  }
+  return out;
+}
+
+bool DecodeMetricPoint(const uint8_t* data, size_t len, MetricPoint* m) {
+  return DecodeFields(
+      data, len,
+      [m](uint32_t field, uint64_t v) {
+        if (field == 1) {
+          m->start_unix_ms = static_cast<int64_t>(v);
+        } else if (field >= kFirstPointValue &&
+                   field - kFirstPointValue < std::size(kPointValues)) {
+          m->*kPointValues[field - kFirstPointValue] = v;
+        }
+      },
+      NoBytes);
+}
+
+std::vector<uint8_t> EncodePowerPeriod(const PowerPeriod& m) {
+  std::vector<uint8_t> out;
+  WriteI64(1, m.start_unix_ms, &out);
+  WriteI64(2, m.end_unix_ms, &out);
+  WriteU32(3, static_cast<uint32_t>(m.state), &out);
+  return out;
+}
+
+bool DecodePowerPeriod(const uint8_t* data, size_t len, PowerPeriod* m) {
+  return DecodeFields(
+      data, len,
+      [m](uint32_t field, uint64_t v) {
+        if (field == 1) m->start_unix_ms = static_cast<int64_t>(v);
+        if (field == 2) m->end_unix_ms = static_cast<int64_t>(v);
+        if (field == 3) {
+          m->state = static_cast<PowerState>(static_cast<uint32_t>(v));
+        }
+      },
+      NoBytes);
+}
+
+std::vector<uint8_t> EncodeMetricHistory(const MetricHistory& m) {
+  std::vector<uint8_t> out;
+  WriteI64(1, m.from_unix_ms, &out);
+  WriteI64(2, m.to_unix_ms, &out);
+  WriteU32(3, m.minutes_per_point, &out);
+  for (const auto& point : m.points) {
+    WriteBytesField(4, EncodeMetricPoint(point), &out);
+  }
+  for (const auto& period : m.power_periods) {
+    WriteBytesField(5, EncodePowerPeriod(period), &out);
+  }
+  WriteI64(6, m.oldest_unix_ms, &out);
+  WriteU64(7, m.highest_disk, &out);
+  WriteU64(8, m.highest_network, &out);
+  return out;
+}
+
+bool DecodeMetricHistory(const uint8_t* data, size_t len, MetricHistory* m) {
+  return DecodeFields(
+      data, len,
+      [m](uint32_t field, uint64_t v) {
+        if (field == 1) m->from_unix_ms = static_cast<int64_t>(v);
+        if (field == 2) m->to_unix_ms = static_cast<int64_t>(v);
+        if (field == 3) m->minutes_per_point = static_cast<uint32_t>(v);
+        if (field == 6) m->oldest_unix_ms = static_cast<int64_t>(v);
+        if (field == 7) m->highest_disk = v;
+        if (field == 8) m->highest_network = v;
+      },
+      [m](uint32_t field, const uint8_t* bytes, size_t size) {
+        if (field == 4) {
+          return DecodeMetricPoint(bytes, size, &m->points.emplace_back());
+        }
+        if (field == 5) {
+          return DecodePowerPeriod(bytes, size,
+                                   &m->power_periods.emplace_back());
+        }
+        return true;
+      });
+}
+
+std::vector<uint8_t> EncodeGetMinuteApps(const GetMinuteApps& m) {
+  std::vector<uint8_t> out;
+  WriteI64(1, m.minute_unix_ms, &out);
+  return out;
+}
+
+bool DecodeGetMinuteApps(const uint8_t* data, size_t len, GetMinuteApps* m) {
+  return DecodeFields(
+      data, len,
+      [m](uint32_t field, uint64_t v) {
+        if (field == 1) m->minute_unix_ms = static_cast<int64_t>(v);
+      },
+      NoBytes);
+}
+
+std::vector<uint8_t> EncodeMinuteAppUsage(const MinuteAppUsage& m) {
+  std::vector<uint8_t> out;
+  WriteString(1, m.executable, &out);
+  WriteU64(2, m.cpu, &out);
+  WriteU64(3, m.memory, &out);
+  WriteU64(4, m.disk, &out);
+  WriteU64(5, m.network, &out);
+  WriteU64(6, m.gpu, &out);
+  return out;
+}
+
+bool DecodeMinuteAppUsage(const uint8_t* data, size_t len, MinuteAppUsage* m) {
+  return DecodeFields(
+      data, len,
+      [m](uint32_t field, uint64_t v) {
+        if (field == 2) m->cpu = v;
+        if (field == 3) m->memory = v;
+        if (field == 4) m->disk = v;
+        if (field == 5) m->network = v;
+        if (field == 6) m->gpu = v;
+      },
+      [m](uint32_t field, const uint8_t* bytes, size_t size) {
+        if (field == 1) {
+          m->executable.assign(reinterpret_cast<const char*>(bytes), size);
+        }
+        return true;
+      });
+}
+
+std::vector<uint8_t> EncodeMinuteApps(const MinuteApps& m) {
+  std::vector<uint8_t> out;
+  WriteI64(1, m.minute_unix_ms, &out);
+  WriteBool(2, m.recorded, &out);
+  for (const auto& app : m.apps) {
+    WriteBytesField(3, EncodeMinuteAppUsage(app), &out);
+  }
+  if (m.other_users) {
+    WriteBytesField(4, EncodeMinuteAppUsage(*m.other_users), &out);
+  }
+  return out;
+}
+
+bool DecodeMinuteApps(const uint8_t* data, size_t len, MinuteApps* m) {
+  return DecodeFields(
+      data, len,
+      [m](uint32_t field, uint64_t v) {
+        if (field == 1) m->minute_unix_ms = static_cast<int64_t>(v);
+        if (field == 2) m->recorded = v != 0;
+      },
+      [m](uint32_t field, const uint8_t* bytes, size_t size) {
+        if (field == 3) {
+          return DecodeMinuteAppUsage(bytes, size, &m->apps.emplace_back());
+        }
+        if (field == 4) {
+          return DecodeMinuteAppUsage(bytes, size, &m->other_users.emplace());
+        }
+        return true;
+      });
+}
+
+std::vector<uint8_t> EncodeSetMetricRecording(const SetMetricRecording& m) {
+  std::vector<uint8_t> out;
+  WriteBool(1, m.enabled, &out);
+  WriteBool(2, m.delete_history, &out);
+  return out;
+}
+
+bool DecodeSetMetricRecording(const uint8_t* data, size_t len,
+                              SetMetricRecording* m) {
+  return DecodeFields(
+      data, len,
+      [m](uint32_t field, uint64_t v) {
+        if (field == 1) m->enabled = v != 0;
+        if (field == 2) m->delete_history = v != 0;
+      },
+      NoBytes);
+}
+
+std::vector<uint8_t> EncodeMetricRecording(const MetricRecording& m) {
+  std::vector<uint8_t> out;
+  WriteBool(1, m.enabled, &out);
+  WriteI64(2, m.oldest_unix_ms, &out);
+  WriteU64(3, m.file_bytes, &out);
+  WriteU32(4, m.retention_days, &out);
+  WriteU32(5, static_cast<uint32_t>(m.problem), &out);
+  WriteString(6, m.problem_detail, &out);
+  WriteI64(7, m.problem_since_unix_ms, &out);
+  return out;
+}
+
+bool DecodeMetricRecording(const uint8_t* data, size_t len,
+                           MetricRecording* m) {
+  return DecodeFields(
+      data, len,
+      [m](uint32_t field, uint64_t v) {
+        if (field == 1) m->enabled = v != 0;
+        if (field == 2) m->oldest_unix_ms = static_cast<int64_t>(v);
+        if (field == 3) m->file_bytes = v;
+        if (field == 4) m->retention_days = static_cast<uint32_t>(v);
+        if (field == 5) {
+          m->problem = static_cast<RecordingProblem>(static_cast<uint32_t>(v));
+        }
+        if (field == 7) m->problem_since_unix_ms = static_cast<int64_t>(v);
+      },
+      [m](uint32_t field, const uint8_t* bytes, size_t size) {
+        if (field == 6) {
+          m->problem_detail.assign(reinterpret_cast<const char*>(bytes), size);
+        }
+        return true;
+      });
+}
+
 }  // namespace
 
 bool EncodeEnvelope(const Envelope& env, std::vector<uint8_t>* out) {
@@ -4690,6 +4985,20 @@ bool EncodeEnvelope(const Envelope& env, std::vector<uint8_t>* out) {
   } else if (std::holds_alternative<TrackedChannels>(env.body)) {
     WriteBytesField(44, EncodeTrackedChannels(std::get<TrackedChannels>(env.body)),
                     out);
+  } else if (std::holds_alternative<GetMetricHistory>(env.body)) {
+    WriteBytesField(45, EncodeGetMetricHistory(std::get<GetMetricHistory>(env.body)), out);
+  } else if (std::holds_alternative<MetricHistory>(env.body)) {
+    WriteBytesField(46, EncodeMetricHistory(std::get<MetricHistory>(env.body)), out);
+  } else if (std::holds_alternative<GetMinuteApps>(env.body)) {
+    WriteBytesField(47, EncodeGetMinuteApps(std::get<GetMinuteApps>(env.body)), out);
+  } else if (std::holds_alternative<MinuteApps>(env.body)) {
+    WriteBytesField(48, EncodeMinuteApps(std::get<MinuteApps>(env.body)), out);
+  } else if (std::holds_alternative<GetMetricRecording>(env.body)) {
+    WriteBytesField(49, {}, out);
+  } else if (std::holds_alternative<SetMetricRecording>(env.body)) {
+    WriteBytesField(50, EncodeSetMetricRecording(std::get<SetMetricRecording>(env.body)), out);
+  } else if (std::holds_alternative<MetricRecording>(env.body)) {
+    WriteBytesField(51, EncodeMetricRecording(std::get<MetricRecording>(env.body)), out);
   } else if (std::holds_alternative<ErrorResponse>(env.body)) {
     WriteBytesField(99, EncodeError(std::get<ErrorResponse>(env.body)), out);
   }
@@ -4718,7 +5027,9 @@ bool DecodeEnvelope(const uint8_t* data, size_t len, Envelope* out) {
                 field == 31 || field == 32 || field == 33 || field == 34 ||
                 field == 35 || field == 36 || field == 37 || field == 38 ||
                 field == 39 || field == 40 || field == 41 || field == 42 ||
-                field == 43 || field == 44 || field == 99)) {
+                field == 43 || field == 44 || field == 45 || field == 46 ||
+                field == 47 || field == 48 || field == 49 || field == 50 ||
+                field == 51 || field == 99)) {
       uint64_t blen = 0;
       if (!ReadVarint(p, end, &blen)) return false;
       if (p + blen > end) return false;
@@ -4863,6 +5174,45 @@ bool DecodeEnvelope(const uint8_t* data, size_t len, Envelope* out) {
       } else if (field == 44) {
         TrackedChannels m;
         if (!DecodeTrackedChannels(sub, static_cast<size_t>(blen), &m)) {
+          return false;
+        }
+        out->body = std::move(m);
+      } else if (field == 45) {
+        GetMetricHistory m;
+        if (!DecodeGetMetricHistory(sub, static_cast<size_t>(blen), &m)) {
+          return false;
+        }
+        out->body = std::move(m);
+      } else if (field == 46) {
+        MetricHistory m;
+        if (!DecodeMetricHistory(sub, static_cast<size_t>(blen), &m)) {
+          return false;
+        }
+        out->body = std::move(m);
+      } else if (field == 47) {
+        GetMinuteApps m;
+        if (!DecodeGetMinuteApps(sub, static_cast<size_t>(blen), &m)) {
+          return false;
+        }
+        out->body = std::move(m);
+      } else if (field == 48) {
+        MinuteApps m;
+        if (!DecodeMinuteApps(sub, static_cast<size_t>(blen), &m)) {
+          return false;
+        }
+        out->body = std::move(m);
+      } else if (field == 49) {
+        GetMetricRecording m;
+        out->body = std::move(m);
+      } else if (field == 50) {
+        SetMetricRecording m;
+        if (!DecodeSetMetricRecording(sub, static_cast<size_t>(blen), &m)) {
+          return false;
+        }
+        out->body = std::move(m);
+      } else if (field == 51) {
+        MetricRecording m;
+        if (!DecodeMetricRecording(sub, static_cast<size_t>(blen), &m)) {
           return false;
         }
         out->body = std::move(m);

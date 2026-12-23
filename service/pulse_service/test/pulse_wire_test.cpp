@@ -1081,6 +1081,137 @@ int main() {
     return 50;
   }
 
+  // Metric history (ADR-018).
+  const auto round_trip = [](const Envelope& env, Envelope* out) {
+    std::vector<uint8_t> bytes;
+    return EncodeEnvelope(env, &bytes) &&
+           DecodeEnvelope(bytes.data(), bytes.size(), out);
+  };
+
+  Envelope range_env;
+  GetTimelineSnapshot range_request;
+  range_request.from_unix_ms = 1'790'000'000'000;
+  range_request.to_unix_ms = 1'790'003'600'000;
+  range_request.problems_only = true;
+  range_env.body = range_request;
+  Envelope range_decoded;
+  if (!round_trip(range_env, &range_decoded) ||
+      !std::holds_alternative<GetTimelineSnapshot>(range_decoded.body)) {
+    std::cerr << "GetTimelineSnapshot range round trip failed\n";
+    return 51;
+  }
+  const auto& range_out = std::get<GetTimelineSnapshot>(range_decoded.body);
+  if (range_out.from_unix_ms != range_request.from_unix_ms ||
+      range_out.to_unix_ms != range_request.to_unix_ms ||
+      !range_out.problems_only) {
+    std::cerr << "GetTimelineSnapshot range mismatch\n";
+    return 51;
+  }
+
+  MetricHistory history;
+  history.from_unix_ms = 1'790'000'000'000;
+  history.to_unix_ms = 1'790'003'600'000;
+  history.minutes_per_point = 2;
+  MetricPoint point;
+  point.start_unix_ms = history.from_unix_ms;
+  point.cpu = 0;  // measured as zero, which is not the same as missing
+  point.cpu_max = 1000;
+  point.network_max = 125'000'000;
+  history.points = {point, MetricPoint{}};
+  history.power_periods = {{1, 2, PowerState::Asleep}};
+  history.oldest_unix_ms = 1'789'000'000'000;
+  history.highest_disk = 5'000'000'000;
+  history.highest_network = 7;
+  Envelope history_env;
+  history_env.body = history;
+  Envelope history_decoded;
+  if (!round_trip(history_env, &history_decoded) ||
+      !std::holds_alternative<MetricHistory>(history_decoded.body)) {
+    std::cerr << "MetricHistory round trip failed\n";
+    return 52;
+  }
+  const auto& history_out = std::get<MetricHistory>(history_decoded.body);
+  if (history_out.points.size() != 2 ||
+      history_out.points[0].start_unix_ms != history.from_unix_ms ||
+      history_out.points[0].cpu != uint64_t{0} ||
+      history_out.points[0].cpu_max != uint64_t{1000} ||
+      history_out.points[0].memory.has_value() ||
+      history_out.points[0].network_max != uint64_t{125'000'000} ||
+      history_out.points[0].gpu_max.has_value() ||
+      history_out.points[1].cpu.has_value() ||
+      history_out.power_periods.size() != 1 ||
+      history_out.power_periods[0].state != PowerState::Asleep ||
+      history_out.minutes_per_point != 2 ||
+      history_out.oldest_unix_ms != history.oldest_unix_ms ||
+      history_out.highest_disk != history.highest_disk ||
+      history_out.highest_network != 7) {
+    std::cerr << "MetricHistory payload mismatch\n";
+    return 52;
+  }
+
+  MinuteApps apps;
+  apps.minute_unix_ms = 1'790'000'040'000;
+  apps.recorded = true;
+  apps.apps = {{"render.exe", 310, 6200, 8'000'000, 12, 870}};
+  apps.other_users = MinuteAppUsage{"", 40, 900, 0, 0, 5};
+  Envelope apps_env;
+  apps_env.body = apps;
+  Envelope apps_decoded;
+  if (!round_trip(apps_env, &apps_decoded) ||
+      !std::holds_alternative<MinuteApps>(apps_decoded.body)) {
+    std::cerr << "MinuteApps round trip failed\n";
+    return 53;
+  }
+  const auto& apps_out = std::get<MinuteApps>(apps_decoded.body);
+  if (!apps_out.recorded || apps_out.apps.size() != 1 ||
+      apps_out.apps[0].executable != "render.exe" ||
+      apps_out.apps[0].gpu != 870 || !apps_out.other_users ||
+      apps_out.other_users->memory != 900) {
+    std::cerr << "MinuteApps payload mismatch\n";
+    return 53;
+  }
+
+  MetricRecording recording;
+  recording.enabled = true;
+  recording.oldest_unix_ms = 5;
+  recording.file_bytes = 3'400'000;
+  recording.retention_days = 7;
+  recording.problem = RecordingProblem::CannotWrite;
+  recording.problem_detail = "disk full";
+  recording.problem_since_unix_ms = 6;
+  Envelope recording_env;
+  recording_env.body = recording;
+  Envelope recording_decoded;
+  if (!round_trip(recording_env, &recording_decoded) ||
+      !std::holds_alternative<MetricRecording>(recording_decoded.body)) {
+    std::cerr << "MetricRecording round trip failed\n";
+    return 54;
+  }
+  const auto& recording_out = std::get<MetricRecording>(recording_decoded.body);
+  if (!recording_out.enabled || recording_out.file_bytes != 3'400'000 ||
+      recording_out.retention_days != 7 ||
+      recording_out.problem != RecordingProblem::CannotWrite ||
+      recording_out.problem_detail != "disk full" ||
+      recording_out.problem_since_unix_ms != 6) {
+    std::cerr << "MetricRecording payload mismatch\n";
+    return 54;
+  }
+
+  const auto survives = [&round_trip](auto message) {
+    Envelope env;
+    env.request_id = 9;
+    env.body = message;
+    Envelope out;
+    return round_trip(env, &out) && out.request_id == 9 &&
+           std::holds_alternative<decltype(message)>(out.body);
+  };
+  if (!survives(GetMetricHistory{1, 2, 3, true}) ||
+      !survives(GetMinuteApps{60'000}) || !survives(GetMetricRecording{}) ||
+      !survives(SetMetricRecording{true, true})) {
+    std::cerr << "Metric history requests round trip failed\n";
+    return 55;
+  }
+
   std::cout << "pulse_wire_tests OK\n";
   return 0;
 }
