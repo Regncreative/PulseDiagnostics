@@ -20,8 +20,9 @@ class HealthSentence {
   static const double _almostFull = 95;
   static const double _diskLow = 85;
 
-  static const double _busy = 80;
-  static const double _working = 30;
+  /// From here on a load is worth a sentence, here and in the past.
+  static const double busyPercent = 80;
+  static const double workingPercent = 30;
 
   /// Seconds averaged for processor and graphics card, so the sentence does
   /// not change with every spike.
@@ -51,20 +52,20 @@ class HealthSentence {
     if (memory >= _almostFull) {
       return HealthSentence(
         'Memory is almost full.',
-        _topUser(HealthPanelKind.memory, memory, apps),
+        topUser(HealthPanelKind.memory, memory, apps),
         level: SystemStatusLevel.critical,
       );
     }
     final (busiest, load) = gpu > cpu
         ? (HealthPanelKind.gpu, gpu)
         : (HealthPanelKind.cpu, cpu);
-    if (load >= _busy) {
-      return HealthSentence('Your PC is busy.', _topUser(busiest, load, apps));
+    if (load >= busyPercent) {
+      return HealthSentence('Your PC is busy.', topUser(busiest, load, apps));
     }
-    if (memory >= _busy) {
+    if (memory >= busyPercent) {
       return HealthSentence(
         'Memory is getting full.',
-        _topUser(HealthPanelKind.memory, memory, apps),
+        topUser(HealthPanelKind.memory, memory, apps),
         level: SystemStatusLevel.attention,
       );
     }
@@ -75,10 +76,10 @@ class HealthSentence {
         level: SystemStatusLevel.attention,
       );
     }
-    if (load >= _working) {
+    if (load >= workingPercent) {
       return HealthSentence(
         'Your PC is working.',
-        _topUser(busiest, load, apps),
+        topUser(busiest, load, apps),
       );
     }
     final uptime = formatUptime(sample.uptimeMs);
@@ -90,29 +91,28 @@ class HealthSentence {
     );
   }
 
-  /// Who uses most of [kind]. Says "most" only when that is true.
-  static String _topUser(
+  /// Who uses most of [kind]. Says "most" only when that is true. With [past]
+  /// it speaks of a recorded minute.
+  static String topUser(
     HealthPanelKind kind,
     double percent,
-    List<AppUsage> apps,
-  ) {
-    final resource = switch (kind) {
-      HealthPanelKind.memory => 'the memory',
-      HealthPanelKind.gpu => 'the graphics card',
-      _ => 'the processor',
-    };
+    List<AppUsage> apps, {
+    bool past = false,
+  }) {
+    final resource = resourceInWords(kind);
     final inUse = '${percent.toStringAsFixed(0)}% in use';
+    final be = past ? 'was' : 'is';
     final users = AppUsage.ranked(apps, kind);
-    if (users.isEmpty) {
-      return '${resource[0].toUpperCase()}${resource.substring(1)} is at '
+    if (users.isEmpty || users.first.isRest) {
+      return '${resource[0].toUpperCase()}${resource.substring(1)} $be at '
           '${percent.toStringAsFixed(0)}%.';
     }
     final top = users.first;
     final all = users.fold(0.0, (sum, app) => sum + app.shares[kind]!);
     if (top.shares[kind]! * 2 > all) {
-      return '${top.name} is using most of $resource ($inUse).';
+      return '${top.name} $be using most of $resource ($inUse).';
     }
-    return '${top.name} is using more of $resource than any other app '
+    return '${top.name} $be using more of $resource than any other app '
         '($inUse).';
   }
 

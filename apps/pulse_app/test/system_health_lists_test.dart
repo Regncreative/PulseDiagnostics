@@ -17,7 +17,7 @@ import 'screenshots/sample_data.dart';
 /// The two lists of System Health with the invented apps of the screenshots.
 void main() {
   late List<ResourceReading> readings;
-  late List<AppUsage> apps;
+  late List<RunningApp> apps;
 
   // Real letters: the test font is far wider, and what fits is the question.
   setUpAll(() async {
@@ -65,7 +65,7 @@ void main() {
   }
 
   Widget columns({
-    List<AppUsage>? of,
+    List<RunningApp>? of,
     bool waiting = false,
     HealthPanelKind? open,
     String? marked,

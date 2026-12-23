@@ -32,7 +32,7 @@ HealthProcessEntry _process(
     );
 
 /// Feeds [samples] to an averager the way the page does.
-List<AppUsage> _apps(List<List<HealthProcessEntry>> samples) {
+List<RunningApp> _apps(List<List<HealthProcessEntry>> samples) {
   final store = ProcessInventoryStore();
   final usage = AppUsageAverager();
   for (final (i, sample) in samples.indexed) {

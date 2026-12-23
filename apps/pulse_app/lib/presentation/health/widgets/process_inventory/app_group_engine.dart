@@ -193,7 +193,7 @@ class AppGroupEngine {
       groups.add(
         ProcessAppGroup(
           id: entry.key,
-          displayName: _displayName(rep.name),
+          displayName: displayNameOf(rep.name),
           memberPids: pids,
           category: category,
           representativePid: rep.pid,
@@ -293,7 +293,8 @@ class AppGroupEngine {
     return slash < 0 ? t : t.substring(slash + 1);
   }
 
-  static String _displayName(String imageName) {
+  /// Name of an app as the lists show it, from the file name of its program.
+  static String displayNameOf(String imageName) {
     final labels = ProcessDisplayNames.splitLabels(imageName: imageName);
     var primary = labels.primary.trim();
     if (primary.isEmpty || primary == '—') {

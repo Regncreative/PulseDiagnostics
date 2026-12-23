@@ -24,7 +24,7 @@ class AllAppsTable extends StatefulWidget {
   final List<ResourceReading> readings;
 
   /// Null until PulseService has sent the first list of processes.
-  final List<AppUsage>? apps;
+  final List<RunningApp>? apps;
   final int? selectedPid;
   final ValueChanged<int> onSelect;
 
@@ -58,8 +58,8 @@ class _AllAppsTableState extends State<AllAppsTable> {
     ('Windows', ProcessCategory.windows),
   ];
 
-  List<_Row> _rows(List<AppUsage> apps) {
-    Iterable<_Row> withMembers(Iterable<AppUsage> list) sync* {
+  List<_Row> _rows(List<RunningApp> apps) {
+    Iterable<_Row> withMembers(Iterable<RunningApp> list) sync* {
       for (final app in list) {
         yield _Row.app(app);
         if (_expanded.contains(app.id)) {
@@ -187,7 +187,7 @@ class _Row {
   const _Row.section(String this.section)
       : app = null,
         process = null;
-  const _Row.app(AppUsage this.app)
+  const _Row.app(RunningApp this.app)
       : section = null,
         process = null;
   const _Row.process(ProcessUsage this.process)
@@ -195,7 +195,7 @@ class _Row {
         app = null;
 
   final String? section;
-  final AppUsage? app;
+  final RunningApp? app;
   final ProcessUsage? process;
 }
 

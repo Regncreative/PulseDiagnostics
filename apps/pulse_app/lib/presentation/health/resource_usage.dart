@@ -33,6 +33,24 @@ Color resourceColor(HealthPanelKind kind) => switch (kind) {
       HealthPanelKind.hardware => PulseTokens.textTertiary,
     };
 
+/// Writes a value of a chart or of an app with its unit.
+String formatResource(HealthPanelKind kind, double value) => switch (kind) {
+      HealthPanelKind.memory => formatMemorySize(value.round()),
+      HealthPanelKind.disk => formatDiskRate(value),
+      HealthPanelKind.network => formatThroughputBps(value),
+      _ => formatCpuPercent(value),
+    };
+
+/// The resource in a sentence, for example `the graphics card`.
+String resourceInWords(HealthPanelKind kind) => switch (kind) {
+      HealthPanelKind.cpu => 'the processor',
+      HealthPanelKind.memory => 'the memory',
+      HealthPanelKind.disk => 'the disk',
+      HealthPanelKind.network => 'the network',
+      HealthPanelKind.gpu => 'the graphics card',
+      HealthPanelKind.hardware => 'the hardware',
+    };
+
 /// The value at the top edge of a chart, always written beside it.
 class ChartMaximum {
   const ChartMaximum(this.value, this.label);
@@ -61,6 +79,14 @@ class ChartMaximum {
     ChartMaximum(10000 * _bytesPerMegabit, '10 Gbps'),
   ];
 
+  /// Installed memory; without it a chart cannot say what is much.
+  factory ChartMaximum.memory(double installed) => ChartMaximum(
+        math.max(installed, 1),
+        installed > 0
+            ? '${(installed / _bytesPerGigabyte).toStringAsFixed(0)} GB'
+            : '',
+      );
+
   static ChartMaximum disk(double highest) => _step(_diskSteps, highest);
 
   static ChartMaximum network(double highest) => _step(_networkSteps, highest);
@@ -81,7 +107,6 @@ class ResourceReading {
     required this.detail,
     required this.history,
     required this.maximum,
-    required this.format,
   });
 
   final HealthPanelKind kind;
@@ -99,7 +124,7 @@ class ResourceReading {
   final ChartMaximum maximum;
 
   /// Writes a value of [history] or of an app with its unit.
-  final String Function(double value) format;
+  String format(double value) => formatResource(kind, value);
 
   static const int historySeconds = 60;
 
@@ -117,7 +142,6 @@ class ResourceReading {
       required String detail,
       required List<double> history,
       required ChartMaximum maximum,
-      required String Function(double) format,
     }) =>
         ResourceReading(
           kind: kind,
@@ -128,7 +152,6 @@ class ResourceReading {
               ? recentHistory(history, max: historySeconds)
               : const [],
           maximum: maximum,
-          format: format,
         );
 
     switch (kind) {
@@ -143,7 +166,6 @@ class ResourceReading {
               : '',
           history: view.cpuHistory,
           maximum: ChartMaximum.percent,
-          format: formatCpuPercent,
         );
       case HealthPanelKind.gpu:
         return reading(
@@ -156,7 +178,6 @@ class ResourceReading {
               : '',
           history: view.gpuHistory,
           maximum: ChartMaximum.percent,
-          format: formatCpuPercent,
         );
       case HealthPanelKind.memory:
         final total = (s?.memoryTotalBytes ?? 0).toDouble();
@@ -172,11 +193,7 @@ class ResourceReading {
                 max: historySeconds))
               gb * _bytesPerGigabyte,
           ],
-          maximum: ChartMaximum(
-            math.max(total, 1),
-            total > 0 ? '${_whole(total / _bytesPerGigabyte)} GB' : '',
-          ),
-          format: (bytes) => formatMemorySize(bytes.round()),
+          maximum: ChartMaximum.memory(total),
         );
       case HealthPanelKind.disk:
         final read = s != null && s.hasDiskReadBps ? s.diskReadBps : 0.0;
@@ -193,7 +210,6 @@ class ResourceReading {
               ' · Write ${_short(write / _bytesPerMegabyte)}',
           history: history,
           maximum: ChartMaximum.disk(_highest(history)),
-          format: formatDiskRate,
         );
       case HealthPanelKind.network:
         final down = s != null && s.hasNetDownloadBps ? s.netDownloadBps : 0.0;
@@ -211,7 +227,6 @@ class ResourceReading {
               ' · Up ${_short(up / _bytesPerMegabit)}',
           history: history,
           maximum: ChartMaximum.network(_highest(history)),
-          format: formatThroughputBps,
         );
       case HealthPanelKind.hardware:
         throw ArgumentError.value(kind, 'kind', 'has no chart');
@@ -257,25 +272,31 @@ class ProcessUsage {
 /// One app (all processes of one executable) with its averages.
 class AppUsage {
   const AppUsage({
-    required this.group,
+    required this.id,
+    required this.name,
     required this.shares,
-    required this.members,
+    this.isRest = false,
   });
 
-  final ProcessAppGroup group;
+  /// Lowercase file name of the executable ([ProcessAppGroup.id]).
+  final String id;
+  final String name;
   final ResourceShares shares;
-  final List<ProcessUsage> members;
 
-  String get id => group.id;
-  String get name => group.displayName;
+  /// Not an app but the sum of all that are not listed by name.
+  final bool isRest;
 
-  /// [apps] that use [kind], the heaviest first.
-  static List<AppUsage> ranked(List<AppUsage> apps, HealthPanelKind kind) {
+  /// [apps] that use [kind], the heaviest first and sums last.
+  static List<T> ranked<T extends AppUsage>(
+    List<T> apps,
+    HealthPanelKind kind,
+  ) {
     final users = [
       for (final app in apps)
         if ((app.shares[kind] ?? 0) > 0) app,
     ];
     users.sort((a, b) {
+      if (a.isRest != b.isRest) return a.isRest ? 1 : -1;
       final byUse = b.shares[kind]!.compareTo(a.shares[kind]!);
       return byUse != 0
           ? byUse
@@ -283,6 +304,18 @@ class AppUsage {
     });
     return users;
   }
+}
+
+/// An app that is running now, with its processes.
+class RunningApp extends AppUsage {
+  RunningApp({
+    required this.group,
+    required super.shares,
+    required this.members,
+  }) : super(id: group.id, name: group.displayName);
+
+  final ProcessAppGroup group;
+  final List<ProcessUsage> members;
 }
 
 /// Averages the use of every process over the last few seconds, so that lists
@@ -304,7 +337,7 @@ class AppUsageAverager {
   void clear() => _samples.clear();
 
   /// [groups] with the averages of the processes [entryOf] knows.
-  List<AppUsage> usageOf(
+  List<RunningApp> usageOf(
     List<ProcessAppGroup> groups,
     HealthProcessEntry? Function(int pid) entryOf,
   ) {
@@ -316,7 +349,7 @@ class AppUsageAverager {
               if (entryOf(pid) case final entry?)
                 ProcessUsage(entry: entry, shares: _average(_key(entry))),
           ];
-          return AppUsage(
+          return RunningApp(
             group: group,
             shares: ResourceShares.sum(members.map((m) => m.shares)),
             members: members,

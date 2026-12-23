@@ -55,7 +55,7 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
   final _usage = AppUsageAverager();
 
   /// Null until the first list of processes has arrived.
-  List<AppUsage>? _apps;
+  List<RunningApp>? _apps;
   String? _markedApp;
 
   /// False while another page is open: samples are then only recorded.
