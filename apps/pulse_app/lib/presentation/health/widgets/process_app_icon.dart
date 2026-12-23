@@ -16,7 +16,9 @@ import '../../../platform/process_details_reader.dart';
 /// Loads a native Windows shell icon for a process (read-only).
 ///
 /// Prefer [path] from IPC. When empty, resolve via [pid] then known SystemRoot
-/// binaries. Letter avatar is the last fallback only.
+/// binaries. Without a readable file, such as for System, Windows' own icon
+/// for programs stands in, as in Task Manager. A line icon shows until the
+/// icon has loaded.
 ///
 /// Icons are extracted at the device-pixel size (via [PrivateExtractIcons]) so
 /// HiDPI displays stay sharp without upscaling a 16×16 bitmap.
@@ -86,6 +88,8 @@ class _ProcessAppIconState extends State<ProcessAppIcon> {
       addCandidate(_ProcessPathCache.resolve(widget.pid, widget.name));
     }
     addCandidate(knownSystemExecutablePath(widget.name));
+    // No such file: the shell answers with its icon for the file type.
+    addCandidate(_genericProgram);
 
     ui.Image? img;
     for (final path in candidates) {
@@ -118,6 +122,8 @@ class _ProcessAppIconState extends State<ProcessAppIcon> {
     return _FallbackGlyph(name: widget.name, size: size);
   }
 }
+
+const String _genericProgram = '.exe';
 
 /// Maps common system process names to on-disk executables under SystemRoot.
 String? knownSystemExecutablePath(String name) {
@@ -152,6 +158,9 @@ String? knownSystemExecutablePath(String name) {
     'searchindexer.exe',
     'spoolsv.exe',
   };
+  if (file == 'wmiprvse.exe') {
+    return '$sys\\wbem\\$file';
+  }
   if (system32.contains(file)) {
     return '$sys\\$file';
   }
@@ -278,25 +287,12 @@ class _FallbackGlyph extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final base = name.replaceAll(RegExp(r'\.exe$', caseSensitive: false), '');
-    final letter = base.isNotEmpty ? base[0].toUpperCase() : '?';
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: PulseTokens.accentSoft,
-        borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: PulseTokens.strokeSubtle),
-      ),
-      alignment: Alignment.center,
-      child: Text(
-        letter,
-        style: TextStyle(
-          color: PulseTokens.accent,
-          fontWeight: FontWeight.w700,
-          fontSize: size * 0.55,
-          height: 1,
-        ),
+    return SizedBox.square(
+      dimension: size,
+      child: Icon(
+        processFallbackIcon(name),
+        size: size * 0.9,
+        color: PulseTokens.textSecondary,
       ),
     );
   }

@@ -23,6 +23,10 @@ void main() {
       knownSystemExecutablePath('taskhostw.exe')?.toLowerCase(),
       endsWith(r'\system32\taskhostw.exe'),
     );
+    expect(
+      knownSystemExecutablePath('WmiPrvSE.exe')?.toLowerCase(),
+      endsWith(r'\system32\wbem\wmiprvse.exe'),
+    );
     expect(knownSystemExecutablePath('chrome.exe'), isNull);
     expect(knownSystemExecutablePath('System'), isNull);
     expect(knownSystemExecutablePath(''), isNull);

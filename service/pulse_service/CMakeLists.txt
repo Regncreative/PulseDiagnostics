@@ -53,6 +53,7 @@ add_executable(PulseService WIN32
   src/collectors/crash_history_collector.cpp
   src/intelligence/crash_history.cpp
   src/windows/file_version_info.cpp
+  src/windows/service_executable_paths.cpp
   src/collectors/event_log_channels.cpp
   src/collectors/event_log_channel_catalog.cpp
   src/collectors/tracked_channels.cpp
@@ -354,6 +355,18 @@ target_include_directories(process_metrics_tests PRIVATE
   "${CMAKE_CURRENT_SOURCE_DIR}/src"
 )
 add_test(NAME process_metrics_tests COMMAND process_metrics_tests)
+
+add_executable(service_executable_paths_tests
+  test/service_executable_paths_test.cpp
+  src/windows/service_executable_paths.cpp
+  src/windows/wevt_helpers.cpp
+)
+target_include_directories(service_executable_paths_tests PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}/src"
+)
+target_link_libraries(service_executable_paths_tests PRIVATE advapi32 wevtapi)
+add_test(NAME service_executable_paths_tests
+  COMMAND service_executable_paths_tests)
 
 add_executable(gpu_engine_load_tests
   test/gpu_engine_load_test.cpp

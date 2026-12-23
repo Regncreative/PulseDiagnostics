@@ -8,6 +8,7 @@
 #include "logging/logger.hpp"
 #include "util/windows_edition.hpp"
 #include "windows/file_version_info.hpp"
+#include "windows/service_executable_paths.hpp"
 #include "windows/wevt_helpers.hpp"
 
 #include <algorithm>
@@ -115,6 +116,9 @@ std::string KnownSystemExecutablePath(const std::string& name) {
 
   if (file == "explorer.exe") {
     return win + "\\explorer.exe";
+  }
+  if (file == "wmiprvse.exe") {
+    return sys + "\\wbem\\WmiPrvSE.exe";
   }
 
   static constexpr const char* kSystem32[] = {
@@ -1782,6 +1786,20 @@ void HealthMetricsCollector::SampleProcessesCombined(
       (now_ms - last_full_resync_ms_) >= kFullResyncIntervalMs;
   constexpr double kMaxPlausibleBps = 40.0 * 1024 * 1024 * 1024;
 
+  // Read once, and only if a new process cannot be opened.
+  std::optional<std::unordered_map<uint32_t, std::string>> service_paths;
+  const auto registered_service_path = [&service_paths](
+                                           uint32_t pid,
+                                           const std::string& name) {
+    if (!service_paths) service_paths = RunningServiceExecutablePaths();
+    const auto found = service_paths->find(pid);
+    if (found == service_paths->end()) return std::string();
+    // The service may have started another program under this process ID.
+    const bool same_program =
+        AsciiLowerCopy(BaseFileNameAscii(found->second)) == AsciiLowerCopy(name);
+    return same_program ? found->second : std::string();
+  };
+
   for (auto& row : rows) {
     const ProcessKey& key = row.key;
     next_cpu[key] = ProcCpuPrev{row.cpu_100ns, row.cycle_time};
@@ -1860,6 +1878,7 @@ void HealthMetricsCollector::SampleProcessesCombined(
     const bool is_new = prev_inventory_.find(key) == prev_inventory_.end();
     if (full || is_new) {
       e.path = ResolveProcessExecutablePath(key.pid, e.name);
+      if (e.path.empty()) e.path = registered_service_path(key.pid, e.name);
     } else {
       e.path = prev_inventory_[key].path;
     }
