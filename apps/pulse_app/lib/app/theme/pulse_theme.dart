@@ -269,8 +269,6 @@ class PulseThemeData extends ThemeExtension<PulseThemeData> {
   static const double iconMd = 16;
   static const double iconLg = 18;
   static const double iconNav = 20;
-  static const double sidebarWidth = 256;
-  static const double sidebarNarrow = 216;
   static const double topBarHeight = 58;
   static const double appBarHeight = 52;
   static const double contentMaxWidth = 1600;
@@ -841,8 +839,6 @@ abstract final class PulseTokens {
   static const double iconLg = 18;
   static const double iconNav = PulseThemeData.iconNav;
 
-  static const double sidebarWidth = 256;
-  static const double sidebarNarrow = 216;
   static const double topBarHeight = PulseThemeData.topBarHeight;
   static const double appBarHeight = 52;
   static const double contentMaxWidth = 1600;
