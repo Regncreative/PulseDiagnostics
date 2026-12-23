@@ -81,6 +81,7 @@ Future<_Page> _open(
   bool connected = true,
   MetricRecording? recording,
   Directory? downloads,
+  ValueNotifier<bool>? isOnScreen,
   SettingsCategoryId? category,
 }) async {
   await tester.binding.setSurfaceSize(window);
@@ -163,7 +164,14 @@ Future<_Page> _open(
             child: child!,
           );
         },
-        home: const Scaffold(body: SettingsPage(title: 'Settings')),
+        home: Scaffold(
+          body: ValueListenableBuilder(
+            valueListenable: isOnScreen ?? ValueNotifier(true),
+            builder: (context, enabled, child) =>
+                TickerMode(enabled: enabled, child: child!),
+            child: const SettingsPage(title: 'Settings'),
+          ),
+        ),
       ),
     ),
   );
@@ -343,6 +351,42 @@ void main() {
         find.textContaining('look through a file before you share it'),
         findsOneWidget,
       );
+    });
+
+    _testPage('counts saved reports again when the page is back',
+        (tester) async {
+      final downloads =
+          Directory.systemTemp.createTempSync('pulse_downloads');
+      addTearDown(() => downloads.deleteSync(recursive: true));
+      void save(String name) => File('${downloads.path}/Pulse/Reports/$name')
+          .createSync(recursive: true);
+      // Reads the disk, which the clock of the test does not wait for.
+      Future<void> settle() async {
+        for (var i = 0; i < 20; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 5)),
+          );
+          await tester.pumpAndSettle();
+        }
+      }
+
+      save('pulse-crashes.pdf');
+      final isOnScreen = ValueNotifier(true);
+      await _open(
+        tester,
+        category: SettingsCategoryId.privacy,
+        downloads: downloads,
+        isOnScreen: isOnScreen,
+      );
+      await settle();
+      expect(find.text('1 file'), findsNWidgets(2)); // and the settings
+
+      isOnScreen.value = false;
+      await tester.pumpAndSettle();
+      save('pulse-timeline.csv');
+      isOnScreen.value = true;
+      await settle();
+      expect(find.text('2 files'), findsOneWidget);
     });
 
     _testPage('the history can be turned off and kept', (tester) async {

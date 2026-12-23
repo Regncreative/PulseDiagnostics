@@ -41,15 +41,20 @@ class _PrivacySettingsState extends State<PrivacySettings> {
   static const int _usualDays = 7;
   static const double _neverHoldsWidth = 404;
 
+  bool _isVisible = false;
   String? _countedFolder;
   SavedFiles? _saved;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    // The page stays alive behind the others; a report may have been saved
+    // in between.
+    final wasVisible = _isVisible;
+    _isVisible = TickerMode.valuesOf(context).enabled;
     final folder =
         Provider.of<SettingsController>(context).exportDirectory.trim();
-    if (folder == _countedFolder) return;
+    if (!_isVisible || (wasVisible && folder == _countedFolder)) return;
     _countedFolder = folder;
     unawaited(_countSaved(folder));
   }
@@ -185,12 +190,10 @@ class _PrivacySettingsState extends State<PrivacySettings> {
   }
 
   KeptData _timeline() {
-    final timeline = context.watch<TimelineSessionController>();
-    int? oldest;
-    for (final event in timeline.events) {
-      final time = event.timestampUnixMs;
-      if (time > 0 && (oldest == null || time < oldest)) oldest = time;
-    }
+    // The newest event is the first.
+    final oldest = context.select<TimelineSessionController, int?>(
+      (timeline) => timeline.events.lastOrNull?.timestampUnixMs,
+    );
     return KeptData(
       name: 'Timeline',
       detail: 'Copies of Windows events, until you close Pulse',
@@ -201,13 +204,14 @@ class _PrivacySettingsState extends State<PrivacySettings> {
           label: 'Clear',
           icon: LucideIcons.trash2,
           variant: PulseButtonVariant.secondary,
-          onPressed: oldest == null ? null : () => _clearTimeline(timeline),
+          onPressed: oldest == null ? null : _clearTimeline,
         ),
       ],
     );
   }
 
-  Future<void> _clearTimeline(TimelineSessionController timeline) async {
+  Future<void> _clearTimeline() async {
+    final timeline = context.read<TimelineSessionController>();
     final isSure = await showPulseConfirmDialog(
       context: context,
       title: 'Clear the Timeline?',
