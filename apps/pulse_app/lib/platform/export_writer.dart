@@ -17,13 +17,8 @@ class ExportResult {
 }
 
 /// An export that could not be written; [message] is user-facing.
-class ExportWriteException implements Exception {
-  const ExportWriteException(this.message);
-
-  final String message;
-
-  @override
-  String toString() => message;
+class ExportWriteException extends ExplainedException {
+  const ExportWriteException(super.message);
 }
 
 /// Writes exports (reports, Timeline, diagnostics, settings).
@@ -64,20 +59,14 @@ class ExportWriter {
         );
       } on FileSystemException catch (e) {
         throw ExportWriteException(
-          'Windows did not let Pulse write to $custom (${_reason(e)}). '
-          'If Controlled folder access is on, allow Pulse in Windows '
-          'Security → Ransomware protection, or choose another export '
-          'folder in Settings.',
+          (texts) => texts.exportFolderRefused(custom, _reason(texts, e)),
         );
       }
     }
 
     final root = await _downloads();
     if (root == null) {
-      throw const ExportWriteException(
-        'Windows did not report a Downloads folder. Choose an export folder '
-        'in Settings.',
-      );
+      throw ExportWriteException((texts) => texts.exportNoDownloads);
     }
     try {
       return ExportResult(
@@ -85,8 +74,7 @@ class ExportWriter {
       );
     } on FileSystemException catch (e) {
       throw ExportWriteException(
-        'Windows did not let Pulse save the export to Downloads '
-        '(${_reason(e)}). Choose an export folder in Settings.',
+        (texts) => texts.exportDownloadsRefused(_reason(texts, e)),
       );
     }
   }
@@ -108,9 +96,8 @@ class ExportWriter {
         [root.path, ...parts].join(Platform.pathSeparator),
       );
 
-  static String _reason(FileSystemException e) {
+  static String _reason(PulseLocalizations texts, FileSystemException e) {
     final os = e.osError;
-    if (os == null) return e.message;
-    return 'Windows error ${os.errorCode}';
+    return os == null ? e.message : texts.windowsError('${os.errorCode}');
   }
 }

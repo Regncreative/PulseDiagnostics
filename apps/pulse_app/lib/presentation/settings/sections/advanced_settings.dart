@@ -166,7 +166,7 @@ class AdvancedSettings extends StatelessWidget {
       }
     } catch (e) {
       if (context.mounted) {
-        PulseSnack.error(context, PulseUserErrors.fromObject(e));
+        PulseSnack.error(context, PulseUserErrors.fromObject(e)(context.l10n));
       }
     }
   }
@@ -203,7 +203,7 @@ class AdvancedSettings extends StatelessWidget {
       }
     } catch (e) {
       if (context.mounted) {
-        PulseSnack.error(context, PulseUserErrors.fromObject(e));
+        PulseSnack.error(context, PulseUserErrors.fromObject(e)(context.l10n));
       }
     }
   }

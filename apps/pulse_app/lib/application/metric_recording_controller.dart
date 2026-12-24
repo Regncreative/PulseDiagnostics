@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../ipc/pulse_ipc_client.dart';
+import '../l10n/l10n.dart';
 import '../logging/app_logger.dart';
 import '../presentation/utils/pulse_user_errors.dart';
 
@@ -54,7 +55,7 @@ class MetricRecordingController extends ChangeNotifier {
 
   /// Turns recording on or off and, with [deleteHistory], deletes what is
   /// recorded. Returns null, or why it failed, in words for the user.
-  Future<String?> change({
+  Future<LocalText?> change({
     required bool enabled,
     bool deleteHistory = false,
   }) async {
@@ -74,8 +75,10 @@ class MetricRecordingController extends ChangeNotifier {
       _apply(result);
       if (result.enabled != enabled ||
           (deleteHistory && result.oldestUnixMs != 0)) {
-        return 'PulseService could not do that. '
-            '${recordingProblemText(result) ?? 'Try again.'}';
+        String refused(PulseLocalizations texts) => texts.recordingRefused(
+              recordingProblemText(texts, result) ?? texts.tryAgain,
+            );
+        return refused;
       }
       return null;
     } catch (e) {
@@ -108,20 +111,14 @@ class MetricRecordingController extends ChangeNotifier {
 }
 
 /// Why nothing is being recorded although it should be, or null.
-String? recordingProblemText(MetricRecording recording) =>
+String? recordingProblemText(
+  PulseLocalizations texts,
+  MetricRecording recording,
+) =>
     switch (recording.problem) {
       RecordingProblem.none => null,
-      RecordingProblem.unavailable =>
-        'This version of Windows lacks a part that the history needs. '
-            'Everything else works.',
-      RecordingProblem.folderNotClosed =>
-        'Pulse could not keep other users out of the history folder, so it '
-            'does not record. An administrator can look at '
-            r'%ProgramData%\Pulse\history.',
-      RecordingProblem.cannotWrite =>
-        'The history cannot be written right now, for example because the '
-            'disk is full. Pulse tries again every 10 minutes.',
-      RecordingProblem.olderDamaged =>
-        'The older history was damaged and could not be read. Pulse started '
-            'a new one.',
+      RecordingProblem.unavailable => texts.recordingUnavailable,
+      RecordingProblem.folderNotClosed => texts.recordingFolderOpen,
+      RecordingProblem.cannotWrite => texts.recordingCannotWrite,
+      RecordingProblem.olderDamaged => texts.recordingDamaged,
     };

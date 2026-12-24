@@ -4,6 +4,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:pulse/application/alert_state_engine.dart';
+import 'package:pulse/application/background_mode_controller.dart';
 import 'package:pulse/features/crashes/crash_display.dart';
 import 'package:pulse/features/crashes/crash_history_summary.dart';
 import 'package:pulse/features/explanations/explanation_translations.dart';
@@ -146,5 +148,36 @@ void main() {
       ).title,
       'Discord kapandı (21:47).',
     );
+  });
+
+  test('what went wrong with PulseService', () {
+    expect(
+      texts.errorServiceAction('restart', '5'),
+      startsWith('PulseService yeniden başlatılamadı (çıkış kodu 5).'),
+    );
+    expect(
+      texts.errorServiceAction('install-start', '5'),
+      startsWith('PulseService kurulamadı (çıkış kodu 5).'),
+    );
+  });
+
+  testWidgets('the menu beside the clock and the notifications', (
+    tester,
+  ) async {
+    expect(textsFor(const Locale('tr')).localeName, 'tr');
+
+    tester.platformDispatcher.localesTestValue = const [Locale('tr', 'TR')];
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    expect(textsFor(null).localeName, 'tr', reason: 'Windows is Turkish');
+
+    tester.platformDispatcher.localesTestValue = const [Locale('de', 'DE')];
+    expect(textsFor(null).localeName, 'en', reason: 'Pulse has no German');
+
+    for (final kind in AlertKind.values) {
+      final (title, body) = alertTexts(texts, kind);
+      final (englishTitle, englishBody) = alertTexts(englishTexts, kind);
+      expect(title, isNot(englishTitle));
+      expect(body, isNot(englishBody));
+    }
   });
 }

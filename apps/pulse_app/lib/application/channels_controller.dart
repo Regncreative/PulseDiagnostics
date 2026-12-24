@@ -3,6 +3,7 @@ import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../features/timeline/timeline_query.dart';
 import '../ipc/pulse_ipc_client.dart';
+import '../l10n/l10n.dart';
 import '../logging/app_logger.dart';
 import '../presentation/utils/pulse_user_errors.dart';
 
@@ -18,7 +19,7 @@ class ChannelsController extends ChangeNotifier {
   EventLogChannelList? _list;
   bool _loading = false;
   bool _saving = false;
-  String? _error;
+  LocalText? _error;
   bool _trackedChanged = false;
   int _requestSerial = 0;
 
@@ -29,7 +30,7 @@ class ChannelsController extends ChangeNotifier {
   List<EventLogChannelInfo> get channels => _list?.channels ?? const [];
   bool get loading => _loading;
   bool get saving => _saving;
-  String? get error => _error;
+  LocalText? get error => _error;
   int get maxTracked => _list?.maxTracked ?? 0;
 
   List<String> get trackedChannels =>
@@ -42,7 +43,7 @@ class ChannelsController extends ChangeNotifier {
 
   Future<void> load() async {
     if (ipc.status.state != IpcConnectionState.connected) {
-      _error = 'PulseService is not connected.';
+      _error = (texts) => texts.keptNotConnected;
       notifyListeners();
       return;
     }
@@ -126,8 +127,7 @@ class ChannelsController extends ChangeNotifier {
     return changed;
   }
 
-  static String _messageFor(ChannelsUnavailable e) => e.serviceTooOld
-      ? 'PulseService is older than this version of Pulse and cannot list '
-          'event logs yet. Update or reinstall Pulse so both match.'
+  static LocalText _messageFor(ChannelsUnavailable e) => e.serviceTooOld
+      ? (texts) => texts.keptServiceTooOld
       : PulseUserErrors.fromMessage(e.toString());
 }

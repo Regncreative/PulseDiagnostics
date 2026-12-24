@@ -57,7 +57,7 @@ class UpdateSettings extends StatelessWidget {
               ),
             UpdateCheckStatus.failed => (
                 texts.updateYouHaveTitle(kAppVersion),
-                updates.error ?? texts.updateFailedDetail,
+                updates.error?.call(texts) ?? texts.updateFailedDetail,
               ),
           };
     return SettingsFrame(

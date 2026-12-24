@@ -10,6 +10,7 @@ import 'package:pulse_protocol/pulse_wire.dart';
 import '../features/diagnostics/pulse_measurements.dart';
 import '../features/privacy/personal_data_redactor.dart';
 import '../ipc/pulse_ipc_client.dart';
+import '../l10n/l10n.dart';
 import '../logging/app_logger.dart';
 import '../platform/export_writer.dart';
 import '../platform/pulse_service_scm.dart';
@@ -129,7 +130,7 @@ class DiagnosticsController extends ChangeNotifier {
       frameMetrics.refreshMemory();
       notifyListeners();
     } catch (e) {
-      snapshotError = PulseUserErrors.fromObject(e);
+      snapshotError = PulseUserErrors.fromObject(e)(englishTexts);
       notifyListeners();
       return;
     }
@@ -266,7 +267,7 @@ class DiagnosticsController extends ChangeNotifier {
                 .clamp(0, 60000);
             snapshotError = null;
           } catch (e) {
-            snapshotError = PulseUserErrors.fromObject(e);
+            snapshotError = PulseUserErrors.fromObject(e)(englishTexts);
           }
           try {
             final hs = await ipc.getHealthSnapshot();

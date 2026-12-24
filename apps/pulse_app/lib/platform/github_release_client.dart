@@ -4,6 +4,8 @@ import 'dart:io';
 
 import 'package:pulse_protocol/pulse_constants.dart';
 
+import '../l10n/l10n.dart';
+
 /// The newest published Pulse release on GitHub.
 class ReleaseInfo {
   const ReleaseInfo({
@@ -25,13 +27,8 @@ class ReleaseInfo {
 }
 
 /// A user-facing reason the check failed.
-class UpdateCheckException implements Exception {
-  const UpdateCheckException(this.message);
-
-  final String message;
-
-  @override
-  String toString() => message;
+class UpdateCheckException extends ExplainedException {
+  const UpdateCheckException(super.message);
 }
 
 /// Where the latest release comes from (replaced in tests).
@@ -62,6 +59,7 @@ class GitHubLatestRelease implements LatestReleaseSource {
     final client = HttpClient()..connectionTimeout = timeout;
     try {
       final request = await client.getUrl(_endpoint).timeout(timeout);
+      // Not translated: tells GitHub which program asks.
       request.headers
         ..set(HttpHeaders.acceptHeader, 'application/vnd.github+json')
         ..set(HttpHeaders.userAgentHeader, 'Pulse/$kAppVersion');
@@ -71,27 +69,20 @@ class GitHubLatestRelease implements LatestReleaseSource {
           );
       if (response.statusCode != HttpStatus.ok) {
         throw UpdateCheckException(
-          'GitHub answered with status ${response.statusCode}. Try again '
-          'later.',
+          (texts) => texts.updateStatus('${response.statusCode}'),
         );
       }
       return parseRelease(body);
     } on UpdateCheckException {
       rethrow;
     } on TimeoutException {
-      throw const UpdateCheckException(
-        'GitHub did not answer in time. Check the internet connection.',
-      );
+      throw UpdateCheckException((texts) => texts.updateTimeout);
     } on SocketException {
-      throw const UpdateCheckException(
-        'Could not reach GitHub. Check the internet connection.',
-      );
+      throw UpdateCheckException((texts) => texts.updateNoConnection);
     } on HandshakeException {
-      throw const UpdateCheckException(
-        'A secure connection to GitHub could not be made.',
-      );
+      throw UpdateCheckException((texts) => texts.updateNotSecure);
     } on HttpException catch (e) {
-      throw UpdateCheckException('Could not reach GitHub (${e.message}).');
+      throw UpdateCheckException((texts) => texts.updateUnreachable(e.message));
     } finally {
       client.close(force: true);
     }
@@ -103,16 +94,15 @@ class GitHubLatestRelease implements LatestReleaseSource {
     try {
       decoded = jsonDecode(body);
     } on FormatException {
-      throw const UpdateCheckException('GitHub sent an unreadable answer.');
+      throw UpdateCheckException((texts) => texts.updateUnreadable);
     }
     if (decoded is! Map) {
-      throw const UpdateCheckException('GitHub sent an unexpected answer.');
+      throw UpdateCheckException((texts) => texts.updateUnreadable);
     }
     final tag = (decoded['tag_name'] as String? ?? '').trim();
     final version = tag.startsWith('v') ? tag.substring(1) : tag;
     if (parseVersion(version) == null) {
-      throw UpdateCheckException('The latest release tag "$tag" is not a '
-          'version Pulse understands.');
+      throw UpdateCheckException((texts) => texts.updateUnknownVersion(tag));
     }
     final page = decoded['html_url'] as String? ?? '';
     final pageUrl = page.startsWith(releasePagePrefix)

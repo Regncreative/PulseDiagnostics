@@ -72,7 +72,9 @@ class _MemoryWriter extends ExportWriter {
     required List<String> defaultSubfolder,
     required String customDirectory,
   }) async {
-    if (refuses case final reason?) throw ExportWriteException(reason);
+    if (refuses case final reason?) {
+      throw ExportWriteException((_) => reason);
+    }
     files.add((
       name: fileName,
       text: utf8.decode(bytes, allowMalformed: true),

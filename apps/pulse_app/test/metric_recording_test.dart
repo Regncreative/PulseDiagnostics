@@ -5,6 +5,7 @@ import 'package:pulse/app/theme/pulse_theme.dart';
 import 'package:pulse/application/metric_recording_controller.dart';
 import 'package:pulse/application/settings_controller.dart';
 import 'package:pulse/ipc/pulse_ipc_client.dart';
+import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/logging/app_logger.dart';
 import 'package:pulse/presentation/history/history_notice.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
@@ -95,7 +96,10 @@ void main() {
 
   test('every problem except none has words for the user', () {
     for (final problem in RecordingProblem.values) {
-      final text = recordingProblemText(MetricRecording(problem: problem));
+      final text = recordingProblemText(
+        englishTexts,
+        MetricRecording(problem: problem),
+      );
       expect(text == null, problem == RecordingProblem.none);
     }
   });

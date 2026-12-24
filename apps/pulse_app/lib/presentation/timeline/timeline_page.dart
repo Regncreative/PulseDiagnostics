@@ -224,7 +224,7 @@ class _TimelinePageState extends State<TimelinePage> {
       if (complete || !mounted) return;
       PulseSnack.info(context, context.l10n.timelineStillMissing);
     } catch (e) {
-      if (mounted) PulseSnack.error(context, PulseUserErrors.fromObject(e));
+      if (mounted) PulseSnack.error(context, PulseUserErrors.fromObject(e)(context.l10n));
     }
   }
 
@@ -636,7 +636,7 @@ class _TimelinePageState extends State<TimelinePage> {
       );
     } catch (e) {
       if (!mounted) return;
-      PulseSnack.error(context, PulseUserErrors.fromObject(e));
+      PulseSnack.error(context, PulseUserErrors.fromObject(e)(context.l10n));
     }
   }
 
@@ -666,7 +666,7 @@ class _TimelinePageState extends State<TimelinePage> {
       );
     } on EvtxImportException catch (e) {
       if (!mounted) return;
-      PulseSnack.error(context, e.message);
+      PulseSnack.error(context, e.message(context.l10n));
     }
   }
 
@@ -751,7 +751,7 @@ class _TimelinePageState extends State<TimelinePage> {
                       useBrandIllustration: true,
                       title: texts.timelineLoadFailed,
                       message: texts.timelineLoadFailedNote(
-                        PulseUserErrors.fromMessage(loadError!),
+                        loadError!(texts),
                       ),
                       actionLabel: texts.actionRetry,
                       onAction: session.reloadSnapshot,
@@ -934,7 +934,7 @@ class _TimelinePageState extends State<TimelinePage> {
           ),
         if (window.error case final error? when !viewingFile)
           TimelineListNote(
-            text: texts.timelineOlderFailed(error),
+            text: texts.timelineOlderFailed(error(texts)),
             actionLabel: texts.actionRetry,
             onAction: window.reload,
           )

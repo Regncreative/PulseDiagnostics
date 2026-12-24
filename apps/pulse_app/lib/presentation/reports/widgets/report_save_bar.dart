@@ -10,6 +10,7 @@ import '../../../application/reports_controller.dart';
 import '../../../application/settings_controller.dart';
 import '../../../features/reports/report_exporter.dart';
 import '../../../features/reports/report_models.dart';
+import '../../../l10n/l10n.dart';
 import '../../../platform/shell_open.dart';
 import '../../components/pulse_bottom_bar.dart';
 import '../../components/pulse_button.dart';
@@ -104,7 +105,7 @@ class ReportSaveBar extends StatelessWidget {
       }
     } catch (e) {
       if (context.mounted) {
-        PulseSnack.error(context, PulseUserErrors.fromObject(e));
+        PulseSnack.error(context, PulseUserErrors.fromObject(e)(context.l10n));
       }
     }
   }

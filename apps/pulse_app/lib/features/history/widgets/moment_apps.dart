@@ -166,7 +166,7 @@ class _Empty extends StatelessWidget {
     final texts = context.l10n;
     final history = moment.history;
     if (history == null) {
-      return _note(textTheme, moment.error ?? texts.momentLoading);
+      return _note(textTheme, moment.error?.call(texts) ?? texts.momentLoading);
     }
     if (moment.point != null) return _note(textTheme, texts.momentLoading);
     if (recording != null && !recording.enabled) {

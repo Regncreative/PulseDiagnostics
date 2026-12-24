@@ -13,6 +13,7 @@ import '../../features/reports/report_models.dart';
 import '../../features/inventory/widgets/inventory_overview.dart';
 import '../../features/inventory/widgets/inventory_table.dart';
 import '../../ipc/pulse_ipc_client.dart';
+import '../../l10n/l10n.dart';
 import '../components/pulse_app_bar.dart';
 import '../components/pulse_button.dart';
 import '../components/pulse_dot_chips.dart';
@@ -292,7 +293,7 @@ class _InventoryPageState extends State<InventoryPage> {
       icon: failed ? LucideIcons.triangleAlert : LucideIcons.packageSearch,
       title: failed ? 'Could not read this list' : 'Nothing here',
       message: failed
-          ? controller.error ??
+          ? controller.error?.call(context.l10n) ??
               (snapshot?.status == InventoryStatus.accessDenied
                   ? 'Windows did not let Pulse read it.'
                   : 'Windows did not answer. Try again in a moment.')

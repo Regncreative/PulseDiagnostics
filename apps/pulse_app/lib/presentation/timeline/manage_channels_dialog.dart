@@ -8,6 +8,7 @@ import '../../app/theme/pulse_theme.dart';
 import '../../application/channels_controller.dart';
 import '../../application/timeline_library_controller.dart';
 import '../../features/channels/channel_display.dart';
+import '../../l10n/l10n.dart';
 import '../components/pulse_badge.dart';
 import '../components/pulse_empty_state.dart';
 import '../components/pulse_segmented_control.dart';
@@ -122,7 +123,7 @@ class _ManageChannelsDialogState extends State<ManageChannelsDialog> {
               ),
               if (controller.error != null) ...[
                 const SizedBox(height: 12),
-                _ErrorBanner(message: controller.error!),
+                _ErrorBanner(message: controller.error!(context.l10n)),
               ],
               const SizedBox(height: 12),
               Expanded(child: _body(controller, library, visible)),

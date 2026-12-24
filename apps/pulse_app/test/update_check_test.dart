@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse/application/settings_controller.dart';
 import 'package:pulse/application/update_check_controller.dart';
+import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/logging/app_logger.dart';
 import 'package:pulse/platform/github_release_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -113,10 +114,10 @@ void main() {
       await updates.check();
       expect(updates.status, UpdateCheckStatus.upToDate);
 
-      source.result = const UpdateCheckException('offline');
+      source.result = UpdateCheckException((_) => 'offline');
       await updates.check();
       expect(updates.status, UpdateCheckStatus.failed);
-      expect(updates.error, 'offline');
+      expect(updates.error!(englishTexts), 'offline');
     });
 
     test('automatic check is off by default and runs at most weekly',

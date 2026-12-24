@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:pulse_protocol/pulse_constants.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../l10n/l10n.dart';
 import '../logging/app_logger.dart';
 import '../platform/github_release_client.dart';
 import 'settings_controller.dart';
@@ -35,14 +36,14 @@ class UpdateCheckController extends ChangeNotifier {
 
   UpdateCheckStatus _status = UpdateCheckStatus.idle;
   ReleaseInfo? _latest;
-  String? _error;
+  LocalText? _error;
   DateTime? _lastCheckedAt;
 
   UpdateCheckStatus get status => _status;
 
   /// The newer release when [status] is [UpdateCheckStatus.available].
   ReleaseInfo? get latest => _latest;
-  String? get error => _error;
+  LocalText? get error => _error;
   DateTime? get lastCheckedAt => _lastCheckedAt;
 
   Future<void> check() async {
@@ -64,7 +65,7 @@ class UpdateCheckController extends ChangeNotifier {
     } on UpdateCheckException catch (e) {
       _status = UpdateCheckStatus.failed;
       _error = e.message;
-      logger.warn('Updates', 'Update check failed: ${e.message}');
+      logger.warn('Updates', 'Update check failed: $e');
     }
     notifyListeners();
   }

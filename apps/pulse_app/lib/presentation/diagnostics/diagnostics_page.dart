@@ -14,6 +14,7 @@ import '../../features/diagnostics/widgets/developer_tools_button.dart';
 import '../../features/diagnostics/widgets/pulse_chain.dart';
 import '../../features/diagnostics/widgets/pulse_limits_bar.dart';
 import '../../ipc/pulse_ipc_client.dart';
+import '../../l10n/l10n.dart';
 import '../components/pulse_button.dart';
 import '../components/pulse_page_headline.dart';
 import '../components/service_lifecycle_controls.dart';
@@ -38,7 +39,7 @@ class DiagnosticsPage extends StatelessWidget {
       if (context.mounted) PulseSnack.success(context, result ?? done);
     } catch (e) {
       if (context.mounted) {
-        PulseSnack.error(context, PulseUserErrors.fromObject(e));
+        PulseSnack.error(context, PulseUserErrors.fromObject(e)(context.l10n));
       }
     }
   }

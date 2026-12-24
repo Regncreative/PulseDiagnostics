@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse/application/service_lifecycle_controller.dart';
+import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/logging/app_logger.dart';
 import 'package:pulse/platform/pulse_deployment.dart';
 import 'package:pulse/platform/pulse_service_launcher.dart';
 import 'package:pulse/platform/pulse_service_scm.dart';
-import 'package:pulse/presentation/utils/pulse_user_errors.dart';
 
 class _FakeScm implements PulseServiceScm {
   _FakeScm(this.snapshot);
@@ -77,16 +77,16 @@ void main() {
       scm: scm,
     );
     life.refresh();
-    expect(life.recoveryTitle, contains('not installed'));
-    expect(life.primaryActionLabel, 'Repair / Install service');
+    expect(life.recoveryTitle(englishTexts), contains('not installed'));
+    expect(life.primaryActionLabel(englishTexts), 'Repair / Install service');
     expect(life.canRepair, isTrue);
     expect(life.canStart, isFalse);
 
     scm.snapshot =
         const PulseServiceScmSnapshot(state: PulseServiceScmState.stopped);
     life.refresh();
-    expect(life.recoveryTitle, contains('stopped'));
-    expect(life.primaryActionLabel, 'Start PulseService');
+    expect(life.recoveryTitle(englishTexts), contains('stopped'));
+    expect(life.primaryActionLabel(englishTexts), 'Start PulseService');
     expect(life.canStart, isTrue);
     expect(life.canStop, isFalse);
 
@@ -95,7 +95,7 @@ void main() {
     life.refresh();
     expect(life.canStop, isTrue);
     expect(life.canRestart, isTrue);
-    expect(life.primaryActionLabel, isNull);
+    expect(life.primaryActionLabel(englishTexts), isNull);
   });
 
   test('pending states disable start/stop and mark transitioning', () {
@@ -130,7 +130,7 @@ void main() {
 
     expect(launcher.calls, contains('--start'));
     expect(life.lastError, isNull);
-    expect(life.lastSuccess, contains('started'));
+    expect(life.lastSuccess!(englishTexts), contains('started'));
     expect(life.actionBusy, isFalse);
   });
 
@@ -144,8 +144,8 @@ void main() {
     );
     life.refresh();
 
-    await expectLater(life.startService(), throwsA(isA<StateError>()));
-    expect(life.lastError, contains('Could not start'));
+    await expectLater(life.startService(), throwsA(isA<PulseServiceLaunchException>()));
+    expect(life.lastError!(englishTexts), contains('Could not start'));
     expect(life.actionBusy, isFalse);
   });
 
@@ -159,8 +159,8 @@ void main() {
     );
     life.refresh();
 
-    await expectLater(life.stopService(), throwsA(isA<StateError>()));
-    expect(life.lastError, contains('Could not stop'));
+    await expectLater(life.stopService(), throwsA(isA<PulseServiceLaunchException>()));
+    expect(life.lastError!(englishTexts), contains('Could not stop'));
     expect(life.actionBusy, isFalse);
   });
 
@@ -172,8 +172,8 @@ void main() {
         const PulseServiceScmSnapshot(state: PulseServiceScmState.stopped),
       ),
       launcher: _FakeLauncher(
-        throwOnRun: const PulseServiceLaunchException(
-          'Administrator approval was cancelled. Pulse did not change the service.',
+        throwOnRun: PulseServiceLaunchException(
+          (texts) => texts.errorApprovalCancelled,
         ),
       ),
     );
@@ -183,11 +183,7 @@ void main() {
       life.startService(),
       throwsA(isA<PulseServiceLaunchException>()),
     );
-    expect(life.lastError, contains('cancelled'));
-    expect(
-      PulseUserErrors.fromMessage(life.lastError!),
-      contains('administrator prompt was cancelled'),
-    );
+    expect(life.lastError!(englishTexts), contains('cancelled'));
     expect(life.actionBusy, isFalse);
     expect(life.state, PulseServiceScmState.stopped);
   });
@@ -210,7 +206,7 @@ void main() {
     await future;
 
     expect(launcher.calls, contains('--install-start'));
-    expect(life.lastSuccess, contains('installed'));
+    expect(life.lastSuccess!(englishTexts), contains('installed'));
   });
 
   test('start with exit 2 falls back to install-start', () async {
@@ -231,7 +227,7 @@ void main() {
     await future;
 
     expect(launcher.calls, ['--start', '--install-start']);
-    expect(life.lastSuccess, contains('started'));
+    expect(life.lastSuccess!(englishTexts), contains('started'));
   });
 
   test('Store packaged: never repair or install-start', () async {
@@ -249,8 +245,8 @@ void main() {
 
     expect(life.isPackagedMsix, isTrue);
     expect(life.canRepair, isFalse);
-    expect(life.primaryActionLabel, isNull);
-    expect(life.recoveryMessage, contains('Store'));
+    expect(life.primaryActionLabel(englishTexts), isNull);
+    expect(life.recoveryMessage(englishTexts), contains('Store'));
 
     await expectLater(
       life.repairInstall(),
@@ -282,6 +278,6 @@ void main() {
     await future;
 
     expect(launcher.calls, ['--start']);
-    expect(life.lastSuccess, contains('started'));
+    expect(life.lastSuccess!(englishTexts), contains('started'));
   });
 }

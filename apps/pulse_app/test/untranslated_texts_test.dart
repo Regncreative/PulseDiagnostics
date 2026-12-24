@@ -36,30 +36,14 @@ const _notShown = {
   'features/timeline/timeline_export.dart': 'exports are English',
   'features/timeline/timeline_incident_engine.dart':
       'for exports; pages use timeline_incident_texts.dart',
+  'ipc/pulse_ipc_client.dart':
+      'technical; pages explain it with pulse_user_errors.dart',
   'logging/': 'the log stays English',
 };
 
 /// Files and folders that are still in English. Whoever translates one takes
 /// it out of here; a new page never goes in.
 const _notTranslatedYet = {
-  // Tray, notifications, welcome screen and error messages
-  'application/alert_state_engine.dart',
-  'application/background_mode_controller.dart',
-  'application/channels_controller.dart',
-  'application/crash_history_controller.dart',
-  'application/metric_recording_controller.dart',
-  'application/service_lifecycle_controller.dart',
-  'application/settings_controller.dart',
-  'ipc/pulse_ipc_client.dart',
-  'platform/evtx_file_reader.dart',
-  'platform/export_writer.dart',
-  'platform/github_release_client.dart',
-  'platform/process_details_reader.dart',
-  'platform/pulse_service_launcher.dart',
-  'platform/pulse_service_scm.dart',
-  'presentation/components/service_lifecycle_controls.dart',
-  'presentation/onboarding/welcome_page.dart',
-  'presentation/utils/pulse_user_errors.dart',
   // System Health, Inventory, Diagnostics and the list of event logs
   'application/diagnostics_controller.dart',
   'application/inventory_controller.dart',
@@ -74,6 +58,7 @@ const _notTranslatedYet = {
   'features/inventory/inventory_words.dart',
   'features/inventory/widgets/inventory_overview.dart',
   'features/inventory/widgets/inventory_table.dart',
+  'platform/process_details_reader.dart',
   'presentation/diagnostics/diagnostics_page.dart',
   'presentation/health/health_sentence.dart',
   'presentation/health/health_view_models.dart',
@@ -91,7 +76,6 @@ const _notTranslatedYet = {
   'presentation/health/widgets/resource_chart.dart',
   'presentation/health/widgets/resource_rows.dart',
   'presentation/inventory/inventory_page.dart',
-  'presentation/shell/app_shell.dart',
   'presentation/timeline/manage_channels_dialog.dart',
   'presentation/utils/pulse_formatters.dart',
   // Reports and Assistant

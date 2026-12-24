@@ -31,15 +31,11 @@ class AlertEvaluation {
     required this.kind,
     required this.shouldNotify,
     required this.phase,
-    this.title,
-    this.body,
   });
 
   final AlertKind kind;
   final bool shouldNotify;
   final AlertPhase phase;
-  final String? title;
-  final String? body;
 }
 
 class _AlertSlot {
@@ -93,8 +89,6 @@ class AlertStateEngine {
         isRecovered: cpuPercent == null || cpuPercent < _thresholds.recoveryPercent,
         notificationsEnabled: notificationsEnabled,
         notificationsPaused: notificationsPaused,
-        title: 'High CPU usage',
-        body: 'CPU usage has remained above the critical threshold.',
       ),
     );
     out.add(
@@ -107,8 +101,6 @@ class AlertStateEngine {
             memoryPercent == null || memoryPercent < _thresholds.recoveryPercent,
         notificationsEnabled: notificationsEnabled,
         notificationsPaused: notificationsPaused,
-        title: 'Critical memory usage',
-        body: 'Available memory is critically low.',
       ),
     );
     out.add(
@@ -119,9 +111,6 @@ class AlertStateEngine {
         isRecovered: !systemHealthCritical,
         notificationsEnabled: notificationsEnabled,
         notificationsPaused: notificationsPaused,
-        title: 'Critical system condition',
-        body:
-            'Pulse detected a critical system condition. Open Pulse for details.',
       ),
     );
     return out;
@@ -142,9 +131,6 @@ class AlertStateEngine {
       forceImmediate: true,
       notificationsEnabled: notificationsEnabled,
       notificationsPaused: notificationsPaused,
-      title: 'Critical system condition',
-      body:
-          'Pulse detected a critical Event Log condition. Open Pulse for details.',
     );
     if (ev.shouldNotify) {
       final slot = _slots[AlertKind.eventLog]!;
@@ -172,8 +158,6 @@ class AlertStateEngine {
     required bool isRecovered,
     required bool notificationsEnabled,
     required bool notificationsPaused,
-    required String title,
-    required String body,
     bool forceImmediate = false,
   }) {
     final slot = _slots[kind]!;
@@ -245,8 +229,6 @@ class AlertStateEngine {
           kind: kind,
           shouldNotify: true,
           phase: AlertPhase.active,
-          title: title,
-          body: body,
         );
       }
       slot.phase = AlertPhase.pending;
@@ -269,8 +251,6 @@ class AlertStateEngine {
         kind: kind,
         shouldNotify: true,
         phase: AlertPhase.active,
-        title: title,
-        body: body,
       );
     }
     return AlertEvaluation(

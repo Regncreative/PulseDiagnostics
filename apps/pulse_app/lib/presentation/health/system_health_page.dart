@@ -60,7 +60,7 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
   final _processInventory = ProcessInventoryStore();
   Timer? _appWindowTimer;
   bool _loading = false;
-  String? _error;
+  LocalText? _error;
   bool _monitoring = false;
   HealthPanelKind? _selectedPanel;
   _HealthList _list = _HealthList.whoUsesWhat;
@@ -297,7 +297,7 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
                   : PulseEmptyState(
                       useBrandIllustration: true,
                       title: 'Could not load system health',
-                      message: _error!,
+                      message: _error!(context.l10n),
                       actionLabel: 'Retry',
                       onAction: _loadHealth,
                     ),
@@ -358,7 +358,7 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
             title: moment.error == null
                 ? 'Loading that moment…'
                 : 'Could not load that moment.',
-            detail: moment.error ?? '',
+            detail: moment.error?.call(context.l10n) ?? '',
           ),
         ],
       );

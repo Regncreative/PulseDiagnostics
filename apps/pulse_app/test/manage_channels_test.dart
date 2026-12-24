@@ -7,6 +7,7 @@ import 'package:pulse/application/channels_controller.dart';
 import 'package:pulse/application/timeline_library_controller.dart';
 import 'package:pulse/features/channels/channel_display.dart';
 import 'package:pulse/ipc/pulse_ipc_client.dart';
+import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/logging/app_logger.dart';
 import 'package:pulse/presentation/timeline/manage_channels_dialog.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
@@ -254,7 +255,7 @@ void main() {
       final c = ChannelsController(ipc: ipc, logger: AppLogger());
       await c.load();
       expect(c.list, isNull);
-      expect(c.error, contains('older than this version'));
+      expect(c.error!(englishTexts), contains('older than this version'));
     });
   });
 

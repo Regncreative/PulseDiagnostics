@@ -42,7 +42,7 @@ class EvtxImportController extends ChangeNotifier {
       );
       return imported;
     } on EvtxImportException catch (e) {
-      logger.warn('EvtxImport', 'Could not open event log file: ${e.message}');
+      logger.warn('EvtxImport', 'Could not open event log file: $e');
       rethrow;
     } finally {
       if (generation == _generation) {

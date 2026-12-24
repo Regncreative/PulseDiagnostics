@@ -89,7 +89,7 @@ class _CrashesPageState extends State<CrashesPage> {
       setState(() => _openedEvent = detail.event);
     } catch (e) {
       if (!mounted) return;
-      PulseSnack.error(context, PulseUserErrors.fromObject(e));
+      PulseSnack.error(context, PulseUserErrors.fromObject(e)(context.l10n));
     } finally {
       if (mounted) setState(() => _openingRecordId = null);
     }
@@ -142,7 +142,7 @@ class _CrashesPageState extends State<CrashesPage> {
                   ? PulseEmptyState(
                       useBrandIllustration: true,
                       title: texts.crashLoadFailed,
-                      message: controller.error!,
+                      message: controller.error!(texts),
                       actionLabel: texts.actionRetry,
                       onAction: controller.load,
                     )
@@ -323,7 +323,7 @@ class _CrashesPageState extends State<CrashesPage> {
     final unreadable = history.unreadableChannels;
     return [
       if (controller.error case final error?)
-        (LucideIcons.triangleAlert, texts.crashRefreshFailed(error)),
+        (LucideIcons.triangleAlert, texts.crashRefreshFailed(error(texts))),
       if (history.truncated) (LucideIcons.info, texts.crashTooMany),
       if (unreadable.isNotEmpty)
         (

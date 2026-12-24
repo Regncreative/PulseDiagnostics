@@ -6,9 +6,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:pulse/application/moment_controller.dart';
+import 'package:pulse/application/service_lifecycle_controller.dart';
+import 'package:pulse/application/settings_controller.dart';
 import 'package:pulse/application/shell_navigation.dart';
 import 'package:pulse/ipc/pulse_ipc_client.dart';
 import 'package:pulse/l10n/l10n.dart';
+import 'package:pulse/platform/pulse_service_scm.dart';
 import 'package:pulse/presentation/components/pulse_top_bar.dart';
 import 'package:pulse/presentation/history/history_day_row.dart';
 import 'package:pulse/presentation/settings/settings_category.dart';
@@ -19,7 +22,7 @@ import 'support/app_fonts.dart';
 
 /// Names, units, and words that Turkish writes like English.
 final _names = RegExp(
-  r'\b(?:Pulse Diagnostics|Windows|English|Türkçe|Disk|Normal|CPU|GPU|PID|'
+  r'\b(?:Pulse Diagnostics|PulseService|Windows|English|Türkçe|Disk|Normal|CPU|GPU|PID|'
   // Units
   'MiB|GB|MB/s|Mbps|'
   // Apps of the sample data
@@ -61,9 +64,11 @@ Future<Set<_ShownText>> _textsOfPages(
     ..debugSetStatusForTest(
       const IpcStatus(state: IpcConnectionState.connecting),
     );
+  final scm = SampleScm();
   await tester.pumpWidget(
     await tester.runAsync(
-          () => sampleApp(ipc, key: UniqueKey(), language: language),
+          () =>
+              sampleApp(ipc, key: UniqueKey(), language: language, scm: scm),
         )
         as Widget,
   );
@@ -139,6 +144,24 @@ Future<Set<_ShownText>> _textsOfPages(
     controller<ShellNavigation>().openSettings(section);
     await settle(tester, seconds: 1);
     collect('Settings, ${section.name}');
+  }
+
+  ipc.debugSetStatusForTest(
+    const IpcStatus(state: IpcConnectionState.disconnected),
+  );
+  await openPage(tester, texts.pageHistory);
+  for (final state in PulseServiceScmState.values) {
+    scm.state = state;
+    controller<ServiceLifecycleController>().refresh();
+    await settle(tester, seconds: 1);
+    collect('PulseService is ${state.name}');
+  }
+
+  controller<SettingsController>().resetOnboarding();
+  await settle(tester, seconds: 1);
+  collect('First start');
+  while (find.text(texts.actionNext).evaluate().isNotEmpty) {
+    await press(find.text(texts.actionNext), 'First start');
   }
 
   // Tear the app down so its timers stop before the test ends.

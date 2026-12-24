@@ -12,6 +12,7 @@ import '../features/reports/report_input.dart';
 import '../features/reports/report_models.dart';
 import '../features/reports/report_pdf.dart';
 import '../ipc/pulse_ipc_client.dart';
+import '../l10n/l10n.dart';
 import '../logging/app_logger.dart';
 import '../platform/export_writer.dart';
 import '../platform/saved_files.dart';
@@ -131,12 +132,12 @@ class ReportsController extends ChangeNotifier {
     }
     if (_makeError != null) return _makeError;
     return switch (_template) {
-      ReportTemplate.crashHistory => crashes.error,
+      ReportTemplate.crashHistory => crashes.error?.call(englishTexts),
       ReportTemplate.timeline => null,
       ReportTemplate.healthSnapshot ||
       ReportTemplate.diagnostics =>
         _readError,
-      _ => inventory.error,
+      _ => inventory.error?.call(englishTexts),
     };
   }
 
@@ -207,7 +208,7 @@ class ReportsController extends ChangeNotifier {
         _pulse = diagnostics.measure();
       }
     } catch (e) {
-      _readError = PulseUserErrors.fromObject(e);
+      _readError = PulseUserErrors.fromObject(e)(englishTexts);
       logger.warn(_scope, 'Reading ${template.name} failed: $e');
     } finally {
       _reading = false;
@@ -333,7 +334,7 @@ class ReportsController extends ChangeNotifier {
       if (_disposed || serial != _makeSerial) return;
       _draft = null;
       _makeError = 'Pulse could not make this report. '
-          '${PulseUserErrors.fromObject(e)}';
+          '${PulseUserErrors.fromObject(e)(englishTexts)}';
       logger.warn(_scope, 'Making ${input.template.name} failed: $e');
     }
     notifyListeners();

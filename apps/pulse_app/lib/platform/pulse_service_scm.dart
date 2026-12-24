@@ -23,15 +23,6 @@ class PulseServiceScmSnapshot {
 
   final PulseServiceScmState state;
   final int? win32Error;
-
-  String get label => switch (state) {
-        PulseServiceScmState.notInstalled => 'Not installed',
-        PulseServiceScmState.stopped => 'Stopped',
-        PulseServiceScmState.startPending => 'Starting…',
-        PulseServiceScmState.stopPending => 'Stopping…',
-        PulseServiceScmState.running => 'Running',
-        PulseServiceScmState.unknown => 'Unknown',
-      };
 }
 
 /// Read-only query of the Windows Service Control Manager.

@@ -239,10 +239,12 @@ class _SampleLocalAi implements LocalAiProvider {
   }
 }
 
-class _RunningScm implements PulseServiceScm {
+/// What Windows says about PulseService.
+class SampleScm implements PulseServiceScm {
+  PulseServiceScmState state = PulseServiceScmState.running;
+
   @override
-  PulseServiceScmSnapshot query() =>
-      const PulseServiceScmSnapshot(state: PulseServiceScmState.running);
+  PulseServiceScmSnapshot query() => PulseServiceScmSnapshot(state: state);
 }
 
 /// What the window of a release build measures, not that of a test.
@@ -279,6 +281,7 @@ Future<Widget> sampleApp(
   SampleIpc ipc, {
   required Key key,
   String? language,
+  SampleScm? scm,
 }) async {
   SharedPreferences.setMockInitialValues({});
   final logger = AppLogger();
@@ -302,7 +305,7 @@ Future<Widget> sampleApp(
   final shellNavigation = ShellNavigation();
   final lifecycle = ServiceLifecycleController(
     logger: logger,
-    scm: _RunningScm(),
+    scm: scm ?? SampleScm(),
   )..refresh();
   return MultiProvider(
     providers: [

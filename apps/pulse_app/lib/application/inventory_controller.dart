@@ -6,6 +6,7 @@ import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../features/inventory/inventory_summary.dart';
 import '../ipc/pulse_ipc_client.dart';
+import '../l10n/l10n.dart';
 import '../logging/app_logger.dart';
 import '../presentation/utils/pulse_user_errors.dart';
 
@@ -59,14 +60,14 @@ class InventoryController extends ChangeNotifier {
   Future<void>? _running;
   bool _pageVisible = false;
   bool _disposed = false;
-  String? _error;
+  LocalText? _error;
   IpcConnectionState _lastState = IpcConnectionState.disconnected;
 
   InventorySummary get summary => _summary;
   bool get loading => _running != null;
 
   /// Why the last attempt stopped; null when it did not.
-  String? get error => _error;
+  LocalText? get error => _error;
 
   InventoryDomainSnapshot? snapshot(InventoryDomainId domain) =>
       _snapshots[domain];

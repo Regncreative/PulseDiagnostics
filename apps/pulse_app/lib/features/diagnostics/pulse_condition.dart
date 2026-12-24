@@ -233,7 +233,7 @@ class PulseCondition {
 
   ({String what, String why})? get _historyProblem {
     final recording = measured.recording;
-    final problem = recording == null ? null : recordingProblemText(recording);
+    final problem = recording == null ? null : recordingProblemText(englishTexts, recording);
     return problem == null
         ? null
         : (what: 'the history has a problem', why: problem);
@@ -460,7 +460,7 @@ class PulseCondition {
       ],
       details: [
         if (_ipc.lastError.isNotEmpty)
-          ('Last problem', PulseUserErrors.fromMessage(_ipc.lastError)),
+          ('Last problem', PulseUserErrors.fromMessage(_ipc.lastError)(englishTexts)),
         if (average != null) ('Usual answer', '${average.toStringAsFixed(1)} ms'),
         if (measured.snapshotMs case final ms?)
           ('Answer with all of this', '${_milliseconds(ms)} ms'),

@@ -3488,5 +3488,456 @@
   "actionOk": "OK",
   "@actionOk": {
     "description": "Button that closes a message."
+  },
+  "serviceNotInstalled": "PulseService is not installed",
+  "@serviceNotInstalled": {
+    "description": "When PulseService does not run. Title."
+  },
+  "serviceNotRegistered": "PulseService is not registered",
+  "@serviceNotRegistered": {
+    "description": "When PulseService does not run. Title in the Microsoft Store edition."
+  },
+  "serviceIsStopped": "PulseService is stopped",
+  "@serviceIsStopped": {
+    "description": "When PulseService does not run. Title."
+  },
+  "serviceIsStarting": "PulseService is starting…",
+  "@serviceIsStarting": {
+    "description": "When PulseService does not run. Title."
+  },
+  "serviceIsStopping": "PulseService is stopping…",
+  "@serviceIsStopping": {
+    "description": "When PulseService does not run. Title."
+  },
+  "serviceIsRunning": "PulseService is running",
+  "@serviceIsRunning": {
+    "description": "Title."
+  },
+  "serviceIsUnknown": "PulseService is not available",
+  "@serviceIsUnknown": {
+    "description": "When PulseService does not run. Title when Windows did not tell the state."
+  },
+  "serviceNotInstalledNote": "Pulse needs its Windows service to observe Event Log activity on this PC. The service is not registered yet — repair the install to continue.",
+  "@serviceNotInstalledNote": {
+    "description": "When PulseService does not run. "
+  },
+  "serviceNotRegisteredNote": "The Microsoft Store package registers PulseService automatically. If it is missing, repair or reinstall Pulse Diagnostics from the Store.",
+  "@serviceNotRegisteredNote": {
+    "description": "When PulseService does not run. "
+  },
+  "serviceIsStoppedNote": "Pulse is ready, but PulseService is not running. Timeline, System Health, and Diagnostics need the service to connect over a local named pipe.",
+  "@serviceIsStoppedNote": {
+    "description": "When PulseService does not run. "
+  },
+  "serviceIsStartingNote": "Windows is starting PulseService. Pulse will connect automatically when it is ready.",
+  "@serviceIsStartingNote": {
+    "description": "When PulseService does not run. "
+  },
+  "serviceIsStoppingNote": "Windows is stopping PulseService. Timeline and Health will go offline until it runs again.",
+  "@serviceIsStoppingNote": {
+    "description": "When PulseService does not run. "
+  },
+  "serviceIsRunningNote": "PulseService is running. If the app still shows Offline, wait a moment for the local connection.",
+  "@serviceIsRunningNote": {
+    "description": "When PulseService does not run. "
+  },
+  "serviceIsUnknownNote": "Pulse could not determine the Windows service state. You can try starting PulseService, or open Diagnostics for more detail.",
+  "@serviceIsUnknownNote": {
+    "description": "When PulseService does not run. "
+  },
+  "serviceIsUnknownStoreNote": "Pulse could not determine the packaged service state. Try Start, or repair the app from the Microsoft Store.",
+  "@serviceIsUnknownStoreNote": {
+    "description": "When PulseService does not run. In the Microsoft Store edition."
+  },
+  "serviceRepairInstall": "Repair / Install service",
+  "@serviceRepairInstall": {
+    "description": "Button that installs PulseService again."
+  },
+  "serviceStart": "Start PulseService",
+  "@serviceStart": {
+    "description": "Button."
+  },
+  "serviceStarted": "PulseService started. Connecting…",
+  "@serviceStarted": {
+    "description": "Shown after the action."
+  },
+  "serviceStopped": "PulseService stopped. Timeline and Health are offline until it starts again.",
+  "@serviceStopped": {
+    "description": "Shown after the action."
+  },
+  "serviceRestarted": "PulseService restarted. Reconnecting…",
+  "@serviceRestarted": {
+    "description": "Shown after the action."
+  },
+  "serviceInstalled": "PulseService installed and started. Connecting…",
+  "@serviceInstalled": {
+    "description": "Shown after the action."
+  },
+  "serviceStopAsk": "Stop PulseService?",
+  "@serviceStopAsk": {
+    "description": "Question before the action."
+  },
+  "serviceStopAskNote": "Timeline and System Health will go offline until the service starts again.",
+  "@serviceStopAskNote": {
+    "description": "Question before the action."
+  },
+  "serviceStopConfirm": "Stop service",
+  "@serviceStopConfirm": {
+    "description": "Button of the question."
+  },
+  "serviceRestartAsk": "Restart PulseService?",
+  "@serviceRestartAsk": {
+    "description": "Question before the action."
+  },
+  "serviceRestartAskNote": "Pulse will disconnect briefly while Windows restarts the service.",
+  "@serviceRestartAskNote": {
+    "description": "Question before the action."
+  },
+  "serviceRestartConfirm": "Restart service",
+  "@serviceRestartConfirm": {
+    "description": "Button of the question."
+  },
+  "actionRepairInstall": "Repair / Install",
+  "@actionRepairInstall": {
+    "description": "Button that installs PulseService again."
+  },
+  "actionStart": "Start",
+  "@actionStart": {
+    "description": "Button that starts PulseService."
+  },
+  "actionRestart": "Restart",
+  "@actionRestart": {
+    "description": "Button that restarts PulseService."
+  },
+  "actionStop": "Stop",
+  "@actionStop": {
+    "description": "Button that stops PulseService."
+  },
+  "errorServiceAction": "{action, select, start{Could not start PulseService (exit code {code}).} stop{Could not stop PulseService (exit code {code}).} restart{Could not restart PulseService (exit code {code}).} other{Could not install PulseService (exit code {code}).}} Approve UAC if prompted, or reinstall Pulse.",
+  "@errorServiceAction": {
+    "description": "Error message. ",
+    "placeholders": {
+      "action": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "errorNotInstalled": "PulseService is not installed. Use Repair / Install service.",
+  "@errorNotInstalled": {
+    "description": "Error message. "
+  },
+  "errorNotRegistered": "PulseService is not registered by this Store package. Repair or reinstall Pulse Diagnostics from the Microsoft Store.",
+  "@errorNotRegistered": {
+    "description": "Error message. "
+  },
+  "errorStoreInstall": "Repair / Install is not available for the Microsoft Store edition. PulseService is registered by the package. Repair the app from the Store if needed.",
+  "@errorStoreInstall": {
+    "description": "Error message. "
+  },
+  "errorServiceFileMissing": "PulseService.exe is missing from the install folder. Reinstall Pulse, then try Repair / Install service.",
+  "@errorServiceFileMissing": {
+    "description": "Error message. "
+  },
+  "errorApprovalCancelled": "The administrator prompt was cancelled. PulseService was not changed.",
+  "@errorApprovalCancelled": {
+    "description": "Error message. "
+  },
+  "errorApprovalBlocked": "Windows blocked the administrator request (error 5). A security policy or security software may be preventing Pulse from controlling PulseService. You can use Services (services.msc) instead.",
+  "@errorApprovalBlocked": {
+    "description": "Error message. "
+  },
+  "errorApprovalFailed": "Windows could not start the action (error {code}).",
+  "@errorApprovalFailed": {
+    "description": "Error message. ",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "errorActionUnknown": "Windows did not report whether the action worked. Check whether PulseService is running.",
+  "@errorActionUnknown": {
+    "description": "Error message. "
+  },
+  "errorActionTimeout": "PulseService control timed out. Check Services (services.msc) or try again.",
+  "@errorActionTimeout": {
+    "description": "Error message. "
+  },
+  "errorTimeout": "The service took too long to respond. Pulse will keep trying.",
+  "@errorTimeout": {
+    "description": "Error message. "
+  },
+  "errorServiceOffline": "PulseService is offline. Start it to resume observation.",
+  "@errorServiceOffline": {
+    "description": "Error message. "
+  },
+  "errorVersions": "Pulse and PulseService protocol versions do not match.",
+  "@errorVersions": {
+    "description": "Error message. "
+  },
+  "errorChannel": "That channel is not available in this build.",
+  "@errorChannel": {
+    "description": "Error message. About an event log."
+  },
+  "errorBusy": "Wait for the current action to finish.",
+  "@errorBusy": {
+    "description": "Error message. "
+  },
+  "errorOther": "Something went wrong talking to PulseService.",
+  "@errorOther": {
+    "description": "Error message. "
+  },
+  "exportFolderRefused": "Windows did not let Pulse write to {folder} ({reason}). If Controlled folder access is on, allow Pulse in Windows Security → Ransomware protection, or choose another export folder in Settings.",
+  "@exportFolderRefused": {
+    "description": "Error message. {reason} is such as Windows error 5.",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "exportNoDownloads": "Windows did not report a Downloads folder. Choose an export folder in Settings.",
+  "@exportNoDownloads": {
+    "description": "Error message. "
+  },
+  "exportDownloadsRefused": "Windows did not let Pulse save the export to Downloads ({reason}). Choose an export folder in Settings.",
+  "@exportDownloadsRefused": {
+    "description": "Error message. {reason} is such as Windows error 5.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "windowsError": "Windows error {code}",
+  "@windowsError": {
+    "description": "Reason in an error message.",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "logFileServiceMissing": "PulseService.exe is missing from the Pulse install folder, so the file cannot be read. Repair Pulse with the installer.",
+  "@logFileServiceMissing": {
+    "description": "Error message. Opening an exported event log."
+  },
+  "logFileTimeout": "Reading the file took too long. Try a smaller export.",
+  "@logFileTimeout": {
+    "description": "Error message. Opening an exported event log."
+  },
+  "logFileUnreadable": "Windows could not read this file as an event log.",
+  "@logFileUnreadable": {
+    "description": "Error message. Opening an exported event log."
+  },
+  "logFileFailed": "Pulse could not read the file (exit code {code}).",
+  "@logFileFailed": {
+    "description": "Error message. Opening an exported event log.",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "logFileDamaged": "The import result was damaged: {detail}",
+  "@logFileDamaged": {
+    "description": "Error message. Opening an exported event log. {detail} is in English.",
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "updateStatus": "GitHub answered with status {status}. Try again later.",
+  "@updateStatus": {
+    "description": "Error message. Looking for a new version.",
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "updateTimeout": "GitHub did not answer in time. Check the internet connection.",
+  "@updateTimeout": {
+    "description": "Error message. Looking for a new version."
+  },
+  "updateNoConnection": "Could not reach GitHub. Check the internet connection.",
+  "@updateNoConnection": {
+    "description": "Error message. Looking for a new version."
+  },
+  "updateNotSecure": "A secure connection to GitHub could not be made.",
+  "@updateNotSecure": {
+    "description": "Error message. Looking for a new version."
+  },
+  "updateUnreachable": "Could not reach GitHub ({detail}).",
+  "@updateUnreachable": {
+    "description": "Error message. Looking for a new version. {detail} is in English.",
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "updateUnreadable": "GitHub sent an unexpected answer.",
+  "@updateUnreadable": {
+    "description": "Error message. Looking for a new version."
+  },
+  "updateUnknownVersion": "The latest release tag \"{tag}\" is not a version Pulse understands.",
+  "@updateUnknownVersion": {
+    "description": "Error message. Looking for a new version.",
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "recordingRefused": "PulseService could not do that. {reason}",
+  "@recordingRefused": {
+    "description": "Error message. Turning the history on or off, or deleting it.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "tryAgain": "Try again.",
+  "@tryAgain": {
+    "description": "Error message. After a sentence that says what failed."
+  },
+  "recordingUnavailable": "This version of Windows lacks a part that the history needs. Everything else works.",
+  "@recordingUnavailable": {
+    "description": "Why no history is recorded."
+  },
+  "recordingFolderOpen": "Pulse could not keep other users out of the history folder, so it does not record. An administrator can look at %ProgramData%\\Pulse\\history.",
+  "@recordingFolderOpen": {
+    "description": "Why no history is recorded."
+  },
+  "recordingCannotWrite": "The history cannot be written right now, for example because the disk is full. Pulse tries again every 10 minutes.",
+  "@recordingCannotWrite": {
+    "description": "Why no history is recorded."
+  },
+  "recordingDamaged": "The older history was damaged and could not be read. Pulse started a new one.",
+  "@recordingDamaged": {
+    "description": "Why older history is missing."
+  },
+  "alertCpu": "High CPU usage",
+  "@alertCpu": {
+    "description": "Title of a notification."
+  },
+  "alertCpuNote": "CPU usage has remained above the critical threshold.",
+  "@alertCpuNote": {
+    "description": "Text of a notification."
+  },
+  "alertMemory": "Critical memory usage",
+  "@alertMemory": {
+    "description": "Title of a notification."
+  },
+  "alertMemoryNote": "Available memory is critically low.",
+  "@alertMemoryNote": {
+    "description": "Text of a notification."
+  },
+  "alertCondition": "Critical system condition",
+  "@alertCondition": {
+    "description": "Title of a notification."
+  },
+  "alertHealthNote": "Pulse detected a critical system condition. Open Pulse for details.",
+  "@alertHealthNote": {
+    "description": "Text of a notification."
+  },
+  "alertEventNote": "Pulse detected a critical Event Log condition. Open Pulse for details.",
+  "@alertEventNote": {
+    "description": "Text of a notification."
+  },
+  "trayOpen": "Open {app}",
+  "@trayOpen": {
+    "description": "Menu of the icon beside the clock. {app} is Pulse Diagnostics.",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "trayExit": "Exit {app}",
+  "@trayExit": {
+    "description": "Menu of the icon beside the clock. {app} is Pulse Diagnostics.",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "trayDashboard": "Dashboard",
+  "@trayDashboard": {
+    "description": "Menu of the icon beside the clock. Opens System Health."
+  },
+  "trayProcesses": "Processes",
+  "@trayProcesses": {
+    "description": "Menu of the icon beside the clock."
+  },
+  "trayHardware": "Hardware",
+  "@trayHardware": {
+    "description": "Menu of the icon beside the clock."
+  },
+  "trayStorage": "Storage",
+  "@trayStorage": {
+    "description": "Menu of the icon beside the clock."
+  },
+  "trayNetwork": "Network",
+  "@trayNetwork": {
+    "description": "Menu of the icon beside the clock."
+  },
+  "trayEvents": "Event Logs",
+  "@trayEvents": {
+    "description": "Menu of the icon beside the clock. Opens the Timeline."
+  },
+  "trayPause": "Pause Notifications",
+  "@trayPause": {
+    "description": "Menu of the icon beside the clock."
+  },
+  "trayBackground": "Background Mode",
+  "@trayBackground": {
+    "description": "Menu of the icon beside the clock."
+  },
+  "introTitle": "Welcome to Pulse",
+  "@introTitle": {
+    "description": "First start of Pulse."
+  },
+  "introNote": "See what Windows is really doing — observation only, no cloud.",
+  "@introNote": {
+    "description": "First start of Pulse."
+  },
+  "introTimeline": "See what Windows is doing in plain language — service starts, warnings, and recoveries as a readable event stream.",
+  "@introTimeline": {
+    "description": "First start of Pulse."
+  },
+  "introHealth": "Watch live CPU, memory, GPU, disk, and network — aligned with Task Manager where Windows APIs allow.",
+  "@introHealth": {
+    "description": "First start of Pulse."
+  },
+  "introDiagnostics": "When something looks off, check service status, IPC health, and the event pipeline — all data stays on this PC.",
+  "@introDiagnostics": {
+    "description": "First start of Pulse."
+  },
+  "introService": "Pulse observes through a local Windows service. If Timeline looks Offline after launch, start PulseService from the app — no Services.msc needed.",
+  "@introService": {
+    "description": "First start of Pulse."
+  },
+  "actionSkip": "Skip",
+  "@actionSkip": {
+    "description": "Button that ends the introduction."
+  },
+  "actionNext": "Next",
+  "@actionNext": {
+    "description": "Button to the next part of the introduction."
+  },
+  "actionGetStarted": "Get started",
+  "@actionGetStarted": {
+    "description": "Last button of the introduction."
   }
 }
