@@ -31,7 +31,14 @@ Never log secrets, full sensitive command lines, or Level 3 XML dumps in routine
 
 ## Rotation
 
-Daily; retain ~14 days; size caps as before.
+One file per UTC day, kept for 14 days. The age comes from the date in the file name.
+
+| Component | Limit | Old files are deleted |
+|-----------|-------|-----------------------|
+| Service | `kServiceLogRetention` in `logging/logger.hpp` | When the service starts and with the first line of a new day |
+| App | `kAppLogRetentionDays` in `logging/app_log_file.dart` | When the app starts |
+
+The service deletes only ordinary files directly in its log folder that are named exactly `pulse-service-YYYY-MM-DD.jsonl` with a valid date. Other files, subfolders, links and other reparse points stay. When a file cannot be deleted, the service logs it once, keeps running and tries again the next time.
 
 ---
 

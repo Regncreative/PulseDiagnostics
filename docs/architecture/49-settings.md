@@ -56,9 +56,9 @@ A new switch: add the field, its key, `set…`, `toMap`, `applyFromMap` and `res
 
 ## Limitations
 
-- The log of PulseService in `%ProgramData%\Pulse\logs` is not deleted by age, only the one of the app. The page says so.
+- App and service each delete their own log after 14 days ([13](13-logging.md)). The two limits, `kAppLogRetentionDays` and `kServiceLogRetention`, are set apart; the page shows the one of the app.
 - *Load settings from a file* takes over what the file holds and leaves the rest as it is.
 
 ## Future improvements
 
-- Deleting old log files of PulseService, as the app does with its own.
+- One limit for both logs: PulseService could send its own, so that the page never shows a number from the app for a file of the service.

@@ -247,11 +247,11 @@ class _PrivacySettingsState extends State<PrivacySettings> {
     final folder = AppLogFile.defaultDirectory();
     return KeptData(
       name: 'The log of Pulse',
-      detail: 'What Pulse did, to find faults. The part of the app goes after '
-          '$kAppLogRetentionDays days, the part of the service stays',
+      // PulseService keeps its part for the same time (kServiceLogRetention).
+      detail: 'What Pulse did, to find faults. Deleted after '
+          '$kAppLogRetentionDays days',
       amount: 'Log files',
       fromUnixMs: 0,
-      isKeptOn: true,
       actions: [
         _folderButton(folder?.existsSync() ?? false ? folder?.path : null),
       ],

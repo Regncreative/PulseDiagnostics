@@ -16,6 +16,7 @@ import 'package:pulse/application/timeline_session_controller.dart';
 import 'package:pulse/application/update_check_controller.dart';
 import 'package:pulse/assistant/local_ai_provider.dart';
 import 'package:pulse/ipc/pulse_ipc_client.dart';
+import 'package:pulse/logging/app_log_file.dart';
 import 'package:pulse/logging/app_logger.dart';
 import 'package:pulse/platform/export_writer.dart';
 import 'package:pulse/platform/github_release_client.dart';
@@ -345,6 +346,10 @@ void main() {
       ]) {
         expect(find.text(name), findsWidgets, reason: name);
       }
+      expect(
+        find.textContaining('Deleted after $kAppLogRetentionDays days'),
+        findsOneWidget,
+      );
       expect(find.text('4.0 KiB'), findsOneWidget);
       expect(find.text('None yet'), findsOneWidget);
       expect(
