@@ -474,34 +474,42 @@ class _AppShellState extends State<AppShell> {
       },
       child: Focus(
         autofocus: true,
-        child: Scaffold(
-          backgroundColor: PulseTokens.canvas,
-          body: AssistantHost(
-            child: Column(
-              children: [
-                PulseTopBar(
-                  selectedIndex: _index,
-                  onSelected: _selectPage,
-                  pages: [
-                    for (final page in _pagesByName) _navItem(texts, page),
-                  ],
-                  settingsPage: _navItem(texts, PulseShellPages.settings),
-                  status: const _ServiceStatus(),
-                  onOpenSearch: () => _openCommandPalette(),
-                  onCycleTheme: () =>
-                      context.read<SettingsController>().cycleThemeMode(),
-                  themeLabel: themeLabel,
-                ),
-                const HistoryNotice(),
-                Expanded(
-                  // Keep every page Element alive. AnimatedSwitcher was
-                  // fading through a transparent frame (canvas flash)
-                  // and disposing Inventory on every leave.
-                  child: ShellPageStack(index: _index, pages: _pages),
-                ),
-                if (_pagesWithTimeBar.contains(_index))
-                  _TimeBar(onTimeline: _index == PulseShellPages.timeline),
-              ],
+        // Without this, the node of Focus takes in every loose text of the
+        // window: a screen reader hears the logo, the state of PulseService and
+        // the headline of the page as one heading. What is on the page then
+        // also decides which nodes the top bar has, and Flutter before 3.50
+        // corrupts the tree when that changes (flutter/flutter#190431).
+        child: Semantics(
+          explicitChildNodes: true,
+          child: Scaffold(
+            backgroundColor: PulseTokens.canvas,
+            body: AssistantHost(
+              child: Column(
+                children: [
+                  PulseTopBar(
+                    selectedIndex: _index,
+                    onSelected: _selectPage,
+                    pages: [
+                      for (final page in _pagesByName) _navItem(texts, page),
+                    ],
+                    settingsPage: _navItem(texts, PulseShellPages.settings),
+                    status: const _ServiceStatus(),
+                    onOpenSearch: () => _openCommandPalette(),
+                    onCycleTheme: () =>
+                        context.read<SettingsController>().cycleThemeMode(),
+                    themeLabel: themeLabel,
+                  ),
+                  const HistoryNotice(),
+                  Expanded(
+                    // Keep every page Element alive. AnimatedSwitcher was
+                    // fading through a transparent frame (canvas flash)
+                    // and disposing Inventory on every leave.
+                    child: ShellPageStack(index: _index, pages: _pages),
+                  ),
+                  if (_pagesWithTimeBar.contains(_index))
+                    _TimeBar(onTimeline: _index == PulseShellPages.timeline),
+                ],
+              ),
             ),
           ),
         ),

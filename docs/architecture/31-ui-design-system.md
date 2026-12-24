@@ -119,6 +119,7 @@ Each resource has one color on every page (`PulseThemeData.resources`, read thro
 ## Accessibility & reduced motion
 
 - **Top bar / command palette:** page buttons and the palette search field expose `Semantics` labels for screen readers and automation.
+- **Shell:** `AppShell` puts `Semantics(explicitChildNodes: true)` below its `Focus`, so the top bar and the page do not merge into one node as large as the window. `test/shell_semantics_test.dart` checks it.
 - **Focus:** primary `PulseButton`s wrap with `PulseFocus` (Windows-style focus ring) for keyboard users.
 - **Text size:** Settings → Look → Text size (`textScale` 0.9–1.3) multiplies with *Closer rows* in `PulseApp`’s `MediaQuery` builder. *Closer rows* also sets `PulseThemeScope.closeRows`, which long lists use for the height of their rows.
 - **Reduced motion:** `SettingsController.animationsEnabled` sets `MediaQuery.disableAnimations`. Page transitions (`AppShell` `AnimatedSwitcher`), command palette fade/scale, `PulseSection` expand, and the page selection honor that flag (duration → `Duration.zero`). Prefer `MediaQuery.disableAnimationsOf(context)` over ad-hoc checks.
