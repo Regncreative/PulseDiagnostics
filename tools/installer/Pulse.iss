@@ -111,6 +111,10 @@ Type: files; Name: "{app}\PulseMCP.cmd"
 Type: filesandordirs; Name: "{app}\runtime"
 Type: filesandordirs; Name: "{app}\mcp"
 Type: files; Name: "{app}\docs\guides\ai-integration.md"
+; Pictures of the old logo, which the app no longer uses since 1.7.
+Type: files; Name: "{app}\data\flutter_assets\assets\branding\mark.svg"
+Type: files; Name: "{app}\data\flutter_assets\assets\branding\mark.png"
+Type: files; Name: "{app}\data\flutter_assets\assets\branding\app_icon_mono.svg"
 ; Shortcuts from 1.6.0 and earlier, when the app was called Pulse. Another
 ; app can be called Pulse too, so a shortcut is only removed when it opens a
 ; file in this install folder.
