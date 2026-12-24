@@ -1,8 +1,10 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pulse/app/theme/pulse_theme.dart';
 import 'package:pulse/presentation/components/pulse_top_bar.dart';
+import 'package:pulse_protocol/pulse_constants.dart';
 
 const _pages = [
   PulseNavItem(label: 'Timeline', pageIndex: 0, shortcut: 'Ctrl+1'),
@@ -37,6 +39,7 @@ void main() {
     double width = 1440,
     int selected = 0,
     double textScale = 1,
+    Color? accent,
   }) async {
     final opened = <int>[];
     tester.view.physicalSize = Size(width, 800);
@@ -44,7 +47,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
-        theme: PulseTheme.dark(),
+        theme: PulseTheme.dark(accent: accent),
         builder: (context, child) => MediaQuery.withClampedTextScaling(
           minScaleFactor: textScale,
           maxScaleFactor: textScale,
@@ -111,6 +114,23 @@ void main() {
     }
     tester.semantics.tap(find.semantics.byLabel('Settings'));
     expect(opened, [5]);
+    semantics.dispose();
+  });
+
+  testWidgets('the logo keeps its own colors with every accent', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpBar(tester, accent: PulseThemeData.accentBlue);
+    final logo = tester.widget<SvgPicture>(
+      find.descendant(
+        of: find.byType(PulseTopBar),
+        matching: find.byType(SvgPicture),
+      ),
+    );
+    expect(logo.colorFilter, isNull);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel(kProductName)),
+      isSemantics(label: kProductName, isImage: true),
+    );
     semantics.dispose();
   });
 }

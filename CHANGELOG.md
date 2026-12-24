@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **New logo**: nine squares, brighter where more happened. It keeps its lime green when you pick another accent color.
 - The pages stand by name in one row at the top of the window, with search, theme and settings beside them. They were icons at the left edge, and an icon alone does not tell what a page is. Names that do not fit, for example with large text, move into a *More* menu. The shortcuts stay the same.
 - System Health starts with a sentence that says what the PC is doing and which app is behind it. Below it, one row each for processor, memory, disk, network and graphics card shows its value, its last minute and the app that uses the most. The busiest one is open and lists more apps, a click opens another, and an app leads to its processes. A picked moment looks the same, so now and then can be compared. *All apps and services* lists everything that runs with its use of all five, sorted by any of them. Values of apps are averages over five seconds, so the lists stay readable.
 - Charts keep one color per resource and a fixed scale with its maximum written beside it. They changed color with the load, and some stretched small values over the whole height.

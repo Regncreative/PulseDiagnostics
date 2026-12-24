@@ -45,7 +45,7 @@ class PulseEmptyState extends StatelessWidget {
                   return Transform.scale(scale: scale, child: child);
                 },
                 child: useBrandIllustration || icon == null
-                    ? const PulseBrandMark(size: 96)
+                    ? const PulseBrandMark()
                     : _IconPlate(icon: icon!),
               ),
               const SizedBox(height: PulseTokens.spaceLg),
@@ -103,40 +103,20 @@ class _IconPlate extends StatelessWidget {
   }
 }
 
-/// Official Pulse tile for empty / onboarding surfaces.
+/// The Pulse logo. It keeps its own colors with every theme and accent, so that
+/// it looks like the icon on the taskbar.
+///
+/// The drawing has whole numbers in a 28 px box: multiples of 28 stay sharp.
 class PulseBrandMark extends StatelessWidget {
-  const PulseBrandMark({super.key, this.size = 96});
+  const PulseBrandMark({super.key, this.size = 56});
 
   final double size;
 
   @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: size,
-      height: size,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Container(
-            width: size * 0.92,
-            height: size * 0.92,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: PulseTokens.accent.withValues(alpha: 0.12),
-              ),
-            ),
-          ),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(size * 0.18),
-            child: SvgPicture.asset(
-              'assets/branding/app_icon.svg',
-              width: size * 0.62,
-              height: size * 0.62,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SvgPicture.asset(
+        'assets/branding/app_icon.svg',
+        width: size,
+        height: size,
+        excludeFromSemantics: true,
+      );
 }

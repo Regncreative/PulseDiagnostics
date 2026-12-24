@@ -1,15 +1,15 @@
 # Branding
 
-Pulse visual identity lives here.
+The Pulse logo as vector files. [`docs/branding/BRANDING.md`](../docs/branding/BRANDING.md) describes the logo and how to use it.
 
 | Path | Contents |
 |---|---|
-| [`logo/`](logo/) | Master SVG sources |
-| [`generated/`](generated/) | Raster exports (PNG, ICO) |
-| [`../docs/branding/BRANDING.md`](../docs/branding/BRANDING.md) | Brand guidelines |
+| [`logo/app_icon.svg`](logo/app_icon.svg) | Logo |
+| [`logo/app_icon_mono.svg`](logo/app_icon_mono.svg) | Logo in one color; takes the text color |
 
-Regenerate rasters after logo edits:
+Both are generated. To change the logo, edit `tools/branding/pulse_logo.py` and run:
 
 ```bash
-python tools/scripts/generate_brand_icons.py
+python tools/branding/make_app_icons.py
+python tools/installer/make_wizard_images.py
 ```

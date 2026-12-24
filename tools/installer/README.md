@@ -37,7 +37,7 @@ To add a language: its `.isl` file in `[Languages]`, a line for each of `[Custom
 ## Branding
 
 The wizard uses the Midnight look (forced dark style, `#08080A` background,
-lime Pulse mark). Images live in `branding/` and are generated, not drawn by
+Pulse logo). Images live in `branding/` and are generated, not drawn by
 hand:
 
 ```powershell
@@ -45,4 +45,5 @@ python tools\installer\make_wizard_images.py
 ```
 
 The script writes one side-panel and one small image per DPI scale (100–250 %)
-from the app's theme colors and bundled Geist font (requires Pillow).
+from the app's theme colors, the logo in `tools/branding/pulse_logo.py` and the
+bundled Geist font (requires Pillow).

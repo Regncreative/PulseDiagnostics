@@ -2,122 +2,104 @@
 
 **Product:** Pulse  
 **Company:** Regn Creative  
-**Document version:** 1.0  
-**Date:** 2026-07-27
+**Document version:** 2.0  
+**Date:** 2026-12-24
 
 ---
 
-## Logo concept
+## Logo
 
-**Name:** Telemetry Peak
+**Name:** Busy moments
 
-Pulse’s mark is a precise activity spike on a calibrated baseline, with a sample node at the apex.
+Nine squares, three by three. Each stands for a moment, and it is brighter the more happened in it. This is what Pulse shows: when the PC was busy, and when it was quiet.
 
-It communicates:
+The bright squares rise like the peak of the logo before it (*Telemetry Peak*, until 1.6).
 
-- System activity and monitoring
-- Live signal / telemetry
-- Diagnostic sampling
-- Precision
-
-It deliberately avoids medical hearts, ECG clichés, shields, bugs, and magnifying glasses.
-
-The geometry is intended to feel at home next to Windows system utilities (Task Manager, Dev Home, PowerToys): flat, crisp, and recognizable at small sizes.
+It avoids medical hearts, ECG lines, shields, bugs and magnifying glasses.
 
 ### Concepts considered
 
 | Concept | Verdict |
 |---|---|
-| Histogram bars | Clear but generic “analytics” |
-| Crosshair / scope | Too instrument-like |
-| Letter “P” spike | Less distinctive at 16px |
-| **Telemetry Peak** | Chosen — readable, unique, monochrome-safe |
+| One dark sign on a lime tile: flowing or angular P, bars, hill, ring, thicker peak | Too close to the logo before it |
+| Ring with a dot, rings, folded P, cat | Less about what Pulse shows |
+| The grid without quiet squares, as a P, as a glow or as dots | The first version says *some moments are quiet* |
+| **Busy moments** | Chosen by the maintainer |
 
 ---
 
 ## Geometry
 
-Design grid: **32 × 32** units.
+Design grid: **28 × 28** units.
 
-App icon tile:
+- Squares of 8 units, corner radius 2.4, gaps of 2
+- No tile and no margin: the squares reach the edge of the picture
 
-- Rounded square, corner radius ≈ **22%** of edge (~7u on 32u)
-- Tile fill: `#1B1F24`
-- Mark stroke: `#60CDFF`
-- Baseline at y = 22
-- Peak apex at (14, 8)
-- Sample node radius ≈ 2.1u
-
-Mark-only (in-app chrome) uses the same polyline without the tile, for use on dark UI surfaces.
-
-Safe area: keep **≥ 6.25%** padding inside the icon canvas (2u on 32u). Do not place competing marks in the corner radius zones.
+| | Left | Middle | Right |
+|---|---|---|---|
+| **Top** | quiet | busy | quiet |
+| **Middle** | quiet | busy | some |
+| **Bottom** | some | busy | little |
 
 ---
 
 ## Color palette
 
-| Role | Hex | Usage |
-|---|---|---|
-| Accent | `#60CDFF` | Logo mark, Windows Fluent accent |
-| Tile | `#1B1F24` | App icon background |
-| On-accent | `#001B26` | Text/icons on accent fills |
-| Mono light | `#FFFFFF` | Dark backgrounds / taskbar mono |
-| Mono dark | `#000000` | Light backgrounds |
+| Shade | Hex |
+|---|---|
+| Busy | `#C8F04A`, the default accent of the app |
+| Some activity | `#8CCB2B` |
+| Little activity | `#3F6B1C` |
+| Quiet | `#303238` |
 
-Maximum two colors in the primary logo lockup (tile + accent). Monochrome variants are single-color.
+The colors are fixed. The accent a user picks in Settings changes the app, not the logo, so the logo in the window is the one on the taskbar. The one-color version tells the shades apart by opacity: 100, 65, 35 and 15 %.
 
 ---
 
-## Icon sizing rules
+## Sizes
 
-| Size | Use |
-|---|---|
-| 16px | Title bar, dense lists |
-| 24px | Small toolbar |
-| 32px | Sidebar, Start menu small |
-| 48–64px | Explorer medium |
-| 128px | Installer, store tiles |
-| 256px | Taskbar / jumplist high-DPI |
-| 512px | Master marketing / store source |
+Pictures are drawn for each size with edges on whole pixels, not scaled down from a large one. Below 20 px the quiet squares are left out, because they only blur the picture there.
 
-At **16px**, favor stroke weight ≥ 2px equivalent and keep the sample node; do not add secondary ornament.
+`app_icon.ico` holds every size Windows uses between 100 and 400 % scaling ([Construct your Windows app's icon](https://learn.microsoft.com/en-us/windows/apps/design/iconography/app-icon-construction)): 16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96 and 256 px, and 128 px. The Store package is the exception: its packaging tool scales `app_icon_512.png` itself.
+
+In the app the logo is an SVG. It is sharp at 28 px and its multiples.
 
 ---
 
 ## Files
 
+`tools/branding/pulse_logo.py` is the one place that knows the shape and the colors. Everything else is generated.
+
 | Path | Purpose |
 |---|---|
-| `branding/logo/app_icon.svg` | Master vector (tile + mark) |
-| `branding/logo/mark.svg` | Mark-only vector |
-| `branding/logo/app_icon_mono.svg` | Monochrome tile |
-| `branding/generated/*` | Generated PNG + ICO |
-| `apps/pulse_app/assets/branding/*` | Flutter runtime assets |
-| `apps/pulse_app/windows/runner/resources/app_icon.ico` | Windows executable / taskbar |
+| `branding/logo/app_icon.svg` | Vector logo |
+| `branding/logo/app_icon_mono.svg` | Vector logo in one color |
+| `apps/pulse_app/assets/branding/*` | Top bar, tray, README and Store package |
+| `apps/pulse_app/windows/runner/resources/app_icon.ico` | `Pulse.exe`, taskbar and shortcuts |
+| `tools/installer/branding/*` | Pictures of Setup |
 
-Regenerate rasters:
+After a change of `pulse_logo.py`:
 
 ```bash
-python tools/scripts/generate_brand_icons.py
+python tools/branding/make_app_icons.py
+python tools/installer/make_wizard_images.py
 ```
 
 ---
 
-## Usage examples
+## Usage
 
 **Do**
 
-- Use `app_icon.svg` / ICO for the Windows executable and taskbar
-- Use `mark.svg` in the custom title bar and empty states
-- Keep ample clear space around the mark (≈ half the mark height)
-- Prefer accent on dark surfaces to match Windows 11 dark mode
+- Use `PulseBrandMark` in the app
+- Keep clear space of at least one square around the logo
+- Prefer dark surfaces
 
 **Don’t**
 
-- Add gradients, shadows, or outlines to the logo
-- Stretch or rotate the mark
-- Place the mark on busy photography without a solid tile
-- Recolor to arbitrary brand palettes outside the approved pair
+- Add a tile, gradients, shadows or outlines
+- Stretch, rotate or recolor the logo, or change which squares are bright
+- Place it on photos
 
 ---
 

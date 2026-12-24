@@ -1,4 +1,3 @@
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pulse_protocol/pulse_constants.dart';
@@ -6,6 +5,7 @@ import 'package:window_manager/window_manager.dart';
 
 import '../../app/theme/pulse_theme.dart';
 import '../../l10n/l10n.dart';
+import 'pulse_empty_state.dart';
 import 'safe_hover.dart';
 
 /// One page in the top bar.
@@ -68,8 +68,7 @@ class PulseTopBar extends StatefulWidget {
 }
 
 class _PulseTopBarState extends State<PulseTopBar> with WindowListener {
-  static const double _markTileSize = 32;
-  static const double _markSize = 20;
+  static const double _markSize = 28;
 
   bool _maximized = false;
   bool _focused = true;
@@ -200,22 +199,7 @@ class _PulseTopBarState extends State<PulseTopBar> with WindowListener {
   Widget _mark() => Semantics(
         label: kProductName,
         image: true,
-        child: Container(
-          width: _markTileSize,
-          height: _markTileSize,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: PulseTokens.accent,
-            borderRadius: BorderRadius.circular(PulseTokens.radiusSm),
-          ),
-          child: SvgPicture.asset(
-            'assets/branding/mark.svg',
-            width: _markSize,
-            height: _markSize,
-            colorFilter:
-                ColorFilter.mode(PulseTokens.onAccent, BlendMode.srcIn),
-          ),
-        ),
+        child: const PulseBrandMark(size: _markSize),
       );
 }
 
