@@ -63,6 +63,7 @@ Microsoft reviewers should distinguish three layers. The document does **not** c
 |-------|-----------|------------------------|--------------------|
 | **Persistent service host** | `PulseService` under SCM; named-pipe accept loop | Service start → `IpcServer::Start()` ([`ipc_server.cpp`](../../service/pulse_service/src/ipc/ipc_server.cpp)) | **Yes** — UI exit does not stop the service |
 | **Health infrastructure** | Health collector initialize + sampling thread | `IpcServer::Start()` starts `MetricSampler` | **Yes** — initialized with the service; client push is gated per connected client |
+| **Metric history** (from the release after 1.6.3) | One sample every 10 s, one row a minute, kept for 7 days in `%ProgramData%\Pulse\history` | With the service, unless the user turned it off ([`metric_recorder.cpp`](../../service/pulse_service/src/metrics/metric_recorder.cpp)) | **Yes** — it exists so that a problem can be explained later |
 | **Event Log live subscription** | `EvtSubscribe` on accessible diagnostics channels | **Lazy:** `StartLiveMonitoring` → `EnsureLiveSubscriber()`; closed by `StopLiveSubscribersWhenIdle()` 60 s after no client has live monitoring on ([`ipc_server.cpp`](../../service/pulse_service/src/ipc/ipc_server.cpp)) | **Host yes; live subscribe only while a client has it on** — snapshot/detail remain available on demand when the UI reconnects |
 
 **Accurate product claim:** With `packagedServices`, the Store edition keeps a durable Local Service **host and IPC endpoint** (and health infrastructure started with that host). Event Log **live** streaming starts when the product enables live monitoring; it is not asserted as always-on solely because the service process exists.
@@ -422,6 +423,7 @@ Resolved via `SHGetKnownFolderPath(FOLDERID_ProgramData)` ([`config.cpp`](../../
 | Sensitivity | May include hostnames, executable paths, Event Log message text, and process metadata exposed to LocalService |
 | Network rates | Health may use local ETW/PDH-style **rate** metrics; not HTTPS payload inspection / MITM |
 | Storage | `%ProgramData%\Pulse\` (service); local UI preferences |
+| Metric history (from the release after 1.6.3) | Use of the PC and file names of the apps that used the most, once a minute, 7 days, only on this PC. No window titles, paths, command lines or websites. The user can turn it off and delete it ([security guide](../guides/security.md#the-history-on-this-pc)) |
 | Telemetry | No first-party telemetry / analytics / tracking |
 | Service network | No remote upload client in service sources |
 | Store updates | Via Microsoft Store for the Store edition |

@@ -74,6 +74,10 @@ Outputs (`dist/msix/`):
 | `store-validation-report.txt` | Validation report |
 | `AppxManifest.xml` | Extracted manifest copy |
 
+## Store page
+
+The text of the page is in [docs/store/listing.md](../store/listing.md).
+
 ## Rules
 
 - `store: true` — **no** development / sideload certificates
