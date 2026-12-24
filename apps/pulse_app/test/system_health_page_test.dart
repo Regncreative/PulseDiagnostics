@@ -19,6 +19,7 @@ import 'package:pulse/logging/app_logger.dart';
 import 'package:pulse/presentation/health/health_view_models.dart';
 import 'package:pulse/presentation/health/system_health_page.dart';
 import 'package:pulse/presentation/health/widgets/health_details_panel.dart';
+import 'package:pulse/presentation/health/widgets/live_rows.dart';
 import 'package:pulse/presentation/health/widgets/process_inventory/process_detail_panel.dart';
 import 'package:pulse/presentation/health/widgets/process_inventory/process_window_classifier.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
@@ -37,8 +38,12 @@ class _FakeIpc extends RecordedIpc {
   @override
   Stream<HealthUpdate> get healthUpdates => _health.stream;
 
+  /// Instead of the invented load.
+  double? gpuPercent;
+
   void emit() {
     final sample = sampleHealthSample(_start, _second);
+    if (gpuPercent case final percent?) sample.gpuPercent = percent;
     _health.add(
       HealthUpdate(
         sample: sample,
@@ -86,7 +91,8 @@ void main() {
   tearDown(() => ProcessWindowClassifier.debugApplicationPids = null);
 
   Future<void> open(WidgetTester tester, {double width = 1440}) async {
-    tester.view.physicalSize = Size(width, 900);
+    // What the top row and the time bar leave of a window 900 high.
+    tester.view.physicalSize = Size(width, 750);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     SharedPreferences.setMockInitialValues({});
@@ -140,6 +146,9 @@ void main() {
     await tester.pump();
   }
 
+  HealthPanelKind liveRow(WidgetTester tester) =>
+      tester.widget<LiveRows>(find.byType(LiveRows)).open;
+
   /// Ends the page, and with it its timer.
   Future<void> close(WidgetTester tester) =>
       tester.pumpWidget(const SizedBox.shrink());
@@ -148,7 +157,37 @@ void main() {
       (tester) async {
     await open(tester);
     expect(find.text('Your PC is quiet.'), findsOneWidget);
-    expect(find.text('Google Chrome'), findsNWidgets(5));
+    expect(find.text('Google Chrome'), findsWidgets);
+    expect(liveRow(tester), HealthPanelKind.cpu);
+    await close(tester);
+  });
+
+  testWidgets('the busiest resource is open and stays while you read',
+      (tester) async {
+    ipc.gpuPercent = 90;
+    await open(tester);
+    expect(liveRow(tester), HealthPanelKind.gpu);
+    ipc.gpuPercent = 0;
+    for (var i = 0; i < 15; i++) {
+      ipc.emit();
+    }
+    await tester.pump();
+    expect(find.text('Your PC is quiet.'), findsOneWidget);
+    expect(liveRow(tester), HealthPanelKind.gpu);
+
+    // Coming back is a new look, until the user has chosen a row.
+    onScreen.value = false;
+    await tester.pump();
+    onScreen.value = true;
+    await tester.pump();
+    expect(liveRow(tester), HealthPanelKind.cpu);
+    await tester.tap(find.text('Disk'));
+    await tester.pump();
+    onScreen.value = false;
+    await tester.pump();
+    onScreen.value = true;
+    await tester.pump();
+    expect(liveRow(tester), HealthPanelKind.disk);
     await close(tester);
   });
 
@@ -189,9 +228,7 @@ void main() {
     expect(find.text('40.0%'), findsOneWidget);
     // Nothing that is only known about now.
     expect(find.text('All apps and services'), findsNothing);
-    await tester.tap(find.text('Memory'));
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.byType(HealthDetailsPanel), findsNothing);
+    expect(find.text('All details'), findsNothing);
 
     moment.pick(at(12, 30));
     await tester.pump(const Duration(seconds: 1));
@@ -203,6 +240,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(moment.isNow, isTrue);
     expect(find.byType(HealthDetailsPanel), findsOneWidget);
+    expect(liveRow(tester), HealthPanelKind.cpu);
     moment.setPageVisible(false);
     await close(tester);
   });
@@ -226,18 +264,17 @@ void main() {
     moment.pick(at(21, 30));
     await tester.pump(const Duration(seconds: 1));
     expect(openRow(tester), HealthPanelKind.gpu);
-    // Three apps, and the rest on request.
-    expect(find.text('obs'), findsNothing);
-    await tester.tap(find.text('Show 2 more'));
-    await tester.pump();
+    // As many apps as fit, and the rest on request.
     expect(find.text('obs'), findsOneWidget);
+    await tester.tap(find.text('Show 1 more'));
+    await tester.pump();
     expect(find.text('Show fewer'), findsOneWidget);
 
     // The minute of a crash says little about what kept the PC busy.
     moment.pick(at(21, 31));
     await tester.pump(const Duration(seconds: 1));
     expect(openRow(tester), HealthPanelKind.gpu);
-    expect(find.text('obs'), findsNothing);
+    expect(find.text('Show fewer'), findsNothing);
 
     // A quiet minute has no busiest resource worth moving to.
     moment.pick(at(20, 0));
@@ -262,15 +299,23 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('a column opens and closes its details', (tester) async {
+  testWidgets('a row leads to its details, which follow the open row',
+      (tester) async {
+    HealthPanelKind details() =>
+        tester.widget<HealthDetailsPanel>(find.byType(HealthDetailsPanel)).kind;
     for (final width in [1440.0, 1200.0]) {
       await open(tester, width: width);
       await tester.tap(find.text('Memory'));
+      await tester.pump();
+      expect(find.byType(HealthDetailsPanel), findsNothing);
+      await tester.tap(find.text('All details'));
       await tester.pumpAndSettle();
-      expect(
-        tester.widget<HealthDetailsPanel>(find.byType(HealthDetailsPanel)).kind,
-        HealthPanelKind.memory,
-      );
+      expect(details(), HealthPanelKind.memory);
+      if (width > 1200) {
+        await tester.tap(find.text('Disk').first);
+        await tester.pumpAndSettle();
+        expect(details(), HealthPanelKind.disk);
+      }
       await tester.tap(find.byTooltip('Close'));
       await tester.pumpAndSettle();
       expect(find.byType(HealthDetailsPanel), findsNothing);
@@ -278,6 +323,19 @@ void main() {
       await close(tester);
       ipc = _FakeIpc();
     }
+  });
+
+  testWidgets('an app of the open row leads to its process', (tester) async {
+    await open(tester);
+    await tester.tap(find.text('Visual Studio Code'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LiveRows), findsNothing);
+    expect(
+      tester.widget<ProcessDetailPanel>(find.byType(ProcessDetailPanel)).entry
+          .pid,
+      samplePid('Code.exe'),
+    );
+    await close(tester);
   });
 
   testWidgets('a command opens details, Hardware too', (tester) async {
@@ -316,6 +374,8 @@ void main() {
 
   testWidgets('a page off screen records but does not draw', (tester) async {
     await open(tester);
+    await tester.tap(find.text('Disk'));
+    await tester.pump();
     onScreen.value = false;
     await tester.pump();
     final before = tester.widget<Text>(find.textContaining('Read ')).data;

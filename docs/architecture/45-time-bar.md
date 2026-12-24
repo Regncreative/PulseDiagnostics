@@ -14,7 +14,7 @@ PulseService ── MetricHistory, MinuteApps, TimelineSnapshot (range)
       ├─► MomentController            now, or a picked minute; the 24 hours of the time bar
       │        ├─► MomentBar          strip, previous and next event, Back to now
       │        ├─► Timeline           opens the picked event
-      │        └─► System Health      recorded columns and apps instead of live ones
+      │        └─► System Health      recorded rows and apps instead of live ones
       ├─► TimelineWindowController    the window of the Timeline: 1, 2, 6, 24 hours or dates
       │        └─► HistoryChart + event list
       └─► WeekHistoryController       seven days, every 5 minutes while the page shows
@@ -41,7 +41,7 @@ The controllers live as long as the app. They ask PulseService only while a page
 | Page | Content |
 |------|---------|
 | Timeline (Ctrl+1) | Sentence, chart of the window, *What Windows reported*, the apps of the moment, time bar. An event opens in place |
-| System Health | Now: five columns, one per resource, and *All apps and services*. A past minute: five rows around one line, half an hour before and after, with the apps that used the most |
+| System Health | Five rows, one per resource: value, chart and the app that uses the most; the open row lists more. Now: the last minute, live, with *All apps and services* beside it. A past minute: half an hour before and after it |
 | History (Ctrl+8) | Seven days, one row each: a sentence, the chart, the problems. An event or a day opens on the Timeline |
 
 ## Rules

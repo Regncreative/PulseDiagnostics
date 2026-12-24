@@ -149,7 +149,7 @@ Full notes: [v1.4.3](docs/releases/v1.4.3.md) · [v1.4.2](docs/releases/v1.4.2.m
 
 **System Health**
 - A sentence that says what the PC is doing and which app is behind it
-- CPU (frequency-aware, matches Task Manager), memory, disk, network and GPU side by side, each with its last minute and the apps that use the most
+- CPU (frequency-aware, matches Task Manager), memory, disk, network and GPU as one row each, with the last minute and the apps that use the most
 - All apps and services with their use of all five, now or at a moment of the last 24 hours
 - Optional background alerts for sustained high CPU or memory, from the system tray
 

@@ -161,7 +161,7 @@ Timeline and System Health share one state: **now**, or a picked moment. The tim
 | Page | Content |
 |------|---------|
 | Timeline | sentence, full-width chart, then two columns: *What Windows reported* and *What was using the graphics card* (or whichever resource is chosen) |
-| System Health | five columns, one per resource: value, chart, who uses it. *All apps and services* shows today's grouped list with heavy values marked by a bar |
+| System Health | five rows, one per resource: value, chart, who uses it; the open row lists more apps. Now and a picked moment look the same (first built as five columns for now, which did not hold up in use). *All apps and services* shows today's grouped list with heavy values marked by a bar |
 | History | seven days, one row each. The opened day shows its events |
 | Others | restyled in place, layout unchanged |
 

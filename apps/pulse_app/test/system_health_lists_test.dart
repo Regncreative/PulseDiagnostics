@@ -7,10 +7,10 @@ import 'package:pulse/app/theme/pulse_theme.dart';
 import 'package:pulse/presentation/health/health_view_models.dart';
 import 'package:pulse/presentation/health/resource_usage.dart';
 import 'package:pulse/presentation/health/widgets/all_apps_table.dart';
+import 'package:pulse/presentation/health/widgets/live_rows.dart';
 import 'package:pulse/presentation/health/widgets/process_inventory/app_group_engine.dart';
 import 'package:pulse/presentation/health/widgets/process_inventory/process_inventory_store.dart';
 import 'package:pulse/presentation/health/widgets/resource_chart.dart';
-import 'package:pulse/presentation/health/widgets/resource_columns.dart';
 
 import 'screenshots/sample_data.dart';
 
@@ -64,93 +64,99 @@ void main() {
     await tester.pump();
   }
 
-  Widget columns({
+  Widget rows({
     List<RunningApp>? of,
     bool waiting = false,
-    HealthPanelKind? open,
-    String? marked,
-    void Function(HealthPanelKind)? onOpen,
-    void Function(String)? onMark,
+    HealthPanelKind open = HealthPanelKind.cpu,
+    void Function(Object)? onDone,
   }) =>
-      ResourceColumns(
+      LiveRows(
         readings: readings,
         apps: waiting ? null : of ?? apps,
-        openDetails: open,
-        markedApp: marked,
-        onOpenDetails: onOpen ?? (_) {},
-        onMarkApp: onMark ?? (_) {},
+        open: open,
+        onOpen: onDone ?? (_) {},
+        onOpenDetails: (kind) => onDone?.call('details of ${kind.title}'),
+        onOpenApp: (app) => onDone?.call(app.id),
       );
 
-  testWidgets('every column names its resource, scale and heaviest app',
+  testWidgets('every row names its resource, scale and heaviest app',
       (tester) async {
-    await pump(tester, columns());
+    await pump(tester, rows());
     for (final reading in readings) {
       expect(find.text(reading.kind.title), findsOneWidget);
-      expect(find.text(reading.maximum.label), findsWidgets);
     }
-    expect(find.text('60 seconds ago'), findsNWidgets(5));
-    // Chrome uses all five resources, so it is listed in each column.
-    expect(find.text('Google Chrome'), findsNWidgets(5));
-    final leader = AppUsage.ranked(apps, HealthPanelKind.gpu).first;
-    expect(leader.name, 'Desktop Window Manager');
+    expect(find.text('GB of 32'), findsOneWidget);
+    for (final time in ['60 seconds ago', '30 seconds ago', 'Now']) {
+      expect(find.text(time), findsOneWidget);
+    }
+    expect(find.byType(ResourceChart), findsNWidgets(5));
+    // Only the open row lists more than the heaviest app.
+    expect(find.text('Desktop Window Manager'), findsWidgets);
+    expect(find.text('Visual Studio Code'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^Show \d+ more$')), findsOneWidget);
   });
 
-  testWidgets('columns keep their width in a small window and large text',
+  testWidgets('a higher window lists more apps', (tester) async {
+    int hidden() => int.parse(
+          RegExp(r'\d+').firstMatch(
+            tester
+                .widget<Text>(find.textContaining(RegExp(r'^Show \d+ more$')))
+                .data!,
+          )![0]!,
+        );
+    await pump(tester, rows());
+    final inLowWindow = hidden();
+    await pump(tester, rows(), size: const Size(1920, 1000));
+    expect(hidden(), lessThan(inLowWindow));
+  });
+
+  testWidgets('rows fit in a small window and with large text',
       (tester) async {
     for (final (size, scale) in [
-      (const Size(700, 600), 1.0),
-      (const Size(1200, 800), 1.6),
+      (const Size(950, 560), 1.0),
+      (const Size(1200, 650), 1.6),
     ]) {
-      await pump(tester, columns(), size: size, textScale: scale);
+      await pump(tester, rows(), size: size, textScale: scale);
       expect(tester.takeException(), isNull, reason: '$size × $scale');
     }
   });
 
-  testWidgets('screen readers open details and mark an app', (tester) async {
+  testWidgets('screen readers open a row, its details and an app',
+      (tester) async {
     final semantics = tester.ensureSemantics();
     final done = <Object>[];
-    await pump(
-      tester,
-      columns(
-        open: HealthPanelKind.memory,
-        marked: 'chrome.exe',
-        onOpen: done.add,
-        onMark: done.add,
-      ),
+    await pump(tester, rows(open: HealthPanelKind.memory, onDone: done.add));
+    final cpu = find.bySemanticsLabel(RegExp('^CPU: .*Most used by '));
+    final chrome = find.bySemanticsLabel(
+      RegExp(r'^Google Chrome\n.* GB$'),
     );
-    final cpu = find.bySemanticsLabel(RegExp('^CPU: .*Open details'));
-    final memory = find.bySemanticsLabel(RegExp('^Memory: .*Close details'));
-    final chrome = find.bySemanticsLabel(RegExp(r'^Google Chrome, .* GB$'));
     expect(
       tester.getSemantics(cpu),
-      isSemantics(isButton: true, isSelected: false, hasTapAction: true),
-    );
-    expect(
-      tester.getSemantics(memory),
-      isSemantics(isButton: true, isSelected: true, hasTapAction: true),
+      isSemantics(isButton: true, isExpanded: false, hasTapAction: true),
     );
     expect(
       tester.getSemantics(chrome),
-      isSemantics(isButton: true, isSelected: true, hasTapAction: true),
+      isSemantics(isButton: true, hasTapAction: true),
     );
     await tester.tap(cpu);
     await tester.tap(chrome);
-    expect(done, [HealthPanelKind.cpu, 'chrome.exe']);
+    await tester.tap(find.text('All details'));
+    expect(done, [HealthPanelKind.cpu, 'chrome.exe', 'details of Memory']);
     semantics.dispose();
   });
 
-  testWidgets('columns say what is missing', (tester) async {
-    await pump(tester, columns(waiting: true));
-    expect(find.text('Waiting for the list of apps…'), findsNWidgets(5));
-    await pump(tester, columns(of: const []));
-    expect(find.text('No app is using it right now.'), findsNWidgets(5));
+  testWidgets('the open row says what is missing', (tester) async {
+    await pump(tester, rows(waiting: true));
+    expect(find.text('Waiting for the list of apps…'), findsOneWidget);
+    await pump(tester, rows(of: const []));
+    expect(find.text('No app is using it right now.'), findsOneWidget);
     readings = ResourceReading.all(HealthViewState());
-    await pump(tester, columns(of: const []));
-    expect(find.text('Windows reports no values for this.'), findsNWidgets(5));
+    await pump(tester, rows(of: const []));
+    expect(find.text('Windows reports no values for this.'), findsOneWidget);
   });
 
   testWidgets('pointing at a chart reads out a second', (tester) async {
-    await pump(tester, columns());
+    await pump(tester, rows());
     final chart = find.byType(ResourceChart).first;
     final drawing = find.descendant(
       of: chart,

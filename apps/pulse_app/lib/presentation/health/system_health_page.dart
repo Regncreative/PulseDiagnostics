@@ -24,10 +24,10 @@ import 'health_view_models.dart';
 import 'resource_usage.dart';
 import 'widgets/all_apps_table.dart';
 import 'widgets/health_details_panel.dart';
+import 'widgets/live_rows.dart';
 import 'widgets/process_inventory/app_group_engine.dart';
 import 'widgets/process_inventory/process_inventory_store.dart';
 import 'widgets/process_inventory/selected_process_details.dart';
-import 'widgets/resource_columns.dart';
 
 enum _HealthList { whoUsesWhat, allApps }
 
@@ -44,6 +44,12 @@ class SystemHealthPage extends StatefulWidget {
 }
 
 class _SystemHealthPageState extends State<SystemHealthPage> {
+  /// Of the rows and of the list of apps beside open details.
+  static const double _contentMinWidth = 950;
+
+  /// Seconds after which the values say what keeps the PC busy.
+  static const int _settlingSamples = 5;
+
   PulseIpcClient? _ipc;
   HealthNavigation? _healthNav;
   StreamSubscription<HealthUpdate>? _healthSub;
@@ -60,7 +66,11 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
 
   /// Null until the first list of processes has arrived.
   List<RunningApp>? _apps;
-  String? _markedApp;
+
+  /// The open row of now. It is picked when the page opens and then stays, so
+  /// that no row moves by itself while somebody reads.
+  HealthPanelKind? _liveRow;
+  bool _choseLiveRow = false;
 
   /// The open row of a picked moment, once the user has chosen one.
   HealthPanelKind? _chosenRow;
@@ -75,7 +85,10 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final visible = TickerMode.valuesOf(context).enabled;
-    if (visible && !_visible) _refreshApps();
+    if (visible && !_visible) {
+      _refreshApps();
+      if (!_choseLiveRow) _liveRow = null;
+    }
     _visible = visible;
 
     final ipc = context.read<PulseIpcClient>();
@@ -123,7 +136,10 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
     if (!mounted) return;
     // The details show what is measured now.
     context.read<MomentController>().backToNow();
-    setState(() => _selectedPanel = pending);
+    setState(() {
+      _selectedPanel = pending;
+      if (kChartedResources.contains(pending)) _setLiveRow(pending);
+    });
   }
 
   void _onHealthSample(HealthUpdate update) {
@@ -288,8 +304,25 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
     );
   }
 
-  void _toggleMark(String id) =>
-      setState(() => _markedApp = _markedApp == id ? null : id);
+  void _setLiveRow(HealthPanelKind kind) {
+    _liveRow = kind;
+    _choseLiveRow = true;
+  }
+
+  void _chooseLiveRow(HealthPanelKind kind) {
+    setState(() {
+      _setLiveRow(kind);
+      // Open details follow to the other resource.
+      if (_selectedPanel != null) _selectedPanel = kind;
+    });
+    context.read<MomentController>().selectResource(kind);
+  }
+
+  /// Leads from a row to the app in the list of everything that runs.
+  void _openApp(RunningApp app) {
+    setState(() => _list = _HealthList.allApps);
+    _selectProcess(app.group.representativePid);
+  }
 
   void _chooseRow(HealthPanelKind kind) {
     setState(() => _chosenRow = kind);
@@ -367,6 +400,10 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
       highestNetwork: (moment.history?.highestNetwork ?? 0).toDouble(),
     );
     final sentence = HealthSentence.of(_view, _apps ?? const []);
+    final hasSettled = _view.cpuHistory.length >= _settlingSamples;
+    if (_visible && !_choseLiveRow && (_liveRow == null || !hasSettled)) {
+      _liveRow = sentence.resource ?? kChartedResources.first;
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -406,13 +443,13 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
         Expanded(
           child: _buildWithSidePanel(
             _list == _HealthList.whoUsesWhat
-                ? ResourceColumns(
+                ? LiveRows(
                     readings: readings,
                     apps: _apps,
-                    openDetails: _selectedPanel,
-                    markedApp: _markedApp,
+                    open: _liveRow ?? kChartedResources.first,
+                    onOpen: _chooseLiveRow,
                     onOpenDetails: _toggleDetails,
-                    onMarkApp: _toggleMark,
+                    onOpenApp: _openApp,
                   )
                 : AllAppsTable(
                     readings: readings,
@@ -453,14 +490,14 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
     return null;
   }
 
-  /// The details stand beside [content] when its columns keep their width,
+  /// The details stand beside [content] when that keeps [_contentMinWidth],
   /// and above it in a smaller window.
   Widget _buildWithSidePanel(Widget content) {
     final panel = _buildSidePanel();
     return LayoutBuilder(
       builder: (context, constraints) {
         final beside = constraints.maxWidth - HealthSidePanelHost.width >=
-            ResourceColumns.minWidth;
+            _contentMinWidth;
         return Stack(
           children: [
             Row(

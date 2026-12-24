@@ -10,11 +10,15 @@ class HealthSentence {
     this.title,
     this.detail, {
     this.level = SystemStatusLevel.healthy,
+    this.resource,
   });
 
   final String title;
   final String detail;
   final SystemStatusLevel level;
+
+  /// What the sentence is about; null when nothing stands out.
+  final HealthPanelKind? resource;
 
   /// Bands of the tray icon and alerts ([deriveSystemStatus]).
   static const double _almostFull = 95;
@@ -47,6 +51,7 @@ class HealthSentence {
         'Your disk is almost full.',
         _diskSpace(sample),
         level: SystemStatusLevel.critical,
+        resource: HealthPanelKind.disk,
       );
     }
     if (memory >= _almostFull) {
@@ -54,19 +59,25 @@ class HealthSentence {
         'Memory is almost full.',
         topUser(HealthPanelKind.memory, memory, apps),
         level: SystemStatusLevel.critical,
+        resource: HealthPanelKind.memory,
       );
     }
     final (busiest, load) = gpu > cpu
         ? (HealthPanelKind.gpu, gpu)
         : (HealthPanelKind.cpu, cpu);
     if (load >= busyPercent) {
-      return HealthSentence('Your PC is busy.', topUser(busiest, load, apps));
+      return HealthSentence(
+        'Your PC is busy.',
+        topUser(busiest, load, apps),
+        resource: busiest,
+      );
     }
     if (memory >= busyPercent) {
       return HealthSentence(
         'Memory is getting full.',
         topUser(HealthPanelKind.memory, memory, apps),
         level: SystemStatusLevel.attention,
+        resource: HealthPanelKind.memory,
       );
     }
     if (disk >= _diskLow) {
@@ -74,12 +85,14 @@ class HealthSentence {
         'Disk space is running low.',
         _diskSpace(sample),
         level: SystemStatusLevel.attention,
+        resource: HealthPanelKind.disk,
       );
     }
     if (load >= workingPercent) {
       return HealthSentence(
         'Your PC is working.',
         topUser(busiest, load, apps),
+        resource: busiest,
       );
     }
     final uptime = formatUptime(sample.uptimeMs);

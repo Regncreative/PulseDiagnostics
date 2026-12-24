@@ -54,7 +54,6 @@ class _ResourceChartState extends State<ResourceChart> {
               reading: widget.reading,
               pointedAt: _pointedAt,
               color: resourceColor(widget.reading.kind),
-              edgeColor: PulseTokens.strokeStrong,
               labelColor: PulseTokens.textPrimary,
               labelBackground: PulseTokens.surfaceElevated,
               textStyle: Theme.of(context).textTheme.labelMedium!,
@@ -72,7 +71,6 @@ class _ResourceChartPainter extends CustomPainter {
     required this.reading,
     required this.pointedAt,
     required this.color,
-    required this.edgeColor,
     required this.labelColor,
     required this.labelBackground,
     required this.textStyle,
@@ -86,7 +84,6 @@ class _ResourceChartPainter extends CustomPainter {
   final ResourceReading reading;
   final ValueNotifier<int?> pointedAt;
   final Color color;
-  final Color edgeColor;
   final Color labelColor;
   final Color labelBackground;
   final TextStyle textStyle;
@@ -105,11 +102,6 @@ class _ResourceChartPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final edge = Paint()..color = edgeColor;
-    canvas
-      ..drawRect(Rect.fromLTWH(0, 0, size.width, 1), edge)
-      ..drawRect(Rect.fromLTWH(0, size.height - 1, size.width, 1), edge);
-
     final count = reading.history.length;
     if (count < 2) return;
     final line = Path();
@@ -179,7 +171,6 @@ class _ResourceChartPainter extends CustomPainter {
   bool shouldRepaint(covariant _ResourceChartPainter old) =>
       old.reading != reading ||
       old.color != color ||
-      old.edgeColor != edgeColor ||
       old.labelColor != labelColor ||
       old.labelBackground != labelBackground ||
       old.textScaler != textScaler;

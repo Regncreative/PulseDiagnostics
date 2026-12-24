@@ -12,7 +12,7 @@ class PulseLink extends StatelessWidget {
     this.icon,
   });
 
-  static const double _minHeight = 28;
+  static const double minHeight = 28;
   static const double _iconSize = 16;
 
   final String label;
@@ -28,7 +28,7 @@ class PulseLink extends StatelessWidget {
         foregroundColor: PulseTokens.accent,
         disabledForegroundColor: PulseTokens.textDisabled,
         padding: EdgeInsets.zero,
-        minimumSize: const Size(0, _minHeight),
+        minimumSize: const Size(0, minHeight),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         textStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
               fontWeight: FontWeight.w500,
