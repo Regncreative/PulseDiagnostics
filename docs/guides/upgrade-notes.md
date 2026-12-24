@@ -1,5 +1,15 @@
 # Upgrade notes
 
+## To 1.7.0
+
+- Installer: `PulseDiagnostics-Setup-1.7.0-windows-x64.exe`
+- Product stamp is **`1.7.0`** (UI, PulseService)
+- PulseService now records once a minute how busy the PC is and which apps use the most, and keeps seven days in `%ProgramData%\Pulse\history` ([ADR-018](../architecture/decisions/ADR-018-time-bar-and-metric-history.md)). It is on by default; *Settings → Privacy and history* turns it off and deletes it
+- PulseService must be 1.7.0 too: an older service has no history, and the pages then ask to update
+- Pulse starts in Turkish on a Turkish Windows (*Settings → Look → App language*)
+- The new History page opens with Ctrl+8; the other shortcuts stay the same
+- The health score, *Customize dashboard* and *Performance mode* are gone
+
 ## To 1.6.0
 
 - Installer: `Pulse-Setup-1.6.0-windows-x64.exe`

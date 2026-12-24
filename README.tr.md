@@ -91,6 +91,16 @@ Windows'ta bunun için iki araç var. Pulse onların yerini almaz, ikisinin aras
 
 ---
 
+## 1.7 sürümündeki yenilikler
+
+- **Sorun çıktığında bilgisayar ne yapıyordu?** Zaman çizelgesi, olayların yanında işlemci, bellek, disk, ağ ve ekran kartının grafiğini ve o anda en çok kullanan uygulamaları gösterir.
+- **Bir haftalık geçmiş.** Yeni Geçmiş sayfasında son yedi gün var, her gün bir satır. PulseService dakikada bir kaydeder, kayıtlar yalnızca bu bilgisayarda kalır. Ayarlar'dan kapatabilir ve silebilirsiniz.
+- **Yeni arayüz.** Her sayfa, önemli olanı söyleyen bir cümleyle başlar. Sistem sağlığı, Çökmeler, Envanter, Raporlar, Tanılama, Asistan ve Ayarlar yeniden tasarlandı.
+- **Türkçe Pulse:** sayfalardan olay açıklamalarına ve Kurulum'a kadar.
+- **Yeni logo** ve ekran okuyucuların kullanabildiği adlar ve başlıklar.
+
+Tüm notlar (İngilizce): [v1.7.0](docs/releases/v1.7.0.md) · [CHANGELOG](CHANGELOG.md)
+
 ## 1.6 sürümündeki yenilikler
 
 - **Çökmeler sayfası.** Son 7, 30 veya 90 gündeki mavi ekranlar, uygulama çökmeleri ve donmaları, beklenmedik yeniden başlatmalar, ekran kartı sürücüsü sıfırlamaları, hizmet çökmeleri ve donanım hataları tek sayfada, nedenlerine göre gruplanmış olarak ve her gün için bir çubukla.
@@ -220,7 +230,7 @@ Sürümde bir de ZIP dosyası bulunur. O da PulseService'e gerek duyar, yani kur
 Her sürümün SHA-256 özetleri `SHA256SUMS.txt` dosyasındadır:
 
 ```powershell
-Get-FileHash .\PulseDiagnostics-Setup-1.6.3-windows-x64.exe -Algorithm SHA256
+Get-FileHash .\PulseDiagnostics-Setup-1.7.0-windows-x64.exe -Algorithm SHA256
 ```
 
 Sürümler henüz dijital olarak imzalı değil (bkz. [Kod imzalama politikası](#kod-imzalama-politikası)). Bu yüzden SmartScreen veya bazı virüsten koruma programları yeni dosya için uyarı gösterebilir. Daha fazla yardım (İngilizce): [kurulum kılavuzu](docs/guides/installation.md) · [sorun giderme](docs/guides/troubleshooting.md) · [yükseltme notları](docs/guides/upgrade-notes.md)
@@ -311,6 +321,7 @@ Sürümleri [`.github/workflows/release.yml`](.github/workflows/release.yml) der
 - [x] Çökme açıklamaları, `.evtx` açma, kişisel bilgileri gizleyen dosyalar, güncelleme bildirimi — 1.4
 - [x] Tüm ekran kartları, beklenen olayları gizleme, aynı anda tek Pulse — 1.5
 - [x] Çökmeler sayfası: nedenlerine göre gruplanmış çökme geçmişi — 1.6
+- [x] Olayların yanında bir haftalık geçmiş, yeni arayüz, Türkçe — 1.7
 - [ ] Dijital olarak imzalı sürümler (SignPath Foundation, inceleniyor)
 - [ ] Zaman çizelgesinde ETW ile uygulamaların başlaması ve kapanması ([ADR-015](docs/architecture/decisions/ADR-015-kernel-activity-via-etw.md))
 - [ ] Mavi ekranlar için minidump çözümlemesi
@@ -338,7 +349,7 @@ Belgeler İngilizcedir.
 | [AGENTS.md](AGENTS.md) | Ürünün ilkeleri ve geliştirme kuralları |
 | [docs/architecture](docs/architecture/README.md) | Mimari ve kararlar |
 | [docs/guides](docs/guides/installation.md) | Kurulum, sorun giderme, yükseltme notları, güvenlik |
-| [docs/releases](docs/releases/v1.6.3.md) | Sürüm notları |
+| [docs/releases](docs/releases/v1.7.0.md) | Sürüm notları |
 | [CHANGELOG.md](CHANGELOG.md) | Sürüm geçmişi |
 | [BUILD.md](BUILD.md) · [DEVELOPMENT.md](DEVELOPMENT.md) | Derleme ve yerel çalışma |
 | [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) | Katkıda bulunma ve güvenlik açığı bildirme |

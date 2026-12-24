@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0] — 2026-12-24
+
 ### Added
 
 - **History**: PulseService records once a minute how busy the PC is and which apps use the most, and keeps the last seven days on this PC. No window titles, files or websites are recorded. Settings → Privacy and history turns it off, shows its size and deletes it, and Pulse tells about it once after the update. Uninstalling deletes it too. Other Windows users of the PC see the sum of your apps, not their names.
