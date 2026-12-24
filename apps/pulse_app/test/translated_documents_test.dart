@@ -1,10 +1,19 @@
-// Checks what is translated outside the app (ADR-017).
+// Checks what is translated outside the app (ADR-017): the README, the Store
+// page and the languages the Store package declares.
 
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pulse/l10n/l10n.dart';
 
 const _root = '../..';
+
+/// Limits of Partner Center. Only the first 270 characters of the short
+/// description show everywhere.
+const _shortDescriptionLimit = 270;
+const _descriptionLimit = 10000;
+const _featureLimit = 20;
+const _featureLengthLimit = 200;
 
 String _read(String path) =>
     File('$_root/$path').readAsStringSync().replaceAll('\r\n', '\n');
@@ -70,5 +79,39 @@ void main() {
         }
       });
     }
+  });
+
+  test('the Turkish Store page fits into Partner Center', () {
+    final page = _read('docs/store/listing.tr.md');
+    final short = RegExp(r'^> (.+)$', multiLine: true).firstMatch(page)!;
+    expect(short.group(1)!.length, lessThanOrEqualTo(_shortDescriptionLimit));
+    final description = RegExp(r'```text\n(.*?)```', dotAll: true);
+    expect(
+      description.firstMatch(page)!.group(1)!.length,
+      lessThanOrEqualTo(_descriptionLimit),
+    );
+    final features = RegExp(r'^- (.+)$', multiLine: true)
+        .allMatches(page.split('## Product features').last)
+        .map((match) => match.group(1)!)
+        .toList();
+    expect(features, isNotEmpty);
+    expect(features.length, lessThanOrEqualTo(_featureLimit));
+    for (final feature in features) {
+      expect(feature.length, lessThanOrEqualTo(_featureLengthLimit));
+    }
+  });
+
+  test('the Store package declares every language of the app', () {
+    final declared = RegExp(r'^  languages: (.+)$', multiLine: true)
+        .firstMatch(_read('apps/pulse_app/pubspec.yaml'))!
+        .group(1)!
+        .split(',')
+        .map((language) => language.trim().split('-').first)
+        .toList();
+    expect(declared.first, 'en', reason: 'The first one is the default');
+    expect(declared.toSet(), {
+      for (final locale in PulseLocalizations.supportedLocales)
+        locale.languageCode,
+    });
   });
 }

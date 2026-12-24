@@ -75,7 +75,8 @@ msix_config:
   msix_version: 1.6.3.0
   logo_path: assets/branding/app_icon_512.png
   trim_logo: false
-  languages: en-us
+  # Every language of the app (lib/l10n): the Store shows them on Pulse's page.
+  languages: en-us, tr-tr
   # Packaged services require Windows 10 version 2004 (10.0.19041.0)+.
   os_min_version: 10.0.19041.0
   architecture: x64
