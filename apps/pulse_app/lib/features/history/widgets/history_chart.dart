@@ -1,11 +1,11 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../../app/theme/pulse_theme.dart';
+import '../../../presentation/components/safe_hover.dart';
 import '../../../presentation/health/health_view_models.dart';
 import '../../../presentation/health/resource_usage.dart';
 import '../../../presentation/utils/pulse_formatters.dart';
@@ -239,8 +239,7 @@ class _HistoryChartState extends State<HistoryChart> {
                 ? MouseCursor.defer
                 : SystemMouseCursors.click,
             onHover: (event) => _pointerX.value = event.localPosition.dx,
-            // The exit can arrive while Flutter updates the mouse state.
-            onExit: (_) => SchedulerBinding.instance.addPostFrameCallback((_) {
+            onExit: (_) => afterNextFrame(() {
               if (mounted) _pointerX.value = null;
             }),
             child: onPick == null

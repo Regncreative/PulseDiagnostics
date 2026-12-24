@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../app/theme/pulse_theme.dart';
+import '../../components/safe_hover.dart';
 import '../resource_usage.dart';
 
 /// The last minute of one resource on a fixed scale: the top edge is
@@ -43,8 +44,7 @@ class _ResourceChartState extends State<ResourceChart> {
         opaque: false,
         onHover: (event) =>
             _point(event.localPosition.dx, constraints.maxWidth),
-        // The exit can arrive while Flutter updates the mouse state.
-        onExit: (_) => WidgetsBinding.instance.addPostFrameCallback((_) {
+        onExit: (_) => afterNextFrame(() {
           if (mounted) _pointedAt.value = null;
         }),
         child: RepaintBoundary(

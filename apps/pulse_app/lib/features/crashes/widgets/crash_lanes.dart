@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../../app/theme/pulse_theme.dart';
+import '../../../presentation/components/safe_hover.dart';
 import '../../../presentation/health/widgets/process_app_icon.dart';
 import '../../../presentation/utils/pulse_formatters.dart';
 import '../../history/time_axis.dart';
@@ -361,8 +361,7 @@ class _CrashLaneState extends State<CrashLane> {
   Widget _marks(BuildContext context) => MouseRegion(
         opaque: false,
         onHover: (event) => _pointerX.value = event.localPosition.dx,
-        // The exit can arrive while Flutter updates the mouse state.
-        onExit: (_) => SchedulerBinding.instance.addPostFrameCallback((_) {
+        onExit: (_) => afterNextFrame(() {
           if (mounted) _pointerX.value = null;
         }),
         child: RepaintBoundary(
