@@ -46,6 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Screen readers such as Narrator get the headline of a page as a heading of its own. It was one long text together with the logo and the state of PulseService.
 - Screen readers get buttons such as *Copy* in the Inventory and *Save* in Settings, and the headings in the details of System Health, only as large as they are. They spread over what is beside or below them, so that a button contained a whole row or list.
+- In the lists of apps in System Health, screen readers get an app and the arrow that shows its processes as two buttons side by side, and the arrow says whose processes it shows. It was a button inside the app's button and only said *Expand* or *Show its processes*. Names in these lists and in the headings of the details are no longer read twice.
 - Services that Windows protects, and processes without a file such as System, have an icon in the lists of apps. They showed a letter in a box.
 - Refresh in the Timeline's row for missing events works for logs with very long texts, such as *Windows PowerShell*. PulseService can send 2 MB at once. When 500 events were larger than that, it sent nothing, and the Timeline waited up to 90 seconds and then showed an error. It now sends the newest events that fit, and the row stays for the rest.
 - Pulse no longer waits for an answer that PulseService cannot send. It gets an error at once.

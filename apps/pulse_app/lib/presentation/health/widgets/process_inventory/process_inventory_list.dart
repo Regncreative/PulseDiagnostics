@@ -4,6 +4,7 @@ import 'package:pulse_protocol/pulse_wire.dart';
 import '../../../../app/theme/pulse_theme.dart';
 import '../../../../l10n/l10n.dart';
 import '../../health_view_models.dart';
+import '../app_row_button.dart';
 import '../process_app_icon.dart';
 import 'app_group_engine.dart';
 import 'process_inventory_store.dart';
@@ -17,7 +18,7 @@ class _ProcessColumns {
   static const double iconGap = 8;
   /// Logical pixels — matches compact process rows in health details.
   static const double icon = 20;
-  /// Visual chevron glyph width; hit target is expanded to [_kMinHitTarget].
+  /// Place of the arrow that shows the processes of an app.
   static const double chevron = 24;
   static const double cpu = 56;
   static const double memory = 72;
@@ -30,8 +31,6 @@ class _ProcessColumns {
   static const double metricGap = 4;
   static const double childIndent = 22;
 }
-
-const double _kMinHitTarget = 24;
 
 /// Virtualized, categorized process list with Task Manager–style app groups.
 class ProcessInventoryList extends StatefulWidget {
@@ -302,77 +301,65 @@ class _AppGroupRow extends StatelessWidget {
         );
     final title = '${group.displayName} (${group.memberCount})';
 
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: title,
-      child: Material(
-        color: selected
-            ? PulseTokens.accent.withValues(alpha: 0.12)
-            : Colors.transparent,
-        child: InkWell(
-          onTap: onSelect,
-          onDoubleTap: onToggleExpand,
-          child: Padding(
-            padding:
-                const EdgeInsets.symmetric(horizontal: _ProcessColumns.padX),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: _ProcessColumns.chevron,
-                  child: group.memberCount > 1
-                      ? IconButton(
-                          tooltip: expanded
-                              ? texts.processesCollapse
-                              : texts.processesExpand,
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(
-                            minWidth: _kMinHitTarget,
-                            minHeight: _kMinHitTarget,
-                          ),
-                          visualDensity: VisualDensity.compact,
-                          iconSize: 16,
-                          onPressed: onToggleExpand,
-                          icon: Icon(
-                            expanded
-                                ? Icons.expand_more
-                                : Icons.chevron_right,
-                            color: PulseTokens.textTertiary,
-                          ),
-                        )
-                      : const SizedBox.shrink(),
-                ),
-                ProcessAppIcon(
-                  path: group.iconPath,
-                  name: group.iconName,
-                  pid: group.representativePid,
-                  size: _ProcessColumns.icon,
-                ),
-                const SizedBox(width: _ProcessColumns.iconGap),
-                Expanded(
-                  child: Tooltip(
-                    message: title,
-                    waitDuration: const Duration(milliseconds: 450),
-                    child: Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: PulseTokens.textPrimary,
-                          ),
-                    ),
+    return Material(
+      color: selected
+          ? PulseTokens.accent.withValues(alpha: 0.12)
+          : Colors.transparent,
+      child: AppRowButton(
+        selected: selected,
+        onPressed: onSelect,
+        onDoubleTap: onToggleExpand,
+        arrowLeft: _ProcessColumns.padX,
+        arrowWidth: _ProcessColumns.chevron,
+        arrow: group.memberCount > 1 ? _arrow(texts) : null,
+        child: Padding(
+          padding: const EdgeInsets.only(
+            left: _ProcessColumns.padX + _ProcessColumns.chevron,
+            right: _ProcessColumns.padX,
+          ),
+          child: Row(
+            children: [
+              ProcessAppIcon(
+                path: group.iconPath,
+                name: group.iconName,
+                pid: group.representativePid,
+                size: _ProcessColumns.icon,
+              ),
+              const SizedBox(width: _ProcessColumns.iconGap),
+              Expanded(
+                child: Tooltip(
+                  message: title,
+                  excludeFromSemantics: true,
+                  waitDuration: const Duration(milliseconds: 450),
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: PulseTokens.textPrimary,
+                        ),
                   ),
                 ),
-                ..._metricCells(texts, metricStyle),
-              ],
-            ),
+              ),
+              ..._metricCells(texts, metricStyle),
+            ],
           ),
         ),
       ),
     );
   }
+
+  Widget _arrow(PulseLocalizations texts) => AppRowArrow(
+        icon: expanded ? Icons.expand_more : Icons.chevron_right,
+        iconSize: 16,
+        tooltip: expanded ? texts.processesCollapse : texts.processesExpand,
+        semanticsLabel: expanded
+            ? texts.processesHideOf(group.displayName)
+            : texts.processesShowOf(group.displayName),
+        onPressed: onToggleExpand,
+      );
 
   List<Widget> _metricCells(PulseLocalizations texts, TextStyle? metricStyle) {
     if (metrics == ProcessListMetrics.gpu) {
@@ -453,7 +440,6 @@ class _ProcessChildRow extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: title,
       child: Material(
         color: selected
             ? PulseTokens.accent.withValues(alpha: 0.12)
@@ -477,6 +463,7 @@ class _ProcessChildRow extends StatelessWidget {
                 Expanded(
                   child: Tooltip(
                     message: title,
+                    excludeFromSemantics: true,
                     waitDuration: const Duration(milliseconds: 450),
                     child: Text(
                       title,
@@ -567,6 +554,8 @@ Widget _metricCell(String text, double width, TextStyle? style) {
         ? cell
         : Tooltip(
             message: text,
+            // The same as the text, which Windows would read twice.
+            excludeFromSemantics: true,
             waitDuration: const Duration(milliseconds: 450),
             child: cell,
           ),

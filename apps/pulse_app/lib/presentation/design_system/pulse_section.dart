@@ -46,7 +46,6 @@ class PulseSection extends StatelessWidget {
           container: true,
           button: true,
           expanded: expanded,
-          label: title,
           child: InkWell(
             onTap: () => onExpandedChanged(!expanded),
             borderRadius: BorderRadius.circular(theme.radiusMd),
