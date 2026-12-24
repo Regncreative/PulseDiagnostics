@@ -233,6 +233,18 @@ void main() {
       expect(reading, isNot(contains('_')));
       expect(reading, endsWith('…'));
     }
+    // A tool without words of its own gets those for Pulse.
+    expect(
+      [
+        for (final tool in AssistantToolAllowlist.tools)
+          if (readingWords(englishTexts, tool.name) ==
+              englishTexts.assistantReading('other'))
+            tool.name,
+      ],
+      unorderedEquals(
+        ['pulse_status', 'service_status', 'diagnostics_snapshot'],
+      ),
+    );
   });
 
   group('in Turkish', () {
