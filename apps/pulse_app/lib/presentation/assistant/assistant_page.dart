@@ -6,6 +6,7 @@ import '../../app/theme/pulse_theme.dart';
 import '../../application/assistant_controller.dart';
 import '../../assistant/assistant_models.dart';
 import '../../features/assistant/evidence_facts.dart';
+import '../../l10n/l10n.dart';
 import '../components/pulse_button.dart';
 import '../components/pulse_page_headline.dart';
 import 'widgets/assistant_conversation.dart';
@@ -41,6 +42,7 @@ class _AssistantPageState extends State<AssistantPage> {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final assistant = context.watch<AssistantController>();
     final turns = assistant.turns;
     if (turns.isEmpty && !assistant.showChatUi) return const AssistantSetup();
@@ -52,20 +54,19 @@ class _AssistantPageState extends State<AssistantPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (turn == null)
-          const PulsePageHeadline(
-            title: 'What do you want to know about this PC?',
-            detail: 'An AI on this PC answers. Your question, and what Pulse '
-                'reads for it, stay here.',
+          PulsePageHeadline(
+            title: texts.assistantStartTitle,
+            detail: texts.assistantStartDetail,
           )
         else
           PulsePageHeadline(
             title: turn.question.text,
-            detail: _progress(turn.answer),
+            detail: _progress(texts, turn.answer),
             icon: turn.answer.isError ? LucideIcons.triangleAlert : null,
             iconColor: PulseTokens.warning,
             actions: [
               PulseButton(
-                label: 'New conversation',
+                label: texts.assistantNew,
                 variant: PulseButtonVariant.secondary,
                 onPressed: () {
                   assistant.clearConversation();
@@ -84,10 +85,16 @@ class _AssistantPageState extends State<AssistantPage> {
     );
   }
 
-  static String _progress(AssistantMessage answer) {
-    if (answer.isStreaming) return answer.toolActivity ?? 'Thinking…';
-    if (answer.isError) return 'This could not be answered.';
-    return 'Answered on this PC at '
-        '${momentWords(answer.finishedAt ?? answer.createdAt)}.';
+  static String _progress(PulseLocalizations texts, AssistantMessage answer) {
+    if (answer.isStreaming) {
+      return switch (answer.toolActivity) {
+        final tool? => readingWords(texts, tool),
+        null => texts.assistantThinking,
+      };
+    }
+    if (answer.isError) return texts.assistantNotAnswered;
+    return texts.assistantAnsweredAt(
+      momentWords(texts, answer.finishedAt ?? answer.createdAt),
+    );
   }
 }

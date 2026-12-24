@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../../../app/theme/pulse_theme.dart';
 import '../../../application/assistant_controller.dart';
+import '../../../l10n/l10n.dart';
 import '../../components/pulse_bottom_bar.dart';
 import '../../components/pulse_link.dart';
 
@@ -86,6 +87,7 @@ class _QuestionFieldState extends State<_QuestionField> {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final assistant = context.watch<AssistantController>();
     final style = Theme.of(context).textTheme.bodyLarge?.copyWith(
           fontSize: 16,
@@ -121,7 +123,7 @@ class _QuestionFieldState extends State<_QuestionField> {
               decoration: InputDecoration(
                 isDense: true,
                 filled: false,
-                hintText: 'Ask about this PC',
+                hintText: texts.assistantHint,
                 hintStyle: style?.copyWith(color: PulseTokens.textTertiary),
                 contentPadding: const EdgeInsets.symmetric(vertical: 14),
                 border: InputBorder.none,
@@ -134,7 +136,7 @@ class _QuestionFieldState extends State<_QuestionField> {
           const SizedBox(width: 10),
           if (assistant.canCancel)
             _button(
-              tooltip: 'Stop',
+              tooltip: texts.actionStop,
               icon: LucideIcons.square,
               onPressed: assistant.cancelGeneration,
               background: PulseTokens.surfaceElevated,
@@ -142,7 +144,7 @@ class _QuestionFieldState extends State<_QuestionField> {
             )
           else
             _button(
-              tooltip: 'Send',
+              tooltip: texts.assistantSend,
               icon: LucideIcons.send,
               onPressed: assistant.canSend ? _send : null,
               background: PulseTokens.accent,
@@ -188,6 +190,7 @@ class _Answerer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final assistant = context.watch<AssistantController>();
     final textTheme = Theme.of(context).textTheme;
     final small = textTheme.bodySmall?.copyWith(
@@ -203,12 +206,12 @@ class _Answerer extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            isLooking ? 'Looking for the AI…' : 'The AI does not answer',
+            isLooking ? texts.assistantLooking : texts.assistantSilent,
             style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
           ),
           if (!isLooking)
             PulseLink(
-              label: 'Look again',
+              label: texts.assistantLookAgain,
               onPressed: assistant.refreshConnection,
             ),
         ],
@@ -229,7 +232,7 @@ class _Answerer extends StatelessWidget {
                         LucideIcons.check,
                         size: PulseTokens.iconMd,
                         color: PulseTokens.accent,
-                        semanticLabel: 'Chosen',
+                        semanticLabel: texts.assistantChosen,
                       )
                     : null,
                 child: SizedBox(
@@ -254,11 +257,11 @@ class _Answerer extends StatelessWidget {
               onPressed: assistant.refreshConnection,
               leadingIcon:
                   const Icon(LucideIcons.refreshCw, size: PulseTokens.iconMd),
-              child: const Text('Look for models again'),
+              child: Text(texts.assistantLookForModels),
             ),
           ],
           builder: (context, menu, _) => Tooltip(
-            message: 'Choose which model answers',
+            message: texts.assistantStepChoose,
             child: TextButton(
               onPressed: assistant.awaitingReply
                   ? null
@@ -296,7 +299,7 @@ class _Answerer extends StatelessWidget {
             Icon(LucideIcons.lock, size: 13, color: PulseTokens.textTertiary),
             const SizedBox(width: 6),
             Expanded(
-              child: Text('Runs on this PC, sends nothing', style: small),
+              child: Text(texts.assistantStaysHere, style: small),
             ),
           ],
         ),

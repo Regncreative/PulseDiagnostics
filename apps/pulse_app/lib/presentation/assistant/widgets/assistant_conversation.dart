@@ -10,6 +10,8 @@ import '../../../assistant/assistant_models.dart';
 import '../../../features/assistant/evidence_facts.dart';
 import '../../../features/assistant/follow_up_questions.dart';
 import '../../../features/crashes/widgets/crash_overview.dart';
+import '../../../features/explanations/explanation_translations.dart';
+import '../../../l10n/l10n.dart';
 import '../../components/pulse_button.dart';
 import '../../components/pulse_facts.dart';
 import '../../components/pulse_two_columns.dart';
@@ -33,6 +35,7 @@ class AssistantConversation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final assistant = context.watch<AssistantController>();
     final turns = assistant.turns;
     final others = [
@@ -40,6 +43,8 @@ class AssistantConversation extends StatelessWidget {
         if (other.question.id != turn.question.id) other,
     ];
     final next = followUpQuestions(
+      texts,
+      context.explanations,
       turn,
       asked: [for (final asked in turns) asked.question.text],
     );
@@ -55,18 +60,18 @@ class AssistantConversation extends StatelessWidget {
             children: [
               if (others.isNotEmpty) ...[
                 const SizedBox(height: 36),
-                const PulseHeading('Also asked', isQuiet: true),
+                PulseHeading(texts.assistantAlsoAsked, isQuiet: true),
                 const SizedBox(height: 9),
                 for (final other in others)
                   AssistantQuestionRow(
                     question: other.question.text,
-                    note: momentWords(other.question.createdAt),
+                    note: momentWords(texts, other.question.createdAt),
                     onPressed: () => onShow(other),
                   ),
               ],
               if (!turn.answer.isStreaming && next.isNotEmpty) ...[
                 const SizedBox(height: 36),
-                const PulseHeading('Ask next', isQuiet: true),
+                PulseHeading(texts.assistantAskNext, isQuiet: true),
                 const SizedBox(height: 9),
                 for (final question in next)
                   AssistantQuestionRow(
@@ -85,6 +90,8 @@ class AssistantConversation extends StatelessWidget {
   }
 
   List<Widget> _evidence(BuildContext context) {
+    final texts = context.l10n;
+    final explanations = context.explanations;
     final answer = turn.answer;
     final note = Theme.of(context).textTheme.bodySmall?.copyWith(
           color: PulseTokens.textTertiary,
@@ -95,19 +102,18 @@ class AssistantConversation extends StatelessWidget {
     final read = [
       for (final evidence in answer.evidence)
         // The model may ask for the same thing twice.
-        if (EvidenceFacts.of(evidence) case final facts
+        if (EvidenceFacts.of(texts, explanations, evidence) case final facts
             when seen.add(facts.sentence))
           (evidence, facts),
     ];
     return [
-      const PulseHeading('What it read for this'),
+      PulseHeading(texts.assistantReadFor),
       const SizedBox(height: 3),
       if (read.isEmpty)
         Text(
           answer.isStreaming
-              ? 'Nothing yet.'
-              : 'Nothing. The answer comes from what the AI knows in general, '
-                  'not from this PC.',
+              ? texts.assistantReadNothingYet
+              : texts.assistantReadNothing,
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: PulseTokens.textSecondary,
                 height: 1.45,
@@ -123,8 +129,7 @@ class AssistantConversation extends StatelessWidget {
         Divider(height: 1, color: PulseTokens.stroke),
         const SizedBox(height: 16),
         Text(
-          'A local AI can be wrong. This is what Pulse read for it, so you can '
-          'check the answer.',
+          texts.assistantCanBeWrong,
           style: note,
         ),
       ],
@@ -150,11 +155,11 @@ class _Answer extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(answer.text, style: style),
+          Text(answer.textIn(context.l10n), style: style),
           if (answer.canRetry) ...[
             const SizedBox(height: 18),
             PulseButton(
-              label: 'Ask again',
+              label: context.l10n.assistantAskAgain,
               icon: LucideIcons.refreshCw,
               variant: PulseButtonVariant.secondary,
               onPressed: context.read<AssistantController>().retryLast,
@@ -176,7 +181,10 @@ class _Answer extends StatelessWidget {
       );
     }
     return SelectionArea(
-      child: AssistantMarkdown(text: answer.text, style: style),
+      child: AssistantMarkdown(
+        text: answer.textIn(context.l10n),
+        style: style,
+      ),
     );
   }
 }
@@ -234,7 +242,7 @@ class _Evidence extends StatelessWidget {
           Align(
             alignment: Alignment.centerLeft,
             child: PulseButton(
-              label: 'Open in ${page.$1}',
+              label: page.$1,
               variant: PulseButtonVariant.secondary,
               onPressed: () => context.read<ShellNavigation>().open(page.$2),
             ),

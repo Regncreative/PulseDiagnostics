@@ -966,8 +966,15 @@ List<EventLogChannelInfo> sampleEventLogs() {
 const sampleAssistantQuestion = 'What crashed on this PC this month?';
 
 /// What a local model answers from the crash_history tool result above.
-const sampleAssistantAnswer = """**Discord crashed 5 times**, each time in the same file of the NVIDIA graphics driver. The last one was 42 minutes ago.
+const sampleAssistantAnswers = {
+  'en': """**Discord crashed 5 times**, each time in the same file of the NVIDIA graphics driver. The last one was 42 minutes ago.
 
 There was also **one blue screen** 4 days ago, because a driver or device took too long to respond. Photoshop stopped responding twice, Windows Explorer crashed twice, and the PC lost power twice.
 
-Start with the graphics driver: update or reinstall it from NVIDIA's website. If the blue screen comes back, update the chipset and storage drivers too.""";
+Start with the graphics driver: update or reinstall it from NVIDIA's website. If the blue screen comes back, update the chipset and storage drivers too.""",
+  'tr': """**Discord 5 kez çöktü**, her seferinde NVIDIA ekran kartı sürücüsünün aynı dosyasında. Sonuncusu 42 dakika önceydi.
+
+4 gün önce **bir mavi ekran** da oldu, çünkü bir sürücü veya aygıt çok geç yanıt verdi. Photoshop iki kez yanıt vermedi, Windows Gezgini iki kez çöktü ve bilgisayarın gücü iki kez kesildi.
+
+Ekran kartı sürücüsüyle başlayın: NVIDIA'nın sitesinden güncelleyin veya yeniden kurun. Mavi ekran yinelenirse yonga seti ve depolama sürücülerini de güncelleyin.""",
+};

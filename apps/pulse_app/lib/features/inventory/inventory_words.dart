@@ -17,6 +17,19 @@ String serviceState(PulseLocalizations texts, String state) => switch (state) {
       _ => texts.valueUnknown,
     };
 
+/// The same for PulseService itself, which names its own state differently.
+String serviceStateOfWindows(PulseLocalizations texts, String state) =>
+    switch (state) {
+      'Running' => texts.stateRunning,
+      'Stopped' => texts.stateStopped,
+      'Paused' => texts.statePaused,
+      'StartPending' || 'ContinuePending' => texts.stateStarting,
+      'StopPending' => texts.stateStopping,
+      'PausePending' => texts.statePausing,
+      'Unknown' => texts.valueUnknown,
+      _ => state,
+    };
+
 String serviceStart(
   PulseLocalizations texts,
   String startType,

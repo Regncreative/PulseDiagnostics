@@ -83,7 +83,7 @@ class _FakeChatProvider implements LocalAiProvider {
     request.cancelToken?.throwIfCancelled();
     final turns = script(request);
     if (turns.isEmpty) {
-      throw const LocalAiChatException('no scripted turn', code: 'EMPTY');
+      throw LocalAiChatException((_) => 'no scripted turn', code: 'EMPTY');
     }
     final turn = turns[(chatCalls - 1).clamp(0, turns.length - 1)];
     if (request.stream && turn.content != null && turn.content!.isNotEmpty) {
@@ -523,7 +523,7 @@ class _ScriptedProvider implements LocalAiProvider {
     onChat?.call(request);
     request.cancelToken?.throwIfCancelled();
     if (index >= turns.length) {
-      throw const LocalAiChatException('out of scripted turns');
+      throw LocalAiChatException((_) => 'out of scripted turns');
     }
     return turns[index++];
   }

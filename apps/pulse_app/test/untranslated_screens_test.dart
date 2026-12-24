@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:pulse/app/theme/pulse_theme.dart';
+import 'package:pulse/application/assistant_controller.dart';
 import 'package:pulse/application/health_navigation.dart';
 import 'package:pulse/application/moment_controller.dart';
 import 'package:pulse/application/service_lifecycle_controller.dart';
@@ -49,6 +50,8 @@ final _names = RegExp(
   'steam|Local Security Authority Process|'
   // Turkish shortens the month Mayıs like this
   r'\d+ May(?: \d+)?|'
+  // Programs that run an AI, and their models
+  r'Ollama|LM Studio|qwen3(?::\d+b)?|'
   // Hardware and networks
   'BIOS|CPU|DHCP|DNS|DirectX|Disk|GPU|IPv4|IPv6|MAC|MTU|Model|PCI|'
   'Resizable BAR|SHA-256|SMART|SMT|SSD|TRIM|UEFI|USB|VRAM|WDDM|Wi-Fi|'
@@ -85,12 +88,6 @@ final _inventoryNames = () {
   }.difference(texts.values.toSet()).toList()
     ..sort((a, b) => b.length.compareTo(a.length));
 }();
-
-/// Texts of the pages below that come from parts of the app that are still
-/// English. Whoever translates one takes it out of here.
-const _notTranslatedYet = {
-  'Ollama answers and has 1 model.',
-};
 
 /// The list of event logs shows the names that programs use.
 const _eventLogs = {'Application', 'System'};
@@ -275,6 +272,18 @@ Future<Set<_ShownText>> _textsOfPages(
   }
   await press(find.byType(PulseSwitch).first, 'Reports, with names');
 
+  await openPage(tester, texts.pageAssistant);
+  collect('Assistant, no answer');
+  await tester.runAsync(controller<AssistantController>().refreshConnection);
+  await settle(tester, seconds: 1);
+  collect('Assistant, questions');
+  await press(find.byTooltip(texts.assistantStepChoose), 'Assistant, models');
+  await tester.tapAt(Offset.zero);
+  await settle(tester);
+  await press(find.text(texts.assistantAskCrashes), 'Assistant, reading');
+  await settle(tester, seconds: 2);
+  collect('Assistant, an answer');
+
   await openPage(tester, texts.pageCrashes);
   collect('Crashes');
   await press(find.text(texts.crashShowEvent), 'Crashes, the event');
@@ -334,15 +343,9 @@ void main() {
         if (english.contains(shown) || _englishWord.hasMatch(_withoutNames(shown.text)))
           shown,
     ];
-    expect(
-      _notTranslatedYet.difference({for (final s in untranslated) s.text}),
-      isEmpty,
-      reason: 'These are translated now: take them out of _notTranslatedYet.',
-    );
     final forgotten = [
       for (final (:page, :text) in untranslated)
-        if (!_notTranslatedYet.contains(text) &&
-            !(page.startsWith('Event logs') && _eventLogs.contains(text)))
+        if (!(page.startsWith('Event logs') && _eventLogs.contains(text)))
           '$page: $text',
     ];
     if (forgotten.isEmpty) return;

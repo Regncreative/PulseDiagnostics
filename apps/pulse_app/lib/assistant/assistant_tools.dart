@@ -33,6 +33,7 @@ class AssistantToolResult {
     this.errorCode,
     this.errorMessage,
     this.crashHistory,
+    this.events = const [],
   });
 
   final bool ok;
@@ -41,6 +42,7 @@ class AssistantToolResult {
   /// What [data] is a summary of. Shown beside the answer, not given to the
   /// model.
   final CrashHistory? crashHistory;
+  final List<TimelineEvent> events;
   final String? errorCode;
   final String? errorMessage;
 

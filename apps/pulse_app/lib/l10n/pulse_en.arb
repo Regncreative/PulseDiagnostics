@@ -8184,5 +8184,548 @@
   "reportListFailed": "This list could not be read.",
   "@reportListFailed": {
     "description": "In a report: the statement"
+  },
+  "assistantStartTitle": "What do you want to know about this PC?",
+  "@assistantStartTitle": {
+    "description": "Assistant: headline before the first question"
+  },
+  "assistantStartDetail": "An AI on this PC answers. Your question, and what Pulse reads for it, stay here.",
+  "@assistantStartDetail": {
+    "description": "Assistant: under assistantStartTitle"
+  },
+  "assistantNew": "New conversation",
+  "@assistantNew": {
+    "description": "Assistant: button that clears all questions and answers"
+  },
+  "assistantThinking": "Thinking…",
+  "@assistantThinking": {
+    "description": "Assistant: while the AI answers"
+  },
+  "assistantNotAnswered": "This could not be answered.",
+  "@assistantNotAnswered": {
+    "description": "Assistant: under the question; the reason stands below"
+  },
+  "assistantAnsweredAt": "Answered on this PC at {time}.",
+  "@assistantAnsweredAt": {
+    "description": "Assistant: under the question; {time} is “14:05” or “18 Oct 14:05”",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantStartWith": "Start with one of these",
+  "@assistantStartWith": {
+    "description": "Assistant: heading above questions to click"
+  },
+  "assistantAskSlow": "Why is my PC slow?",
+  "@assistantAskSlow": {
+    "description": "Assistant: a question to click; the AI gets it as it stands"
+  },
+  "assistantAskMemory": "What is using the most memory?",
+  "@assistantAskMemory": {
+    "description": "Assistant: a question to click"
+  },
+  "assistantAskCrashes": "What crashed on this PC this month?",
+  "@assistantAskCrashes": {
+    "description": "Assistant: a question to click"
+  },
+  "assistantAskAnything": "Is there anything I should look at?",
+  "@assistantAskAnything": {
+    "description": "Assistant: a question to click"
+  },
+  "assistantAskDrives": "How full are my drives?",
+  "@assistantAskDrives": {
+    "description": "Assistant: a question to click"
+  },
+  "assistantAskBlueScreens": "What can I do about the blue screens?",
+  "@assistantAskBlueScreens": {
+    "description": "Assistant: a question to click"
+  },
+  "assistantAskRestarts": "Why does my PC stop by itself?",
+  "@assistantAskRestarts": {
+    "description": "Assistant: a question to click"
+  },
+  "assistantAskGraphics": "What can I do about the graphics driver?",
+  "@assistantAskGraphics": {
+    "description": "Assistant: a question to click"
+  },
+  "assistantAskAppCrashes": "What can I do about the crashes of {app}?",
+  "@assistantAskAppCrashes": {
+    "description": "Assistant: a question to click",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantAskApp": "What is {app} doing?",
+  "@assistantAskApp": {
+    "description": "Assistant: a question to click",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantCanRead": "What it can read",
+  "@assistantCanRead": {
+    "description": "Assistant: heading above a list"
+  },
+  "assistantReadHealthNote": "How busy the parts of this PC are right now",
+  "@assistantReadHealthNote": {
+    "description": "Assistant: what it can read from System Health"
+  },
+  "assistantReadApps": "Running apps",
+  "@assistantReadApps": {
+    "description": "Assistant: something it can read"
+  },
+  "assistantReadAppsNote": "What they use, who made them, what started them",
+  "@assistantReadAppsNote": {
+    "description": "Assistant: under assistantReadApps"
+  },
+  "assistantReadTimelineNote": "The newest events of Windows",
+  "@assistantReadTimelineNote": {
+    "description": "Assistant: what it can read from the Timeline"
+  },
+  "assistantReadCrashesNote": "What crashed in up to 90 days, and why",
+  "@assistantReadCrashesNote": {
+    "description": "Assistant: what it can read from Crashes"
+  },
+  "assistantReadServices": "Windows services",
+  "@assistantReadServices": {
+    "description": "Assistant: something it can read"
+  },
+  "assistantReadServicesNote": "Which of them are running",
+  "@assistantReadServicesNote": {
+    "description": "Assistant: under assistantReadServices"
+  },
+  "assistantReadPulseNote": "Whether its service works",
+  "@assistantReadPulseNote": {
+    "description": "Assistant: what it can read about Pulse itself"
+  },
+  "assistantOnlyReads": "It can only read. It cannot end apps, start programs or change settings.",
+  "@assistantOnlyReads": {
+    "description": "Assistant: under the list of what it can read"
+  },
+  "assistantStepInstall": "Install Ollama or LM Studio",
+  "@assistantStepInstall": {
+    "description": "Assistant: first step"
+  },
+  "assistantStepInstallNote": "Programs of other makers that run an AI on this PC. Get one from its own website and start it. Pulse never installs it for you.",
+  "@assistantStepInstallNote": {
+    "description": "Assistant: under assistantStepInstall"
+  },
+  "assistantStepModel": "Download a model in it",
+  "@assistantStepModel": {
+    "description": "Assistant: second step"
+  },
+  "assistantStepModelNote": "Take one that can use tools, such as qwen3. Smaller models answer faster, larger ones better.",
+  "@assistantStepModelNote": {
+    "description": "Assistant: under assistantStepModel; “tools” is what such programs call functions a model may call"
+  },
+  "assistantStepChoose": "Choose which model answers",
+  "@assistantStepChoose": {
+    "description": "Assistant: third step, and the tooltip of the menu with the models"
+  },
+  "assistantStepChooseNote": "Pulse shows the models it finds here.",
+  "@assistantStepChooseNote": {
+    "description": "Assistant: under assistantStepChoose while there is none"
+  },
+  "assistantNeverChooses": "Pulse never chooses one by itself.",
+  "@assistantNeverChooses": {
+    "description": "Assistant: under assistantStepChoose"
+  },
+  "assistantStepDone": "Done",
+  "@assistantStepDone": {
+    "description": "Assistant: a finished step, read aloud"
+  },
+  "assistantChangePorts": "Change the ports or the key",
+  "@assistantChangePorts": {
+    "description": "Assistant: link to Settings"
+  },
+  "assistantAlsoAsked": "Also asked",
+  "@assistantAlsoAsked": {
+    "description": "Assistant: heading above the other questions of the conversation"
+  },
+  "assistantAskNext": "Ask next",
+  "@assistantAskNext": {
+    "description": "Assistant: heading above questions to click"
+  },
+  "assistantReadFor": "What it read for this",
+  "@assistantReadFor": {
+    "description": "Assistant: heading beside the answer"
+  },
+  "assistantReadNothingYet": "Nothing yet.",
+  "@assistantReadNothingYet": {
+    "description": "Assistant: under assistantReadFor while the AI answers"
+  },
+  "assistantReadNothing": "Nothing. The answer comes from what the AI knows in general, not from this PC.",
+  "@assistantReadNothing": {
+    "description": "Assistant: under assistantReadFor"
+  },
+  "assistantCanBeWrong": "A local AI can be wrong. This is what Pulse read for it, so you can check the answer.",
+  "@assistantCanBeWrong": {
+    "description": "Assistant: below everything that was read"
+  },
+  "assistantAskAgain": "Ask again",
+  "@assistantAskAgain": {
+    "description": "Assistant: button after a question that failed"
+  },
+  "assistantOpenIn": "Open in {page}",
+  "@assistantOpenIn": {
+    "description": "Assistant: button; {page} is the name of a page of Pulse",
+    "placeholders": {
+      "page": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantOpenInTimeline": "Open in the Timeline",
+  "@assistantOpenInTimeline": {
+    "description": "Assistant: button"
+  },
+  "assistantHint": "Ask about this PC",
+  "@assistantHint": {
+    "description": "Assistant: in the empty field for a question"
+  },
+  "assistantSend": "Send",
+  "@assistantSend": {
+    "description": "Assistant: tooltip of the button that sends a question"
+  },
+  "assistantLooking": "Looking for the AI…",
+  "@assistantLooking": {
+    "description": "Assistant: beside the field for a question"
+  },
+  "assistantSilent": "The AI does not answer",
+  "@assistantSilent": {
+    "description": "Assistant: beside the field for a question"
+  },
+  "assistantChosen": "Chosen",
+  "@assistantChosen": {
+    "description": "Assistant: mark at the model that answers, read aloud"
+  },
+  "assistantLookForModels": "Look for models again",
+  "@assistantLookForModels": {
+    "description": "Assistant: last entry of the menu with the models"
+  },
+  "assistantStaysHere": "Runs on this PC, sends nothing",
+  "@assistantStaysHere": {
+    "description": "Assistant: below the name of the model; little room"
+  },
+  "assistantStopped": "You stopped this answer.",
+  "@assistantStopped": {
+    "description": "Assistant: in place of an answer"
+  },
+  "assistantFailed": "Something went wrong with the local model.",
+  "@assistantFailed": {
+    "description": "Assistant: in place of an answer"
+  },
+  "assistantEmpty": "The local model returned an empty reply. Try again or pick another model.",
+  "@assistantEmpty": {
+    "description": "Assistant: in place of an answer"
+  },
+  "assistantTooManyRounds": "The model asked for too much and did not come to an answer. Try a narrower question.",
+  "@assistantTooManyRounds": {
+    "description": "Assistant: in place of an answer"
+  },
+  "assistantUnfinished": "{program} did not finish the answer.",
+  "@assistantUnfinished": {
+    "description": "Assistant: in place of an answer; {program} is Ollama or LM Studio",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantUnreadable": "Pulse could not read the answer of {program}.",
+  "@assistantUnreadable": {
+    "description": "Assistant: in place of an answer, or where Pulse looked for an AI",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantStatus": "{program} answered with HTTP status {status}.",
+  "@assistantStatus": {
+    "description": "Assistant: in place of an answer, or where Pulse looked for an AI",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      },
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantNotRunning": "{program} is not running on {address}.",
+  "@assistantNotRunning": {
+    "description": "Assistant: where Pulse looked for an AI; {address} is 127.0.0.1:11434",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      },
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantServerNotRunning": "The server of LM Studio is not running on {address}. Start it in LM Studio, Developer.",
+  "@assistantServerNotRunning": {
+    "description": "Assistant: where Pulse looked for an AI. LM Studio itself has no Turkish name for “Developer”.",
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantKeyNeeded": "LM Studio requires an API key. Add it in Settings, Assistant, or turn off “Require API key” in LM Studio.",
+  "@assistantKeyNeeded": {
+    "description": "Assistant: where Pulse looked for an AI"
+  },
+  "assistantKeyRejected": "LM Studio rejected the API key saved in Settings, Assistant.",
+  "@assistantKeyRejected": {
+    "description": "Assistant: where Pulse looked for an AI"
+  },
+  "assistantOtherAnswer": "{address} answers, but not like {program}.",
+  "@assistantOtherAnswer": {
+    "description": "Assistant: where Pulse looked for an AI",
+    "placeholders": {
+      "address": {
+        "type": "String"
+      },
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantAskFailed": "Pulse could not ask {program}.",
+  "@assistantAskFailed": {
+    "description": "Assistant: where Pulse looked for an AI",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantRunsEmpty": "{program} is running but has no model.",
+  "@assistantRunsEmpty": {
+    "description": "Assistant: where Pulse looked for an AI",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantRuns": "{program} answers and has {count, plural, =1{1 model} other{{count} models}}.",
+  "@assistantRuns": {
+    "description": "Assistant: where Pulse looked for an AI",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantReading": "{part, select, health{Reading how busy this PC is…} processor{Reading the processor…} memory{Reading the memory…} graphics{Reading the graphics card…} drives{Reading the drives…} network{Reading the network…} apps{Reading the running apps…} app{Reading the running apps…} timeline{Reading the Timeline…} crashes{Reading the crash history…} services{Reading the Windows services…} other{Reading how Pulse is doing…}}",
+  "@assistantReading": {
+    "description": "Assistant: while the AI answers: what Pulse reads for it",
+    "placeholders": {
+      "part": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantReadFailed": "{part, select, health{System Health} processor{The processor} memory{The memory} graphics{The graphics card} drives{The drives} network{The network} apps{The running apps} app{The app} timeline{The Timeline} crashes{The crash history} services{The Windows services} other{The state of Pulse}} could not be read",
+  "@assistantReadFailed": {
+    "description": "Below an answer of the Assistant: what the AI asked for",
+    "placeholders": {
+      "part": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantPartAt": "{part, select, health{How busy this PC was} processor{Processor} memory{Memory} graphics{Graphics card} drives{Drives} network{Network} other{How Pulse itself was doing}} at {time}",
+  "@assistantPartAt": {
+    "description": "Below an answer of the Assistant: what was read, and when",
+    "placeholders": {
+      "part": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantAppAt": "{app} at {time}",
+  "@assistantAppAt": {
+    "description": "Below an answer of the Assistant: an app that was read, and when",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantAppsAt": "Running apps at {time}, {order, select, cpu{the busiest first} name{by name} other{most memory first}}",
+  "@assistantAppsAt": {
+    "description": "Below an answer of the Assistant: a list that was read",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "order": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantAppsFound": "Running apps with “{query}” in their name, {count} found",
+  "@assistantAppsFound": {
+    "description": "Below an answer of the Assistant: a list that was read",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantNewestEvents": "Timeline, the newest {count} events",
+  "@assistantNewestEvents": {
+    "description": "Below an answer of the Assistant: a list that was read",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantEventsFound": "Timeline events with “{query}”, {count} found",
+  "@assistantEventsFound": {
+    "description": "Below an answer of the Assistant: a list that was read",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantServices": "Windows services, {count} {state, select, running{running} stopped{stopped} other{found}}",
+  "@assistantServices": {
+    "description": "Below an answer of the Assistant: a list that was read",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantServicesFound": "Windows services with “{query}”, {count} {state, select, running{running} stopped{stopped} other{found}}",
+  "@assistantServicesFound": {
+    "description": "Below an answer of the Assistant: a list that was read",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantCrashHistory": "Crash history, {days, plural, =1{1 day} other{{days} days}}, {count, plural, =0{no crashes} =1{1 crash} other{{count} crashes}}",
+  "@assistantCrashHistory": {
+    "description": "Below an answer of the Assistant: what was read",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantServiceSilent": "The Pulse service did not answer.",
+  "@assistantServiceSilent": {
+    "description": "Below an answer of the Assistant: why something could not be read"
+  },
+  "assistantTooSlow": "It took too long.",
+  "@assistantTooSlow": {
+    "description": "Below an answer of the Assistant: why something could not be read"
+  },
+  "assistantNoArguments": "The AI did not say what to look for.",
+  "@assistantNoArguments": {
+    "description": "Below an answer of the Assistant: why something could not be read"
+  },
+  "assistantNoAnswer": "Pulse got no usable answer from Windows.",
+  "@assistantNoAnswer": {
+    "description": "Below an answer of the Assistant: why something could not be read"
+  },
+  "assistantBusiestApps": "and the busiest apps",
+  "@assistantBusiestApps": {
+    "description": "Below an answer of the Assistant: what the AI got besides the rows above"
+  },
+  "assistantProcessorTemperature": "Processor temperature",
+  "@assistantProcessorTemperature": {
+    "description": "Below an answer of the Assistant: name of a value"
+  },
+  "assistantProcessorSpeed": "Processor speed",
+  "@assistantProcessorSpeed": {
+    "description": "Below an answer of the Assistant: name of a value"
+  },
+  "assistantProcessorModel": "Processor model",
+  "@assistantProcessorModel": {
+    "description": "Below an answer of the Assistant: name of a value"
+  },
+  "assistantMemoryInUse": "Memory in use",
+  "@assistantMemoryInUse": {
+    "description": "Below an answer of the Assistant: name of a value"
+  },
+  "assistantGraphicsTemperature": "Graphics card temperature",
+  "@assistantGraphicsTemperature": {
+    "description": "Below an answer of the Assistant: name of a value"
+  },
+  "assistantGraphicsModel": "Graphics card model",
+  "@assistantGraphicsModel": {
+    "description": "Below an answer of the Assistant: name of a value"
+  },
+  "assistantAddress": "Address in your network",
+  "@assistantAddress": {
+    "description": "Below an answer of the Assistant: name of a value: the IP address of this PC"
+  },
+  "assistantProduct": "Product",
+  "@assistantProduct": {
+    "description": "Below an answer of the Assistant: name of a value: what an app belongs to"
+  },
+  "assistantStarted": "Started",
+  "@assistantStarted": {
+    "description": "Below an answer of the Assistant: name of a value: when an app started"
+  },
+  "assistantStartedBy": "Started by",
+  "@assistantStartedBy": {
+    "description": "Below an answer of the Assistant: name of a value: the app that started this one"
+  },
+  "assistantAdminRights": "Administrator rights",
+  "@assistantAdminRights": {
+    "description": "Below an answer of the Assistant: name of a value: yes or no"
+  },
+  "assistantServiceAnswers": "Answers",
+  "@assistantServiceAnswers": {
+    "description": "Below an answer of the Assistant: value: the service of Pulse"
+  },
+  "assistantServiceDoesNot": "Does not answer",
+  "@assistantServiceDoesNot": {
+    "description": "Below an answer of the Assistant: value: the service of Pulse"
   }
 }

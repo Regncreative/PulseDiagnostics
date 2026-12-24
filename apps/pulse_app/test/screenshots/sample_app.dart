@@ -208,6 +208,10 @@ class SampleIpc extends PulseIpcClient {
 /// A local model that asks for the crash history, then answers from it. The
 /// tool call runs for real against the sample IPC; only the model is scripted.
 class _SampleLocalAi implements LocalAiProvider {
+  _SampleLocalAi(this.language);
+
+  /// The one its question is asked in.
+  final String language;
   int _turn = 0;
 
   @override
@@ -240,7 +244,7 @@ class _SampleLocalAi implements LocalAiProvider {
         ],
       );
     }
-    return const LocalAiChatTurn(content: sampleAssistantAnswer);
+    return LocalAiChatTurn(content: sampleAssistantAnswers[language]);
   }
 }
 
@@ -359,7 +363,7 @@ Future<Widget> sampleApp(
           settings: settings,
           ipc: ipc,
           registry: LocalAiProviderRegistry(
-            providers: [_SampleLocalAi()],
+            providers: [_SampleLocalAi(language ?? 'en')],
             preferredProviderId: 'ollama',
             preferredModelId: 'qwen3:8b',
           ),

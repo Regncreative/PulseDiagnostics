@@ -1,8 +1,8 @@
+import '../l10n/l10n.dart';
 import 'assistant_evidence.dart';
 import 'assistant_system_prompt.dart';
 import 'assistant_tools.dart';
 import 'diagnostic_tool_allowlist.dart';
-import 'ipc_assistant_tool_layer.dart';
 import 'local_ai_chat.dart';
 import 'local_ai_provider.dart';
 
@@ -21,7 +21,9 @@ class AssistantTurnResult {
   /// Everything that was read for the answer, in this order.
   final List<AssistantEvidence> evidence;
   final String? errorCode;
-  final String? errorMessage;
+
+  /// Shown in place of the answer.
+  final LocalText? errorMessage;
   final bool cancelled;
 
   bool get ok => errorCode == null && !cancelled;
@@ -49,7 +51,7 @@ class AssistantOrchestrator {
     required String userMessage,
     LocalAiCancelToken? cancelToken,
     void Function(String delta)? onTextDelta,
-    void Function(String activityLabel)? onToolActivity,
+    void Function(String toolName)? onToolActivity,
     void Function(AssistantEvidence evidence)? onEvidence,
     bool stream = true,
   }) async {
@@ -94,8 +96,7 @@ class AssistantOrchestrator {
               text: '',
               evidence: evidence,
               errorCode: 'EMPTY_RESPONSE',
-              errorMessage:
-                  'The local model returned an empty reply. Try again or pick another model.',
+              errorMessage: (texts) => texts.assistantEmpty,
             );
           }
           return AssistantTurnResult(text: text, evidence: evidence);
@@ -125,7 +126,7 @@ class AssistantOrchestrator {
             continue;
           }
 
-          onToolActivity?.call(assistantToolActivityLabel(name));
+          onToolActivity?.call(name);
 
           final result = await tools.invoke(name, arguments: call.arguments);
           final read = AssistantEvidence(
@@ -155,8 +156,7 @@ class AssistantOrchestrator {
         text: '',
         evidence: evidence,
         errorCode: 'TOOL_LOOP_LIMIT',
-        errorMessage:
-            'Stopped after too many diagnostic tool rounds. Try a narrower question.',
+        errorMessage: (texts) => texts.assistantTooManyRounds,
       );
     } on LocalAiCancelledException {
       return AssistantTurnResult(
@@ -164,7 +164,6 @@ class AssistantOrchestrator {
         evidence: evidence,
         cancelled: true,
         errorCode: 'CANCELLED',
-        errorMessage: 'Cancelled',
       );
     } on LocalAiChatException catch (e) {
       return AssistantTurnResult(
@@ -178,12 +177,13 @@ class AssistantOrchestrator {
         text: '',
         evidence: evidence,
         errorCode: 'UNEXPECTED',
-        errorMessage: 'Something went wrong talking to the local model.',
+        errorMessage: (texts) => texts.assistantFailed,
       );
     }
   }
 
   static String jsonToolDenied(String toolName) {
+    // Not translated: for the AI model
     return '{"ok":false,"errorCode":"TOOL_NOT_ALLOWED",'
         '"errorMessage":"Tool \\"$toolName\\" is not available to Pulse Assistant."}';
   }

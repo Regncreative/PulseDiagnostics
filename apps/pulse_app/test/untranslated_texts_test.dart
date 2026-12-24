@@ -44,26 +44,6 @@ const _notShown = {
   'logging/': 'the log stays English',
 };
 
-/// Files and folders that are still in English. Whoever translates one takes
-/// it out of here; a new page never goes in.
-const _notTranslatedYet = {
-  // Assistant
-  'application/assistant_controller.dart',
-  'assistant/assistant_models.dart',
-  'assistant/assistant_orchestrator.dart',
-  'assistant/local_ai_provider.dart',
-  'assistant/local_ai_types.dart',
-  'assistant/providers/lm_studio_provider.dart',
-  'assistant/providers/ollama_provider.dart',
-  'features/assistant/evidence_facts.dart',
-  'features/assistant/follow_up_questions.dart',
-  'presentation/assistant/assistant_page.dart',
-  'presentation/assistant/widgets/assistant_conversation.dart',
-  'presentation/assistant/widgets/assistant_question_bar.dart',
-  'presentation/assistant/widgets/assistant_setup.dart',
-  'presentation/assistant/widgets/assistant_start.dart',
-};
-
 String _pathOf(File file) =>
     file.path.replaceAll(r'\', '/').replaceFirst('lib/', '');
 
@@ -89,7 +69,7 @@ void main() {
   test('translated files have no texts in the code', () {
     final found = [
       for (final MapEntry(key: path, value: texts) in texts.entries)
-        if (!_isIn(_notShown.keys, path) && !_isIn(_notTranslatedYet, path))
+        if (!_isIn(_notShown.keys, path))
           for (final text in texts) 'lib/$path:$text',
     ];
     if (found.isEmpty) return;
@@ -102,7 +82,7 @@ void main() {
 
   test('the lists only name files with texts', () {
     final finished = [
-      for (final place in [..._notTranslatedYet, ..._notShown.keys])
+      for (final place in _notShown.keys)
         if (!texts.entries.any(
           (e) => _isIn([place], e.key) && e.value.isNotEmpty,
         ))

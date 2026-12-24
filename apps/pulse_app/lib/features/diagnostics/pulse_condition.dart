@@ -417,7 +417,7 @@ class PulseCondition {
         if (service != null) ...[
           if (service.serviceStartUnixMs > 0)
             (texts.chainStarted, _when(service.serviceStartUnixMs)),
-          (texts.chainWindowsState, _windowsState(service.scmState)),
+          (texts.chainWindowsState, serviceStateOfWindows(texts, service.scmState)),
           (texts.chainRunMode, _runMode(service.runMode)),
           (texts.processHandles, _count(service.handleCount)),
           (texts.chainWindowsConnected, _count(service.connectedClients)),
@@ -656,17 +656,6 @@ class PulseCondition {
       : texts.chainMilliseconds(texts.decimal(ms, 1));
 
   /// PulseService says how Windows sees it in these words.
-  String _windowsState(String state) => switch (state) {
-        'Running' => texts.stateRunning,
-        'Stopped' => texts.stateStopped,
-        'Paused' => texts.statePaused,
-        'StartPending' || 'ContinuePending' => texts.stateStarting,
-        'StopPending' => texts.stateStopping,
-        'PausePending' => texts.statePausing,
-        'Unknown' => texts.valueUnknown,
-        _ => state,
-      };
-
   String _runMode(String mode) => switch (mode) {
         // Not translated: what the service sends
         'Windows Service' => texts.chainRunModeService,
