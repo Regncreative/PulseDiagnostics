@@ -423,7 +423,7 @@ List<(String, String)> diagnosticsRows(ReportInput input) {
   final snap = pulse?.service;
   final status = pulse?.ipc;
   final window = pulse?.window;
-  final snapshotError = pulse?.serviceError;
+  final snapshotError = pulse?.serviceError?.call(englishTexts);
   final rows = <(String, String)>[
     ('pulse_version', kAppVersion),
     if (snapshotError != null && snapshotError.isNotEmpty)

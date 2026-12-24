@@ -913,6 +913,56 @@ DiagnosticsSnapshot sampleDiagnostics(DateTime now, String version) {
   );
 }
 
+/// One event log for every state the list of logs can show.
+List<EventLogChannelInfo> sampleEventLogs() {
+  EventLogChannelInfo log(
+    String path, {
+    EventLogChannelType type = EventLogChannelType.operational,
+    EventLogChannelAccess access = EventLogChannelAccess.readable,
+    bool enabled = true,
+    int records = 0,
+    bool builtIn = false,
+    bool tracked = false,
+  }) =>
+      EventLogChannelInfo(
+        path: path,
+        type: type,
+        enabled: enabled,
+        access: access,
+        recordCount: records,
+        hasRecordCount: access == EventLogChannelAccess.readable,
+        builtIn: builtIn,
+        tracked: tracked,
+      );
+  const windows = 'Microsoft-Windows';
+  return [
+    log(
+      'Application',
+      type: EventLogChannelType.admin,
+      records: 14210,
+      builtIn: true,
+    ),
+    log('$windows-DNS-Client/Operational', enabled: false),
+    log(
+      '$windows-LSA/Operational',
+      access: EventLogChannelAccess.denied,
+    ),
+    log('$windows-PrintService/Admin', type: EventLogChannelType.admin),
+    log('$windows-Shell-Core/Operational', access: EventLogChannelAccess.error),
+    log('$windows-TaskScheduler/Operational', records: 8123, tracked: true),
+    log(
+      '$windows-WLAN-AutoConfig/Operational',
+      access: EventLogChannelAccess.notFound,
+    ),
+    log(
+      'System',
+      type: EventLogChannelType.admin,
+      records: 21087,
+      builtIn: true,
+    ),
+  ];
+}
+
 const sampleAssistantQuestion = 'What crashed on this PC this month?';
 
 /// What a local model answers from the crash_history tool result above.

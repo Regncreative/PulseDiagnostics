@@ -325,7 +325,7 @@ _Contents _diagnostics(ReportInput input, DateTime now) {
   if (pulse == null) {
     return (_moment(now), 'Pulse could not be asked how it is doing.', []);
   }
-  final condition = PulseCondition(pulse, now: now);
+  final condition = PulseCondition(englishTexts, pulse, now: now);
   return (
     _moment(now),
     '${condition.summary.title} ${condition.summary.detail}',

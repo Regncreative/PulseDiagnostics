@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:pulse/app/theme/pulse_theme.dart';
 import 'package:pulse/application/health_navigation.dart';
 import 'package:pulse/application/moment_controller.dart';
 import 'package:pulse/application/service_lifecycle_controller.dart';
@@ -32,6 +33,7 @@ import 'support/app_fonts.dart';
 /// counts, so longer names come first.
 final _names = RegExp(
   r'(?<!\w)(?:'
+  r'Microsoft-Windows-[\w/-]+|'
   // The sample PC
   r'\w+\.exe|\w+\.sys|PCI bus \d+, device \d+|'
   r'AMD Ryzen 7 7700X(?: 8-Core Processor)?|'
@@ -44,9 +46,11 @@ final _names = RegExp(
   r'\d+ May(?: \d+)?|'
   // Hardware and networks
   'BIOS|CPU|DHCP|DNS|DirectX|Disk|GPU|IPv4|IPv6|MAC|MTU|Model|PCI|'
-  'Resizable BAR|SMART|SMT|SSD|TRIM|UEFI|USB|VRAM|WDDM|Wi-Fi|'
+  'Resizable BAR|SHA-256|SMART|SMT|SSD|TRIM|UEFI|USB|VRAM|WDDM|Wi-Fi|'
+  // Files and pipes
+  r'[A-Z]:\\[\w \\.]+|\\\\\.\\pipe\\\w+|'
   // Units
-  'MiB|GiB|TiB|MB|GB|TB|MHz|GHz|MT/s|'
+  'MiB|GiB|TiB|MB|GB|TB|MHz|GHz|MT/s|ms|'
   r'PulseService|Windows|English|Türkçe|Normal|PID)(?!\w)',
 );
 
@@ -72,6 +76,9 @@ final _inventoryNames = () {
 const _notTranslatedYet = {
   'Ollama answers and has 1 model.',
 };
+
+/// The list of event logs shows the names that programs use.
+const _eventLogs = {'Application', 'System'};
 
 /// Words that only an English text has.
 final _englishWord = RegExp(
@@ -163,7 +170,10 @@ Future<Set<_ShownText>> _textsOfPages(
   await press(find.text(texts.severityErrors), 'Timeline, errors only');
   await press(find.byTooltip(texts.filtersClear), 'Timeline, all again');
   await press(find.byTooltip(texts.timelineMore), 'Timeline, menu');
-  await tester.tapAt(Offset.zero);
+  await press(find.text(texts.timelineManageLogs), 'Event logs');
+  await press(find.text(texts.logsTurnOnShow), 'Event logs, turned off');
+  await press(find.text(texts.logsFavorites), 'Event logs, no favorites');
+  await tester.tap(find.byTooltip(texts.windowClose).last);
   await settle(tester);
   controller<MomentController>().goToPreviousProblem();
   await settle(tester, seconds: 1);
@@ -226,6 +236,14 @@ Future<Set<_ShownText>> _textsOfPages(
     await settle(tester);
   }
 
+  await openPage(tester, texts.pageDiagnostics);
+  while (find.text(texts.appsAllDetails).evaluate().isNotEmpty) {
+    await press(find.text(texts.appsAllDetails).first, 'Diagnostics');
+  }
+  await press(find.text(texts.chainDeveloperTools), 'Diagnostics, tools');
+  await tester.tapAt(Offset.zero);
+  await settle(tester);
+
   await openPage(tester, texts.pageCrashes);
   collect('Crashes');
   await press(find.text(texts.crashShowEvent), 'Crashes, the event');
@@ -266,7 +284,11 @@ void main() {
   // readers.
   testWidgets('every text of the translated pages changes',
       semanticsEnabled: false, (tester) async {
-    tester.view.physicalSize = const Size(1440, 900);
+    // The smallest window: a longer text that does not fit there ends the test.
+    tester.view.physicalSize = const Size(
+      PulseTokens.windowMinWidth,
+      PulseTokens.windowMinHeight,
+    );
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     mockPlatformChannels();
@@ -288,7 +310,9 @@ void main() {
     );
     final forgotten = [
       for (final (:page, :text) in untranslated)
-        if (!_notTranslatedYet.contains(text)) '$page: $text',
+        if (!_notTranslatedYet.contains(text) &&
+            !(page.startsWith('Event logs') && _eventLogs.contains(text)))
+          '$page: $text',
     ];
     if (forgotten.isEmpty) return;
     fail(

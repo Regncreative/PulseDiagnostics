@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
 import 'package:pulse/app/theme/pulse_theme.dart';
 import 'package:pulse/application/client_frame_metrics.dart';
@@ -12,6 +13,7 @@ import 'package:pulse/application/timeline_session_controller.dart';
 import 'package:pulse/features/diagnostics/pulse_condition.dart';
 import 'package:pulse/features/diagnostics/pulse_measurements.dart';
 import 'package:pulse/ipc/pulse_ipc_client.dart';
+import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/logging/app_logger.dart';
 import 'package:pulse/platform/pulse_service_scm.dart';
 import 'package:pulse/presentation/diagnostics/diagnostics_page.dart';
@@ -36,6 +38,7 @@ DiagnosticsSnapshot _sample([void Function(DiagnosticsSnapshot)? change]) {
 }
 
 PulseCondition _condition({
+  PulseLocalizations? texts,
   IpcStatus ipc = _connected,
   DiagnosticsSnapshot? service,
   bool hasService = true,
@@ -44,16 +47,19 @@ PulseCondition _condition({
   WindowMeasurements window = const WindowMeasurements(),
   MetricRecording? recording,
   bool wantsLiveUpdates = true,
+  List<IpcReconnectEvent> reconnects = const [],
 }) =>
     PulseCondition(
+      texts ?? englishTexts,
       PulseMeasurements(
         ipc: ipc,
         service: hasService ? service ?? _sample() : null,
-        serviceError: serviceError,
+        serviceError: serviceError == null ? null : (_) => serviceError,
         serviceState: serviceState,
         window: window,
         recording: recording,
         wantsLiveUpdates: wantsLiveUpdates,
+        reconnects: reconnects,
       ),
       now: _now,
     );
@@ -272,6 +278,79 @@ void main() {
       expect(
         _fact(condition, PulseStepId.windows, 'Logs'),
         'System, Application, Setup',
+      );
+    });
+  });
+
+  group('in Turkish', () {
+    setUpAll(initializeDateFormatting);
+    final turkish = lookupPulseLocalizations(const Locale('tr'));
+
+    test('sentences, numbers and units follow the language', () {
+      final condition = _condition(
+        texts: turkish,
+        window: const WindowMeasurements(
+          fps: 243.4,
+          frameMs: 4.1,
+          rssBytes: 118 * 1024 * 1024,
+        ),
+        recording: MetricRecording(enabled: true, fileBytes: 4096),
+      );
+      expect(condition.summary.title, 'Pulse normal çalışıyor.');
+      expect(
+        [for (final step in condition.steps) '${step.number} ${step.unit}'],
+        ['37 olay', '9 sa 1 dk ', '2 ms', '243 kare/sn'],
+      );
+      expect(condition.steps.first.caption, '12:53 sonrasında okunan');
+      expect(
+        [for (final limit in condition.limits) limit.value],
+        ['118 MB', '%0,2', '2 ms', 'saniyede 243'],
+      );
+      expect(
+        _fact(condition, PulseStepId.window, 'Bir karenin süresi'),
+        '4,1 ms',
+      );
+      expect(
+        _fact(condition, PulseStepId.service, "Windows'taki durumu"),
+        'Çalışıyor',
+      );
+      expect(
+        _fact(condition, PulseStepId.service, 'Çalışma biçimi'),
+        'Windows hizmeti',
+      );
+    });
+
+    test('numbers have their word', () {
+      final lost = _condition(
+        texts: turkish,
+        service: _sample((s) => s.liveEventsDropped = 1200),
+      );
+      expect(
+        lost.summary.title,
+        'Pulse çalışıyor ama 1.200 olay yolda kayboldu.',
+      );
+      expect(
+        _condition(
+          texts: turkish,
+          window: const WindowMeasurements(fps: 31),
+        ).limitsSentence,
+        'Bir sınırının dışında',
+      );
+    });
+
+    test('says why the connection was lost', () {
+      final condition = _condition(
+        texts: turkish,
+        reconnects: [
+          IpcReconnectEvent(
+            unixMs: _now.millisecondsSinceEpoch,
+            reason: IpcReconnectEvent.afterDisconnect,
+          ),
+        ],
+      );
+      expect(
+        _fact(condition, PulseStepId.connection, 'Kesildi: 21:54'),
+        'Bağlantı kesildikten sonra yeniden bağlandı',
       );
     });
   });

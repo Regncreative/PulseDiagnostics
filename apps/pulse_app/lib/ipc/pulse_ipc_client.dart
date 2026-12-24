@@ -25,7 +25,13 @@ class IpcReconnectEvent {
     required this.reason,
   });
 
+  /// The [reason] when Windows gave none.
+  static const String afterError = 'Recovered after connection error';
+  static const String afterDisconnect = 'Reconnected after disconnect';
+
   final int unixMs;
+
+  /// In English, for exports and the log.
   final String reason;
 }
 
@@ -729,8 +735,8 @@ class PulseIpcClient extends ChangeNotifier {
         final reason = _status.lastError.isNotEmpty
             ? _status.lastError
             : (prev == IpcConnectionState.error
-                ? 'Recovered after connection error'
-                : 'Reconnected after disconnect');
+                ? IpcReconnectEvent.afterError
+                : IpcReconnectEvent.afterDisconnect);
         _reconnectHistory.add(IpcReconnectEvent(
           unixMs: DateTime.now().millisecondsSinceEpoch,
           reason: reason,

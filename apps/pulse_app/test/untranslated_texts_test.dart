@@ -30,6 +30,7 @@ const _notShown = {
   'assistant/assistant_tools.dart': 'for the AI model',
   'assistant/diagnostic_tool_allowlist.dart': 'for the AI model',
   'assistant/ipc_assistant_tool_layer.dart': 'for the AI model',
+  'features/diagnostics/diagnostics_text.dart': 'for a bug report',
   'features/privacy/event_account_names.dart': 'names Windows writes',
   'features/privacy/personal_data_redactor.dart': 'names Windows writes',
   'features/timeline/mock_timeline_events.dart': 'only for development',
@@ -44,16 +45,6 @@ const _notShown = {
 /// Files and folders that are still in English. Whoever translates one takes
 /// it out of here; a new page never goes in.
 const _notTranslatedYet = {
-  // System Health, Inventory, Diagnostics and the list of event logs
-  'application/diagnostics_controller.dart',
-  'application/inventory_controller.dart',
-  'features/channels/channel_display.dart',
-  'features/diagnostics/pulse_condition.dart',
-  'features/diagnostics/widgets/developer_tools_button.dart',
-  'features/diagnostics/widgets/pulse_chain.dart',
-  'presentation/diagnostics/diagnostics_page.dart',
-  'presentation/timeline/manage_channels_dialog.dart',
-  'presentation/utils/pulse_formatters.dart',
   // Reports and Assistant
   'application/assistant_controller.dart',
   'application/reports_controller.dart',
@@ -79,6 +70,7 @@ const _notTranslatedYet = {
   'presentation/reports/widgets/report_list.dart',
   'presentation/reports/widgets/report_paper.dart',
   'presentation/reports/widgets/report_save_bar.dart',
+  'presentation/utils/pulse_formatters.dart',
 };
 
 String _pathOf(File file) =>

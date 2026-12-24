@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/theme/pulse_theme.dart';
+import '../../../l10n/l10n.dart';
 import '../../../presentation/components/pulse_facts.dart';
 import '../../../presentation/components/pulse_link.dart';
 import '../pulse_condition.dart';
@@ -187,7 +188,9 @@ class _StepColumn extends StatelessWidget {
               Align(
                 alignment: Alignment.centerLeft,
                 child: PulseLink(
-                  label: isOpen ? 'Fewer details' : 'All details',
+                  label: isOpen
+                      ? context.l10n.chainFewerDetails
+                      : context.l10n.appsAllDetails,
                   onPressed: onToggle,
                 ),
               ),
@@ -234,7 +237,8 @@ class _StepColumn extends StatelessWidget {
         children: [
           Text(
             step.name,
-            semanticsLabel: '${step.name}: ${_stateWord(step.state)}',
+            semanticsLabel:
+                '${step.name}: ${_stateWord(context.l10n, step.state)}',
             style: textTheme.titleLarge?.copyWith(
               fontSize: 19,
               fontWeight: FontWeight.w600,
@@ -297,10 +301,11 @@ class _StepColumn extends StatelessWidget {
     );
   }
 
-  static String _stateWord(PulseStepState state) => switch (state) {
-        PulseStepState.works => 'works',
-        PulseStepState.impaired => 'has a problem',
-        PulseStepState.broken => 'does not work',
-        PulseStepState.unknown => 'not known',
+  static String _stateWord(PulseLocalizations texts, PulseStepState state) =>
+      switch (state) {
+        PulseStepState.works => texts.chainWorks,
+        PulseStepState.impaired => texts.chainImpaired,
+        PulseStepState.broken => texts.chainBroken,
+        PulseStepState.unknown => texts.chainUnknown,
       };
 }

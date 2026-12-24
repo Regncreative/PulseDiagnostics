@@ -13,8 +13,10 @@ import '../../features/diagnostics/pulse_condition.dart';
 import '../../features/diagnostics/widgets/developer_tools_button.dart';
 import '../../features/diagnostics/widgets/pulse_chain.dart';
 import '../../features/diagnostics/widgets/pulse_limits_bar.dart';
+import '../../features/explanations/explanation_translations.dart';
 import '../../ipc/pulse_ipc_client.dart';
 import '../../l10n/l10n.dart';
+import '../../platform/export_writer.dart';
 import '../components/pulse_button.dart';
 import '../components/pulse_page_headline.dart';
 import '../components/service_lifecycle_controls.dart';
@@ -28,15 +30,22 @@ class DiagnosticsPage extends StatelessWidget {
 
   final String title;
 
-  /// Runs [action] and says how it went; [done] unless it has its own words.
+  /// Runs [action] and says how it went: [done], or what [action] returns.
   Future<void> _run(
     BuildContext context,
-    Future<String?> Function() action, {
+    Future<Object?> Function() action, {
     String done = '',
   }) async {
     try {
       final result = await action();
-      if (context.mounted) PulseSnack.success(context, result ?? done);
+      if (context.mounted) {
+        PulseSnack.success(
+          context,
+          result is ExportResult
+              ? context.l10n.messageSavedTo(result.path)
+              : done,
+        );
+      }
     } catch (e) {
       if (context.mounted) {
         PulseSnack.error(context, PulseUserErrors.fromObject(e)(context.l10n));
@@ -56,12 +65,18 @@ class DiagnosticsPage extends StatelessWidget {
     context
       ..watch<PulseIpcClient>()
       ..watch<ClientFrameMetrics>();
+    final texts = context.l10n;
     final condition = PulseCondition(
+      texts,
       diagnostics.measure(
         serviceState: lifecycle.state,
         recording: recording.recording,
         recordingNeedsUpdate: recording.serviceTooOld,
       ),
+      lastEventTitle: switch (diagnostics.lastLiveEvent) {
+        final event? => context.explanations.eventTitle(event),
+        null => null,
+      },
     );
     final (:state, :title, :detail) = condition.summary;
     final isBusy = diagnostics.actionBusy;
@@ -85,72 +100,64 @@ class DiagnosticsPage extends StatelessWidget {
               tools: [
                 (
                   icon: LucideIcons.beaker,
-                  name: 'Send a test event',
-                  effect: 'It shows in the Timeline, not in the logs of '
-                      'Windows.',
+                  name: texts.toolTestEvent,
+                  effect: texts.toolTestEventNote,
                   run: !canAsk
                       ? null
                       : () => _run(
                             context,
-                            () async {
-                              await diagnostics.injectTestEvent();
-                              return null;
-                            },
-                            done: 'The test event is in the Timeline.',
+                            diagnostics.injectTestEvent,
+                            done: texts.toolTestEventDone,
                           ),
                 ),
                 (
                   icon: LucideIcons.radio,
-                  name: 'Start live updates again',
-                  effect: 'The service stops listening and starts again.',
+                  name: texts.toolListenAgain,
+                  effect: texts.toolListenAgainNote,
                   run: !canAsk
                       ? null
                       : () => _run(
                             context,
-                            () async {
-                              await timeline.restartLiveMonitoring();
-                              return null;
-                            },
-                            done: 'Live updates started again.',
+                            timeline.restartLiveMonitoring,
+                            done: texts.toolListenAgainDone,
                           ),
                 ),
                 (
                   icon: LucideIcons.eraser,
-                  name: 'Clear the Timeline',
-                  effect: 'Only here. Windows keeps its events.',
+                  name: texts.toolClear,
+                  effect: texts.toolClearNote,
                   run: isBusy
                       ? null
                       : () => _run(
                             context,
-                            () async {
-                              await timeline.clearTimeline();
-                              return null;
-                            },
-                            done: 'The Timeline is empty.',
+                            timeline.clearTimeline,
+                            done: texts.toolClearDone,
                           ),
                 ),
                 (
                   icon: LucideIcons.fileArchive,
-                  name: 'Save everything as a ZIP file',
-                  effect: 'These values and the notes of Pulse, for a bug '
-                      'report.',
+                  name: texts.toolSaveAll,
+                  effect: texts.toolSaveAllNote,
                   run: isBusy
                       ? null
                       : () => _run(
                             context,
-                            () async =>
-                                (await diagnostics.exportReport()).summary,
+                            diagnostics.exportReport,
                           ),
                 ),
               ],
             ),
             PulseButton(
-              label: 'Copy everything',
+              label: texts.chainCopy,
               icon: LucideIcons.copy,
               variant: PulseButtonVariant.secondary,
               onPressed: isBusy
                   ? null
-                  : () => _run(context, diagnostics.copyDiagnosticsText),
+                  : () => _run(
+                        context,
+                        diagnostics.copyDiagnosticsText,
+                        done: texts.messageCopied,
+                      ),
             ),
           ],
         ),
@@ -163,18 +170,15 @@ class DiagnosticsPage extends StatelessWidget {
               PulseStepId.connection: Align(
                 alignment: Alignment.centerLeft,
                 child: PulseButton(
-                  label: 'Connect again',
+                  label: texts.chainConnectAgain,
                   icon: LucideIcons.refreshCw,
                   variant: PulseButtonVariant.secondary,
                   onPressed: isBusy
                       ? null
                       : () => _run(
                             context,
-                            () async {
-                              await diagnostics.restartIpc();
-                              return null;
-                            },
-                            done: 'Pulse connects to its service again.',
+                            diagnostics.restartIpc,
+                            done: texts.chainConnectAgainDone,
                           ),
                 ),
               ),

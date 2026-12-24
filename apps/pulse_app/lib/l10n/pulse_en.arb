@@ -6878,5 +6878,846 @@
   "inventoryCopyHint": "Copy everything about it",
   "@inventoryCopyHint": {
     "description": "Inventory page."
+  },
+  "conditionAsking": "Asking the service how it is doing.",
+  "@conditionAsking": {
+    "description": "Diagnostics: headline while the first answer is awaited"
+  },
+  "conditionMoment": "This takes a moment.",
+  "@conditionMoment": {
+    "description": "Diagnostics: under a headline about something that is under way"
+  },
+  "conditionSilent": "The service does not say how it is doing.",
+  "@conditionSilent": {
+    "description": "Diagnostics: headline; the reason stands under it"
+  },
+  "conditionCannotRead": "Pulse cannot read new events.",
+  "@conditionCannotRead": {
+    "description": "Diagnostics: headline"
+  },
+  "conditionCannotReadNote": "The service could not start listening to the logs of Windows. Developer tools can start it again.",
+  "@conditionCannotReadNote": {
+    "description": "Diagnostics: under conditionCannotRead; developer tools are chainDeveloperTools"
+  },
+  "conditionNormal": "Pulse is working normally.",
+  "@conditionNormal": {
+    "description": "Diagnostics: headline"
+  },
+  "conditionNormalNote": "Every step from Windows to this window answers.",
+  "@conditionNormalNote": {
+    "description": "Diagnostics: under conditionNormal"
+  },
+  "conditionResting": "It listens to new events again as soon as the Timeline is open.",
+  "@conditionResting": {
+    "description": "Diagnostics: under conditionNormal"
+  },
+  "conditionLiveOff": "Live updates are off, so it does not listen to new events.",
+  "@conditionLiveOff": {
+    "description": "Diagnostics: under conditionNormal"
+  },
+  "conditionConnecting": "Pulse is connecting to its service.",
+  "@conditionConnecting": {
+    "description": "Diagnostics: headline"
+  },
+  "conditionStopped": "The Pulse service is stopped.",
+  "@conditionStopped": {
+    "description": "Diagnostics: headline"
+  },
+  "conditionStoppedNote": "Without it there are no events, no usage and no history. Start it below.",
+  "@conditionStoppedNote": {
+    "description": "Diagnostics: under conditionStopped"
+  },
+  "conditionNotInstalled": "The Pulse service is not installed.",
+  "@conditionNotInstalled": {
+    "description": "Diagnostics: headline"
+  },
+  "conditionNotInstalledNote": "Pulse cannot read anything from Windows without it.",
+  "@conditionNotInstalledNote": {
+    "description": "Diagnostics: under conditionNotInstalled"
+  },
+  "conditionStarting": "The Pulse service is starting.",
+  "@conditionStarting": {
+    "description": "Diagnostics: headline"
+  },
+  "conditionStartingNote": "This window connects by itself as soon as it runs.",
+  "@conditionStartingNote": {
+    "description": "Diagnostics: under conditionStarting"
+  },
+  "conditionStopping": "The Pulse service is stopping.",
+  "@conditionStopping": {
+    "description": "Diagnostics: headline"
+  },
+  "conditionStoppingNote": "Events, usage and history stop until it runs again.",
+  "@conditionStoppingNote": {
+    "description": "Diagnostics: under conditionStopping"
+  },
+  "conditionNoAnswer": "The Pulse service does not answer.",
+  "@conditionNoAnswer": {
+    "description": "Diagnostics: headline"
+  },
+  "conditionNoAnswerRuns": "It runs, but this window cannot reach it. Connect again, or restart the service.",
+  "@conditionNoAnswerRuns": {
+    "description": "Diagnostics: under conditionNoAnswer"
+  },
+  "conditionNoAnswerUnknown": "Windows does not say whether it runs. Start it, or connect again.",
+  "@conditionNoAnswerUnknown": {
+    "description": "Diagnostics: under conditionNoAnswer"
+  },
+  "conditionLost": "{count, plural, =1{Pulse works, but one event got lost on the way.} other{Pulse works, but {amount} events got lost on the way.}}",
+  "@conditionLost": {
+    "description": "Diagnostics: headline; {amount} is {count} as it is written",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "conditionLostNote": "This window did not take them fast enough. Refresh in the Timeline reads them again.",
+  "@conditionLostNote": {
+    "description": "Diagnostics: under conditionLost; Refresh is actionRefresh"
+  },
+  "conditionBehind": "Pulse works, but this window is behind.",
+  "@conditionBehind": {
+    "description": "Diagnostics: headline"
+  },
+  "conditionBehindNote": "{amount} messages of the service wait for it.",
+  "@conditionBehindNote": {
+    "description": "Diagnostics: under conditionBehind; more than one",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "conditionHistory": "Pulse works, but the history has a problem.",
+  "@conditionHistory": {
+    "description": "Diagnostics: headline; the problem stands under it"
+  },
+  "chainWindowsRole": "Writes its event logs. Pulse only reads them.",
+  "@chainWindowsRole": {
+    "description": "Diagnostics, step Windows: what it does"
+  },
+  "chainEventsUnit": "{count, plural, =1{event} other{events}}",
+  "@chainEventsUnit": {
+    "description": "Diagnostics, step Windows: after the big number",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chainReadSinceStart": "read since the service started",
+  "@chainReadSinceStart": {
+    "description": "Diagnostics, step Windows: under the number of events"
+  },
+  "chainReadSince": "read since {moment}",
+  "@chainReadSince": {
+    "description": "Diagnostics, step Windows: under the number of events; {moment} is 12:53 or 16 Dec 22:03",
+    "placeholders": {
+      "moment": {
+        "type": "String"
+      }
+    }
+  },
+  "chainListening": "Listening to",
+  "@chainListening": {
+    "description": "Diagnostics, step Windows: name of a value, such as \"3 logs\""
+  },
+  "chainListeningNothing": "Nothing right now",
+  "@chainListeningNothing": {
+    "description": "Diagnostics, step Windows: value of chainListening"
+  },
+  "chainListeningLog": "{log} log",
+  "@chainListeningLog": {
+    "description": "Diagnostics, step Windows: value of chainListening; {log} is a name of Windows, such as System",
+    "placeholders": {
+      "log": {
+        "type": "String"
+      }
+    }
+  },
+  "chainListeningLogs": "{count} logs",
+  "@chainListeningLogs": {
+    "description": "Diagnostics, step Windows: value of chainListening; more than one",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chainLastEvent": "Last event",
+  "@chainLastEvent": {
+    "description": "Diagnostics, step Windows: name of a value"
+  },
+  "chainNoEventYet": "None yet",
+  "@chainNoEventYet": {
+    "description": "Diagnostics, step Windows: value of chainLastEvent"
+  },
+  "chainLost": "Lost on the way",
+  "@chainLost": {
+    "description": "Diagnostics, step Windows: name of a number of events"
+  },
+  "chainUsageRead": "Usage is read",
+  "@chainUsageRead": {
+    "description": "Diagnostics, step Windows: name of a value, such as \"Every second\""
+  },
+  "chainNotNow": "Not right now",
+  "@chainNotNow": {
+    "description": "Diagnostics, step Windows: value of chainUsageRead"
+  },
+  "chainEverySecond": "Every second",
+  "@chainEverySecond": {
+    "description": "Diagnostics, step Windows: value of chainUsageRead"
+  },
+  "chainEverySeconds": "Every {seconds} seconds",
+  "@chainEverySeconds": {
+    "description": "Diagnostics, step Windows: value of chainUsageRead; more than one",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "chainHistoryOldService": "Needs a newer service",
+  "@chainHistoryOldService": {
+    "description": "Diagnostics, step Windows: value of History"
+  },
+  "chainHistoryProblem": "Has a problem",
+  "@chainHistoryProblem": {
+    "description": "Diagnostics, step Windows: value of History"
+  },
+  "chainHistoryRecorded": "Is recorded",
+  "@chainHistoryRecorded": {
+    "description": "Diagnostics, step Windows: value of History"
+  },
+  "chainLogs": "Logs",
+  "@chainLogs": {
+    "description": "Diagnostics, step Windows: name of a list of event logs"
+  },
+  "chainListenedAgain": "Had to start listening again",
+  "@chainListenedAgain": {
+    "description": "Diagnostics, step Windows: name of a value, such as \"2 times\""
+  },
+  "chainNetworkPerApp": "Network use per app",
+  "@chainNetworkPerApp": {
+    "description": "Diagnostics, step Windows: name of a value"
+  },
+  "chainIsRead": "Is read",
+  "@chainIsRead": {
+    "description": "Diagnostics, step Windows: value of chainNetworkPerApp"
+  },
+  "chainIsNotRead": "Not read right now",
+  "@chainIsNotRead": {
+    "description": "Diagnostics, step Windows: value of chainNetworkPerApp"
+  },
+  "chainHistorySize": "History on this PC",
+  "@chainHistorySize": {
+    "description": "Diagnostics, step Windows: name of a size"
+  },
+  "chainProblemSince": "Problem since {moment}",
+  "@chainProblemSince": {
+    "description": "Diagnostics, step Windows: name of a problem",
+    "placeholders": {
+      "moment": {
+        "type": "String"
+      }
+    }
+  },
+  "chainTimes": "{count, plural, =0{Never} =1{Once} other{{amount} times}}",
+  "@chainTimes": {
+    "description": "Diagnostics: how often something happened; {amount} is {count} as it is written",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "chainService": "Pulse service",
+  "@chainService": {
+    "description": "Diagnostics, step service: its name"
+  },
+  "chainServiceRole": "Turns events into sentences and measures usage.",
+  "@chainServiceRole": {
+    "description": "Diagnostics, step service: what it does"
+  },
+  "chainServiceUptime": "running without a break",
+  "@chainServiceUptime": {
+    "description": "Diagnostics, step service: under a time such as 9h 1m"
+  },
+  "chainMeasuring": "Being measured",
+  "@chainMeasuring": {
+    "description": "Diagnostics: instead of a value that comes in a moment"
+  },
+  "chainProcessValue": "{process}, {count, plural, =1{1 thread} other{{count} threads}}",
+  "@chainProcessValue": {
+    "description": "Diagnostics, step service: value of Process; {process} is a number",
+    "placeholders": {
+      "process": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chainStarted": "Started",
+  "@chainStarted": {
+    "description": "Diagnostics, step service: name of a time"
+  },
+  "chainWindowsState": "State in Windows",
+  "@chainWindowsState": {
+    "description": "Diagnostics, step service: name of a value, such as Running"
+  },
+  "chainRunMode": "Runs as",
+  "@chainRunMode": {
+    "description": "Diagnostics, step service: name of a value"
+  },
+  "chainRunModeService": "Windows Service",
+  "@chainRunModeService": {
+    "description": "Diagnostics, step service: value of chainRunMode"
+  },
+  "chainRunModeConsole": "Console",
+  "@chainRunModeConsole": {
+    "description": "Diagnostics, step service: value of chainRunMode, for developers"
+  },
+  "chainWindowsConnected": "Windows of Pulse connected",
+  "@chainWindowsConnected": {
+    "description": "Diagnostics, step service: name of a number"
+  },
+  "chainBuild": "Build",
+  "@chainBuild": {
+    "description": "Diagnostics, step service: name of a value"
+  },
+  "chainCommit": "Commit",
+  "@chainCommit": {
+    "description": "Diagnostics, step service: name of a value, the Git commit"
+  },
+  "chainInstalledOne": "Is the installed one",
+  "@chainInstalledOne": {
+    "description": "Diagnostics, step service: name of a value, Yes or chainInstalledElsewhere"
+  },
+  "chainInstalledElsewhere": "No: {path}",
+  "@chainInstalledElsewhere": {
+    "description": "Diagnostics, step service: value of chainInstalledOne; {path} is the installed file",
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "chainConnectionRole": "Carries the answers to this window. Never leaves the PC.",
+  "@chainConnectionRole": {
+    "description": "Diagnostics, step connection: what it does"
+  },
+  "chainAnswerTime": "for a question and its answer",
+  "@chainAnswerTime": {
+    "description": "Diagnostics, step connection: under a time such as 2 ms"
+  },
+  "chainToService": "To the service",
+  "@chainToService": {
+    "description": "Diagnostics, step connection: name of a number of messages"
+  },
+  "chainToWindow": "To this window",
+  "@chainToWindow": {
+    "description": "Diagnostics, step connection: name of a number of messages"
+  },
+  "chainMessages": "{count, plural, =1{1 message} other{{amount} messages}}",
+  "@chainMessages": {
+    "description": "Diagnostics, step connection; {amount} is {count} as it is written",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "chainConnectedAgain": "Connected again",
+  "@chainConnectedAgain": {
+    "description": "Diagnostics, step connection: name of a value, such as \"2 times\""
+  },
+  "chainProtocol": "Protocol",
+  "@chainProtocol": {
+    "description": "Diagnostics, step connection: name of a value, such as \"Version 1\""
+  },
+  "chainLastProblem": "Last problem",
+  "@chainLastProblem": {
+    "description": "Diagnostics, step connection: name of a value"
+  },
+  "chainUsualAnswer": "Usual answer",
+  "@chainUsualAnswer": {
+    "description": "Diagnostics, step connection: name of a time"
+  },
+  "chainFullAnswer": "Answer with all of this",
+  "@chainFullAnswer": {
+    "description": "Diagnostics, step connection: name of the time that asking for this whole page takes"
+  },
+  "chainDataToService": "Data to the service",
+  "@chainDataToService": {
+    "description": "Diagnostics, step connection: name of a size"
+  },
+  "chainDataToWindow": "Data to this window",
+  "@chainDataToWindow": {
+    "description": "Diagnostics, step connection: name of a size"
+  },
+  "chainMessagesPerSecond": "Messages a second",
+  "@chainMessagesPerSecond": {
+    "description": "Diagnostics, step connection: name of a number"
+  },
+  "chainDataPerSecond": "Data a second",
+  "@chainDataPerSecond": {
+    "description": "Diagnostics, step connection: name of a size"
+  },
+  "chainWaiting": "Waiting for this window",
+  "@chainWaiting": {
+    "description": "Diagnostics, step connection: name of chainWaitingValue"
+  },
+  "chainWaitingValue": "{amount} of at most {maximum}",
+  "@chainWaitingValue": {
+    "description": "Diagnostics, step connection: a number of messages",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "maximum": {
+        "type": "String"
+      }
+    }
+  },
+  "chainAsked": "Asked by this window",
+  "@chainAsked": {
+    "description": "Diagnostics, step connection: name of chainAskedValue"
+  },
+  "chainAskedValue": "{amount}, {failed} without an answer",
+  "@chainAskedValue": {
+    "description": "Diagnostics, step connection: numbers of questions",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "failed": {
+        "type": "String"
+      }
+    }
+  },
+  "chainPipe": "Pipe",
+  "@chainPipe": {
+    "description": "Diagnostics, step connection: name of the named pipe"
+  },
+  "chainLostAt": "Lost {moment}",
+  "@chainLostAt": {
+    "description": "Diagnostics, step connection: name of a reason; {moment} is 12:53 or 16 Dec 22:03",
+    "placeholders": {
+      "moment": {
+        "type": "String"
+      }
+    }
+  },
+  "chainRecovered": "Recovered after connection error",
+  "@chainRecovered": {
+    "description": "Diagnostics, step connection: value of chainLostAt"
+  },
+  "chainReconnected": "Reconnected after disconnect",
+  "@chainReconnected": {
+    "description": "Diagnostics, step connection: value of chainLostAt"
+  },
+  "chainWindow": "This window",
+  "@chainWindow": {
+    "description": "Diagnostics, step window: its name"
+  },
+  "chainWindowRole": "Draws what you see.",
+  "@chainWindowRole": {
+    "description": "Diagnostics, step window: what it does"
+  },
+  "chainPicturesUnit": "pictures a second",
+  "@chainPicturesUnit": {
+    "description": "Diagnostics, step window: after the big number"
+  },
+  "chainNotMeasuredYet": "not measured yet",
+  "@chainNotMeasuredYet": {
+    "description": "Diagnostics, step window: instead of chainSmooth"
+  },
+  "chainSmooth": "are possible, smooth is {least} or more",
+  "@chainSmooth": {
+    "description": "Diagnostics, step window: under the number of pictures a second",
+    "placeholders": {
+      "least": {
+        "type": "String"
+      }
+    }
+  },
+  "chainPictureTime": "One picture takes",
+  "@chainPictureTime": {
+    "description": "Diagnostics, step window: name of a time"
+  },
+  "chainEventsReceived": "Events received",
+  "@chainEventsReceived": {
+    "description": "Diagnostics, step window: name of a number"
+  },
+  "chainEventsLastMinute": "Events in the last minute",
+  "@chainEventsLastMinute": {
+    "description": "Diagnostics, step window: name of a number"
+  },
+  "chainPictureThinking": "Thinking about a picture",
+  "@chainPictureThinking": {
+    "description": "Diagnostics, step window: name of a time"
+  },
+  "chainPictureDrawing": "Drawing it",
+  "@chainPictureDrawing": {
+    "description": "Diagnostics, step window: name of a time, after chainPictureThinking"
+  },
+  "chainOpening": "Start",
+  "@chainOpening": {
+    "description": "Diagnostics, step window: name of chainOpeningNote"
+  },
+  "chainOpeningNote": "{seconds, plural, =1{Not measured. Pulse wants to be open within 1 second.} other{Not measured. Pulse wants to be open within {seconds} seconds.}}",
+  "@chainOpeningNote": {
+    "description": "Diagnostics, step window",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "chainMilliseconds": "{value} ms",
+  "@chainMilliseconds": {
+    "description": "Diagnostics: a time in milliseconds",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "chainUptimeDays": "{days}d {hours}h",
+  "@chainUptimeDays": {
+    "description": "Diagnostics, step service: how long it runs",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "chainUptimeSeconds": "{seconds}s",
+  "@chainUptimeSeconds": {
+    "description": "Diagnostics, step service: how long it runs, less than a minute",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "chainWorks": "works",
+  "@chainWorks": {
+    "description": "Diagnostics: state of a step, read aloud after its name"
+  },
+  "chainImpaired": "has a problem",
+  "@chainImpaired": {
+    "description": "Diagnostics: state of a step, read aloud after its name"
+  },
+  "chainBroken": "does not work",
+  "@chainBroken": {
+    "description": "Diagnostics: state of a step, read aloud after its name"
+  },
+  "chainUnknown": "not known",
+  "@chainUnknown": {
+    "description": "Diagnostics: state of a step, read aloud after its name"
+  },
+  "chainFewerDetails": "Fewer details",
+  "@chainFewerDetails": {
+    "description": "Diagnostics: button that closes the details of a step"
+  },
+  "chainConnectAgain": "Connect again",
+  "@chainConnectAgain": {
+    "description": "Diagnostics: button"
+  },
+  "chainConnectAgainDone": "Pulse connects to its service again.",
+  "@chainConnectAgainDone": {
+    "description": "Diagnostics: after chainConnectAgain"
+  },
+  "chainCopy": "Copy everything",
+  "@chainCopy": {
+    "description": "Diagnostics: button"
+  },
+  "chainDeveloperTools": "Developer tools",
+  "@chainDeveloperTools": {
+    "description": "Diagnostics: button with a menu"
+  },
+  "toolTestEvent": "Send a test event",
+  "@toolTestEvent": {
+    "description": "Diagnostics: developer tool"
+  },
+  "toolTestEventNote": "It shows in the Timeline, not in the logs of Windows.",
+  "@toolTestEventNote": {
+    "description": "Diagnostics: under toolTestEvent"
+  },
+  "toolTestEventDone": "The test event is in the Timeline.",
+  "@toolTestEventDone": {
+    "description": "Diagnostics: after toolTestEvent"
+  },
+  "toolListenAgain": "Start live updates again",
+  "@toolListenAgain": {
+    "description": "Diagnostics: developer tool"
+  },
+  "toolListenAgainNote": "The service stops listening and starts again.",
+  "@toolListenAgainNote": {
+    "description": "Diagnostics: under toolListenAgain"
+  },
+  "toolListenAgainDone": "Live updates started again.",
+  "@toolListenAgainDone": {
+    "description": "Diagnostics: after toolListenAgain"
+  },
+  "toolClear": "Clear the Timeline",
+  "@toolClear": {
+    "description": "Diagnostics: developer tool"
+  },
+  "toolClearNote": "Only here. Windows keeps its events.",
+  "@toolClearNote": {
+    "description": "Diagnostics: under toolClear"
+  },
+  "toolClearDone": "The Timeline is empty.",
+  "@toolClearDone": {
+    "description": "Diagnostics: after toolClear"
+  },
+  "toolSaveAll": "Save everything as a ZIP file",
+  "@toolSaveAll": {
+    "description": "Diagnostics: developer tool"
+  },
+  "toolSaveAllNote": "These values and the notes of Pulse, for a bug report.",
+  "@toolSaveAllNote": {
+    "description": "Diagnostics: under toolSaveAll"
+  },
+  "limitWindowMemory": "Window memory",
+  "@limitWindowMemory": {
+    "description": "Diagnostics: name of a limit"
+  },
+  "limitServiceProcessor": "Service processor",
+  "@limitServiceProcessor": {
+    "description": "Diagnostics: name of a limit: how much of the processor the service uses"
+  },
+  "limitAnswerTime": "Answer time",
+  "@limitAnswerTime": {
+    "description": "Diagnostics: name of a limit"
+  },
+  "limitDrawing": "Drawing",
+  "@limitDrawing": {
+    "description": "Diagnostics: name of a limit"
+  },
+  "limitAt": "Limit {value}",
+  "@limitAt": {
+    "description": "Diagnostics: under a value",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "limitNearZero": "Should stay near zero",
+  "@limitNearZero": {
+    "description": "Diagnostics: under limitServiceProcessor"
+  },
+  "limitAtLeast": "At least {value}",
+  "@limitAtLeast": {
+    "description": "Diagnostics: under limitDrawing",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "limitPictures": "{amount} a second",
+  "@limitPictures": {
+    "description": "Diagnostics: value of limitDrawing: pictures a second",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "limitsUnknown": "Not measured yet",
+  "@limitsUnknown": {
+    "description": "Diagnostics: sentence beside the limits"
+  },
+  "limitsKept": "Within its own limits",
+  "@limitsKept": {
+    "description": "Diagnostics: sentence beside the limits: how much Pulse uses"
+  },
+  "limitsPassed": "{count, plural, =1{Outside one of its limits} other{Outside {count} of its limits}}",
+  "@limitsPassed": {
+    "description": "Diagnostics: sentence beside the limits",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "logsTitle": "Event logs",
+  "@logsTitle": {
+    "description": "Event logs: title of the window"
+  },
+  "logsNote": "Add a log to follow it live in the Timeline. Pulse only reads logs; it never turns them on, off or clears them.",
+  "@logsNote": {
+    "description": "Event logs: under logsTitle"
+  },
+  "logsAdded": "{count} of {total} added",
+  "@logsAdded": {
+    "description": "Event logs: how many of the possible logs were added",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "logsAddedAll": "{count} of {total} added — remove one to add another",
+  "@logsAddedAll": {
+    "description": "Event logs: logsAdded when no more fit",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "logsSearch": "Search logs",
+  "@logsSearch": {
+    "description": "Event logs: search field"
+  },
+  "logsFollowed": "In Timeline",
+  "@logsFollowed": {
+    "description": "Event logs: filter and tag: the log is followed"
+  },
+  "logsFavorites": "Favorites",
+  "@logsFavorites": {
+    "description": "Event logs: filter"
+  },
+  "logsNoMatch": "No matching logs",
+  "@logsNoMatch": {
+    "description": "Event logs: title of the empty list"
+  },
+  "logsNoFavorites": "Pin a log with the star to find it here.",
+  "@logsNoFavorites": {
+    "description": "Event logs: the empty list of favorites"
+  },
+  "logsTryOther": "Try another search.",
+  "@logsTryOther": {
+    "description": "Event logs: the empty list"
+  },
+  "logsFavoriteAdd": "Add to favorites",
+  "@logsFavoriteAdd": {
+    "description": "Event logs: tooltip of the star"
+  },
+  "logsFavoriteRemove": "Remove from favorites",
+  "@logsFavoriteRemove": {
+    "description": "Event logs: tooltip of the star"
+  },
+  "logsAccessNote": "Pulse follows a log only when every user on this PC and PulseService may read it.",
+  "@logsAccessNote": {
+    "description": "Event logs: under a log with logsDenied"
+  },
+  "logsBuiltIn": "Built in",
+  "@logsBuiltIn": {
+    "description": "Event logs: tag: Pulse always follows it"
+  },
+  "logsEmpty": "Empty",
+  "@logsEmpty": {
+    "description": "Event logs: tag"
+  },
+  "logsTurnedOff": "Turned off",
+  "@logsTurnedOff": {
+    "description": "Event logs: tag"
+  },
+  "logsDenied": "Access denied",
+  "@logsDenied": {
+    "description": "Event logs: tag"
+  },
+  "logsNotFound": "Not found",
+  "@logsNotFound": {
+    "description": "Event logs: tag"
+  },
+  "logsUnreadable": "Unreadable",
+  "@logsUnreadable": {
+    "description": "Event logs: tag"
+  },
+  "logsTypeAdmin": "Admin",
+  "@logsTypeAdmin": {
+    "description": "Event logs: type of a log, as Event Viewer names it"
+  },
+  "logsTypeOperational": "Operational",
+  "@logsTypeOperational": {
+    "description": "Event logs: type of a log, as Event Viewer names it"
+  },
+  "logsEvents": "{count, plural, =1{1 event} other{{amount} events}}",
+  "@logsEvents": {
+    "description": "Event logs: how many it holds; {amount} is {count} as it is written",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "logsTurnOnShow": "How to turn it on",
+  "@logsTurnOnShow": {
+    "description": "Event logs: opens logsTurnOnNote"
+  },
+  "logsTurnOnHide": "Hide how to turn it on",
+  "@logsTurnOnHide": {
+    "description": "Event logs: closes logsTurnOnNote"
+  },
+  "logsTurnOnNote": "Windows records nothing in this log while it is off. To turn it on, run this in a terminal opened as administrator:",
+  "@logsTurnOnNote": {
+    "description": "Event logs: above a command"
+  },
+  "logsCopyCommand": "Copy command",
+  "@logsCopyCommand": {
+    "description": "Event logs: tooltip"
+  },
+  "logsNotForEveryone": "Windows does not let every user on this PC read this log.",
+  "@logsNotForEveryone": {
+    "description": "Event logs: why a log was not added"
+  },
+  "logsGone": "This log no longer exists on this PC.",
+  "@logsGone": {
+    "description": "Event logs: why a log was not added"
+  },
+  "logsWrongType": "Analytic and Debug logs cannot be followed.",
+  "@logsWrongType": {
+    "description": "Event logs: why a log was not added"
+  },
+  "logsTooMany": "Too many logs added.",
+  "@logsTooMany": {
+    "description": "Event logs: why a log was not added"
+  },
+  "logsNotAdded": "The log could not be added.",
+  "@logsNotAdded": {
+    "description": "Event logs: why a log was not added; words of Windows may follow"
+  },
+  "windowsVersionAndBuild": "{version} (Build {build})",
+  "@windowsVersionAndBuild": {
+    "description": "Version of Windows in Settings, such as “24H2 (Build 26100.4351)”.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "build": {
+        "type": "String"
+      }
+    }
   }
 }

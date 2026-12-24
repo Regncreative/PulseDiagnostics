@@ -116,6 +116,14 @@ class UpdateSettings extends StatelessWidget {
     );
   }
 
+  /// PulseService writes `24H2 (Build 26100.4351)`.
+  static String _windowsVersion(PulseLocalizations texts, String version) {
+    final match = RegExp(r'^(.+) \(Build ([\d.]+)\)$').firstMatch(version);
+    return match == null
+        ? version
+        : texts.windowsVersionAndBuild(match[1]!, match[2]!);
+  }
+
   List<Widget> _about(BuildContext context) {
     final texts = context.l10n;
     final service = context.select<PulseIpcClient, String>(
@@ -124,7 +132,7 @@ class UpdateSettings extends StatelessWidget {
     final snapshot = context.watch<DiagnosticsController>().snapshot;
     final windows = [
       snapshot?.windowsEdition ?? '',
-      snapshot?.windowsVersion ?? '',
+      _windowsVersion(texts, snapshot?.windowsVersion ?? ''),
     ].where((part) => part.trim().isNotEmpty).join(' ');
     return [
       PulseHeading(texts.aboutGroup),

@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 import 'package:pulse/app/pulse_app.dart';
 import 'package:pulse/application/assistant_controller.dart';
 import 'package:pulse/application/background_mode_controller.dart';
+import 'package:pulse/application/channels_controller.dart';
 import 'package:pulse/application/client_frame_metrics.dart';
 import 'package:pulse/application/connection_controller.dart';
 import 'package:pulse/application/crash_history_controller.dart';
@@ -173,6 +174,10 @@ class SampleIpc extends PulseIpcClient {
       _crashesWithTextIds(sampleCrashHistory(now, days));
 
   @override
+  Future<EventLogChannelList> listEventLogChannels() async =>
+      EventLogChannelList(maxTracked: 16, channels: sampleEventLogs());
+
+  @override
   Future<void> startLiveMonitoring({String channel = 'System'}) async {}
 
   @override
@@ -317,6 +322,9 @@ Future<Widget> sampleApp(
       ChangeNotifierProvider.value(value: settings),
       ChangeNotifierProvider.value(value: timeline),
       ChangeNotifierProvider.value(value: timelineLibrary),
+      ChangeNotifierProvider(
+        create: (_) => ChannelsController(ipc: ipc, logger: logger),
+      ),
       ChangeNotifierProvider(
         create: (_) => EvtxImportController(logger: logger),
       ),

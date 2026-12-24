@@ -237,7 +237,37 @@ void main() {
       await c.load();
       await c.setTracked(_lsa, true);
       expect(c.trackedChannels, isEmpty);
-      expect(trackedChannelProblem(c.resultFor(_lsa)!), isNotNull);
+      expect(
+        trackedChannelProblem(englishTexts, c.resultFor(_lsa)!),
+        isNotNull,
+      );
+    });
+
+    test('the reason is in the language of the app', () {
+      final turkish = lookupPulseLocalizations(const Locale('tr'));
+      final tooMany = TrackedChannelResult(
+        path: _task,
+        status: TrackedChannelStatus.overLimit,
+        detail: 'At most 16 channels can be added.',
+      );
+      expect(
+        trackedChannelProblem(englishTexts, tooMany),
+        'Too many logs added.',
+      );
+      expect(
+        trackedChannelProblem(turkish, tooMany),
+        'Çok fazla günlük eklendi.',
+      );
+      final failed = TrackedChannelResult(
+        path: _task,
+        status: TrackedChannelStatus.failed,
+        detail: 'Error 15007',
+      );
+      expect(
+        trackedChannelProblem(turkish, failed),
+        'Günlük eklenemedi. Error 15007',
+        reason: 'the words of Windows stay',
+      );
     });
 
     test('at the limit, adding is blocked', () async {

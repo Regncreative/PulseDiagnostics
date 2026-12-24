@@ -22,7 +22,7 @@ class InventoryController extends ChangeNotifier {
     ipc.addListener(_onIpcChanged);
   }
 
-  static const String _scope = 'Inventory';
+  static const String _scope = 'Inventory'; // Not translated: for the log
 
   /// One after the other in this order: PulseService reads one part at a time
   /// anyway, and other requests get their turn in between. Devices come first
