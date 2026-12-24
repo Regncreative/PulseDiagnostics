@@ -42,6 +42,8 @@ class PulseSection extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Semantics(
+          // Heading and content are two nodes, or the button spreads over both.
+          container: true,
           button: true,
           expanded: expanded,
           label: title,
@@ -111,7 +113,7 @@ class PulseSection extends StatelessWidget {
                     top: theme.spaceSm,
                     bottom: theme.spaceMd,
                   ),
-                  child: builder(context),
+                  child: Semantics(container: true, child: builder(context)),
                 )
               : const SizedBox.shrink(),
         ),
