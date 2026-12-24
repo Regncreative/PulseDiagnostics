@@ -42,11 +42,6 @@ const _notShown = {
 /// Files and folders that are still in English. Whoever translates one takes
 /// it out of here; a new page never goes in.
 const _notTranslatedYet = {
-  // History
-  'features/history/history_week.dart',
-  'presentation/history/history_day_row.dart',
-  'presentation/history/history_notice.dart',
-  'presentation/history/history_page.dart',
   // Tray, notifications, welcome screen and error messages
   'application/alert_state_engine.dart',
   'application/background_mode_controller.dart',

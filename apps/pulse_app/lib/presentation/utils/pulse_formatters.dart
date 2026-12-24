@@ -45,15 +45,4 @@ abstract final class PulseFormatters {
         RegExp(r'(?<=\d)(?=(\d{3})+$)'),
         (_) => ',',
       );
-
-  /// `10 h 27 min`, `27 min` or `10 h`.
-  static String hoursAndMinutes(int minutes) {
-    const minutesPerHour = 60;
-    final hours = minutes ~/ minutesPerHour;
-    final rest = minutes % minutesPerHour;
-    return [
-      if (hours > 0) '$hours h',
-      if (rest > 0 || hours == 0) '$rest min',
-    ].join(' ');
-  }
 }

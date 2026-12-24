@@ -30,6 +30,16 @@ extension PulseDates on PulseLocalizations {
         : dateAndTime(local);
   }
 
+  /// `10 h 27 min`, `27 min` or `10 h`.
+  String hoursAndMinutes(int minutes) {
+    final hours = minutes ~/ Duration.minutesPerHour;
+    final rest = minutes % Duration.minutesPerHour;
+    return [
+      if (hours > 0) durationHours(hours),
+      if (rest > 0 || hours == 0) durationMinutes(rest),
+    ].join(' ');
+  }
+
   String _format(String pattern, DateTime local) =>
       // intl knows en_US without loading anything.
       DateFormat(pattern, localeName == 'en' ? 'en_US' : localeName)

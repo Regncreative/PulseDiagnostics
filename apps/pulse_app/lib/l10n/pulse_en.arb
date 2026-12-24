@@ -3236,5 +3236,257 @@
   "dateLong": "EEEE d MMMM",
   "@dateLong": {
     "description": "Not a text but the order of a long date, in the letters of the intl package: EEEE weekday, d day, MMMM month. English shows Wednesday 16 December."
+  },
+  "windowLastDays": "{days, plural, =1{in the last day} other{in the last {days} days}}",
+  "@windowLastDays": {
+    "description": "A time in a sentence, filled into {when}.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "durationHours": "{hours} h",
+  "@durationHours": {
+    "description": "Part of a duration such as 10 h 27 min.",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "durationMinutes": "{minutes} min",
+  "@durationMinutes": {
+    "description": "Part of a duration such as 10 h 27 min.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "countProblems": "{count, plural, =1{1 problem} other{{count} problems}}",
+  "@countProblems": {
+    "description": "Number of errors Windows reported on a day.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "countNoProblems": "No problems",
+  "@countNoProblems": {
+    "description": "In place of the number of problems of a day."
+  },
+  "dayNothingRecorded": "Nothing recorded",
+  "@dayNothingRecorded": {
+    "description": "A day of the History page. In place of how long Pulse recorded."
+  },
+  "dayRecorded": "{duration} recorded",
+  "@dayRecorded": {
+    "description": "A day of the History page. How long Pulse recorded; {duration} is such as 10 h 27 min.",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "dayEvent": "{event} at {time}",
+  "@dayEvent": {
+    "description": "A day of the History page. The worst event, put into the sentence about the day.",
+    "placeholders": {
+      "event": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayEvents": "{event}, {count} times",
+  "@dayEvents": {
+    "description": "A day of the History page. The worst event when it happened several times, put into the sentence about the day.",
+    "placeholders": {
+      "event": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dayMoreProblems": "{count, plural, =1{{event}, and 1 more problem.} other{{event}, and {count} more problems.}}",
+  "@dayMoreProblems": {
+    "description": "A day of the History page. {event} is the text of dayEvent or dayEvents.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "event": {
+        "type": "String"
+      }
+    }
+  },
+  "dayMoreWarnings": "{count, plural, =1{{event}, and 1 more warning.} other{{event}, and {count} more warnings.}}",
+  "@dayMoreWarnings": {
+    "description": "A day of the History page. {event} is the text of dayEvent or dayEvents.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "event": {
+        "type": "String"
+      }
+    }
+  },
+  "dayBeforeRecording": "Pulse was not recording yet.",
+  "@dayBeforeRecording": {
+    "description": "A day of the History page. "
+  },
+  "dayAsleepOrOff": "Your PC was asleep or off.",
+  "@dayAsleepOrOff": {
+    "description": "A day of the History page. "
+  },
+  "dayNoRecord": "Nothing was recorded.",
+  "@dayNoRecord": {
+    "description": "A day of the History page. "
+  },
+  "dayBusy": "Your PC was busy for {duration}.",
+  "@dayBusy": {
+    "description": "A day of the History page. {duration} is such as 2 h 10 min.",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "dayQuiet": "A quiet day.",
+  "@dayQuiet": {
+    "description": "A day of the History page. "
+  },
+  "dayShowMore": "Show {count} more on the Timeline",
+  "@dayShowMore": {
+    "description": "A day of the History page. Button below the events of the day.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dayShow": "Show this day on the Timeline",
+  "@dayShow": {
+    "description": "A day of the History page. Button below the events of the day."
+  },
+  "showOnTimeline": "Show on the Timeline",
+  "@showOnTimeline": {
+    "description": "Read aloud for an event that opens on the Timeline."
+  },
+  "weekQuiet": "{days, plural, =1{All was quiet in the last day.} other{All was quiet in the last {days} days.}}",
+  "@weekQuiet": {
+    "description": "First sentence of the History page.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "weekNoProblems": "{days, plural, =1{No problems in the last day.} other{No problems in the last {days} days.}}",
+  "@weekNoProblems": {
+    "description": "First sentence of the History page.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "weekMoreThanProblems": "{count, plural, =1{Windows reported more than 1 problem {when}.} other{Windows reported more than {count} problems {when}.}}",
+  "@weekMoreThanProblems": {
+    "description": "First sentence of the History page when Windows logged more than Pulse loads. {when} is the text of windowLastDays.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "weekNoWarnings": "No warnings and no errors.",
+  "@weekNoWarnings": {
+    "description": "Second sentence of the History page."
+  },
+  "weekWarnings": "{count, plural, =1{1 warning, no errors.} other{{count} warnings, no errors.}}",
+  "@weekWarnings": {
+    "description": "Second sentence of the History page.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "weekEachOnce": "Each of them happened once.",
+  "@weekEachOnce": {
+    "description": "Second sentence of the History page, about the problems."
+  },
+  "weekMost": "Most often: {event}, {count} times.",
+  "@weekMost": {
+    "description": "Second sentence of the History page.",
+    "placeholders": {
+      "event": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyServiceOld": "PulseService must be updated",
+  "@historyServiceOld": {
+    "description": "History page without a history."
+  },
+  "historyServiceOldNote": "The PulseService on this PC is older than this Pulse and records no history. Install the current version of Pulse again to update it.",
+  "@historyServiceOldNote": {
+    "description": "History page without a history."
+  },
+  "historyLoadFailed": "Could not load the history",
+  "@historyLoadFailed": {
+    "description": "History page."
+  },
+  "historyRecordingOff": "Recording is off, so only events are added to this page.",
+  "@historyRecordingOff": {
+    "description": "History page."
+  },
+  "historyJustStarted": "Pulse has just started recording. The history fills up from here.",
+  "@historyJustStarted": {
+    "description": "History page."
+  },
+  "historyStarted": "Pulse started recording at {time}. The history fills up from here.",
+  "@historyStarted": {
+    "description": "History page, on the day the recording started.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "historyNoticeTitle": "{days, plural, =1{Pulse now remembers the last day.} other{Pulse now remembers the last {days} days.}}",
+  "@historyNoticeTitle": {
+    "description": "Shown once after the update that brought the History page.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "historyNoticeBody": "Once a minute it notes how busy this PC is and which apps use the most, so you can see what was going on when something went wrong. No window titles, files or websites. It never leaves this PC.",
+  "@historyNoticeBody": {
+    "description": "Shown once after the update that brought the History page."
+  },
+  "actionTurnOff": "Turn off",
+  "@actionTurnOff": {
+    "description": "Button that turns the recording off."
+  },
+  "actionOk": "OK",
+  "@actionOk": {
+    "description": "Button that closes a message."
   }
 }

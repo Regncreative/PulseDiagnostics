@@ -10,6 +10,7 @@ import 'package:pulse/application/shell_navigation.dart';
 import 'package:pulse/ipc/pulse_ipc_client.dart';
 import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/presentation/components/pulse_top_bar.dart';
+import 'package:pulse/presentation/history/history_day_row.dart';
 import 'package:pulse/presentation/settings/settings_category.dart';
 import 'package:pulse_protocol/pulse_constants.dart';
 
@@ -125,6 +126,10 @@ Future<Set<_ShownText>> _textsOfPages(
   await press(find.text(texts.eventTechnical), 'Timeline, technical');
   await press(find.text(texts.eventRaw), 'Timeline, raw');
   controller<MomentController>().backToNow();
+
+  await openPage(tester, texts.pageHistory);
+  collect('History');
+  await press(find.byType(HistoryDayRow).first, 'History, a day');
 
   await openPage(tester, texts.pageCrashes);
   collect('Crashes');
