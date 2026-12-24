@@ -3,6 +3,7 @@
 #include "collectors/gpu_adapter_info.hpp"
 #include "collectors/process_metrics.hpp"
 #include "collectors/network_etw_engine.hpp"
+#include "metrics/metric_sample.hpp"
 #include "pulse_wire.hpp"
 
 #include <cstdint>
@@ -30,11 +31,16 @@ class HealthMetricsCollector {
 
   [[nodiscard]] ipc::HealthStaticInfo CollectStatic();
 
-  /// Sample live counters. Call ~1 Hz. First call may lack rate metrics.
-  [[nodiscard]] ipc::HealthSample CollectSample();
+  /// Sample + Task Manager–style process inventory delta/full update. Rates
+  /// are averages since the call before; the first call may lack them.
+  /// `usage`, if given, receives what every process used since the sample
+  /// before, for the metric history (ADR-018).
+  [[nodiscard]] ipc::HealthUpdate CollectHealthUpdate(
+      std::vector<ProcessUsage>* usage = nullptr);
 
-  /// Sample + Task Manager–style process inventory delta/full update.
-  [[nodiscard]] ipc::HealthUpdate CollectHealthUpdate();
+  /// The next update lists every process, not only the changed ones. Needed
+  /// when a client starts to listen: it has not seen the updates before.
+  void RequestFullInventory();
 
   /// Best-effort enrichment for process detail panel (may be partial).
   [[nodiscard]] ipc::ProcessDetails QueryProcessDetails(uint32_t pid);
@@ -75,7 +81,8 @@ class HealthMetricsCollector {
   void SampleCachedMemoryFromPdh(ipc::HealthSample* out);
   void SampleCompressedAndFaultsFromPdh(ipc::HealthSample* out);
   void SampleProcessesCombined(ipc::HealthSample* sample_out,
-                               ipc::HealthProcessInventoryUpdate* inv_out);
+                               ipc::HealthProcessInventoryUpdate* inv_out,
+                               std::vector<ProcessUsage>* usage_out);
   void SamplePerProcessNetwork(
       std::unordered_map<uint32_t, NetworkPidBytes>* bytes_by_pid);
 

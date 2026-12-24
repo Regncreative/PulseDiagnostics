@@ -117,6 +117,18 @@ The protocol version stays 1, and either side may be older:
 - **Older app:** never sends `single_channel`, so `System` keeps meaning every followed log.
 - **Older service:** skips the unknown field and answers `System` with every followed log. An app that needs one log alone must therefore compare `TimelineSnapshot.channel` with the name it asked for, and not take a shared answer for that log's newest events. Every service since 0.1.0 fills that field.
 
+**A time range** (`from_unix_ms`, `to_unix_ms`, 0 = no bound) returns the newest events of that time from the same logs, with `problems_only` only warnings, errors and critical events. The reply repeats the range, which an older service does not, and `truncated` says that the oldest events of it are missing.
+
+### Metric history
+
+| Request | Reply | Envelope fields |
+|---------|-------|-----------------|
+| `GetMetricHistory { from, to, max_points, include_power_periods }` | `MetricHistory` | 45, 46 |
+| `GetMinuteApps { minute }` | `MinuteApps`, filtered for the user of the pipe client | 47, 48 |
+| `GetMetricRecording`, `SetMetricRecording { enabled, delete_history }` | `MetricRecording` | 49, 50, 51 |
+
+At most 10080 points, one for each minute of a week. An older service answers "Unsupported message". See [44 — Metric history](44-metric-history.md).
+
 ### Crash history (1.6)
 
 `GetCrashHistory { days }` (Envelope field 39) → `CrashHistory` (field 40): crash events of the last 1–90 days, grouped by cause and explained by the service. A service older than the client answers "Unsupported message". See [43 — Crash history](43-crash-history.md).

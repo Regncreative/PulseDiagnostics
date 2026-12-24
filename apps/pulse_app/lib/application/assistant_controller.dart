@@ -53,10 +53,8 @@ class AssistantController extends ChangeNotifier {
   final AssistantToolLayer _tools;
   late final AssistantOrchestrator _orchestrator;
 
-  bool _panelOpen = false;
   bool _busy = false;
   bool _awaitingReply = false;
-  String? _toolActivity;
   LocalAiCancelToken? _activeCancel;
   String? _lastFailedUserText;
   LocalAiDiscoverySnapshot _snapshot = const LocalAiDiscoverySnapshot(
@@ -67,10 +65,8 @@ class AssistantController extends ChangeNotifier {
   String _draft = '';
   int _idSeq = 0;
 
-  bool get panelOpen => _panelOpen;
   bool get busy => _busy;
   bool get awaitingReply => _awaitingReply;
-  String? get toolActivity => _toolActivity;
 
   LocalAiDiscoverySnapshot get snapshot => _snapshot;
   LocalAiConnectionState get connectionState => _snapshot.state;
@@ -78,10 +74,6 @@ class AssistantController extends ChangeNotifier {
   AssistantToolLayer get tools => _tools;
   List<AssistantMessage> get messages => List.unmodifiable(_messages);
   String get draft => _draft;
-
-  String get connectionLabel => assistantConnectionLabel(connectionState);
-
-  bool get showLocalPrivacyIndicator => _snapshot.showLocalPrivacyClaim;
 
   bool get showNotFoundState => switch (connectionState) {
         LocalAiConnectionState.notFound ||
@@ -102,17 +94,27 @@ class AssistantController extends ChangeNotifier {
   /// Chat composer when a provider+model are ready.
   bool get showChatUi => showReadyState && hasModelSelection;
 
-  bool get canSend =>
-      showChatUi &&
-      !_awaitingReply &&
-      _draft.trim().isNotEmpty &&
-      selectedProvider != null &&
-      selectedModel != null;
+  bool get canSend => canAsk && _draft.trim().isNotEmpty;
 
   bool get canCancel => _awaitingReply && _activeCancel != null;
 
-  bool get showSuggestedPrompts =>
-      showChatUi && _messages.isEmpty && !_awaitingReply;
+  /// The conversation, oldest question first.
+  List<AssistantTurn> get turns {
+    final turns = <AssistantTurn>[];
+    AssistantMessage? question;
+    for (final message in _messages) {
+      if (message.role == AssistantMessageRole.user) {
+        question = message;
+      } else if (question != null) {
+        turns.add((question: question, answer: message));
+        question = null;
+      }
+    }
+    return turns;
+  }
+
+  /// Whether a question can be asked now.
+  bool get canAsk => showChatUi && !_awaitingReply;
 
   LocalAiProvider? get selectedProvider {
     final id = _snapshot.selectedProviderId;
@@ -120,12 +122,24 @@ class AssistantController extends ChangeNotifier {
     return _registry.providerById(id);
   }
 
-  List<LocalAiProvider> get reachableProvidersWithModels {
-    return _registry.providers.where((p) {
-      final s = _snapshot.statusFor(p.id);
-      return s?.state == LocalAiConnectionState.ready && s!.hasModels;
-    }).toList();
-  }
+  /// Every model that could answer, with the program it runs in.
+  List<({LocalAiProvider provider, LocalAiModel model})> get answeringModels =>
+      [
+        for (final provider in _registry.providers)
+          if (_snapshot.statusFor(provider.id) case final status?
+              when status.state == LocalAiConnectionState.ready)
+            for (final model in status.models)
+              (provider: provider, model: model),
+      ];
+
+  /// A program that runs but has no model.
+  LocalAiProvider? get providerWithoutModels => _registry.providers
+      .where(
+        (provider) =>
+            _snapshot.statusFor(provider.id)?.state ==
+            LocalAiConnectionState.noModels,
+      )
+      .firstOrNull;
 
   List<LocalAiModel> get availableModels {
     final id = _snapshot.selectedProviderId;
@@ -145,10 +159,19 @@ class AssistantController extends ChangeNotifier {
   bool get hasModelSelection => selectedModel != null;
 
   /// What each runtime reported, e.g. "Ollama is not running on
-  /// 127.0.0.1:11434", so the empty state says where Pulse looked.
+  /// 127.0.0.1:11434", so the user sees where Pulse looked.
   List<String> get providerStatusLines => [
         for (final p in _registry.providers)
-          ?_snapshot.statusFor(p.id)?.detail,
+          if (_snapshot.statusFor(p.id) case final status?)
+            ?switch (status) {
+              LocalAiProviderStatus(
+                state: LocalAiConnectionState.ready,
+                :final models,
+              ) =>
+                '${p.displayName} answers and has ${models.length} '
+                    '${models.length == 1 ? 'model' : 'models'}.',
+              _ => status.detail,
+            },
       ];
 
   Future<void> load() async {
@@ -163,27 +186,6 @@ class AssistantController extends ChangeNotifier {
     _snapshot = await _registry.refresh();
     await _persistResolvedSelection();
     notifyListeners();
-  }
-
-  void openPanel() {
-    if (_panelOpen) return;
-    _panelOpen = true;
-    notifyListeners();
-    unawaitedRefresh();
-  }
-
-  void closePanel() {
-    if (!_panelOpen) return;
-    _panelOpen = false;
-    notifyListeners();
-  }
-
-  void togglePanel() {
-    if (_panelOpen) {
-      closePanel();
-    } else {
-      openPanel();
-    }
   }
 
   void unawaitedRefresh() {
@@ -227,38 +229,15 @@ class AssistantController extends ChangeNotifier {
     }
   }
 
-  Future<void> selectProvider(String providerId) async {
+  /// Lets [modelId] of [providerId] answer from now on. Pulse never chooses
+  /// one by itself.
+  Future<void> chooseModel(String providerId, String modelId) async {
     final status = _snapshot.statusFor(providerId);
-    if (status == null || status.state != LocalAiConnectionState.ready) return;
-
-    _registry.preferredProviderId = providerId;
-    final models = status.models;
-    // Keep prior model only if it still exists on this provider — never auto-pick.
-    String? modelId = _settings?.assistantLocalAiModelId;
-    if (modelId == null || !models.any((m) => m.id == modelId)) {
-      modelId = null;
+    if (status == null ||
+        status.state != LocalAiConnectionState.ready ||
+        !status.models.any((model) => model.id == modelId)) {
+      return;
     }
-    _registry.preferredModelId = modelId;
-    _snapshot = LocalAiDiscoverySnapshot(
-      state: LocalAiConnectionState.ready,
-      providerStatuses: _snapshot.providerStatuses,
-      selectedProviderId: providerId,
-      selectedModelId: modelId,
-      detail: modelId == null ? 'Select a local model' : 'Local AI ready',
-    );
-    await _settings?.setAssistantLocalAiSelection(
-      providerId: providerId,
-      modelId: modelId,
-    );
-    notifyListeners();
-  }
-
-  Future<void> selectModel(String modelId) async {
-    final providerId = _snapshot.selectedProviderId;
-    if (providerId == null) return;
-    final models = _snapshot.modelsFor(providerId);
-    if (!models.any((m) => m.id == modelId)) return;
-
     _registry.preferredProviderId = providerId;
     _registry.preferredModelId = modelId;
     _snapshot = LocalAiDiscoverySnapshot(
@@ -281,24 +260,17 @@ class AssistantController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> useSuggestedPrompt(String prompt, {bool send = true}) async {
-    setDraft(prompt);
-    if (send) await sendDraft();
+  Future<void> sendDraft() async {
+    if (!canSend) return;
+    final question = _draft;
+    _draft = '';
+    ask(question);
   }
 
-  Future<void> sendDraft() async {
-    final text = _draft.trim();
-    if (text.isEmpty) return;
-    if (!showChatUi ||
-        _awaitingReply ||
-        selectedProvider == null ||
-        selectedModel == null) {
-      return;
-    }
-    _draft = '';
-    notifyListeners();
-    // Accept the user message immediately; generation continues asynchronously
-    // so the composer can clear without waiting for the full reply.
+  /// Asks [question] and leaves the draft alone. The answer grows in [turns].
+  void ask(String question) {
+    final text = question.trim();
+    if (text.isEmpty || !canAsk) return;
     // ignore: discarded_futures
     _sendUserText(text);
   }
@@ -306,9 +278,13 @@ class AssistantController extends ChangeNotifier {
   Future<void> retryLast() async {
     final text = _lastFailedUserText;
     if (text == null || text.isEmpty || _awaitingReply) return;
-    // Remove trailing error assistant message if present.
+    // The question is asked again, so its failed answer goes with it.
     if (_messages.isNotEmpty && _messages.last.isError) {
       _messages.removeLast();
+      if (_messages.isNotEmpty &&
+          _messages.last.role == AssistantMessageRole.user) {
+        _messages.removeLast();
+      }
     }
     await _sendUserText(text);
   }
@@ -319,9 +295,9 @@ class AssistantController extends ChangeNotifier {
 
   void clearConversation() {
     cancelGeneration();
+    _activeCancel = null;
     _messages.clear();
     _awaitingReply = false;
-    _toolActivity = null;
     _lastFailedUserText = null;
     notifyListeners();
   }
@@ -356,7 +332,6 @@ class AssistantController extends ChangeNotifier {
     final cancel = LocalAiCancelToken();
     _activeCancel = cancel;
     _awaitingReply = true;
-    _toolActivity = null;
     _lastFailedUserText = text;
     notifyListeners();
 
@@ -385,18 +360,21 @@ class AssistantController extends ChangeNotifier {
           );
         },
         onToolActivity: (label) {
-          _toolActivity = label;
           patchAssistant((m) => m.copyWith(toolActivity: label));
         },
+        onEvidence: (evidence) => patchAssistant(
+          (m) => m.copyWith(evidence: [...m.evidence, evidence]),
+        ),
       );
 
       if (result.cancelled) {
         patchAssistant(
           (m) => m.copyWith(
-            text: m.text.trim().isEmpty ? 'Cancelled.' : m.text,
+            text: m.text.trim().isEmpty ? 'You stopped this answer.' : m.text,
             isStreaming: false,
             clearToolActivity: true,
-            toolsConsulted: result.toolsUsed,
+            evidence: result.evidence,
+            finishedAt: DateTime.now(),
           ),
         );
         return;
@@ -410,7 +388,8 @@ class AssistantController extends ChangeNotifier {
             isError: true,
             canRetry: true,
             clearToolActivity: true,
-            toolsConsulted: result.toolsUsed,
+            evidence: result.evidence,
+            finishedAt: DateTime.now(),
             errorCode: result.errorCode,
           ),
         );
@@ -424,13 +403,16 @@ class AssistantController extends ChangeNotifier {
           text: result.text,
           isStreaming: false,
           clearToolActivity: true,
-          toolsConsulted: result.toolsUsed,
+          evidence: result.evidence,
+            finishedAt: DateTime.now(),
         ),
       );
     } finally {
-      _awaitingReply = false;
-      _toolActivity = null;
-      _activeCancel = null;
+      // A new conversation may already wait for its own reply.
+      if (identical(_activeCancel, cancel)) {
+        _awaitingReply = false;
+            _activeCancel = null;
+      }
       notifyListeners();
       // The runtime was closed while the panel showed it as connected:
       // re-check so the panel says so instead of staying "Connected".

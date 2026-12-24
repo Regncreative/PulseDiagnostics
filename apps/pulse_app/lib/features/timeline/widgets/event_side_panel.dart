@@ -1,0 +1,30 @@
+import 'package:flutter/material.dart';
+import 'package:pulse_protocol/pulse_wire.dart';
+
+import '../../../presentation/components/pulse_side_panel.dart';
+import '../timeline_display.dart';
+import 'timeline_event_details.dart';
+
+/// One Windows event beside a page that has no event list of its own, such as
+/// Crashes.
+class EventSidePanel extends StatelessWidget {
+  const EventSidePanel({super.key, required this.event, required this.onClose});
+
+  final TimelineEvent event;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) => PulseSidePanel(
+        label: '${event.severityVisual.label}, ${event.absoluteTimeLabel}',
+        onClose: onClose,
+        topLine: true,
+        children: [
+          Text(
+            event.displayTitle,
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+          const SizedBox(height: 10),
+          TimelineEventDetails(event: event),
+        ],
+      );
+}

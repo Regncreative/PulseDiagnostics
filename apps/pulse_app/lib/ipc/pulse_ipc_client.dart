@@ -116,7 +116,6 @@ class IpcStatus {
       );
 }
 
-/// UI-facing IPC client. Pipe I/O runs on a dedicated isolate (ADR-008 / P0-5).
 /// PulseService answered a request with an error, e.g. an older service that
 /// does not know the request yet ("Unsupported message").
 abstract class ServiceRequestUnavailable implements Exception {
@@ -143,6 +142,12 @@ class ChannelsUnavailable extends ServiceRequestUnavailable {
   const ChannelsUnavailable(super.message, super.technicalDetail);
 }
 
+/// A request for the metric history failed (ADR-018).
+class MetricHistoryUnavailable extends ServiceRequestUnavailable {
+  const MetricHistoryUnavailable(super.message, super.technicalDetail);
+}
+
+/// UI-facing IPC client. Pipe I/O runs on a dedicated isolate (ADR-008 / P0-5).
 class PulseIpcClient extends ChangeNotifier {
   PulseIpcClient({this.reconnectHistoryCapacity = 12, String? pipeName})
       : pipeName = pipeName ??
@@ -316,6 +321,79 @@ class PulseIpcClient extends ChangeNotifier {
     if (body is! TimelineSnapshot) {
       throw StateError('Expected TimelineSnapshot, got ${body.runtimeType}');
     }
+    return body;
+  }
+
+  /// Recorded totals of a time range as at most [maxPoints] points, and on
+  /// request when the PC was off or asleep. That reads the System log.
+  Future<MetricHistory> getMetricHistory({
+    required DateTime from,
+    required DateTime to,
+    required int maxPoints,
+    bool includePowerPeriods = false,
+  }) =>
+      _askForHistory(
+        GetMetricHistory(
+          fromUnixMs: from.millisecondsSinceEpoch,
+          toUnixMs: to.millisecondsSinceEpoch,
+          maxPoints: maxPoints,
+          includePowerPeriods: includePowerPeriods,
+        ),
+      );
+
+  /// The recorded apps of the minute that [time] is in. The service names
+  /// only apps of this user and of Windows (ADR-018 A5).
+  Future<MinuteApps> getMinuteApps(DateTime time) => _askForHistory(
+        GetMinuteApps(minuteUnixMs: time.millisecondsSinceEpoch),
+      );
+
+  Future<MetricRecording> getMetricRecording() =>
+      _askForHistory(GetMetricRecording());
+
+  /// Turns recording on or off for this PC; [deleteHistory] also deletes what
+  /// is recorded.
+  Future<MetricRecording> setMetricRecording({
+    required bool enabled,
+    bool deleteHistory = false,
+  }) =>
+      _askForHistory(
+        SetMetricRecording(enabled: enabled, deleteHistory: deleteHistory),
+      );
+
+  /// The newest events of a time range from every log Pulse follows, newest
+  /// first, at most 500. [TimelineSnapshot.truncated] says that there were
+  /// more. With [problemsOnly] only warnings, errors and critical events.
+  Future<TimelineSnapshot> getTimelineRange({
+    required DateTime from,
+    required DateTime to,
+    int limit = 500,
+    bool problemsOnly = false,
+  }) async {
+    final snapshot = await _askForHistory<TimelineSnapshot>(
+      GetTimelineSnapshot(
+        limit: limit,
+        fromUnixMs: from.millisecondsSinceEpoch,
+        toUnixMs: to.millisecondsSinceEpoch,
+        problemsOnly: problemsOnly,
+      ),
+    );
+    // An older service ignores the range and sends the newest events.
+    if (snapshot.fromUnixMs == 0 && snapshot.toUnixMs == 0) {
+      throw const MetricHistoryUnavailable('Unsupported message', 'time range');
+    }
+    return snapshot;
+  }
+
+  Future<T> _askForHistory<T extends Object>(Object request) async {
+    final reply = await _request(
+      Envelope(requestId: _nextRequestId++, body: request),
+      timeout: const Duration(seconds: 30),
+    );
+    final body = reply.body;
+    if (body is ErrorResponse) {
+      throw MetricHistoryUnavailable(body.message, body.technicalDetail);
+    }
+    if (body is! T) throw StateError('Expected $T, got ${body.runtimeType}');
     return body;
   }
 

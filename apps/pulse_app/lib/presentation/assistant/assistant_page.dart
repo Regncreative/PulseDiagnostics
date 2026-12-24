@@ -1,12 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
+import '../../app/theme/pulse_theme.dart';
 import '../../application/assistant_controller.dart';
-import '../../ipc/pulse_ipc_client.dart';
-import '../components/pulse_app_bar.dart';
-import 'assistant_panel.dart';
+import '../../assistant/assistant_models.dart';
+import '../../features/assistant/evidence_facts.dart';
+import '../components/pulse_button.dart';
+import '../components/pulse_page_headline.dart';
+import 'widgets/assistant_conversation.dart';
+import 'widgets/assistant_question_bar.dart';
+import 'widgets/assistant_setup.dart';
+import 'widgets/assistant_start.dart';
 
-/// Full-page Pulse Assistant (sidebar destination — not a floating widget).
+/// Questions about this PC, answered by an AI that runs on it. The newest
+/// question is the headline, and what was read for the answer stands beside it.
 class AssistantPage extends StatefulWidget {
   const AssistantPage({super.key, required this.title});
 
@@ -17,30 +25,69 @@ class AssistantPage extends StatefulWidget {
 }
 
 class _AssistantPageState extends State<AssistantPage> {
+  /// An earlier question to show; null follows the newest.
+  String? _shownQuestionId;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      context.read<AssistantController>().unawaitedRefresh();
+      if (mounted) context.read<AssistantController>().unawaitedRefresh();
     });
   }
 
+  void _show(AssistantTurn? turn) =>
+      setState(() => _shownQuestionId = turn?.question.id);
+
   @override
   Widget build(BuildContext context) {
-    final state = context.select<PulseIpcClient, IpcConnectionState>(
-      (c) => c.status.state,
-    );
-
+    final assistant = context.watch<AssistantController>();
+    final turns = assistant.turns;
+    if (turns.isEmpty && !assistant.showChatUi) return const AssistantSetup();
+    final turn = turns
+            .where((turn) => turn.question.id == _shownQuestionId)
+            .firstOrNull ??
+        turns.lastOrNull;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PulseAppBar(
-          title: widget.title,
-          connectionState: state,
+        if (turn == null)
+          const PulsePageHeadline(
+            title: 'What do you want to know about this PC?',
+            detail: 'An AI on this PC answers. Your question, and what Pulse '
+                'reads for it, stay here.',
+          )
+        else
+          PulsePageHeadline(
+            title: turn.question.text,
+            detail: _progress(turn.answer),
+            icon: turn.answer.isError ? LucideIcons.triangleAlert : null,
+            iconColor: PulseTokens.warning,
+            actions: [
+              PulseButton(
+                label: 'New conversation',
+                variant: PulseButtonVariant.secondary,
+                onPressed: () {
+                  assistant.clearConversation();
+                  _show(null);
+                },
+              ),
+            ],
+          ),
+        Expanded(
+          child: turn == null
+              ? const AssistantStart()
+              : AssistantConversation(turn: turn, onShow: _show),
         ),
-        const Expanded(child: AssistantView()),
+        AssistantQuestionBar(onSent: () => _show(null)),
       ],
     );
+  }
+
+  static String _progress(AssistantMessage answer) {
+    if (answer.isStreaming) return answer.toolActivity ?? 'Thinking…';
+    if (answer.isError) return 'This could not be answered.';
+    return 'Answered on this PC at '
+        '${momentWords(answer.finishedAt ?? answer.createdAt)}.';
   }
 }

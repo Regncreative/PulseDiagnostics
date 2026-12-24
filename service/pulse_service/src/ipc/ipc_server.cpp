@@ -4,15 +4,18 @@
 #include "collectors/event_log_channel_catalog.hpp"
 #include "collectors/event_log_channels.hpp"
 #include "collectors/event_log_collector.hpp"
+#include "collectors/power_history_collector.hpp"
 #include "diagnostics/service_identity.hpp"
 #include "intelligence/event_intelligence.hpp"
 #include "intelligence/explanation_texts.hpp"
 #include "ipc/event_mapper.hpp"
+#include "ipc/metric_history_mapper.hpp"
 #include "ipc/reply_frame.hpp"
 #include "logging/logger.hpp"
 #include "pulse/constants.hpp"
 #include "pulse/version.hpp"
 #include "pulse_build_info.hpp"
+#include "windows/account_sid.hpp"
 #include "windows/wevt_helpers.hpp"
 
 #include <algorithm>
@@ -94,7 +97,15 @@ IpcServer::IpcServer(std::wstring pipe_name, size_t live_queue_capacity,
                      uint32_t max_pipe_instances)
     : pipe_name_(std::move(pipe_name)),
       live_queue_capacity_(live_queue_capacity),
-      max_pipe_instances_(max_pipe_instances == 0 ? 32 : max_pipe_instances) {}
+      max_pipe_instances_(max_pipe_instances == 0 ? 32 : max_pipe_instances),
+      sampler_({
+          .live_wanted = [this] { return AnyClientWantsHealth(); },
+          .on_live = [this](const ipc::HealthUpdate& u) { PushHealthUpdate(u); },
+          .recording_wanted = [this] { return recorder_->recording(); },
+          .on_sample = [this](const MetricSample& s) { recorder_->Add(s); },
+      }) {
+  SetHistoryFolder({});
+}
 
 IpcServer::~IpcServer() { Stop(); }
 
@@ -102,15 +113,31 @@ void IpcServer::SetRunMode(std::string mode) {
   run_mode_ = std::move(mode);
 }
 
+void IpcServer::SetHistoryFolder(std::wstring folder) {
+  recorder_ = std::make_unique<MetricRecorder>(MetricRecorder::Options{
+      .folder = std::move(folder),
+      .session_user = SessionUserSid,
+      .on_changed = [this] { sampler_.OnRecordingChanged(); },
+  });
+}
+
+void IpcServer::OnSignedIn(uint32_t session_id) {
+  recorder_->OnSignedIn(session_id);
+}
+
+void IpcServer::OnSignedOut(uint32_t session_id) {
+  recorder_->OnSignedOut(session_id);
+}
+
 bool IpcServer::Start() {
   if (running_.exchange(true)) return true;
   service_start_unix_ms_ = NowUnixMs();
   service_start_tick_ms_ = GetTickCount64();
   LoadTrackedChannels();
-  EnsureHealthCollector();
   accept_thread_ = std::thread([this] { AcceptLoop(); });
-  health_thread_running_ = true;
-  health_thread_ = std::thread([this] { HealthPushLoop(); });
+  housekeeping_thread_ = std::thread([this] { HousekeepingLoop(); });
+  recorder_->Start();
+  sampler_.Start();
   Logger::Instance().Info(
       "IpcServer",
       "Listening on named pipe (max_instances=" +
@@ -121,18 +148,11 @@ bool IpcServer::Start() {
 void IpcServer::Stop() {
   if (!running_.exchange(false)) return;
 
-  health_thread_running_ = false;
-  if (health_thread_.joinable()) {
-    health_thread_.join();
-  }
+  sampler_.Stop();
+  recorder_->Stop();
+  if (housekeeping_thread_.joinable()) housekeeping_thread_.join();
 
   StopLiveSubscribers();
-
-  {
-    std::lock_guard lock(health_mu_);
-    health_collector_.Shutdown();
-    health_collector_ready_ = false;
-  }
 
   HANDLE h = CreateFileW(pipe_name_.c_str(), GENERIC_READ | GENERIC_WRITE, 0,
                          nullptr, OPEN_EXISTING, 0, nullptr);
@@ -630,17 +650,11 @@ void IpcServer::DisableLiveForClient(
   conn->live_enabled = false;
 }
 
-void IpcServer::EnsureHealthCollector() {
-  std::lock_guard lock(health_mu_);
-  if (health_collector_ready_) return;
-  health_collector_ready_ = health_collector_.Initialize();
-}
-
 void IpcServer::EnableHealthForClient(
     const std::shared_ptr<ClientConnection>& conn) {
   if (!conn) return;
-  EnsureHealthCollector();
   conn->health_enabled = true;
+  sampler_.OnLiveClient();
 }
 
 void IpcServer::DisableHealthForClient(
@@ -668,40 +682,92 @@ void IpcServer::PushHealthUpdate(const ipc::HealthUpdate& update) {
   }
 }
 
-void IpcServer::HealthPushLoop() {
-  // Do not CollectSample until a client enables health. Priming here under
-  // LocalService previously raced IPC and contributed to service crashes.
-  while (health_thread_running_ && running_) {
-    bool any = false;
-    {
-      std::lock_guard lock(clients_mu_);
-      for (auto& c : clients_) {
-        if (c && c->alive && c->health_enabled) {
-          any = true;
-          break;
-        }
-      }
-    }
+bool IpcServer::AnyClientWantsHealth() {
+  std::lock_guard lock(clients_mu_);
+  return std::any_of(clients_.begin(), clients_.end(), [](const auto& client) {
+    return client && client->alive && client->health_enabled;
+  });
+}
 
-    if (any) {
-      ipc::HealthUpdate update;
-      {
-        std::lock_guard lock(health_mu_);
-        if (health_collector_ready_) {
-          update = health_collector_.CollectHealthUpdate();
-        }
-      }
-      PushHealthUpdate(update);
-    }
-
-    // Housekeeping on this once-a-second loop, so client threads never wait
-    // for subscriptions to close.
+void IpcServer::HousekeepingLoop() {
+  // Apart from the client threads, so they never wait for subscriptions to
+  // close.
+  while (running_) {
     StopLiveSubscribersWhenIdle();
-
-    for (int i = 0; i < 10 && health_thread_running_ && running_; ++i) {
+    for (int i = 0; i < 10 && running_; ++i) {
       Sleep(100);
     }
   }
+}
+
+bool IpcServer::Reply(const std::shared_ptr<ClientConnection>& conn,
+                      uint64_t request_id, ipc::EnvelopeBody body) {
+  ipc::Envelope reply;
+  reply.request_id = request_id;
+  reply.body = std::move(body);
+  if (WriteEnvelopeLocked(conn, reply)) return true;
+  Logger::Instance().Error("IpcServer", "Failed to write a reply");
+  return false;
+}
+
+ipc::EnvelopeBody IpcServer::CollectTimelineRange(
+    const std::vector<std::wstring>& channels,
+    const ipc::GetTimelineSnapshot& request, uint32_t limit) {
+  if (request.from_unix_ms < 0 || request.to_unix_ms < 0 ||
+      (request.to_unix_ms != 0 && request.to_unix_ms < request.from_unix_ms)) {
+    return ipc::ErrorResponse{2, "The time range is not valid", "",
+                              "IpcServer"};
+  }
+  const auto collected = EventLogCollector().CollectRange(
+      channels,
+      {.from_unix_ms = request.from_unix_ms,
+       .to_unix_ms = request.to_unix_ms,
+       .problems_only = request.problems_only},
+      limit);
+  if (!collected) {
+    return ipc::ErrorResponse{3, "Failed to collect Event Log snapshot",
+                              collected.error(), "EventLogCollector"};
+  }
+
+  ipc::TimelineSnapshot snapshot;
+  snapshot.channel = JoinChannels(channels);
+  snapshot.requested_limit = limit;
+  snapshot.collected_unix_ms = NowUnixMs();
+  snapshot.from_unix_ms = request.from_unix_ms;
+  snapshot.to_unix_ms = request.to_unix_ms;
+  snapshot.truncated = collected.value().truncated;
+  snapshot.events.reserve(collected.value().events.size());
+  for (const EventRecord& record : collected.value().events) {
+    snapshot.events.push_back(ToTimelineEvent(record));
+  }
+  if (DropEventsThatDoNotFit(&snapshot, kMaxFramePayloadBytes) > 0) {
+    snapshot.truncated = true;
+  }
+  return snapshot;
+}
+
+ipc::EnvelopeBody IpcServer::CollectMetricHistory(
+    const ipc::GetMetricHistory& request) {
+  HistoryRequest range;
+  std::string error;
+  if (!ToHistoryRequest(request, &range, &error)) {
+    return ipc::ErrorResponse{2, "The history request is not valid", error,
+                              "IpcServer"};
+  }
+  ipc::MetricHistory history = ToMetricHistory(
+      request,
+      recorder_->Read(range.from_minute, range.to_minute, range.max_points),
+      recorder_->Extent());
+  MEMORYSTATUSEX memory{};
+  memory.dwLength = sizeof(memory);
+  if (GlobalMemoryStatusEx(&memory)) {
+    history.installed_memory = memory.ullTotalPhys;
+  }
+  if (request.include_power_periods) {
+    history.power_periods = PowerHistoryCollector().Collect(
+        request.from_unix_ms, request.to_unix_ms);
+  }
+  return history;
 }
 
 void IpcServer::HandleEnvelope(const std::shared_ptr<ClientConnection>& conn,
@@ -746,6 +812,19 @@ void IpcServer::HandleEnvelope(const std::shared_ptr<ClientConnection>& conn,
     uint32_t limit = req.limit == 0 ? 100 : req.limit;
     if (limit > 500) {
       limit = 500;
+    }
+
+    if (req.from_unix_ms != 0 || req.to_unix_ms != 0) {
+      std::vector<std::wstring> channels = TimelineChannels();
+      if (!IsDiagnosticsSnapshotRequest(req.channel, req.single_channel)) {
+        if (RefuseUnfollowedChannel(conn, env.request_id, req.channel,
+                                    "GetTimelineSnapshot")) {
+          return;
+        }
+        channels = {wevt::Utf8ToWide(req.channel)};
+      }
+      Reply(conn, env.request_id, CollectTimelineRange(channels, req, limit));
+      return;
     }
 
     EventLogCollector collector;
@@ -829,6 +908,38 @@ void IpcServer::HandleEnvelope(const std::shared_ptr<ClientConnection>& conn,
 
     // Live subscribe is explicit (StartLiveMonitoring). Clients send it before
     // this request, so no event falls between the snapshot and live pushes.
+    return;
+  }
+
+  if (std::holds_alternative<ipc::GetMetricHistory>(env.body)) {
+    Reply(conn, env.request_id,
+          CollectMetricHistory(std::get<ipc::GetMetricHistory>(env.body)));
+    return;
+  }
+
+  if (std::holds_alternative<ipc::GetMinuteApps>(env.body)) {
+    const int64_t minute = std::get<ipc::GetMinuteApps>(env.body).minute_unix_ms /
+                           kMillisecondsPerMinute;
+    // Nobody sees by name which apps another user ran (ADR-018 A5).
+    const std::string viewer = IdentifyPipeClient(conn->pipe_handle).user_sid;
+    Reply(conn, env.request_id,
+          ToMinuteApps(minute, recorder_->ReadApps(minute, viewer)));
+    return;
+  }
+
+  if (std::holds_alternative<ipc::GetMetricRecording>(env.body)) {
+    Reply(conn, env.request_id, recorder_->Status());
+    return;
+  }
+
+  if (std::holds_alternative<ipc::SetMetricRecording>(env.body)) {
+    const auto& req = std::get<ipc::SetMetricRecording>(env.body);
+    Logger::Instance().Info(
+        "IpcServer", std::string("SetMetricRecording enabled=") +
+                         (req.enabled ? "true" : "false") + " delete=" +
+                         (req.delete_history ? "true" : "false"));
+    Reply(conn, env.request_id,
+          recorder_->Set(req.enabled, req.delete_history));
     return;
   }
 
@@ -975,16 +1086,9 @@ void IpcServer::HandleEnvelope(const std::shared_ptr<ClientConnection>& conn,
 
   if (std::holds_alternative<ipc::GetHealthSnapshot>(env.body)) {
     Logger::Instance().Info("IpcServer", "GetHealthSnapshot");
-    EnsureHealthCollector();
-    ipc::HealthSnapshot snapshot;
-    {
-      std::lock_guard lock(health_mu_);
-      snapshot.info = health_collector_.CollectStatic();
-      snapshot.sample = health_collector_.CollectSample();
-    }
     ipc::Envelope reply;
     reply.request_id = env.request_id;
-    reply.body = std::move(snapshot);
+    reply.body = sampler_.Snapshot();
     WriteEnvelopeLocked(conn, reply);
     // Do not auto-enable health pushes here — clients must call
     // StartHealthMonitoring explicitly (mirrors TimelineSnapshot / live).
@@ -1012,15 +1116,9 @@ void IpcServer::HandleEnvelope(const std::shared_ptr<ClientConnection>& conn,
 
   if (std::holds_alternative<ipc::GetProcessDetails>(env.body)) {
     const auto& req = std::get<ipc::GetProcessDetails>(env.body);
-    EnsureHealthCollector();
-    ipc::ProcessDetails details;
-    {
-      std::lock_guard lock(health_mu_);
-      details = health_collector_.QueryProcessDetails(req.pid);
-    }
     ipc::Envelope reply;
     reply.request_id = env.request_id;
-    reply.body = std::move(details);
+    reply.body = sampler_.QueryProcessDetails(req.pid);
     WriteEnvelopeLocked(conn, reply);
     return;
   }
@@ -1301,21 +1399,16 @@ ipc::DiagnosticsSnapshot IpcServer::BuildDiagnosticsSnapshot() {
 
   FillServiceProcessMetrics(&snap);
 
-  // Collectors — health sample rate is documented ~1 Hz when monitoring is on.
+  // Collectors — intervals of MetricSampler.
   snap.health_monitoring_active = any_health;
-  snap.health_sample_rate_hz = any_health ? 1.0 : 0.0;
+  const bool recording = recorder_->recording();
+  snap.health_sample_rate_hz = any_health ? 1.0 : (recording ? 0.1 : 0.0);
 
-  EnsureHealthCollector();
-  {
-    std::lock_guard lock(health_mu_);
-    if (health_collector_ready_) {
-      const auto info = health_collector_.CollectStatic();
-      snap.windows_edition = info.windows_edition;
-      snap.windows_version = info.windows_version;
-      snap.network_etw_running = health_collector_.network_etw_running();
-      snap.network_etw_last_error = health_collector_.network_etw_last_error();
-    }
-  }
+  const ipc::HealthStaticInfo info = sampler_.StaticInfo();
+  snap.windows_edition = info.windows_edition;
+  snap.windows_version = info.windows_version;
+  snap.network_etw_running = sampler_.network_etw_running();
+  snap.network_etw_last_error = sampler_.network_etw_last_error();
 
   // Pipeline stages: 0 healthy, 1 warning, 2 error
   if (!snap.live_subscribed && any_live) {
@@ -1342,9 +1435,10 @@ ipc::DiagnosticsSnapshot IpcServer::BuildDiagnosticsSnapshot() {
   } else if (snap.live_subscribed) {
     snap.stage_collector = 0;
     snap.stage_collector_detail =
-        "Live Event Log collector running; health sample rate " +
-        std::to_string(static_cast<int>(snap.health_sample_rate_hz)) + " Hz" +
-        (any_health ? " (active)" : " (idle until health monitoring)");
+        std::string("Live Event Log collector running; health sampled ") +
+        (any_health  ? "every second"
+         : recording ? "every 10 seconds for the history"
+                     : "only while a client shows it");
   } else {
     snap.stage_collector = 1;
     snap.stage_collector_detail =

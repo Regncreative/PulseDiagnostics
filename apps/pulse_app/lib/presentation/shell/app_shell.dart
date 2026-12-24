@@ -11,21 +11,29 @@ import '../../app/theme/pulse_window_chrome.dart';
 import '../../application/crash_history_controller.dart';
 import '../../application/diagnostics_controller.dart';
 import '../../application/health_navigation.dart';
+import '../../application/inventory_controller.dart';
+import '../../application/evtx_import_controller.dart';
+import '../../application/metric_recording_controller.dart';
+import '../../application/moment_controller.dart';
+import '../../application/reports_controller.dart';
 import '../../application/settings_controller.dart';
 import '../../application/shell_navigation.dart';
 import '../../application/timeline_session_controller.dart';
+import '../../application/timeline_window_controller.dart';
+import '../../application/week_history_controller.dart';
+import '../../features/history/widgets/moment_bar.dart';
 import '../../ipc/pulse_ipc_client.dart';
 import '../../l10n/l10n.dart';
 import '../assistant/assistant_host.dart';
 import '../assistant/assistant_page.dart';
-import '../components/pulse_content_frame.dart';
-import '../components/connection_indicator.dart';
-import '../components/pulse_nav_rail.dart';
-import '../components/pulse_title_bar.dart';
+import '../components/connection_dot.dart';
+import '../components/pulse_top_bar.dart';
 import '../crashes/crashes_page.dart';
 import '../diagnostics/diagnostics_page.dart';
 import '../health/health_view_models.dart';
 import '../health/system_health_page.dart';
+import '../history/history_notice.dart';
+import '../history/history_page.dart';
 import '../inventory/inventory_page.dart';
 import '../reports/reports_page.dart';
 import '../settings/settings_page.dart';
@@ -34,8 +42,8 @@ import '../utils/pulse_snack.dart';
 import 'command_palette.dart';
 import 'shell_page_stack.dart';
 
-/// Sidebar / shell page indices. Append new pages: indices are stable ids
-/// (the rail order and Ctrl+number shortcuts are set separately below).
+/// Shell page indices. Append new pages: indices are stable ids (the order in
+/// the top bar and the Ctrl+number shortcuts are set separately below).
 abstract final class PulseShellPages {
   static const timeline = 0;
   static const health = 1;
@@ -45,7 +53,8 @@ abstract final class PulseShellPages {
   static const settings = 5;
   static const assistant = 6;
   static const crashes = 7;
-  static const count = 8;
+  static const history = 8;
+  static const count = 9;
 }
 
 class AppShell extends StatefulWidget {
@@ -92,56 +101,32 @@ class _AppShellState extends State<AppShell> {
         PulseShellPages.diagnostics => texts.pageDiagnostics,
         PulseShellPages.assistant => texts.pageAssistant,
         PulseShellPages.crashes => texts.pageCrashes,
+        PulseShellPages.history => texts.pageHistory,
         _ => texts.pageSettings,
       };
 
-  /// Page title with its shortcut, such as "Timeline (Ctrl+1)".
-  static String _pageTooltip(PulseLocalizations texts, int page) {
+  static PulseNavItem _navItem(PulseLocalizations texts, int page) {
     final position = _shortcutPages.indexOf(page);
-    return '${_pageTitle(texts, page)} (Ctrl+${position + 1})';
+    return PulseNavItem(
+      label: _pageTitle(texts, page),
+      pageIndex: page,
+      shortcut: position < 0 ? null : 'Ctrl+${position + 1}',
+    );
   }
 
-  static List<PulseNavItem> _primaryNav(PulseLocalizations texts) => [
-    for (final (page, label, icon) in [
-      (PulseShellPages.timeline, texts.railTimeline, LucideIcons.listTree),
-      (PulseShellPages.crashes, texts.railCrashes, LucideIcons.octagonAlert),
-      (PulseShellPages.health, texts.railHealth, LucideIcons.heartPulse),
-      (
-        PulseShellPages.inventory,
-        texts.railInventory,
-        LucideIcons.packageSearch,
-      ),
-      (PulseShellPages.reports, texts.railReports, LucideIcons.fileText),
-      (
-        PulseShellPages.diagnostics,
-        texts.railDiagnostics,
-        LucideIcons.stethoscope,
-      ),
-    ])
-      PulseNavItem(
-        label: label,
-        icon: icon,
-        pageIndex: page,
-        tooltip: _pageTooltip(texts, page),
-      ),
+  /// In the order of the top bar.
+  static const _pagesByName = [
+    PulseShellPages.timeline,
+    PulseShellPages.crashes,
+    PulseShellPages.health,
+    PulseShellPages.history,
+    PulseShellPages.inventory,
+    PulseShellPages.reports,
+    PulseShellPages.diagnostics,
+    PulseShellPages.assistant,
   ];
 
-  static List<PulseNavItem> _secondaryNav(PulseLocalizations texts) => [
-    PulseNavItem(
-      label: texts.railAssistant,
-      icon: LucideIcons.sparkles,
-      pageIndex: PulseShellPages.assistant,
-      tooltip: texts.assistantTooltip,
-    ),
-    PulseNavItem(
-      label: texts.railSettings,
-      icon: LucideIcons.settings,
-      pageIndex: PulseShellPages.settings,
-      tooltip: _pageTooltip(texts, PulseShellPages.settings),
-    ),
-  ];
-
-  /// Ctrl+1…7 follow the rail from the top.
+  /// Ctrl+1…8. A page keeps its number when another one joins the top bar.
   static const _shortcutPages = [
     PulseShellPages.timeline,
     PulseShellPages.crashes,
@@ -150,6 +135,7 @@ class _AppShellState extends State<AppShell> {
     PulseShellPages.reports,
     PulseShellPages.diagnostics,
     PulseShellPages.settings,
+    PulseShellPages.history,
   ];
 
   static const _digitKeys = [
@@ -160,7 +146,14 @@ class _AppShellState extends State<AppShell> {
     LogicalKeyboardKey.digit5,
     LogicalKeyboardKey.digit6,
     LogicalKeyboardKey.digit7,
+    LogicalKeyboardKey.digit8,
   ];
+
+  /// Pages that look at a moment (ADR-018 B2).
+  static const _pagesWithTimeBar = {
+    PulseShellPages.timeline,
+    PulseShellPages.health,
+  };
 
   @override
   void initState() {
@@ -213,6 +206,16 @@ class _AppShellState extends State<AppShell> {
     final timeline = context.read<TimelineSessionController>();
     final diag = context.read<DiagnosticsController>();
     unawaited(timeline.setPageVisible(index == PulseShellPages.timeline));
+    // The 24 hours first: the window of the Timeline is a part of them.
+    context
+        .read<MomentController>()
+        .setPageVisible(_pagesWithTimeBar.contains(index));
+    context
+        .read<TimelineWindowController>()
+        .setPageVisible(index == PulseShellPages.timeline);
+    context
+        .read<WeekHistoryController>()
+        .setPageVisible(index == PulseShellPages.history);
     context
         .read<CrashHistoryController>()
         .setPageVisible(index == PulseShellPages.crashes);
@@ -222,10 +225,17 @@ class _AppShellState extends State<AppShell> {
     } else {
       diag.stopPolling();
     }
-    if (index == PulseShellPages.inventory) {
-      // Inventory may have mounted before IPC was ready — nudge a load.
-      InventoryPage.visibilityTick.value++;
+    if (index == PulseShellPages.diagnostics ||
+        index == PulseShellPages.settings) {
+      // Both show whether the history is recorded and how large it is.
+      unawaited(context.read<MetricRecordingController>().refresh());
     }
+    context
+        .read<InventoryController>()
+        .setPageVisible(index == PulseShellPages.inventory);
+    context
+        .read<ReportsController>()
+        .setPageVisible(index == PulseShellPages.reports);
   }
 
   Future<void> _openCommandPalette({String initialQuery = ''}) async {
@@ -278,7 +288,7 @@ class _AppShellState extends State<AppShell> {
       try {
         final saved = await settings.exportSettingsJson();
         if (!mounted) return;
-        PulseSnack.success(context, saved.summary);
+        PulseSnack.success(context, texts.messageSavedTo(saved.path));
       } catch (e) {
         if (!mounted) return;
         PulseSnack.error(context, texts.messageFailed('$e'));
@@ -316,6 +326,13 @@ class _AppShellState extends State<AppShell> {
         PulseShellPages.health,
         id: 'nav.health',
         icon: LucideIcons.heartPulse,
+      ),
+      goTo(
+        PulseShellPages.history,
+        id: 'nav.history',
+        subtitle: texts.paletteHistoryNote,
+        icon: LucideIcons.history,
+        keywords: const ['week', 'past', 'days'],
       ),
       goTo(
         PulseShellPages.inventory,
@@ -399,7 +416,7 @@ class _AppShellState extends State<AppShell> {
       ),
       PulseCommand(
         id: 'settings.export',
-        title: texts.exportSettingsTitle,
+        title: texts.paletteExportSettings,
         icon: LucideIcons.download,
         keywords: const ['export', 'settings', 'backup', 'json'],
         onInvoke: () {
@@ -433,9 +450,15 @@ class _AppShellState extends State<AppShell> {
     }
     PulseWindowChrome.syncLater(materialTheme.brightness);
     final texts = context.l10n;
+    final themeLabel = switch (
+        context.select<SettingsController, String>((s) => s.themeMode)) {
+      'light' => texts.themeLight,
+      'system' => texts.themeSystem,
+      _ => texts.themeDark,
+    };
 
     // Do not watch IPC here — that rebuilt the entire page tree (and every
-    // MouseRegion) on each connection tick. Sidebar status is isolated below.
+    // MouseRegion) on each connection tick. The status dot is isolated below.
     return CallbackShortcuts(
       bindings: <ShortcutActivator, VoidCallback>{
         const SingleActivator(LogicalKeyboardKey.keyK, control: true):
@@ -456,42 +479,28 @@ class _AppShellState extends State<AppShell> {
           body: AssistantHost(
             child: Column(
               children: [
-                PulseTitleBar(
+                PulseTopBar(
+                  selectedIndex: _index,
+                  onSelected: _selectPage,
+                  pages: [
+                    for (final page in _pagesByName) _navItem(texts, page),
+                  ],
+                  settingsPage: _navItem(texts, PulseShellPages.settings),
+                  status: const _ServiceStatus(),
                   onOpenSearch: () => _openCommandPalette(),
+                  onCycleTheme: () =>
+                      context.read<SettingsController>().cycleThemeMode(),
+                  themeLabel: themeLabel,
                 ),
+                const HistoryNotice(),
                 Expanded(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          PulseTokens.shellGutter,
-                          0,
-                          0,
-                          PulseTokens.shellGutter,
-                        ),
-                        child: PulseNavRail(
-                          selectedIndex: _index,
-                          onSelected: _selectPage,
-                          primaryItems: _primaryNav(texts),
-                          secondaryItems: _secondaryNav(texts),
-                          footer: const _RailServiceStatus(),
-                        ),
-                      ),
-                      Expanded(
-                        child: ColoredBox(
-                          color: PulseTokens.canvas,
-                          child: PulseContentFrame(
-                            // Keep every page Element alive. AnimatedSwitcher was
-                            // fading through a transparent frame (canvas flash)
-                            // and disposing Inventory on every leave.
-                            child: ShellPageStack(index: _index, pages: _pages),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                  // Keep every page Element alive. AnimatedSwitcher was
+                  // fading through a transparent frame (canvas flash)
+                  // and disposing Inventory on every leave.
+                  child: ShellPageStack(index: _index, pages: _pages),
                 ),
+                if (_pagesWithTimeBar.contains(_index))
+                  _TimeBar(onTimeline: _index == PulseShellPages.timeline),
               ],
             ),
           ),
@@ -518,19 +527,42 @@ class _AppShellState extends State<AppShell> {
         return AssistantPage(title: title);
       case PulseShellPages.crashes:
         return CrashesPage(title: title);
+      case PulseShellPages.history:
+        return HistoryPage(title: title);
       default:
         return SettingsPage(title: title);
     }
   }
 }
 
-/// Rail footer: a calm status dot for PulseService. Rebuilds only when the
-/// connection state or service version changes.
-class _RailServiceStatus extends StatelessWidget {
-  const _RailServiceStatus();
+/// The time bar, unless there is no past to show: without the service, with
+/// one that does not record, or over an opened .evtx file.
+class _TimeBar extends StatelessWidget {
+  const _TimeBar({required this.onTimeline});
 
-  static const double _dotSize = 9;
-  static const double _hitSize = 44;
+  final bool onTimeline;
+
+  @override
+  Widget build(BuildContext context) {
+    final connected = context.select<PulseIpcClient, bool>(
+      (c) => c.status.state == IpcConnectionState.connected,
+    );
+    final tooOld = context.select<MetricRecordingController, bool>(
+      (c) => c.serviceTooOld,
+    );
+    final viewingFile = onTimeline &&
+        context.select<EvtxImportController, bool>((c) => c.current != null);
+    if (!connected || tooOld || viewingFile) return const SizedBox.shrink();
+    return MomentBar(showsWindow: onTimeline);
+  }
+}
+
+/// Top bar: a calm status dot for PulseService with one word beside it.
+/// Rebuilds only when the connection state or service version changes.
+class _ServiceStatus extends StatelessWidget {
+  const _ServiceStatus();
+
+  static const double _dotSize = 7;
 
   @override
   Widget build(BuildContext context) {
@@ -541,22 +573,44 @@ class _RailServiceStatus extends StatelessWidget {
       (c) => c.status.serviceVersion,
     );
     final texts = context.l10n;
-    final status = switch (state) {
-      IpcConnectionState.connected => texts.serviceConnected,
-      IpcConnectionState.connecting => texts.serviceConnecting,
-      IpcConnectionState.error => texts.serviceUnavailable,
-      IpcConnectionState.disconnected => texts.serviceOffline,
+    final (word, status) = switch (state) {
+      IpcConnectionState.connected => (
+          texts.connectionWatching,
+          texts.serviceConnected,
+        ),
+      IpcConnectionState.connecting => (
+          texts.connectionConnecting,
+          texts.serviceConnecting,
+        ),
+      IpcConnectionState.error => (
+          texts.connectionOffline,
+          texts.serviceUnavailable,
+        ),
+      IpcConnectionState.disconnected => (
+          texts.connectionOffline,
+          texts.serviceOffline,
+        ),
     };
     final message = version.isEmpty ? status : '$status · v$version';
     return Tooltip(
       message: message,
-      preferBelow: false,
+      excludeFromSemantics: true,
       child: Semantics(
         label: message,
-        child: SizedBox(
-          width: _hitSize,
-          height: _hitSize,
-          child: Center(child: ConnectionDot(state: state, size: _dotSize)),
+        excludeSemantics: true,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ConnectionDot(state: state, size: _dotSize),
+            const SizedBox(width: 2),
+            Text(
+              word,
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: PulseTokens.textSecondary,
+                    fontWeight: FontWeight.w400,
+                  ),
+            ),
+          ],
         ),
       ),
     );

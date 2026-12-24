@@ -17,6 +17,7 @@ import 'package:pulse/application/crash_history_controller.dart';
 import 'package:pulse/application/diagnostics_controller.dart';
 import 'package:pulse/application/evtx_import_controller.dart';
 import 'package:pulse/application/health_navigation.dart';
+import 'package:pulse/application/inventory_controller.dart';
 import 'package:pulse/application/service_lifecycle_controller.dart';
 import 'package:pulse/application/settings_controller.dart';
 import 'package:pulse/application/shell_navigation.dart';
@@ -28,10 +29,15 @@ import 'package:pulse/ipc/pulse_ipc_client.dart';
 import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/logging/app_logger.dart';
 import 'package:pulse/platform/pulse_service_scm.dart';
-import 'package:pulse/presentation/components/pulse_nav_rail.dart';
+import 'package:pulse/presentation/components/pulse_dot_chips.dart';
+import 'package:pulse/presentation/components/pulse_top_bar.dart';
+import 'package:pulse/presentation/settings/settings_category.dart';
 import 'package:pulse/presentation/settings/settings_page.dart';
 import 'package:pulse/presentation/shell/shell_page_stack.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/history_providers.dart';
+import 'support/report_providers.dart';
 
 const _minimumWindow = Size(
   PulseTokens.windowMinWidth,
@@ -140,6 +146,15 @@ Future<SettingsController> _pumpApp(
         ChangeNotifierProvider(
           create: (_) => CrashHistoryController(ipc: ipc, logger: logger),
         ),
+        ChangeNotifierProvider(
+          create: (_) => InventoryController(
+            ipc: ipc,
+            logger: logger,
+            windowsName: 'Windows 11 Pro',
+          ),
+        ),
+        reportsProvider(ipc: ipc, logger: logger),
+        ...historyProviders(ipc: ipc, session: timeline, library: library),
       ],
       child: const PulseApp(),
     ),
@@ -160,8 +175,8 @@ Future<void> _close(WidgetTester tester) async {
   await tester.pump(const Duration(seconds: 1));
 }
 
-Finder _inRail(String label) => find.descendant(
-  of: find.byType(PulseNavRail),
+Finder _inTopBar(String label) => find.descendant(
+  of: find.byType(PulseTopBar),
   matching: find.text(label),
 );
 
@@ -170,36 +185,56 @@ Finder _inSettings(String text) => find.descendant(
   matching: find.text(text),
 );
 
+/// Settings has an icon, so its name is only in the tooltip.
+Future<void> _openSettings(
+  WidgetTester tester,
+  PulseLocalizations texts,
+) async {
+  await tester.tap(find.byTooltip('${texts.pageSettings} (Ctrl+7)'));
+  await _settle(tester);
+}
+
+void _expectNothingCutOff(Finder where, String reason) {
+  final paragraphs = find.descendant(
+    of: where,
+    matching: find.byType(RichText),
+  );
+  for (final element in paragraphs.evaluate()) {
+    final paragraph = element.renderObject! as RenderParagraph;
+    final text = '$reason: ${paragraph.text.toPlainText()}';
+    expect(paragraph.didExceedMaxLines, isFalse, reason: text);
+    if (paragraph.softWrap) continue;
+    expect(
+      paragraph.getMaxIntrinsicWidth(double.infinity),
+      lessThanOrEqualTo(paragraph.size.width + 0.5),
+      reason: text,
+    );
+  }
+}
+
 void main() {
   testWidgets('choosing a language applies at once and keeps the page', (
     tester,
   ) async {
     final settings = await _pumpApp(tester, language: 'en');
-    await tester.tap(_inRail('Settings'));
-    await _settle(tester);
+    await _openSettings(tester, englishTexts);
     expect(_inSettings('App language'), findsOneWidget);
-    final pages = tester.state<State>(find.byType(SettingsPage));
+    final page = tester.state<State>(find.byType(SettingsPage));
 
-    await tester.tap(find.byType(DropdownButton<String>));
-    await _settle(tester);
-    expect(find.text('Same as Windows'), findsWidgets);
-    await tester.tap(find.text('Türkçe').last);
+    expect(_inSettings('Same as Windows'), findsWidgets);
+    await tester.tap(_inSettings('Türkçe'));
     await _settle(tester);
 
     expect(settings.language, 'tr');
     expect(_inSettings('Uygulama dili'), findsOneWidget);
     expect(_inSettings('App language'), findsNothing);
     for (final label in [
-      _turkish.railTimeline,
-      _turkish.railCrashes,
-      _turkish.railHealth,
-      _turkish.railInventory,
-      _turkish.railReports,
-      _turkish.railDiagnostics,
-      _turkish.railAssistant,
-      _turkish.railSettings,
+      _turkish.pageTimeline,
+      _turkish.pageCrashes,
+      _turkish.pageHealth,
+      _turkish.pageHistory,
     ]) {
-      expect(_inRail(label), findsOneWidget);
+      expect(_inTopBar(label), findsOneWidget);
     }
     expect(
       tester.widget<ShellPageStack>(find.byType(ShellPageStack)).index,
@@ -208,7 +243,7 @@ void main() {
     );
     expect(
       tester.state<State>(find.byType(SettingsPage)),
-      same(pages),
+      same(page),
       reason: 'the page keeps its state',
     );
     await _close(tester);
@@ -221,12 +256,12 @@ void main() {
     ];
     addTearDown(tester.platformDispatcher.clearAllTestValues);
     await _pumpApp(tester, language: 'system');
-    expect(_inRail(_turkish.railSettings), findsOneWidget);
+    expect(_inTopBar(_turkish.pageTimeline), findsOneWidget);
 
     // A language Pulse does not have falls back to English.
     tester.platformDispatcher.localesTestValue = const [Locale('de', 'DE')];
     await _settle(tester);
-    expect(_inRail('Settings'), findsOneWidget);
+    expect(_inTopBar('Timeline'), findsOneWidget);
     await _close(tester);
   });
 
@@ -235,58 +270,22 @@ void main() {
       tester,
     ) async {
       final texts = lookupPulseLocalizations(locale);
-      await _pumpApp(tester, language: locale.languageCode);
-
-      final railTexts = find.descendant(
-        of: find.byType(PulseNavRail),
-        matching: find.byType(RichText),
-      );
-      for (final element in railTexts.evaluate()) {
-        final label = element.renderObject! as RenderParagraph;
-        expect(
-          label.getMaxIntrinsicWidth(double.infinity),
-          lessThanOrEqualTo(label.size.width + 0.5),
-          reason: label.text.toPlainText(),
-        );
-      }
-
-      await tester.tap(_inRail(texts.railSettings));
+      final settings = await _pumpApp(tester, language: locale.languageCode);
+      await settings.setSystemNotifications(true);
+      await settings.setNotificationsPaused(true);
+      await settings.setAccentPreset('custom');
       await _settle(tester);
-      final list = find.descendant(
-        of: find.byType(SettingsPage),
-        matching: find.byType(ListView),
-      );
-      for (final category in [
-        texts.settingsGeneral,
-        texts.settingsAppearance,
-        texts.settingsBackground,
-        texts.pageHealth,
-        texts.pageTimeline,
-        texts.pageDiagnostics,
-        texts.settingsPerformance,
-        texts.settingsPrivacy,
-        texts.settingsUpdates,
-        texts.settingsDeveloper,
-      ]) {
-        await tester.tap(_inSettings(category).first);
+      _expectNothingCutOff(find.byType(PulseTopBar), 'top row');
+
+      await _openSettings(tester, texts);
+      for (final category in SettingsCategoryId.values) {
+        await tester.tap(
+          find.widgetWithText(PulseDotChip, category.label(texts)),
+        );
         await _settle(tester);
-        for (var step = 0; step < 4; step++) {
-          expect(tester.takeException(), isNull, reason: category);
-          final paragraphs = find.descendant(
-            of: find.byType(SettingsPage),
-            matching: find.byType(RichText),
-          );
-          for (final element in paragraphs.evaluate()) {
-            final paragraph = element.renderObject! as RenderParagraph;
-            expect(
-              paragraph.didExceedMaxLines,
-              isFalse,
-              reason: '$category: ${paragraph.text.toPlainText()}',
-            );
-          }
-          await tester.drag(list.last, const Offset(0, -300));
-          await _settle(tester);
-        }
+        expect(tester.takeException(), isNull, reason: category.name);
+        // Everything is built, also what has to be scrolled to.
+        _expectNothingCutOff(find.byType(SettingsPage), category.name);
       }
       await _close(tester);
     });

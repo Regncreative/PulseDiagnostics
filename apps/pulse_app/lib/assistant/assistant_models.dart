@@ -1,4 +1,4 @@
-import 'local_ai_types.dart';
+import 'assistant_evidence.dart';
 
 enum AssistantMessageRole { user, assistant, system }
 
@@ -13,7 +13,8 @@ class AssistantMessage {
     this.isError = false,
     this.canRetry = false,
     this.toolActivity,
-    this.toolsConsulted = const [],
+    this.evidence = const [],
+    this.finishedAt,
     this.errorCode,
   });
 
@@ -25,7 +26,10 @@ class AssistantMessage {
   final bool isError;
   final bool canRetry;
   final String? toolActivity;
-  final List<String> toolsConsulted;
+
+  /// What Pulse read for this answer.
+  final List<AssistantEvidence> evidence;
+  final DateTime? finishedAt;
   final String? errorCode;
 
   AssistantMessage copyWith({
@@ -34,7 +38,8 @@ class AssistantMessage {
     bool? isError,
     bool? canRetry,
     String? toolActivity,
-    List<String>? toolsConsulted,
+    List<AssistantEvidence>? evidence,
+    DateTime? finishedAt,
     String? errorCode,
     bool clearToolActivity = false,
   }) {
@@ -48,55 +53,23 @@ class AssistantMessage {
       canRetry: canRetry ?? this.canRetry,
       toolActivity:
           clearToolActivity ? null : (toolActivity ?? this.toolActivity),
-      toolsConsulted: toolsConsulted ?? this.toolsConsulted,
+      evidence: evidence ?? this.evidence,
+      finishedAt: finishedAt ?? this.finishedAt,
       errorCode: errorCode ?? this.errorCode,
     );
   }
 }
 
+/// A question with its answer, which grows while the model writes it.
+typedef AssistantTurn = ({AssistantMessage question, AssistantMessage answer});
+
 /// Suggested starter prompts when chat is ready.
 abstract final class AssistantSuggestedPrompts {
   static const values = <String>[
     'Why is my PC slow?',
-    'Analyze my system health',
-    "What's using the most memory?",
-    'Are there any critical issues?',
+    'What is using the most memory?',
+    'What crashed on this PC this month?',
+    'Is there anything I should look at?',
+    'How full are my drives?',
   ];
-}
-
-/// Human-readable connection line under the panel title.
-String assistantConnectionLabel(LocalAiConnectionState state) {
-  return switch (state) {
-    LocalAiConnectionState.checking => 'Checking local AI...',
-    LocalAiConnectionState.ready ||
-    LocalAiConnectionState.noModels ||
-    LocalAiConnectionState.runtimeAvailable =>
-      'Local AI connected',
-    LocalAiConnectionState.notFound ||
-    LocalAiConnectionState.unavailable ||
-    LocalAiConnectionState.error =>
-      'Local AI not found',
-  };
-}
-
-String assistantToolConsultedLabel(String toolName) {
-  return switch (toolName) {
-    'pulse_status' => 'Assistant status',
-    'system_health' => 'System health',
-    'system_cpu' => 'CPU',
-    'system_memory' => 'Memory',
-    'system_gpu' => 'GPU',
-    'system_storage' => 'Storage',
-    'system_network' => 'Network',
-    'process_list' => 'Processes',
-    'process_search' => 'Process search',
-    'process_details' => 'Process details',
-    'timeline_list' => 'Timeline',
-    'timeline_search' => 'Timeline search',
-    'crash_history' => 'Crash history',
-    'diagnostics_snapshot' => 'Diagnostics',
-    'windows_services' => 'Windows services',
-    'service_status' => 'PulseService',
-    _ => toolName,
-  };
 }

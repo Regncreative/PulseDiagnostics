@@ -33,7 +33,6 @@ void main() {
     await a.setByteUnitBinary(false);
     await a.setTemperatureCelsius(false);
     await a.setClock24h(false);
-    await a.setPerformanceMode('performance');
     await a.setShowAdvancedDiagnostics(true);
     await a.setExportDirectory(r'C:\PulseExports');
     await a.setBackgroundMode(true);
@@ -64,7 +63,6 @@ void main() {
     expect(b.byteUnitBinary, isFalse);
     expect(b.temperatureCelsius, isFalse);
     expect(b.clock24h, isFalse);
-    expect(b.performanceMode, 'performance');
     expect(b.showAdvancedDiagnostics, isTrue);
     expect(b.exportDirectory, r'C:\PulseExports');
     expect(b.backgroundMode, isTrue);
@@ -110,21 +108,6 @@ void main() {
     expect(settings.resolvedAccent, PulseThemeData.accentLime);
   });
 
-  test('battery performance mode forces animations off', () async {
-    SharedPreferences.setMockInitialValues({});
-    final a = SettingsController(logger: AppLogger());
-    await a.load();
-    await a.setAnimationsEnabled(true);
-    await a.setPerformanceMode('battery');
-    expect(a.performanceMode, 'battery');
-    expect(a.animationsEnabled, isFalse);
-
-    final b = SettingsController(logger: AppLogger());
-    await b.load();
-    expect(b.performanceMode, 'battery');
-    expect(b.animationsEnabled, isFalse);
-  });
-
   test('toMap and applyFromMap roundtrip new prefs', () async {
     SharedPreferences.setMockInitialValues({});
     final a = SettingsController(logger: AppLogger());
@@ -132,7 +115,6 @@ void main() {
     await a.setByteUnitBinary(false);
     await a.setTemperatureCelsius(false);
     await a.setClock24h(false);
-    await a.setPerformanceMode('performance');
     await a.setShowAdvancedDiagnostics(true);
     await a.setExportDirectory('/tmp/pulse');
     await a.setThemeMode('system');
@@ -144,7 +126,7 @@ void main() {
     expect(map['byte_unit_binary'], isFalse);
     expect(map['temperature_celsius'], isFalse);
     expect(map['clock_24h'], isFalse);
-    expect(map['performance_mode'], 'performance');
+    expect(map.containsKey('performance_mode'), isFalse);
     expect(map['show_advanced_diagnostics'], isTrue);
     expect(map['export_directory'], '/tmp/pulse');
     expect(map['background_mode'], isTrue);
@@ -159,7 +141,6 @@ void main() {
     expect(b.byteUnitBinary, isFalse);
     expect(b.temperatureCelsius, isFalse);
     expect(b.clock24h, isFalse);
-    expect(b.performanceMode, 'performance');
     expect(b.showAdvancedDiagnostics, isTrue);
     expect(b.exportDirectory, '/tmp/pulse');
     expect(b.themeMode, 'system');
@@ -170,7 +151,6 @@ void main() {
     final c = SettingsController(logger: AppLogger());
     await c.load();
     expect(c.byteUnitBinary, isFalse);
-    expect(c.performanceMode, 'performance');
     expect(c.showAdvancedDiagnostics, isTrue);
   });
 
@@ -189,8 +169,57 @@ void main() {
     await b.importSettingsFromJsonString(json);
     expect(b.maxStoredEvents, 333);
     expect(b.byteUnitBinary, isFalse);
-    expect(b.performanceMode, 'battery');
     expect(b.animationsEnabled, isTrue);
+  });
+
+  test('a file that is not from Pulse changes nothing', () async {
+    SharedPreferences.setMockInitialValues({});
+    final settings = SettingsController(logger: AppLogger());
+    await settings.load();
+    await settings.setTextScale(1.2);
+
+    for (final json in ['[1, 2]', '{"name": "something else"}', 'no json']) {
+      await expectLater(
+        settings.importSettingsFromJsonString(json),
+        throwsFormatException,
+      );
+    }
+    expect(settings.textScale, 1.2);
+  });
+
+  test('resetLook changes the look and nothing else', () async {
+    SharedPreferences.setMockInitialValues({});
+    final a = SettingsController(logger: AppLogger());
+    await a.load();
+    await a.setThemeMode('light');
+    await a.setAccentPreset('custom');
+    await a.setCustomAccentArgb(0xFF112233);
+    await a.setTextScale(1.3);
+    await a.setCompactMode(true);
+    await a.setAnimationsEnabled(false);
+    await a.setAnimationSpeed(1.5);
+    await a.setClock24h(false);
+    await a.setTemperatureCelsius(false);
+    await a.setByteUnitBinary(false);
+    await a.setBackgroundMode(true);
+    await a.setMaxStoredEvents(2000);
+    await a.resetLook();
+
+    final b = SettingsController(logger: AppLogger());
+    await b.load();
+    for (final settings in [a, b]) {
+      expect(settings.themeMode, 'dark');
+      expect(settings.accentPreset, 'lime');
+      expect(settings.textScale, 1);
+      expect(settings.compactMode, isFalse);
+      expect(settings.animationsEnabled, isTrue);
+      expect(settings.animationSpeed, 1);
+      expect(settings.clock24h, isTrue);
+      expect(settings.temperatureCelsius, isTrue);
+      expect(settings.byteUnitBinary, isTrue);
+      expect(settings.backgroundMode, isTrue);
+      expect(settings.maxStoredEvents, 2000);
+    }
   });
 
   test('resetAll clears Phase C prefs', () async {
@@ -199,57 +228,16 @@ void main() {
     await a.load();
     await a.setByteUnitBinary(false);
     await a.setShowAdvancedDiagnostics(true);
-    await a.setPerformanceMode('battery');
     await a.setExportDirectory(r'D:\out');
-    await a.setDashboardDensity('compact');
-    await a.toggleDashboardWidgetVisibility('heroes');
-    await a.setDashboardWidgetOrder(
-      ['bottom', 'status', 'heroes', 'system', 'performance'],
-    );
+    await a.markHistoryNoticeSeen();
     await a.resetAll();
+    expect(a.historyNoticeSeen, isFalse);
     expect(a.byteUnitBinary, isTrue);
     expect(a.temperatureCelsius, isTrue);
     expect(a.clock24h, isTrue);
-    expect(a.performanceMode, 'balanced');
     expect(a.showAdvancedDiagnostics, isFalse);
     expect(a.exportDirectory, isEmpty);
     expect(a.animationsEnabled, isTrue);
-    expect(a.dashboardDensity, 'comfortable');
-    expect(a.dashboardHiddenWidgets, isEmpty);
-    expect(
-      a.dashboardWidgetOrder,
-      SettingsController.defaultDashboardWidgetOrder,
-    );
-  });
-
-  test('dashboard layout prefs persist and reorder', () async {
-    SharedPreferences.setMockInitialValues({});
-    final a = SettingsController(logger: AppLogger());
-    await a.load();
-    await a.setDashboardDensity('compact');
-    await a.toggleDashboardWidgetVisibility('system');
-    await a.reorderDashboardWidget(0, 4);
-    expect(a.dashboardDensity, 'compact');
-    expect(a.isDashboardWidgetVisible('system'), isFalse);
-    expect(a.dashboardWidgetOrder.first, isNot('status'));
-
-    final b = SettingsController(logger: AppLogger());
-    await b.load();
-    expect(b.dashboardDensity, 'compact');
-    expect(b.isDashboardWidgetVisible('system'), isFalse);
-    expect(b.dashboardWidgetOrder, a.dashboardWidgetOrder);
-
-    final map = a.toMap();
-    expect(map['dashboard_density'], 'compact');
-    expect(map['dashboard_hidden_widgets'], contains('system'));
-
-    SharedPreferences.setMockInitialValues({});
-    final c = SettingsController(logger: AppLogger());
-    await c.load();
-    await c.applyFromMap(map);
-    expect(c.dashboardDensity, 'compact');
-    expect(c.isDashboardWidgetVisible('system'), isFalse);
-    expect(c.dashboardWidgetOrder, a.dashboardWidgetOrder);
   });
 
   test('cycleThemeMode rotates dark light system', () async {

@@ -97,7 +97,10 @@ void TestTheLimitIsNeverExceeded() {
   for (const std::size_t message_bytes : {1u, 127u, 128u, 300u, 16'500u}) {
     for (const std::size_t max_bytes : {20'000u, 20'001u, 65'536u}) {
       ipc::TimelineSnapshot snapshot = SnapshotOf(500, message_bytes);
+      snapshot.from_unix_ms = 1'766'000'000'000;
+      snapshot.to_unix_ms = 1'766'600'000'000;
       pulse::DropEventsThatDoNotFit(&snapshot, max_bytes);
+      snapshot.truncated = true;
       CHECK(!snapshot.events.empty());
       std::vector<std::uint8_t> payload;
       CHECK(ipc::EncodeEnvelope(ReplyWith(std::move(snapshot)), &payload));

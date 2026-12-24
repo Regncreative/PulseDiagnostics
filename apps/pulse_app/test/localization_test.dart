@@ -126,16 +126,18 @@ void main() {
     final turkish = lookupPulseLocalizations(const Locale('tr'));
     expect(englishTexts.eventCount(10000), '10,000');
     expect(turkish.eventCount(10000), '10.000');
-    expect(englishTexts.multiplier(1.25), '1.25×');
-    expect(turkish.multiplier(1.25), '1,25×');
-    expect(englishTexts.snapshotNote(1), '1 event on connect');
-    expect(englishTexts.snapshotNote(100), '100 events on connect');
+    expect(englishTexts.percent(125), '125%');
+    expect(turkish.percent(125), '%125');
+    expect(englishTexts.keptFiles(0), 'None yet');
+    expect(englishTexts.keptFiles(1), '1 file');
+    expect(englishTexts.keptFiles(1200), '1,200 files');
+    expect(turkish.keptFiles(1200), '1.200 dosya');
   });
 
-  test('capital letters follow the language', () {
+  test('small letters follow the language', () {
     final turkish = lookupPulseLocalizations(const Locale('tr'));
-    expect(turkish.upperCase('Bildirimler, ışık'), 'BİLDİRİMLER, IŞIK');
-    expect(englishTexts.upperCase('Notifications'), 'NOTIFICATIONS');
+    expect(turkish.lowerCase('BİLDİRİMLER, IŞIK'), 'bildirimler, ışık');
+    expect(englishTexts.lowerCase('NOTIFICATIONS'), 'notifications');
   });
 
   test('command search ignores the four kinds of i and letter case', () {

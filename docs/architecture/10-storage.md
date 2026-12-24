@@ -89,6 +89,12 @@ Default 7 days; hourly purge on writer/background thread. Max DB size soft cap (
 
 ---
 
+## Metric history
+
+`%ProgramData%\Pulse\history\metrics.db` is a file of its own, in a folder that only PulseService, SYSTEM and Administrators can open. It holds seven days of use, one row a minute, and is the only database Pulse has today: the `events` table above is still a plan (roadmap R12), and past events are read from Windows' own logs. Schema, access and failures: [44 — Metric history](44-metric-history.md).
+
+---
+
 ## Privacy
 
 Local only; redact sensitive patterns in logs; BitLocker covers disk at rest for v1.

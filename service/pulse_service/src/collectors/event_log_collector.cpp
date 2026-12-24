@@ -196,6 +196,27 @@ void AttachDiagnosticXml(EVT_HANDLE event_handle, EventRecord* record) {
   }
 }
 
+/// XPath for `range`. Levels: 1 critical, 2 error, 3 warning.
+std::wstring RangeQuery(const EventRange& range) {
+  std::wstring conditions;
+  if (range.from_unix_ms != 0 || range.to_unix_ms != 0) {
+    conditions = wevt::TimeCondition(range.from_unix_ms, range.to_unix_ms);
+  }
+  if (range.problems_only) {
+    if (!conditions.empty()) conditions += L" and ";
+    conditions += L"(Level=1 or Level=2 or Level=3)";
+  }
+  return conditions.empty() ? L"*" : L"*[System[" + conditions + L"]]";
+}
+
+/// Newest first, with the record number to break ties.
+bool IsNewer(const EventRecord& a, const EventRecord& b) {
+  const auto a_time = a.timestamp_unix_ms.value_or(0);
+  const auto b_time = b.timestamp_unix_ms.value_or(0);
+  if (a_time != b_time) return a_time > b_time;
+  return a.record_id.value_or(0) > b.record_id.value_or(0);
+}
+
 const char* OrUnavailable(const std::string& value) {
   return value.empty() ? "(unavailable)" : value.c_str();
 }
@@ -342,17 +363,7 @@ CollectResult<std::vector<EventRecord>> EventLogCollector::CollectLatestMulti(
     return CollectResult<std::vector<EventRecord>>::Failure(std::move(detail));
   }
 
-  std::sort(merged.begin(), merged.end(),
-            [](const EventRecord& a, const EventRecord& b) {
-              const auto am = a.timestamp_unix_ms.value_or(0);
-              const auto bm = b.timestamp_unix_ms.value_or(0);
-              if (am != bm) {
-                return am > bm;
-              }
-              const auto ar = a.record_id.value_or(0);
-              const auto br = b.record_id.value_or(0);
-              return ar > br;
-            });
+  std::sort(merged.begin(), merged.end(), IsNewer);
 
   if (merged.size() > limit) {
     merged.resize(limit);
@@ -365,6 +376,81 @@ CollectResult<std::vector<EventRecord>> EventLogCollector::CollectLatestMulti(
           std::to_string(channels.size()));
 
   return CollectResult<std::vector<EventRecord>>::Success(std::move(merged));
+}
+
+CollectResult<RangeEvents> EventLogCollector::CollectRange(
+    const std::vector<std::wstring>& channels, const EventRange& range,
+    std::size_t limit) const {
+  constexpr DWORD kBatchSize = 64;
+  const std::wstring query_text = RangeQuery(range);
+
+  DWORD error = ERROR_SUCCESS;
+  const wevt::EvtHandle context = wevt::CreateSystemRenderContext(&error);
+  if (!context) {
+    return CollectResult<RangeEvents>::Failure(
+        "EvtCreateRenderContext failed: " + wevt::FormatWin32Error(error));
+  }
+
+  // First only the system values of the newest events of every log, which is
+  // fast; messages are formatted for the events that remain after merging.
+  struct Candidate {
+    EventRecord record;
+    wevt::EvtHandle handle;
+  };
+  std::vector<Candidate> candidates;
+  std::size_t readable_channels = 0;
+  std::string first_failure;
+  for (const std::wstring& channel : channels) {
+    const wevt::EvtHandle query = wevt::QueryChannel(
+        channel, /*reverse_direction=*/true, &error, query_text);
+    if (!query) {
+      const std::string failure =
+          wevt::WideToUtf8(channel) + ": " + wevt::FormatWin32Error(error);
+      Logger::Instance().Warn("EventLogCollector",
+                              "Range query failed for " + failure);
+      if (first_failure.empty()) first_failure = failure;
+      continue;
+    }
+    ++readable_channels;
+    // One more than wanted tells whether something is missing.
+    std::size_t read = 0;
+    while (read <= limit) {
+      std::vector<wevt::EvtHandle> batch = wevt::NextEvents(
+          query.get(),
+          static_cast<DWORD>(
+              std::min<std::size_t>(kBatchSize, limit + 1 - read)),
+          &error);
+      if (batch.empty()) break;
+      read += batch.size();
+      for (wevt::EvtHandle& handle : batch) {
+        auto record =
+            ParseEvtHandle(handle.get(), context.get(), /*format_message=*/false);
+        if (record) {
+          candidates.push_back({std::move(*record), std::move(handle)});
+        }
+      }
+    }
+  }
+  if (readable_channels == 0) {
+    return CollectResult<RangeEvents>::Failure("No Event Log could be read: " +
+                                               first_failure);
+  }
+
+  std::sort(candidates.begin(), candidates.end(),
+            [](const Candidate& a, const Candidate& b) {
+              return IsNewer(a.record, b.record);
+            });
+  RangeEvents out;
+  out.truncated = candidates.size() > limit;
+  if (out.truncated) candidates.resize(limit);
+  out.events.reserve(candidates.size());
+  for (const Candidate& candidate : candidates) {
+    auto record = ParseEvtHandle(candidate.handle.get(), context.get());
+    if (!record) continue;
+    AttachDiagnosticXml(candidate.handle.get(), &*record);
+    out.events.push_back(std::move(*record));
+  }
+  return CollectResult<RangeEvents>::Success(std::move(out));
 }
 
 CollectResult<std::optional<EventRecord>> EventLogCollector::CollectByRecordId(

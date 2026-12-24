@@ -3,11 +3,10 @@ import 'package:flutter/material.dart';
 import '../../app/theme/pulse_theme.dart';
 import 'safe_hover.dart';
 
-/// Midnight pill segmented control (ADR-012).
+/// Choice between a few words in one frame (ADR-012, ADR-018).
 ///
-/// The track is a canvas-colored pill; the selected segment is an inverted
-/// pill (primary text color fill, canvas label) so it reads without relying
-/// on the accent. The control hugs its content instead of stretching.
+/// The selected segment is inverted (primary text color fill, canvas label)
+/// so it reads without relying on the accent. The control hugs its content instead of stretching.
 class PulseSegmentedControl<T> extends StatelessWidget {
   const PulseSegmentedControl({
     super.key,
@@ -21,7 +20,10 @@ class PulseSegmentedControl<T> extends StatelessWidget {
   final ValueChanged<T> onChanged;
 
   static const double _height = 40;
-  static const double _trackPadding = 4;
+  static const double _trackPadding = 3;
+
+  /// Around the segments with their own radius.
+  static const double _trackRadius = PulseTokens.radiusSm + _trackPadding;
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +33,7 @@ class PulseSegmentedControl<T> extends StatelessWidget {
         final control = DecoratedBox(
           decoration: BoxDecoration(
             color: PulseTokens.canvas,
-            borderRadius: BorderRadius.circular(PulseTokens.radiusPill),
+            borderRadius: BorderRadius.circular(_trackRadius),
             border: Border.all(color: PulseTokens.stroke),
           ),
           child: Container(
@@ -145,7 +147,7 @@ class _SegmentButtonState<T> extends State<_SegmentButton<T>>
               : null,
           mouseCursor:
               enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
-          borderRadius: BorderRadius.circular(PulseTokens.radiusPill),
+          borderRadius: BorderRadius.circular(PulseTokens.radiusSm),
           child: AnimatedContainer(
             duration: MediaQuery.disableAnimationsOf(context)
                 ? Duration.zero
@@ -155,7 +157,7 @@ class _SegmentButtonState<T> extends State<_SegmentButton<T>>
             padding: const EdgeInsets.symmetric(horizontal: 16),
             decoration: BoxDecoration(
               color: bg,
-              borderRadius: BorderRadius.circular(PulseTokens.radiusPill),
+              borderRadius: BorderRadius.circular(PulseTokens.radiusSm),
               border: Border.all(color: border),
             ),
             child: Text(

@@ -23,6 +23,8 @@ import 'package:pulse/presentation/timeline/timeline_page.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/history_providers.dart';
+
 /// Reports a temporary folder as Downloads, so no test writes to the real one.
 class _TemporaryDownloads extends PathProviderPlatform {
   _TemporaryDownloads(this.path);
@@ -185,7 +187,7 @@ void main() {
     logger = AppLogger();
     settings = SettingsController(logger: logger);
     await settings.load();
-    ipc = PulseIpcClient();
+    ipc = NoHistoryIpc();
   });
 
   tearDown(() {
@@ -302,6 +304,11 @@ void main() {
       await settings.completeWelcome();
       final library = TimelineLibraryController(logger: logger);
       await library.load();
+      final session = _SessionWithOneEvent(
+        ipc: ipc,
+        settings: settings,
+        logger: logger,
+      );
       await tester.pumpWidget(
         MultiProvider(
           providers: [
@@ -311,14 +318,15 @@ void main() {
             ),
             ChangeNotifierProvider.value(value: settings),
             ChangeNotifierProvider<TimelineSessionController>.value(
-              value: _SessionWithOneEvent(
-                ipc: ipc,
-                settings: settings,
-                logger: logger,
-              ),
+              value: session,
             ),
             ChangeNotifierProvider.value(value: library),
             ChangeNotifierProvider.value(value: imports),
+            ...historyProviders(
+              ipc: ipc,
+              session: session,
+              library: library,
+            ),
           ],
           child: MaterialApp(
             theme: PulseTheme.dark(),
@@ -330,7 +338,7 @@ void main() {
     }
 
     Future<void> export(WidgetTester tester, String menuItem) async {
-      await tester.tap(find.byTooltip('Export timeline'));
+      await tester.tap(find.byTooltip('More about these events'));
       await tester.pumpAndSettle();
       await tester.tap(find.text(menuItem));
 
@@ -352,7 +360,7 @@ void main() {
           (tester) async {
         await settings.setExportDirectory(chosen.path);
         await openTimeline(tester);
-        await export(tester, 'Export visible as $format');
+        await export(tester, 'Export listed events as $format');
         expectOnlyExportIn(
           chosen.path,
           extension: '.${format.toLowerCase()}',
@@ -362,7 +370,7 @@ void main() {
 
     testWidgets('goes to Downloads when no folder is chosen', (tester) async {
       await openTimeline(tester);
-      await export(tester, 'Export visible as CSV');
+      await export(tester, 'Export listed events as CSV');
       expectOnlyExportIn(defaultFolder(), extension: '.csv');
     });
 
@@ -388,7 +396,7 @@ void main() {
       for (final format in ['CSV', 'JSON']) {
         testWidgets('$format holds the events of the file', (tester) async {
           await openTimeline(tester);
-          await export(tester, 'Export visible as $format');
+          await export(tester, 'Export listed events as $format');
           expect(exportedEventIds(), ['evtx:disk-7', 'evtx:dns-1014']);
         });
 
@@ -396,7 +404,7 @@ void main() {
           await openTimeline(tester);
           await tester.tap(find.text('A name lookup timed out'));
           await tester.pumpAndSettle();
-          await export(tester, 'Export selected as $format');
+          await export(tester, 'Export open event as $format');
           expect(exportedEventIds(), ['evtx:dns-1014']);
         });
       }
@@ -406,20 +414,22 @@ void main() {
         await openTimeline(tester);
         await tester.tap(find.text('A name lookup timed out'));
         await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Search events'));
+        await tester.pumpAndSettle();
         final search = find.byType(TextField).first;
 
         await tester.enterText(search, 'DNS-Client');
         await tester.pumpAndSettle(const Duration(seconds: 1));
         expect(find.text('A disk has a bad block'), findsNothing);
-        await export(tester, 'Export selected as CSV');
+        await export(tester, 'Export open event as CSV');
         expect(exportedEventIds(), ['evtx:dns-1014']);
 
         await tester.enterText(search, 'disk');
         await tester.pumpAndSettle(const Duration(seconds: 1));
         expect(find.text('A name lookup timed out'), findsNothing);
-        await tester.tap(find.byTooltip('Export timeline'));
+        await tester.tap(find.byTooltip('More about these events'));
         await tester.pumpAndSettle();
-        expect(find.text('Export visible as CSV'), findsOneWidget);
+        expect(find.text('Export listed events as CSV'), findsOneWidget);
       });
 
       testWidgets('closing the file exports the events of this PC again',
@@ -427,7 +437,7 @@ void main() {
         await openTimeline(tester);
         imports.close();
         await tester.pumpAndSettle();
-        await export(tester, 'Export visible as CSV');
+        await export(tester, 'Export listed events as CSV');
         expect(exportedEventIds(), ['scm-7031']);
       });
     });
@@ -445,7 +455,7 @@ void main() {
         testWidgets('$format hides them in the file and the copy',
             (tester) async {
           await openTimeline(tester);
-          await export(tester, 'Export visible as $format');
+          await export(tester, 'Export listed events as $format');
           final text = exportedFiles().single.readAsStringSync();
           expect(copied, text);
           for (final name in ['alice', 'bob', 'OTHERPC']) {
@@ -459,7 +469,7 @@ void main() {
         testWidgets('$format keeps them when masking is off', (tester) async {
           await settings.setMaskPersonalDataInExports(false);
           await openTimeline(tester);
-          await export(tester, 'Export visible as $format');
+          await export(tester, 'Export listed events as $format');
           final text = exportedFiles().single.readAsStringSync();
           expect(copied, text);
           for (final name in ['alice', 'bob', 'OTHERPC']) {

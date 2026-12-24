@@ -20,4 +20,5 @@ This is **not** a true portable edition. PulseService must be registered with Wi
 Use Windows Apps & features / the Start menu Uninstall entry. Uninstall:
 
 - Stops and removes PulseService
+- Deletes the recorded history (`%ProgramData%\Pulse\history`)
 - Leaves `%LOCALAPPDATA%\Pulse\` logs unless you delete them manually

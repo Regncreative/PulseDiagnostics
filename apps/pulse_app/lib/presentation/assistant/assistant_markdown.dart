@@ -11,6 +11,10 @@ import '../../app/theme/pulse_theme.dart';
 class AssistantMarkdown extends StatelessWidget {
   const AssistantMarkdown({super.key, required this.text, required this.style});
 
+  /// Space between blocks, as a share of the size of the text.
+  static const double _listGap = 0.4;
+  static const double _blockGap = 0.85;
+
   final String text;
   final TextStyle style;
 
@@ -21,7 +25,12 @@ class AssistantMarkdown extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (final (index, block) in blocks.indexed) ...[
-          if (index > 0) SizedBox(height: block.kind == MarkdownBlockKind.listItem ? 4 : 8),
+          if (index > 0) SizedBox(
+              height: (style.fontSize ?? 14) *
+                  (block.kind == MarkdownBlockKind.listItem
+                      ? _listGap
+                      : _blockGap),
+            ),
           _buildBlock(block),
         ],
       ],

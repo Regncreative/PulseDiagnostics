@@ -16,16 +16,16 @@ extension PulseLocalizationsContext on BuildContext {
       englishTexts;
 }
 
-/// Letter case by the rules of a language. Dart's own `toUpperCase` and
-/// `toLowerCase` know only the general rules, which turn the Turkish "i" into
-/// "I" instead of "İ". Only for texts people read: identifiers such as paths
-/// and process names keep Dart's functions.
+/// Letter case by the rules of a language. Dart's own `toLowerCase` knows only
+/// the general rules, which turn the Turkish "I" into "i" instead of "ı". Only
+/// for texts people read: identifiers such as paths and process names keep
+/// Dart's functions.
 extension PulseLetterCase on PulseLocalizations {
-  bool get _dottedCapitalI => localeName.split('_').first == 'tr';
+  bool get _dotlessSmallI => localeName.split('_').first == 'tr';
 
-  String upperCase(String text) => _dottedCapitalI
-      ? text.replaceAll('i', 'İ').replaceAll('ı', 'I').toUpperCase()
-      : text.toUpperCase();
+  String lowerCase(String text) => _dotlessSmallI
+      ? text.replaceAll('I', 'ı').replaceAll('İ', 'i').toLowerCase()
+      : text.toLowerCase();
 }
 
 /// Folds [text] for a search that ignores letter case. The four letters I, İ,

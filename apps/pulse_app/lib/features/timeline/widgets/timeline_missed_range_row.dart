@@ -4,10 +4,10 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../app/theme/pulse_theme.dart';
 import '../../../presentation/components/pulse_button.dart';
 import '../../../presentation/components/pulse_focus.dart';
-import '../../../presentation/timeline/timeline_date_range_dialog.dart';
 import '../../../presentation/utils/pulse_formatters.dart';
 import '../../channels/channel_display.dart';
 import '../timeline_incident_engine.dart';
+import 'timeline_event_row.dart';
 
 /// The row where the story feed has a gap: when events may be missing, why,
 /// and a Refresh button that loads them.
@@ -26,11 +26,8 @@ class TimelineMissedRangeRow extends StatelessWidget {
   final bool loading;
   final VoidCallback onRefresh;
 
-  // The columns of TimelineEventTile, so the rail runs through this row.
-  static const double _timeColumnWidth = 52;
-  static const double _railWidth = 20;
-  static const double _rowRadius = 12;
-  static const double _tileBorder = 1;
+  static const double _padY = 9;
+  static const double _iconSize = 16;
 
   String get _title {
     final from = DateTime.fromMillisecondsSinceEpoch(gap.fromUnixMs);
@@ -38,7 +35,7 @@ class TimelineMissedRangeRow extends StatelessWidget {
     final now = DateTime.now();
     final label = DateUtils.isSameDay(from, now) && DateUtils.isSameDay(to, now)
         ? PulseFormatters.clockTime
-        : formatTimelineDateTime;
+        : PulseFormatters.dateAndTime;
     final start = label(from);
     final end = label(to);
     return start == end
@@ -66,88 +63,65 @@ class TimelineMissedRangeRow extends StatelessWidget {
     final detail = _detail;
     return PulseFocus(
       onPressed: onRefresh,
-      borderRadius: BorderRadius.circular(_rowRadius),
+      borderRadius: BorderRadius.circular(PulseTokens.radiusSm),
       semanticsLabel: '$title. $detail ${loading ? 'Refreshing' : 'Refresh'}',
-      child: IntrinsicHeight(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: PulseTokens.pagePadX,
+          vertical: _padY,
+        ),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SizedBox(width: _tileBorder + _timeColumnWidth),
-            CustomPaint(
-              size: const Size.fromWidth(_railWidth),
-              painter: _BrokenRailPainter(PulseTokens.warning),
+            // Under the icons of the events: here some are missing.
+            const SizedBox(width: TimelineEventRow.timeWidth),
+            SizedBox(
+              width: TimelineEventRow.iconWidth,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Icon(
+                  LucideIcons.ellipsisVertical,
+                  size: _iconSize,
+                  color: PulseTokens.warning,
+                ),
+              ),
             ),
-            const SizedBox(width: 12),
             Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: text.titleMedium?.copyWith(
-                        fontSize: 15,
-                        height: 1.3,
-                      ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: text.bodyLarge?.copyWith(
+                      color: PulseTokens.textPrimary,
+                      height: 1.4,
+                      letterSpacing: 0,
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      detail,
-                      style: text.bodyMedium?.copyWith(
-                        color: PulseTokens.textSecondary,
-                        fontSize: 13.5,
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    detail,
+                    style: text.bodyMedium
+                        ?.copyWith(color: PulseTokens.textSecondary),
+                  ),
+                ],
               ),
             ),
             const SizedBox(width: 12),
-            Center(
-              // The row is the focus stop; this is where the mouse presses it.
-              child: ExcludeFocus(
-                child: PulseButton(
-                  label: 'Refresh',
-                  icon: LucideIcons.refreshCw,
-                  variant: PulseButtonVariant.secondary,
-                  dense: true,
-                  loading: loading,
-                  onPressed: onRefresh,
-                ),
+            // The row is the focus stop; this is where the mouse presses it.
+            ExcludeFocus(
+              child: PulseButton(
+                label: 'Refresh',
+                icon: LucideIcons.refreshCw,
+                variant: PulseButtonVariant.secondary,
+                dense: true,
+                loading: loading,
+                onPressed: onRefresh,
               ),
             ),
-            const SizedBox(width: 12),
           ],
         ),
       ),
     );
   }
-}
-
-/// The rail of the story feed, dashed: here the story has a gap.
-class _BrokenRailPainter extends CustomPainter {
-  const _BrokenRailPainter(this.color);
-
-  final Color color;
-
-  static const double _dash = 4;
-  static const double _space = 4;
-  static const double _lineWidth = 1.5;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = _lineWidth;
-    final x = size.width / 2;
-    for (var y = _space; y + _dash <= size.height; y += _dash + _space) {
-      canvas.drawLine(Offset(x, y), Offset(x, y + _dash), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_BrokenRailPainter oldDelegate) =>
-      oldDelegate.color != color;
 }

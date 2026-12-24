@@ -16,6 +16,8 @@ import 'package:pulse/presentation/timeline/timeline_page.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/history_providers.dart';
+
 /// The SBAT update failure from issue #21, which a PC can log every boot.
 TimelineEvent _sbatFailure(String id, {String provider = 'Microsoft-Windows-TPM-WMI'}) =>
     TimelineEvent(
@@ -117,6 +119,11 @@ void main() {
     await settings.completeWelcome();
     final ipc = PulseIpcClient();
     final library = await _library();
+    final session = TimelineSessionController(
+      ipc: ipc,
+      settings: settings,
+      logger: logger,
+    );
     await library.hideEventType(_sbatFailure('x'), title: 'SBAT');
     final imports = EvtxImportController(
       logger: logger,
@@ -136,15 +143,14 @@ void main() {
             value: ConnectionController(ipc: ipc, logger: logger),
           ),
           ChangeNotifierProvider.value(value: settings),
-          ChangeNotifierProvider.value(
-            value: TimelineSessionController(
-              ipc: ipc,
-              settings: settings,
-              logger: logger,
-            ),
-          ),
+          ChangeNotifierProvider.value(value: session),
           ChangeNotifierProvider.value(value: library),
           ChangeNotifierProvider.value(value: imports),
+          ...historyProviders(
+            ipc: ipc,
+            session: session,
+            library: library,
+          ),
         ],
         child: MaterialApp(
           theme: PulseTheme.dark(),
@@ -156,11 +162,11 @@ void main() {
 
     expect(find.text('A service stopped unexpectedly'), findsOneWidget);
     expect(find.text('Secure Boot SBAT update failed'), findsNothing);
-    expect(find.text('2 hidden events'), findsOneWidget);
+    expect(find.textContaining('2 hidden events not shown'), findsOneWidget);
 
-    await tester.tap(find.text('2 hidden events'));
+    await tester.tap(find.text('Show'));
     await tester.pumpAndSettle();
     expect(find.text('Secure Boot SBAT update failed'), findsNWidgets(2));
-    expect(find.text('Showing 2 hidden events'), findsOneWidget);
+    expect(find.text('Showing 2 hidden events.'), findsOneWidget);
   });
 }

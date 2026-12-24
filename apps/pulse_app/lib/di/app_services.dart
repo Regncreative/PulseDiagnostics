@@ -11,14 +11,20 @@ import '../application/crash_history_controller.dart';
 import '../application/diagnostics_controller.dart';
 import '../application/evtx_import_controller.dart';
 import '../application/health_navigation.dart';
+import '../application/inventory_controller.dart';
 import '../application/legacy_mcp_cleanup.dart';
+import '../application/metric_recording_controller.dart';
+import '../application/moment_controller.dart';
 import '../application/process_details_loader.dart';
 import '../application/service_lifecycle_controller.dart';
+import '../application/reports_controller.dart';
 import '../application/settings_controller.dart';
 import '../application/shell_navigation.dart';
 import '../application/timeline_library_controller.dart';
 import '../application/timeline_session_controller.dart';
+import '../application/timeline_window_controller.dart';
 import '../application/update_check_controller.dart';
+import '../application/week_history_controller.dart';
 import '../ipc/pulse_ipc_client.dart';
 import '../logging/app_log_file.dart';
 import '../logging/app_logger.dart';
@@ -43,8 +49,14 @@ class AppServices {
     required this.backgroundMode,
     required this.assistant,
     required this.crashHistory,
+    required this.inventory,
+    required this.reports,
     required this.channels,
     required this.processDetails,
+    required this.metricRecording,
+    required this.moment,
+    required this.timelineWindow,
+    required this.weekHistory,
   });
 
   final PulseIpcClient ipcClient;
@@ -63,8 +75,14 @@ class AppServices {
   final BackgroundModeController backgroundMode;
   final AssistantController assistant;
   final CrashHistoryController crashHistory;
+  final InventoryController inventory;
+  final ReportsController reports;
   final ChannelsController channels;
   final ProcessDetailsLoader processDetails;
+  final MetricRecordingController metricRecording;
+  final MomentController moment;
+  final TimelineWindowController timelineWindow;
+  final WeekHistoryController weekHistory;
 
   static Future<AppServices> create() async {
     final logger = AppLogger(file: AppLogFile.openDefault());
@@ -113,7 +131,36 @@ class AppServices {
     );
     final updateCheck = UpdateCheckController(settings: settings, logger: logger);
     final crashHistory = CrashHistoryController(ipc: ipc, logger: logger);
+    final inventory = InventoryController(ipc: ipc, logger: logger);
+    final reports = ReportsController(
+      ipc: ipc,
+      settings: settings,
+      timeline: timeline,
+      crashes: crashHistory,
+      inventory: inventory,
+      diagnostics: diagnostics,
+      logger: logger,
+    );
     final channels = ChannelsController(ipc: ipc, logger: logger);
+    final metricRecording = MetricRecordingController(ipc: ipc, logger: logger);
+    final moment = MomentController(
+      ipc: ipc,
+      recording: metricRecording,
+      library: timelineLibrary,
+      logger: logger,
+    );
+    final timelineWindow = TimelineWindowController(
+      ipc: ipc,
+      session: timeline,
+      moment: moment,
+      logger: logger,
+    );
+    final weekHistory = WeekHistoryController(
+      ipc: ipc,
+      recording: metricRecording,
+      library: timelineLibrary,
+      logger: logger,
+    );
     // GitHub edition only, and only when the user turned it on.
     if (!const WindowsPulseDeployment().isPackagedMsix) {
       unawaited(updateCheck.checkAutomaticallyIfDue());
@@ -142,8 +189,14 @@ class AppServices {
       backgroundMode: backgroundMode,
       assistant: assistant,
       crashHistory: crashHistory,
+      inventory: inventory,
+      reports: reports,
       channels: channels,
       processDetails: processDetails,
+      metricRecording: metricRecording,
+      moment: moment,
+      timelineWindow: timelineWindow,
+      weekHistory: weekHistory,
     );
   }
 }

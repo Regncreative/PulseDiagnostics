@@ -2,6 +2,9 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
+/// The folder in Downloads that holds everything Pulse saves.
+const String pulseSubfolder = 'Pulse';
+
 /// Where an export ended up.
 class ExportResult {
   const ExportResult({required this.path});

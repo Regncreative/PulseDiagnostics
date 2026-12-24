@@ -45,7 +45,7 @@ Diagnostics shows a **Performance budgets** card comparing live samples to these
 | Collector latency | **Not supported** | No histogram yet |
 | Collector dropped samples | **Not supported** | Use live queue overflow for backpressure |
 
-**Advanced diagnostics** (Settings → Diagnostics): identity (paths, SHA-256, git), IPC throughput, reconnect history, developer tools. Default off.
+**Advanced diagnostics** (Settings → Advanced, *Every detail in Diagnostics*): identity (paths, SHA-256, git), IPC throughput, reconnect history. Default off; a click on the page shows them too.
 
 ---
 

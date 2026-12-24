@@ -17,6 +17,8 @@ class ServiceCore {
   void Stop();
   bool IsRunning() const { return running_; }
   void SetRunMode(std::string mode);
+  /// SERVICE_CONTROL_SESSIONCHANGE, for the metric history (ADR-018 A5).
+  void OnSessionChange(unsigned long event, unsigned long session_id);
 
  private:
   ServiceConfig config_;

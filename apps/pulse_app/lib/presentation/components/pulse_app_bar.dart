@@ -2,12 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/theme/pulse_theme.dart';
-import '../../ipc/pulse_ipc_client.dart';
 import '../../l10n/l10n.dart';
-import 'connection_indicator.dart';
 import 'pulse_button.dart';
 import 'pulse_header_action.dart';
-import 'safe_hover.dart';
+import 'pulse_page_headline.dart';
 
 export 'pulse_header_action.dart';
 
@@ -15,17 +13,11 @@ class PulseAppBar extends StatelessWidget {
   const PulseAppBar({
     super.key,
     required this.title,
-    required this.connectionState,
     this.actions,
     this.headerActions,
-    this.searchHint,
-    this.searchQuery,
-    this.onSearchChanged,
-    this.searchEnabled = false,
   });
 
   final String title;
-  final IpcConnectionState connectionState;
 
   /// Legacy widget actions (not auto-responsive). Prefer [headerActions].
   final List<Widget>? actions;
@@ -33,91 +25,49 @@ class PulseAppBar extends StatelessWidget {
   /// Overflow-safe actions laid out by density (full → partial → icons → ⋯).
   final List<PulseHeaderAction>? headerActions;
 
-  final String? searchHint;
-  final String? searchQuery;
-  final ValueChanged<String>? onSearchChanged;
-  final bool searchEnabled;
-
   @override
   Widget build(BuildContext context) {
     // Rebuild with Material theme animation frames.
     Theme.of(context);
-    // Midnight: the page header sits directly on the canvas; panels below
-    // carry the structure, so no bar fill or divider.
+    // The title is where [PulsePageHeadline] has its sentence.
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         PulseTokens.pagePadX,
-        6,
+        8,
         PulseTokens.pagePadX,
-        12,
+        18,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final windowW = MediaQuery.sizeOf(context).width;
-              final narrowBadge = windowW < 1100;
-              final actionSlot = _resolveActions(
-                context: context,
-                windowWidth: windowW,
-                barWidth: constraints.maxWidth,
-              );
-              return SizedBox(
-                height: 40,
-                child: Row(
-                  children: [
-                    // Title + connection shrink first; actions keep intrinsic width.
-                    Expanded(
-                      child: Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleLarge
-                                  ?.copyWith(
-                                    fontSize: 24,
-                                    letterSpacing: -0.7,
-                                    color: PulseTokens.primaryText,
-                                  ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Flexible(
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: ConnectionIndicator(
-                                state: connectionState,
-                                compact: narrowBadge,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final actionSlot = _resolveActions(
+            context: context,
+            windowWidth: MediaQuery.sizeOf(context).width,
+            barWidth: constraints.maxWidth,
+          );
+          return ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 40),
+            child: Row(
+              children: [
+                // The title shrinks first; actions keep intrinsic width.
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: PulsePageHeadline.titleStyle(context),
                     ),
-                    if (actionSlot != null) ...[
-                      const SizedBox(width: 8),
-                      actionSlot,
-                    ],
-                  ],
+                  ),
                 ),
-              );
-            },
-          ),
-          if (searchHint != null || searchEnabled) ...[
-            const SizedBox(height: 12),
-            _SearchField(
-              hint: searchHint ?? context.l10n.headerSearchEvents,
-              enabled: searchEnabled,
-              query: searchQuery ?? '',
-              onChanged: onSearchChanged,
+                if (actionSlot != null) ...[
+                  const SizedBox(width: 8),
+                  actionSlot,
+                ],
+              ],
             ),
-          ],
-        ],
+          );
+        },
       ),
     );
   }
@@ -301,149 +251,6 @@ class _OverflowActionsButton extends StatelessWidget {
               ),
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SearchField extends StatefulWidget {
-  const _SearchField({
-    required this.hint,
-    required this.enabled,
-    required this.query,
-    required this.onChanged,
-  });
-
-  final String hint;
-  final bool enabled;
-  final String query;
-  final ValueChanged<String>? onChanged;
-
-  @override
-  State<_SearchField> createState() => _SearchFieldState();
-}
-
-class _SearchFieldState extends State<_SearchField> with SafeHoverState {
-  late final TextEditingController _controller;
-  late final FocusNode _focus;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = TextEditingController(text: widget.query);
-    _focus = FocusNode()..addListener(() => setState(() {}));
-  }
-
-  @override
-  void didUpdateWidget(covariant _SearchField oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.query != _controller.text) {
-      _controller.text = widget.query;
-      _controller.selection = TextSelection.collapsed(
-        offset: widget.query.length,
-      );
-    }
-  }
-
-  @override
-  void dispose() {
-    _focus.dispose();
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final focused = _focus.hasFocus;
-    return MouseRegion(
-      onEnter: (_) => setHovered(true),
-      onExit: (_) => setHovered(false),
-      child: AnimatedContainer(
-        duration: PulseTokens.motionFast,
-        height: 44,
-        decoration: BoxDecoration(
-          color: !widget.enabled
-              ? PulseTokens.surface.withValues(alpha: 0.55)
-              : focused || hover
-                  ? PulseTokens.surfaceElevated
-                  : PulseTokens.surface,
-          borderRadius: BorderRadius.circular(PulseTokens.radiusPill),
-          border: Border.all(
-            color: focused && widget.enabled
-                ? PulseTokens.accent.withValues(alpha: 0.5)
-                : PulseTokens.stroke,
-          ),
-        ),
-        padding: const EdgeInsets.only(left: 18, right: 10),
-        child: Row(
-          children: [
-            Icon(
-              LucideIcons.search,
-              size: 15,
-              color: widget.enabled
-                  ? PulseTokens.textTertiary
-                  : PulseTokens.textDisabled,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: widget.enabled
-                  ? TextField(
-                      controller: _controller,
-                      focusNode: _focus,
-                      onChanged: widget.onChanged,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: PulseTokens.textPrimary,
-                            fontSize: 13.5,
-                          ),
-                      cursorColor: PulseTokens.accent,
-                      decoration: InputDecoration(
-                        isDense: true,
-                        filled: false,
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        contentPadding: EdgeInsets.zero,
-                        hintText: widget.hint,
-                        hintStyle:
-                            Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                  color: PulseTokens.textTertiary,
-                                  fontSize: 13.5,
-                                ),
-                      ),
-                    )
-                  : Text(
-                      widget.hint,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: PulseTokens.textTertiary,
-                          ),
-                    ),
-            ),
-            if (widget.enabled && widget.query.isNotEmpty)
-              IconButton(
-                tooltip: context.l10n.headerClearSearch,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-                onPressed: () {
-                  _controller.clear();
-                  widget.onChanged?.call('');
-                },
-                icon: Icon(
-                  LucideIcons.x,
-                  size: 14,
-                  color: PulseTokens.textTertiary,
-                ),
-              )
-            else if (!widget.enabled)
-              Text(
-                context.l10n.headerSearchUnavailable,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: PulseTokens.textDisabled,
-                    ),
-              ),
-          ],
         ),
       ),
     );

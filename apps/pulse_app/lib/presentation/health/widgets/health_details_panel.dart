@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -7,18 +6,17 @@ import 'package:provider/provider.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../../app/theme/pulse_theme.dart';
-import '../../../application/process_details_loader.dart';
 import '../../../application/settings_controller.dart';
 import '../../design_system/design_system.dart';
-import '../health_cards.dart';
-import '../health_utilization_colors.dart';
 import '../health_view_models.dart';
+import '../resource_usage.dart';
 import 'health_spec_rows.dart';
+import 'health_sparkline.dart';
 import 'process_app_icon.dart';
 import 'process_inventory/memory_app_detail_panel.dart';
-import 'process_inventory/process_detail_panel.dart';
 import 'process_inventory/process_inventory_list.dart';
 import 'process_inventory/process_inventory_store.dart';
+import 'process_inventory/selected_process_details.dart';
 import 'process_inventory/app_group_engine.dart';
 
 const double _kProcessInventoryHeight = 280;
@@ -147,87 +145,13 @@ class HealthDetailsPanel extends StatelessWidget {
 
 }
 
-class _CpuPanelBody extends StatefulWidget {
+class _CpuPanelBody extends StatelessWidget {
   const _CpuPanelBody({required this.view, this.inventory});
   final HealthViewState view;
   final ProcessInventoryStore? inventory;
 
   @override
-  State<_CpuPanelBody> createState() => _CpuPanelBodyState();
-}
-
-class _CpuPanelBodyState extends State<_CpuPanelBody> {
-  LoadedProcessDetails? _details;
-  bool _detailsLoading = false;
-  String? _detailsError;
-  int? _loadedPid;
-
-  @override
-  void initState() {
-    super.initState();
-    widget.inventory?.addListener(_onInventory);
-  }
-
-  @override
-  void didUpdateWidget(covariant _CpuPanelBody oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.inventory != widget.inventory) {
-      oldWidget.inventory?.removeListener(_onInventory);
-      widget.inventory?.addListener(_onInventory);
-    }
-  }
-
-  @override
-  void dispose() {
-    widget.inventory?.removeListener(_onInventory);
-    super.dispose();
-  }
-
-  void _onInventory() {
-    final store = widget.inventory;
-    if (store == null) return;
-    final pid = store.selectedPid;
-    if (pid == null) {
-      if (_details != null || _detailsLoading || _detailsError != null) {
-        setState(() {
-          _details = null;
-          _detailsLoading = false;
-          _detailsError = null;
-          _loadedPid = null;
-        });
-      }
-      return;
-    }
-    if (pid == _loadedPid && (_details != null || _detailsLoading)) return;
-    unawaited(_loadDetails(pid));
-  }
-
-  Future<void> _loadDetails(int pid) async {
-    setState(() {
-      _loadedPid = pid;
-      _detailsLoading = true;
-      _detailsError = null;
-      _details = null;
-    });
-    try {
-      final d = await context.read<ProcessDetailsLoader>().load(pid);
-      if (!mounted || widget.inventory?.selectedPid != pid) return;
-      setState(() {
-        _details = d;
-        _detailsLoading = false;
-      });
-    } catch (_) {
-      if (!mounted || widget.inventory?.selectedPid != pid) return;
-      setState(() {
-        _detailsLoading = false;
-        _detailsError = 'Details unavailable';
-      });
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final view = widget.view;
     final s = view.sample;
     final i = view.info;
     final usagePct = s != null && s.hasCpuPercent ? s.cpuPercent : null;
@@ -272,7 +196,7 @@ class _CpuPanelBodyState extends State<_CpuPanelBody> {
             yes: 'Enabled',
             no: 'Disabled',
           );
-    final store = widget.inventory;
+    final store = inventory;
     final selected = store?.selectedPid;
     final selectedEntry = selected == null ? null : store?.entry(selected);
 
@@ -291,6 +215,7 @@ class _CpuPanelBodyState extends State<_CpuPanelBody> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _UsageGauge(
+                      kind: HealthPanelKind.cpu,
                       percent: usagePct,
                       label: usagePct != null
                           ? '${usagePct.toStringAsFixed(0)}% Usage'
@@ -425,11 +350,14 @@ class _CpuPanelBodyState extends State<_CpuPanelBody> {
                   height: _kHistorySectionHeight,
                   child: view.coreHistories.isNotEmpty
                       ? _CoreHistoryGrid(
+                          color: resourceColor(HealthPanelKind.cpu),
                           histories: view.coreHistories,
                           compact: true,
                         )
                       : _HistorySparkline(
                           values: view.cpuHistory,
+                          color: resourceColor(HealthPanelKind.cpu),
+                          maximum: ChartMaximum.percent.value,
                           fillHeight: true,
                         ),
                 ),
@@ -441,15 +369,7 @@ class _CpuPanelBodyState extends State<_CpuPanelBody> {
           Divider(height: 1, color: PulseTokens.strokeSubtle),
           SizedBox(
             height: 260,
-            child: ProcessDetailPanel(
-              entry: selectedEntry,
-              details: _details?.details,
-              access: _details?.access ?? ProcessDetailsAccess.open,
-              loading: _detailsLoading,
-              error: _detailsError,
-              compact: true,
-              onClose: () => store?.select(null),
-            ),
+            child: SelectedProcessDetails(store: store!, compact: true),
           ),
         ],
       ],
@@ -578,6 +498,7 @@ class _MemoryPanelBodyState extends State<_MemoryPanelBody> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _UsageGauge(
+                      kind: HealthPanelKind.memory,
                       percent: usagePct,
                       label: usagePct != null
                           ? '${usagePct.toStringAsFixed(0)}% In use'
@@ -716,6 +637,9 @@ class _MemoryPanelBodyState extends State<_MemoryPanelBody> {
                   height: _kHistorySectionHeight,
                   child: _HistorySparkline(
                     values: view.memoryHistory,
+                    color: resourceColor(HealthPanelKind.memory),
+                    // The history is in GB.
+                    maximum: (s?.memoryTotalBytes ?? 0) / (1024 * 1024 * 1024),
                     fillHeight: true,
                   ),
                 ),
@@ -790,6 +714,7 @@ class _GpuPanelBody extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     _UsageGauge(
+                      kind: HealthPanelKind.gpu,
                       percent: usagePct,
                       label: usagePct != null
                           ? '${usagePct.toStringAsFixed(0)}% Usage'
@@ -1123,6 +1048,7 @@ class _GpuPanelBody extends StatelessWidget {
                   height: _kHistorySectionHeight,
                   child: engineHistories.isNotEmpty
                       ? _CoreHistoryGrid(
+                          color: resourceColor(HealthPanelKind.gpu),
                           histories: [
                             for (final e in engineHistories) e.$2,
                           ],
@@ -1133,6 +1059,8 @@ class _GpuPanelBody extends StatelessWidget {
                         )
                       : _HistorySparkline(
                           values: view.gpuHistory,
+                          color: resourceColor(HealthPanelKind.gpu),
+                          maximum: ChartMaximum.percent.value,
                           fillHeight: true,
                         ),
                 ),
@@ -1373,6 +1301,7 @@ class _DiskPanelBody extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _UsageGauge(
+                          kind: HealthPanelKind.disk,
                           percent: usagePct,
                           label: usagePct != null
                               ? '${usagePct.toStringAsFixed(0)}% Used'
@@ -2017,6 +1946,10 @@ class _NetworkPanelBody extends StatelessWidget {
                         child: _MiniCoreSparkline(
                           label: 'Download',
                           values: view.downloadHistory,
+                          color: resourceColor(HealthPanelKind.network),
+                          maximum: ChartMaximum.network(
+                            view.downloadHistory.fold(0, math.max),
+                          ),
                           compact: true,
                         ),
                       ),
@@ -2025,6 +1958,10 @@ class _NetworkPanelBody extends StatelessWidget {
                         child: _MiniCoreSparkline(
                           label: 'Upload',
                           values: view.uploadHistory,
+                          color: resourceColor(HealthPanelKind.network),
+                          maximum: ChartMaximum.network(
+                            view.uploadHistory.fold(0, math.max),
+                          ),
                           compact: true,
                         ),
                       ),
@@ -2102,11 +2039,13 @@ class _DetailsHeader extends StatelessWidget {
 
 class _UsageGauge extends StatelessWidget {
   const _UsageGauge({
+    required this.kind,
     required this.percent,
     required this.label,
     this.compact = false,
   });
 
+  final HealthPanelKind kind;
   final double? percent;
   final String label;
   final bool compact;
@@ -2133,9 +2072,7 @@ class _UsageGauge extends StatelessWidget {
               painter: _UsageDonutPainter(
                 percent: pct ?? 0,
                 hasValue: pct != null,
-                accent: pct != null
-                    ? HealthUtilizationColors.forPercent(pct)
-                    : HealthUtilizationColors.neutral,
+                accent: resourceColor(kind),
                 track: PulseTokens.strokeSubtle,
                 strokeWidth: compact ? 8 : 11,
               ),
@@ -2589,11 +2526,13 @@ class _ProcessRow extends StatelessWidget {
 class _CoreHistoryGrid extends StatelessWidget {
   const _CoreHistoryGrid({
     required this.histories,
+    required this.color,
     this.labels,
     this.compact = false,
   });
 
   final List<List<double>> histories;
+  final Color color;
 
   /// Custom tile labels (e.g. GPU engine names); defaults to "Core N".
   final List<String>? labels;
@@ -2658,6 +2597,8 @@ class _CoreHistoryGrid extends StatelessWidget {
                       ? labels![i]
                       : 'Core ${i + 1}',
                   values: histories[i],
+                  color: color,
+                  maximum: ChartMaximum.percent,
                   compact: compact,
                 ),
               ),
@@ -2678,11 +2619,15 @@ class _MiniCoreSparkline extends StatelessWidget {
   const _MiniCoreSparkline({
     required this.label,
     required this.values,
+    required this.color,
+    required this.maximum,
     this.compact = false,
   });
 
   final String label;
   final List<double> values;
+  final Color color;
+  final ChartMaximum maximum;
   final bool compact;
 
   @override
@@ -2703,7 +2648,7 @@ class _MiniCoreSparkline extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            label,
+            '$label, max ${maximum.label}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
@@ -2726,9 +2671,8 @@ class _MiniCoreSparkline extends StatelessWidget {
                 : CustomPaint(
                     painter: HealthSparklinePainter(
                       values: values,
-                      color: values.isEmpty
-                          ? HealthUtilizationColors.neutral
-                          : HealthUtilizationColors.forPercent(values.last),
+                      color: color,
+                      maximum: maximum.value,
                     ),
                     child: const SizedBox.expand(),
                   ),
@@ -2742,16 +2686,17 @@ class _MiniCoreSparkline extends StatelessWidget {
 class _HistorySparkline extends StatelessWidget {
   const _HistorySparkline({
     required this.values,
+    required this.color,
+    required this.maximum,
     this.fillHeight = false,
   });
 
   final List<double> values;
-  final bool fillHeight;
+  final Color color;
 
-  Color get _color {
-    if (values.isEmpty) return HealthUtilizationColors.neutral;
-    return HealthUtilizationColors.forPercent(values.last);
-  }
+  /// Value at the top edge.
+  final double maximum;
+  final bool fillHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -2770,7 +2715,8 @@ class _HistorySparkline extends StatelessWidget {
       return CustomPaint(
         painter: HealthSparklinePainter(
           values: values,
-          color: _color,
+          color: color,
+          maximum: maximum,
         ),
         child: const SizedBox.expand(),
       );
@@ -2782,69 +2728,39 @@ class _HistorySparkline extends StatelessWidget {
       child: CustomPaint(
         painter: HealthSparklinePainter(
           values: values,
-          color: _color,
+          color: color,
+          maximum: maximum,
         ),
       ),
     );
   }
 }
 
-/// Animated host that expands the health details panel beside the list.
-class HealthDetailsHost extends StatelessWidget {
-  const HealthDetailsHost({
-    super.key,
-    required this.expanded,
-    required this.width,
-    required this.kind,
-    required this.view,
-    required this.onClose,
-    this.processInventory,
-  });
+/// Slides [child] in at the right edge and out again when it is null. A child
+/// with another key replaces the one before.
+class HealthSidePanelHost extends StatelessWidget {
+  const HealthSidePanelHost({super.key, required this.child});
 
-  final bool expanded;
-  final double width;
-  final HealthPanelKind? kind;
-  final HealthViewState view;
-  final VoidCallback onClose;
-  final ProcessInventoryStore? processInventory;
+  static const double width = 420;
+
+  final Widget? child;
 
   @override
   Widget build(BuildContext context) {
+    final still = MediaQuery.disableAnimationsOf(context);
     return ClipRect(
       child: AnimatedAlign(
-        duration: PulseTokens.motionSlow,
+        duration: still ? Duration.zero : PulseTokens.motionSlow,
         curve: PulseTokens.motionEmphasized,
         alignment: Alignment.centerRight,
-        widthFactor: expanded ? 1 : 0,
+        widthFactor: child == null ? 0 : 1,
         child: SizedBox(
           width: width,
-          child: kind == null
-              ? const SizedBox.shrink()
-              : AnimatedSwitcher(
-                  duration: PulseTokens.motionNormal,
-                  switchInCurve: PulseTokens.motionCurve,
-                  transitionBuilder: (child, animation) {
-                    return FadeTransition(
-                      opacity: animation,
-                      child: SlideTransition(
-                        position: Tween<Offset>(
-                          begin: const Offset(0.04, 0),
-                          end: Offset.zero,
-                        ).animate(animation),
-                        child: child,
-                      ),
-                    );
-                  },
-                  child: KeyedSubtree(
-                    key: ValueKey(kind),
-                    child: HealthDetailsPanel(
-                      kind: kind!,
-                      view: view,
-                      onClose: onClose,
-                      processInventory: processInventory,
-                    ),
-                  ),
-                ),
+          child: AnimatedSwitcher(
+            duration: still ? Duration.zero : PulseTokens.motionNormal,
+            switchInCurve: PulseTokens.motionCurve,
+            child: child ?? const SizedBox.shrink(),
+          ),
         ),
       ),
     );

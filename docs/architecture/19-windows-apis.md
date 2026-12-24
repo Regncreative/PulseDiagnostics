@@ -79,6 +79,22 @@ See [ADR-011](decisions/ADR-011-inventory-engine.md) for full domain catalog, fa
 
 ---
 
+## Metric history ([44](44-metric-history.md))
+
+| Function | Purpose | Reference |
+|----------|---------|-----------|
+| `sqlite3_*` from `winsqlite3.dll` (loaded on first use) | The history file | [SQLite in Windows](https://learn.microsoft.com/windows/apps/develop/data-access/sqlite-data-access) |
+| `WTSQuerySessionInformationW` (`WTSUserName`, `WTSDomainName`), `LookupAccountNameW` | The user of a Windows session | [WTSQuerySessionInformationW](https://learn.microsoft.com/windows/win32/api/wtsapi32/nf-wtsapi32-wtsquerysessioninformationw) |
+| `SERVICE_CONTROL_SESSIONCHANGE` | Sign-in and sign-out | [HandlerEx](https://learn.microsoft.com/windows/win32/api/winsvc/nc-winsvc-lphandler_function_ex) |
+| `ImpersonateNamedPipeClient`, `OpenThreadToken`, `GetTokenInformation` | Which user asks for the history | [ImpersonateNamedPipeClient](https://learn.microsoft.com/windows/win32/api/namedpipeapi/nf-namedpipeapi-impersonatenamedpipeclient) |
+| `GetNamedSecurityInfoW`, `SetNamedSecurityInfoW` | Owner and access list of Pulse's own `history` folder | [SetNamedSecurityInfoW](https://learn.microsoft.com/windows/win32/api/aclapi/nf-aclapi-setnamedsecurityinfow) |
+| `EvtQuery` for Kernel-General 12/13 and Kernel-Power 42/107/506/507 | When the PC was off or asleep | [EvtQuery](https://learn.microsoft.com/windows/win32/api/winevt/nf-winevt-evtquery) |
+| `EnumServicesStatusExW`, `QueryServiceConfigW` | Program file of a service whose process Windows protects, for its icon | [QueryServiceConfigW](https://learn.microsoft.com/windows/win32/api/winsvc/nf-winsvc-queryserviceconfigw) |
+
+The app finds the icon of a recorded app with `EnumProcesses`, `QueryFullProcessImageNameW` and the *App Paths* registry key (`RegGetValueW`, read only).
+
+---
+
 ## Explicitly Never Used
 
 Hooks, injection, remote thread, registry writes, undocumented Nt* for collection, legacy `ReadEventLog` as primary path.

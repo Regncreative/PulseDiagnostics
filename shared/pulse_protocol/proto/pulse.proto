@@ -148,6 +148,12 @@ message GetTimelineSnapshot {
   // Read only the log named in channel, also when that is "System". A service
   // that does not know this field ignores it; TimelineSnapshot.channel tells.
   bool single_channel = 3;
+  // Only events of this time range, newest first (ADR-018). 0 = no bound. An
+  // older service ignores the range; TimelineSnapshot.to_unix_ms tells.
+  int64 from_unix_ms = 4;
+  int64 to_unix_ms = 5;
+  // Only warnings, errors and critical events. Needs a range.
+  bool problems_only = 6;
 }
 
 // Service → Client: historical batch (newest first).
@@ -156,6 +162,11 @@ message TimelineSnapshot {
   string channel = 2;   // the log that was read, or all of them, comma-separated
   uint32 requested_limit = 3;
   int64 collected_unix_ms = 4;
+  // The range that was read; both 0 when none was requested.
+  int64 from_unix_ms = 5;
+  int64 to_unix_ms = 6;
+  // The range holds more events than limit; the oldest are missing.
+  bool truncated = 7;
 }
 
 // Client → Service: begin receiving live TimelineEvent pushes.
@@ -1126,6 +1137,108 @@ message TrackedChannels {
   repeated string tracked = 3;
 }
 
+// --- Metric history (ADR-018) ---
+// Units everywhere below: cpu and gpu in 0.1 % of the PC, memory in MB, disk
+// and network in bytes per second. A value Windows did not report is absent.
+
+// Client -> Service: recorded totals of a time range.
+message GetMetricHistory {
+  int64 from_unix_ms = 1;
+  int64 to_unix_ms = 2;
+  uint32 max_points = 3;           // 1..10080
+  bool include_power_periods = 4;  // reads the System log, so ask rarely
+}
+
+// One minute, or several joined: average of the averages, highest maximum.
+message MetricPoint {
+  int64 start_unix_ms = 1;
+  optional uint64 cpu = 2;
+  optional uint64 cpu_max = 3;
+  optional uint64 memory = 4;
+  optional uint64 memory_max = 5;
+  optional uint64 disk = 6;
+  optional uint64 disk_max = 7;
+  optional uint64 network = 8;
+  optional uint64 network_max = 9;
+  optional uint64 gpu = 10;
+  optional uint64 gpu_max = 11;
+}
+
+enum PowerState {
+  POWER_STATE_UNSPECIFIED = 0;
+  POWER_STATE_OFF = 1;     // shut down (Kernel-General 13) until start (12)
+  POWER_STATE_ASLEEP = 2;  // sleep (Kernel-Power 42) until wake (107)
+}
+
+// A time in which the PC did not run, as Windows logged it.
+message PowerPeriod {
+  int64 start_unix_ms = 1;
+  int64 end_unix_ms = 2;
+  PowerState state = 3;
+}
+
+message MetricHistory {
+  int64 from_unix_ms = 1;
+  int64 to_unix_ms = 2;
+  uint32 minutes_per_point = 3;
+  repeated MetricPoint points = 4;  // oldest first; minutes without data miss
+  repeated PowerPeriod power_periods = 5;
+  int64 oldest_unix_ms = 6;     // of the whole history; 0 = empty
+  uint64 highest_disk = 7;      // highest minute average of the whole history
+  uint64 highest_network = 8;
+  // Installed memory in bytes, the top of a memory chart; 0 = unknown.
+  uint64 installed_memory = 9;
+}
+
+// Client -> Service: the apps that used the most in one recorded minute.
+message GetMinuteApps {
+  int64 minute_unix_ms = 1;
+}
+
+message MinuteAppUsage {
+  string executable = 1;
+  uint64 cpu = 2;
+  uint64 memory = 3;
+  uint64 disk = 4;
+  uint64 network = 5;
+  uint64 gpu = 6;
+}
+
+message MinuteApps {
+  int64 minute_unix_ms = 1;
+  bool recorded = 2;
+  // Apps of Windows, of services and of the user who asks.
+  repeated MinuteAppUsage apps = 3;
+  // Sum of the apps of other users, without names; absent when there are none.
+  MinuteAppUsage other_users = 4;
+}
+
+message GetMetricRecording {}
+
+// Client -> Service: any user may change this; it belongs to the PC.
+message SetMetricRecording {
+  bool enabled = 1;
+  bool delete_history = 2;
+}
+
+enum RecordingProblem {
+  RECORDING_PROBLEM_NONE = 0;
+  RECORDING_PROBLEM_UNAVAILABLE = 1;       // Windows' SQLite is missing
+  RECORDING_PROBLEM_FOLDER_NOT_CLOSED = 2; // other users could read the folder
+  RECORDING_PROBLEM_CANNOT_WRITE = 3;      // tried again every 10 minutes
+  RECORDING_PROBLEM_OLDER_DAMAGED = 4;     // recording goes on in a new file
+}
+
+message MetricRecording {
+  bool enabled = 1;
+  int64 oldest_unix_ms = 2;  // 0 = nothing recorded yet
+  uint64 file_bytes = 3;
+  uint32 retention_days = 4;
+  RecordingProblem problem = 5;
+  string problem_detail = 6;
+  int64 problem_since_unix_ms = 7;
+}
+
 message Envelope {
   uint64 request_id = 1; // 0 = server push
   oneof body {
@@ -1159,6 +1272,13 @@ message Envelope {
     EventLogChannelList event_log_channel_list = 42;
     SetTrackedChannels set_tracked_channels = 43;
     TrackedChannels tracked_channels = 44;
+    GetMetricHistory get_metric_history = 45;
+    MetricHistory metric_history = 46;
+    GetMinuteApps get_minute_apps = 47;
+    MinuteApps minute_apps = 48;
+    GetMetricRecording get_metric_recording = 49;
+    SetMetricRecording set_metric_recording = 50;
+    MetricRecording metric_recording = 51;
     ErrorResponse error = 99;
   }
 }

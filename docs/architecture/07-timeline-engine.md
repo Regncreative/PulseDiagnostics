@@ -26,6 +26,8 @@ With `single_channel` it reads one log alone through `EventLogCollector::Collect
 
 Per-channel fair share prevents one busy log from starving others. Inaccessible channels are skipped and logged; the snapshot fails only when **no** channel succeeds.
 
+With `from_unix_ms` and `to_unix_ms` it reads a time range through `EventLogCollector::CollectRange`, on request only warnings and worse. The Timeline shows such a window (`TimelineWindowController`, 2 hours at first) and joins it with the live list below; `truncated` says that older events of the range did not fit. See [45](45-time-bar.md).
+
 SQLite-backed cold-path QueryRange remains the longer-term design (newest-first pagination with opaque cursor; page size default 100).
 
 ### GetEvent / GetTimelineEventDetail

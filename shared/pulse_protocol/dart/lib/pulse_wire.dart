@@ -746,12 +746,22 @@ class GetTimelineSnapshot {
     this.limit = 100,
     this.channel = 'System',
     this.singleChannel = false,
+    this.fromUnixMs = 0,
+    this.toUnixMs = 0,
+    this.problemsOnly = false,
   });
   int limit;
   String channel;
 
   /// Read only the log named in [channel], also when that is 'System'.
   bool singleChannel;
+
+  /// Only events of this range (ADR-018); 0 = no bound.
+  int fromUnixMs;
+  int toUnixMs;
+
+  /// Only warnings, errors and critical events. Needs a range.
+  bool problemsOnly;
 }
 
 class TimelineSnapshot {
@@ -760,6 +770,9 @@ class TimelineSnapshot {
     this.channel = '',
     this.requestedLimit = 0,
     this.collectedUnixMs = 0,
+    this.fromUnixMs = 0,
+    this.toUnixMs = 0,
+    this.truncated = false,
   }) : events = events ?? <TimelineEvent>[];
   List<TimelineEvent> events;
 
@@ -767,6 +780,14 @@ class TimelineSnapshot {
   String channel;
   int requestedLimit;
   int collectedUnixMs;
+
+  /// The range that was read. Both 0 when none was requested, or when an
+  /// older service ignored it.
+  int fromUnixMs;
+  int toUnixMs;
+
+  /// The range holds more events than the limit; the oldest are missing.
+  bool truncated;
 }
 
 class StartLiveMonitoring {
@@ -1900,6 +1921,179 @@ class TrackedChannels {
   List<String> tracked;
 }
 
+// --- Metric history (ADR-018) ---
+// Units: cpu and gpu in 0.1 % of the PC, memory in MB, disk and network in
+// bytes per second.
+
+class GetMetricHistory {
+  GetMetricHistory({
+    this.fromUnixMs = 0,
+    this.toUnixMs = 0,
+    this.maxPoints = 0,
+    this.includePowerPeriods = false,
+  });
+  int fromUnixMs;
+  int toUnixMs;
+  int maxPoints;
+
+  /// Reads the System log, so ask rarely.
+  bool includePowerPeriods;
+}
+
+/// One minute, or several joined: average of the averages, highest maximum.
+/// A value Windows did not report is null.
+class MetricPoint {
+  MetricPoint({
+    this.startUnixMs = 0,
+    this.cpu,
+    this.cpuMax,
+    this.memory,
+    this.memoryMax,
+    this.disk,
+    this.diskMax,
+    this.network,
+    this.networkMax,
+    this.gpu,
+    this.gpuMax,
+  });
+  int startUnixMs;
+  int? cpu;
+  int? cpuMax;
+  int? memory;
+  int? memoryMax;
+  int? disk;
+  int? diskMax;
+  int? network;
+  int? networkMax;
+  int? gpu;
+  int? gpuMax;
+}
+
+/// Wire order matches `PowerState` in pulse.proto.
+enum PowerState { unspecified, off, asleep }
+
+/// A time in which the PC did not run, as Windows logged it.
+class PowerPeriod {
+  PowerPeriod({
+    this.startUnixMs = 0,
+    this.endUnixMs = 0,
+    this.state = PowerState.unspecified,
+  });
+  int startUnixMs;
+  int endUnixMs;
+  PowerState state;
+}
+
+class MetricHistory {
+  MetricHistory({
+    this.fromUnixMs = 0,
+    this.toUnixMs = 0,
+    this.minutesPerPoint = 0,
+    List<MetricPoint>? points,
+    List<PowerPeriod>? powerPeriods,
+    this.oldestUnixMs = 0,
+    this.highestDisk = 0,
+    this.highestNetwork = 0,
+    this.installedMemory = 0,
+  })  : points = points ?? <MetricPoint>[],
+        powerPeriods = powerPeriods ?? <PowerPeriod>[];
+  int fromUnixMs;
+  int toUnixMs;
+  int minutesPerPoint;
+
+  /// Oldest first; minutes without data are missing.
+  List<MetricPoint> points;
+  List<PowerPeriod> powerPeriods;
+
+  /// Of the whole history, not only this range; 0 = empty.
+  int oldestUnixMs;
+  int highestDisk;
+  int highestNetwork;
+
+  /// Bytes, the top of a memory chart; 0 = unknown.
+  int installedMemory;
+}
+
+class GetMinuteApps {
+  GetMinuteApps({this.minuteUnixMs = 0});
+  int minuteUnixMs;
+}
+
+class MinuteAppUsage {
+  MinuteAppUsage({
+    this.executable = '',
+    this.cpu = 0,
+    this.memory = 0,
+    this.disk = 0,
+    this.network = 0,
+    this.gpu = 0,
+  });
+  String executable;
+  int cpu;
+  int memory;
+  int disk;
+  int network;
+  int gpu;
+}
+
+class MinuteApps {
+  MinuteApps({
+    this.minuteUnixMs = 0,
+    this.recorded = false,
+    List<MinuteAppUsage>? apps,
+    this.otherUsers,
+  }) : apps = apps ?? <MinuteAppUsage>[];
+  int minuteUnixMs;
+  bool recorded;
+
+  /// Apps of Windows, of services and of the user who asks.
+  List<MinuteAppUsage> apps;
+
+  /// Sum of the apps of other users, without names; null when there are none.
+  MinuteAppUsage? otherUsers;
+}
+
+class GetMetricRecording {
+  GetMetricRecording();
+}
+
+/// Any user may change this; it belongs to the PC.
+class SetMetricRecording {
+  SetMetricRecording({this.enabled = false, this.deleteHistory = false});
+  bool enabled;
+  bool deleteHistory;
+}
+
+/// Wire order matches `RecordingProblem` in pulse.proto.
+enum RecordingProblem {
+  none,
+  unavailable,
+  folderNotClosed,
+  cannotWrite,
+  olderDamaged,
+}
+
+class MetricRecording {
+  MetricRecording({
+    this.enabled = false,
+    this.oldestUnixMs = 0,
+    this.fileBytes = 0,
+    this.retentionDays = 0,
+    this.problem = RecordingProblem.none,
+    this.problemDetail = '',
+    this.problemSinceUnixMs = 0,
+  });
+  bool enabled;
+
+  /// 0 = nothing recorded yet.
+  int oldestUnixMs;
+  int fileBytes;
+  int retentionDays;
+  RecordingProblem problem;
+  String problemDetail;
+  int problemSinceUnixMs;
+}
+
 class Envelope {
   Envelope({this.requestId = 0, this.body});
   int requestId;
@@ -2400,6 +2594,9 @@ Uint8List _encodeGetTimelineSnapshot(GetTimelineSnapshot m) {
   _writeU64(1, m.limit, out);
   _writeString(2, m.channel, out);
   _writeBool(3, m.singleChannel, out);
+  if (m.fromUnixMs != 0) _writeU64(4, m.fromUnixMs, out);
+  if (m.toUnixMs != 0) _writeU64(5, m.toUnixMs, out);
+  if (m.problemsOnly) _writeBool(6, m.problemsOnly, out);
   return out.toBytes();
 }
 
@@ -2411,6 +2608,9 @@ Uint8List _encodeTimelineSnapshot(TimelineSnapshot m) {
   _writeString(2, m.channel, out);
   _writeU64(3, m.requestedLimit, out);
   _writeU64(4, m.collectedUnixMs, out);
+  if (m.fromUnixMs != 0) _writeU64(5, m.fromUnixMs, out);
+  if (m.toUnixMs != 0) _writeU64(6, m.toUnixMs, out);
+  if (m.truncated) _writeBool(7, m.truncated, out);
   return out.toBytes();
 }
 
@@ -3065,6 +3265,97 @@ Uint8List _encodeTrackedChannels(TrackedChannels m) {
   return out.toBytes();
 }
 
+Uint8List _encodeGetMetricHistory(GetMetricHistory m) {
+  final out = BytesBuilder();
+  _writeU64(1, m.fromUnixMs, out);
+  _writeU64(2, m.toUnixMs, out);
+  _writeU64(3, m.maxPoints, out);
+  _writeBool(4, m.includePowerPeriods, out);
+  return out.toBytes();
+}
+
+Uint8List _encodeMetricPoint(MetricPoint m) {
+  final out = BytesBuilder();
+  _writeU64(1, m.startUnixMs, out);
+  final values = [
+    m.cpu, m.cpuMax, m.memory, m.memoryMax, m.disk, //
+    m.diskMax, m.network, m.networkMax, m.gpu, m.gpuMax,
+  ];
+  for (final (i, value) in values.indexed) {
+    if (value != null) _writeU64(i + 2, value, out);
+  }
+  return out.toBytes();
+}
+
+Uint8List _encodePowerPeriod(PowerPeriod m) {
+  final out = BytesBuilder();
+  _writeU64(1, m.startUnixMs, out);
+  _writeU64(2, m.endUnixMs, out);
+  _writeU64(3, m.state.index, out);
+  return out.toBytes();
+}
+
+Uint8List _encodeMetricHistory(MetricHistory m) {
+  final out = BytesBuilder();
+  _writeU64(1, m.fromUnixMs, out);
+  _writeU64(2, m.toUnixMs, out);
+  _writeU64(3, m.minutesPerPoint, out);
+  for (final point in m.points) {
+    _writeBytesField(4, _encodeMetricPoint(point), out);
+  }
+  for (final period in m.powerPeriods) {
+    _writeBytesField(5, _encodePowerPeriod(period), out);
+  }
+  _writeU64(6, m.oldestUnixMs, out);
+  _writeU64(7, m.highestDisk, out);
+  _writeU64(8, m.highestNetwork, out);
+  _writeU64(9, m.installedMemory, out);
+  return out.toBytes();
+}
+
+Uint8List _encodeMinuteAppUsage(MinuteAppUsage m) {
+  final out = BytesBuilder();
+  _writeString(1, m.executable, out);
+  _writeU64(2, m.cpu, out);
+  _writeU64(3, m.memory, out);
+  _writeU64(4, m.disk, out);
+  _writeU64(5, m.network, out);
+  _writeU64(6, m.gpu, out);
+  return out.toBytes();
+}
+
+Uint8List _encodeMinuteApps(MinuteApps m) {
+  final out = BytesBuilder();
+  _writeU64(1, m.minuteUnixMs, out);
+  _writeBool(2, m.recorded, out);
+  for (final app in m.apps) {
+    _writeBytesField(3, _encodeMinuteAppUsage(app), out);
+  }
+  if (m.otherUsers case final others?) {
+    _writeBytesField(4, _encodeMinuteAppUsage(others), out);
+  }
+  return out.toBytes();
+}
+
+Uint8List _encodeSetMetricRecording(SetMetricRecording m) {
+  final out = BytesBuilder();
+  _writeBool(1, m.enabled, out);
+  _writeBool(2, m.deleteHistory, out);
+  return out.toBytes();
+}
+
+Uint8List _encodeMetricRecording(MetricRecording m) {
+  final out = BytesBuilder();
+  _writeBool(1, m.enabled, out);
+  _writeU64(2, m.oldestUnixMs, out);
+  _writeU64(3, m.fileBytes, out);
+  _writeU64(4, m.retentionDays, out);
+  _writeU64(5, m.problem.index, out);
+  _writeString(6, m.problemDetail, out);
+  _writeU64(7, m.problemSinceUnixMs, out);
+  return out.toBytes();
+}
+
 Uint8List encodeEnvelope(Envelope env) {
   final out = BytesBuilder();
   _writeU64(1, env.requestId, out);
@@ -3129,6 +3420,22 @@ Uint8List encodeEnvelope(Envelope env) {
     _writeBytesField(43, _encodeSetTrackedChannels(body), out);
   } else if (body is TrackedChannels) {
     _writeBytesField(44, _encodeTrackedChannels(body), out);
+  } else if (body is GetMetricHistory) {
+    _writeBytesField(45, _encodeGetMetricHistory(body), out);
+  } else if (body is MetricHistory) {
+    _writeBytesField(46, _encodeMetricHistory(body), out);
+  } else if (body is GetMinuteApps) {
+    final bytes = BytesBuilder();
+    _writeU64(1, body.minuteUnixMs, bytes);
+    _writeBytesField(47, bytes.toBytes(), out);
+  } else if (body is MinuteApps) {
+    _writeBytesField(48, _encodeMinuteApps(body), out);
+  } else if (body is GetMetricRecording) {
+    _writeBytesField(49, Uint8List(0), out);
+  } else if (body is SetMetricRecording) {
+    _writeBytesField(50, _encodeSetMetricRecording(body), out);
+  } else if (body is MetricRecording) {
+    _writeBytesField(51, _encodeMetricRecording(body), out);
   } else if (body is ErrorResponse) {
     _writeBytesField(99, _encodeError(body), out);
   }
@@ -4162,6 +4469,12 @@ GetTimelineSnapshot _decodeGetTimelineSnapshot(Uint8List data) {
       m.channel = r.readString();
     } else if (field == 3 && wire == 0) {
       m.singleChannel = r.readVarint() != 0;
+    } else if (field == 4 && wire == 0) {
+      m.fromUnixMs = r.readVarint();
+    } else if (field == 5 && wire == 0) {
+      m.toUnixMs = r.readVarint();
+    } else if (field == 6 && wire == 0) {
+      m.problemsOnly = r.readVarint() != 0;
     } else {
       r.skip(wire);
     }
@@ -4185,6 +4498,12 @@ TimelineSnapshot _decodeTimelineSnapshot(Uint8List data) {
       m.requestedLimit = r.readVarint();
     } else if (field == 4 && wire == 0) {
       m.collectedUnixMs = r.readVarint();
+    } else if (field == 5 && wire == 0) {
+      m.fromUnixMs = r.readVarint();
+    } else if (field == 6 && wire == 0) {
+      m.toUnixMs = r.readVarint();
+    } else if (field == 7 && wire == 0) {
+      m.truncated = r.readVarint() != 0;
     } else {
       r.skip(wire);
     }
@@ -5503,6 +5822,162 @@ TrackedChannels _decodeTrackedChannels(Uint8List data) {
   return m;
 }
 
+/// Calls [number] for every varint and [bytes] for every length-delimited
+/// field; fields they do not know are ignored.
+void _decodeFields(
+  Uint8List data,
+  void Function(int field, int value) number, [
+  void Function(int field, Uint8List value)? bytes,
+]) {
+  final r = _Reader(data);
+  while (r.hasMore) {
+    final tag = r.readVarint();
+    final field = tag >> 3;
+    final wire = tag & 7;
+    if (wire == 0) {
+      number(field, r.readVarint());
+    } else if (wire == 2 && bytes != null) {
+      bytes(field, r.readBytes());
+    } else {
+      r.skip(wire);
+    }
+  }
+}
+
+GetMetricHistory _decodeGetMetricHistory(Uint8List data) {
+  final m = GetMetricHistory();
+  _decodeFields(data, (field, v) {
+    if (field == 1) m.fromUnixMs = v;
+    if (field == 2) m.toUnixMs = v;
+    if (field == 3) m.maxPoints = v;
+    if (field == 4) m.includePowerPeriods = v != 0;
+  });
+  return m;
+}
+
+MetricPoint _decodeMetricPoint(Uint8List data) {
+  final m = MetricPoint();
+  _decodeFields(data, (field, v) {
+    switch (field) {
+      case 1:
+        m.startUnixMs = v;
+      case 2:
+        m.cpu = v;
+      case 3:
+        m.cpuMax = v;
+      case 4:
+        m.memory = v;
+      case 5:
+        m.memoryMax = v;
+      case 6:
+        m.disk = v;
+      case 7:
+        m.diskMax = v;
+      case 8:
+        m.network = v;
+      case 9:
+        m.networkMax = v;
+      case 10:
+        m.gpu = v;
+      case 11:
+        m.gpuMax = v;
+    }
+  });
+  return m;
+}
+
+PowerPeriod _decodePowerPeriod(Uint8List data) {
+  final m = PowerPeriod();
+  _decodeFields(data, (field, v) {
+    if (field == 1) m.startUnixMs = v;
+    if (field == 2) m.endUnixMs = v;
+    if (field == 3 && v < PowerState.values.length) {
+      m.state = PowerState.values[v];
+    }
+  });
+  return m;
+}
+
+MetricHistory _decodeMetricHistory(Uint8List data) {
+  final m = MetricHistory();
+  _decodeFields(data, (field, v) {
+    if (field == 1) m.fromUnixMs = v;
+    if (field == 2) m.toUnixMs = v;
+    if (field == 3) m.minutesPerPoint = v;
+    if (field == 6) m.oldestUnixMs = v;
+    if (field == 7) m.highestDisk = v;
+    if (field == 8) m.highestNetwork = v;
+    if (field == 9) m.installedMemory = v;
+  }, (field, bytes) {
+    if (field == 4) m.points.add(_decodeMetricPoint(bytes));
+    if (field == 5) m.powerPeriods.add(_decodePowerPeriod(bytes));
+  });
+  return m;
+}
+
+GetMinuteApps _decodeGetMinuteApps(Uint8List data) {
+  final m = GetMinuteApps();
+  _decodeFields(data, (field, v) {
+    if (field == 1) m.minuteUnixMs = v;
+  });
+  return m;
+}
+
+MinuteAppUsage _decodeMinuteAppUsage(Uint8List data) {
+  final m = MinuteAppUsage();
+  _decodeFields(data, (field, v) {
+    if (field == 2) m.cpu = v;
+    if (field == 3) m.memory = v;
+    if (field == 4) m.disk = v;
+    if (field == 5) m.network = v;
+    if (field == 6) m.gpu = v;
+  }, (field, bytes) {
+    if (field == 1) m.executable = utf8.decode(bytes, allowMalformed: true);
+  });
+  return m;
+}
+
+MinuteApps _decodeMinuteApps(Uint8List data) {
+  final m = MinuteApps();
+  _decodeFields(data, (field, v) {
+    if (field == 1) m.minuteUnixMs = v;
+    if (field == 2) m.recorded = v != 0;
+  }, (field, bytes) {
+    if (field == 3) m.apps.add(_decodeMinuteAppUsage(bytes));
+    if (field == 4) m.otherUsers = _decodeMinuteAppUsage(bytes);
+  });
+  return m;
+}
+
+SetMetricRecording _decodeSetMetricRecording(Uint8List data) {
+  final m = SetMetricRecording();
+  _decodeFields(data, (field, v) {
+    if (field == 1) m.enabled = v != 0;
+    if (field == 2) m.deleteHistory = v != 0;
+  });
+  return m;
+}
+
+MetricRecording _decodeMetricRecording(Uint8List data) {
+  final m = MetricRecording();
+  _decodeFields(data, (field, v) {
+    if (field == 1) m.enabled = v != 0;
+    if (field == 2) m.oldestUnixMs = v;
+    if (field == 3) m.fileBytes = v;
+    if (field == 4) m.retentionDays = v;
+    if (field == 5) {
+      // A problem this version does not know still is one.
+      m.problem = v < RecordingProblem.values.length
+          ? RecordingProblem.values[v]
+          : RecordingProblem.cannotWrite;
+    }
+    if (field == 7) m.problemSinceUnixMs = v;
+  }, (field, bytes) {
+    if (field == 6) m.problemDetail = utf8.decode(bytes, allowMalformed: true);
+  });
+  return m;
+}
+
 Envelope decodeEnvelope(Uint8List data) {
   final r = _Reader(data);
   final env = Envelope();
@@ -5543,6 +6018,13 @@ Envelope decodeEnvelope(Uint8List data) {
             field == 42 ||
             field == 43 ||
             field == 44 ||
+            field == 45 ||
+            field == 46 ||
+            field == 47 ||
+            field == 48 ||
+            field == 49 ||
+            field == 50 ||
+            field == 51 ||
             field == 99)) {
       final len = r.readVarint();
       final sub = r.data.sublist(r.offset, r.offset + len);
@@ -5637,6 +6119,27 @@ Envelope decodeEnvelope(Uint8List data) {
           break;
         case 44:
           env.body = _decodeTrackedChannels(sub);
+          break;
+        case 45:
+          env.body = _decodeGetMetricHistory(sub);
+          break;
+        case 46:
+          env.body = _decodeMetricHistory(sub);
+          break;
+        case 47:
+          env.body = _decodeGetMinuteApps(sub);
+          break;
+        case 48:
+          env.body = _decodeMinuteApps(sub);
+          break;
+        case 49:
+          env.body = GetMetricRecording();
+          break;
+        case 50:
+          env.body = _decodeSetMetricRecording(sub);
+          break;
+        case 51:
+          env.body = _decodeMetricRecording(sub);
           break;
         case 99:
           env.body = _decodeError(sub);

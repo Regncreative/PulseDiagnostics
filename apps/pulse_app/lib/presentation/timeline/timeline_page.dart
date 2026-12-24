@@ -11,10 +11,14 @@ import 'package:pulse_protocol/pulse_wire.dart';
 import '../../app/dev_flags.dart';
 import '../../app/theme/pulse_theme.dart';
 import '../../application/evtx_import_controller.dart';
+import '../../application/metric_recording_controller.dart';
+import '../../application/moment_controller.dart';
 import '../../application/settings_controller.dart';
 import '../../application/timeline_library_controller.dart';
 import '../../application/timeline_session_controller.dart';
+import '../../application/timeline_window_controller.dart';
 import '../../features/channels/channel_display.dart';
+import '../../features/history/widgets/moment_apps.dart';
 import '../../features/timeline/timeline_activity.dart';
 import '../../features/privacy/personal_data_redactor.dart';
 import '../../features/timeline/evtx_import.dart';
@@ -24,24 +28,27 @@ import '../../features/timeline/timeline_export.dart';
 import '../../features/timeline/timeline_incident_engine.dart';
 import '../../features/timeline/timeline_empty_copy.dart';
 import '../../features/timeline/timeline_query.dart';
-import '../../features/timeline/widgets/timeline_details_panel.dart';
-import '../../features/timeline/widgets/timeline_event_tile.dart';
-import '../../features/timeline/widgets/timeline_missed_range_row.dart';
-import '../../features/timeline/widgets/timeline_overview_header.dart';
+import '../../features/timeline/widgets/timeline_event_row.dart';
 import '../../ipc/pulse_ipc_client.dart';
 import '../../platform/evtx_file_reader.dart';
 import '../../platform/export_writer.dart';
 import '../components/pulse_app_bar.dart';
-import '../components/pulse_badge.dart';
+import '../components/pulse_button.dart';
 import '../components/pulse_empty_state.dart';
 import '../components/pulse_loading.dart';
-import '../components/safe_hover.dart';
+import '../components/pulse_page_headline.dart';
 import '../components/service_lifecycle_controls.dart';
 import '../utils/pulse_snack.dart';
 import '../utils/pulse_user_errors.dart';
 import 'manage_channels_dialog.dart';
 import 'timeline_date_range_dialog.dart';
+import 'timeline_event_list.dart';
+import 'timeline_moment_header.dart';
+import 'timeline_toolbar.dart';
 
+/// What happened, and when (ADR-018 B3): the picked moment in a sentence, the
+/// recorded resources around it, what Windows reported and which apps were
+/// behind it. An opened .evtx file shows its events alone.
 class TimelinePage extends StatefulWidget {
   const TimelinePage({super.key, required this.title});
 
@@ -52,8 +59,9 @@ class TimelinePage extends StatefulWidget {
 }
 
 class _TimelinePageState extends State<TimelinePage> {
-  /// Stable IPC event id — selection survives filter changes when still visible.
-  String? _selectedEventId;
+  /// The opened event of an .evtx file. For this PC's events see
+  /// [MomentController.openEvent].
+  TimelineEvent? _openFileEvent;
   TimelineQuery _query = const TimelineQuery();
   final _listScrollController = ScrollController();
   final _providerFilterController = TextEditingController();
@@ -61,13 +69,19 @@ class _TimelinePageState extends State<TimelinePage> {
   final _processFilterController = TextEditingController();
   final _incidentEngine = TimelineIncidentEngine();
   final Set<String> _expandedIncidents = {};
+  final _searchFocus = FocusNode();
+  final _searchController = TextEditingController();
   bool _advancedFiltersOpen = false;
+  bool _searchOpen = false;
+  bool _filtersOpen = false;
 
   /// Shows events whose type the user hid (issue #25). Not saved: hidden
   /// types are hidden again next time.
   bool _showHiddenTypes = false;
 
   TimelineSessionController? _session;
+  MomentController? _moment;
+  TimelineEvent? _revealedEvent;
   EvtxImport? _shownImport;
   String? _lastTopEventId;
   int _lastEventCount = 0;
@@ -91,12 +105,55 @@ class _TimelinePageState extends State<TimelinePage> {
       _lastEventCount = events.length;
       _lastTopEventId = events.isNotEmpty ? events.first.eventId : null;
     }
+    final moment = context.read<MomentController>();
+    if (!identical(_moment, moment)) {
+      _moment?.removeListener(_onMoment);
+      _moment = moment..addListener(_onMoment);
+    }
   }
+
+  /// An event picked on a chart, the time bar or the History page scrolls
+  /// into view once it is in the list.
+  void _onMoment() {
+    final event = _moment?.openEvent;
+    if (event == null) _revealedEvent = null;
+    if (event == null || event == _revealedEvent) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _moment?.openEvent != event) return;
+      final items = _items;
+      final listed = items.any((item) => switch (item) {
+            TimelineLoneEventItem(event: final e) =>
+              e.eventId == event.eventId,
+            TimelineIncidentItem(:final incident) =>
+              incident.events.any((e) => e.eventId == event.eventId),
+            _ => false,
+          });
+      // Its window is still loading; the next notification comes then.
+      if (!listed) return;
+      _revealedEvent = event;
+      TimelineEventList.reveal(
+        _listScrollController,
+        items,
+        event,
+        expandedIncidents: _expandedIncidents,
+        isPinned: _isPinned,
+      );
+    });
+  }
+
+  /// The rows of the last build.
+  List<TimelineListItem> _items = const [];
+
+  bool _isPinned(TimelineEvent event) =>
+      context.read<TimelineLibraryController>().isPinned(event.eventId);
 
   @override
   void dispose() {
+    _moment?.removeListener(_onMoment);
     _listScrollController.removeListener(_onScroll);
     _listScrollController.dispose();
+    _searchFocus.dispose();
+    _searchController.dispose();
     _providerFilterController.dispose();
     _eventIdFilterController.dispose();
     _processFilterController.dispose();
@@ -132,8 +189,7 @@ class _TimelinePageState extends State<TimelinePage> {
             curve: PulseTokens.motionCurve,
           );
         } else {
-          const estimatedRow = 92.0;
-          final target = beforePixels + estimatedRow;
+          final target = beforePixels + TimelineEventRow.height;
           await _listScrollController.animateTo(
             target,
             duration: PulseTokens.motionFast,
@@ -174,19 +230,51 @@ class _TimelinePageState extends State<TimelinePage> {
     }
   }
 
-  /// What the page shows, before filters: the opened .evtx file's events, or
-  /// this PC's while no file is open.
-  List<TimelineEvent> get _shownEvents =>
-      context.read<EvtxImportController>().current?.events ??
-      context.read<TimelineSessionController>().events;
+  bool get _viewingFile =>
+      context.read<EvtxImportController>().current != null;
 
+  /// What the page shows, before filters: the opened .evtx file's events, or
+  /// this PC's in the time window. Pinned ones stay, whenever they were.
+  List<TimelineEvent> get _shownEvents {
+    final imported = context.read<EvtxImportController>().current;
+    if (imported != null) return imported.events;
+    final window = context.read<TimelineWindowController>();
+    final session = context.read<TimelineSessionController>();
+    return [
+      for (final event in session.events)
+        if (_isPinned(event) && !window.contains(event)) event,
+      ...window.events,
+    ];
+  }
+
+  TimelineEvent? get _openEvent => _viewingFile
+      ? _openFileEvent
+      : context.read<MomentController>().openEvent;
+
+  /// Closes the open event when a filter leaves it out.
   void _pruneSelection() {
-    if (_selectedEventId == null) return;
-    final stillVisible = _shownEvents.any(
-      (e) => e.eventId == _selectedEventId && _query.matches(e),
-    );
-    if (!stillVisible) {
-      _selectedEventId = null;
+    final open = _openEvent;
+    if (open != null && !_query.matches(open)) _closeEvent();
+  }
+
+  void _closeEvent() {
+    if (_viewingFile) {
+      setState(() => _openFileEvent = null);
+    } else {
+      context.read<MomentController>().closeEvent();
+    }
+  }
+
+  /// Opens [event], or closes it when it is open.
+  void _toggleEvent(TimelineEvent event) {
+    if (event.eventId == _openEvent?.eventId) {
+      _closeEvent();
+    } else if (_viewingFile) {
+      setState(() => _openFileEvent = event);
+    } else {
+      // It was pressed, so it is in view already.
+      _revealedEvent = event;
+      context.read<MomentController>().openEventAt(event);
     }
   }
 
@@ -216,8 +304,9 @@ class _TimelinePageState extends State<TimelinePage> {
   Future<void> _openManageChannels() async {
     final session = context.read<TimelineSessionController>();
     final changed = await showManageChannelsDialog(context);
-    if (changed && mounted && context.read<EvtxImportController>().current == null) {
+    if (changed && mounted && !_viewingFile) {
       await session.reloadSnapshot();
+      if (mounted) await context.read<TimelineWindowController>().reload();
     }
   }
 
@@ -228,6 +317,7 @@ class _TimelinePageState extends State<TimelinePage> {
     });
   }
 
+  /// The date filter of an opened file.
   void _onDateRange(TimelineDateRangeFilter f) {
     if (f == TimelineDateRangeFilter.custom) {
       unawaited(_pickCustomDateRange());
@@ -239,11 +329,13 @@ class _TimelinePageState extends State<TimelinePage> {
     });
   }
 
-  /// Opens the from / to picker; keeps the current filter when cancelled.
+  /// Opens the from / to picker for the file or the time window; keeps what
+  /// is shown when cancelled.
   Future<void> _pickCustomDateRange() async {
     final now = DateTime.now();
-    final from = _query.customFromUnixMs;
-    final to = _query.customToUnixMs;
+    final window = context.read<TimelineWindowController>();
+    final from = _viewingFile ? _query.customFromUnixMs : window.fromUnixMs;
+    final to = _viewingFile ? _query.customToUnixMs : window.toUnixMs;
     final picked = await showTimelineDateRangeDialog(
       context,
       initialFrom: from != null
@@ -252,15 +344,17 @@ class _TimelinePageState extends State<TimelinePage> {
       initialTo: to != null ? DateTime.fromMillisecondsSinceEpoch(to) : now,
     );
     if (picked == null || !mounted) return;
+    // The picker works in minutes; include the whole "to" minute.
+    final end = picked.to.add(const Duration(minutes: 1));
+    if (!_viewingFile) {
+      window.setCustomRange(picked.from, end);
+      return;
+    }
     setState(() {
       _query = _query.copyWith(
         dateRange: TimelineDateRangeFilter.custom,
         customFromUnixMs: picked.from.millisecondsSinceEpoch,
-        // The picker works in minutes; include the whole "to" minute.
-        customToUnixMs: picked.to
-                .add(const Duration(minutes: 1))
-                .millisecondsSinceEpoch -
-            1,
+        customToUnixMs: end.millisecondsSinceEpoch - 1,
       );
       _pruneSelection();
     });
@@ -297,19 +391,12 @@ class _TimelinePageState extends State<TimelinePage> {
   void _clearFilters() {
     setState(() {
       _query = const TimelineQuery();
+      _searchController.clear();
       _providerFilterController.clear();
       _eventIdFilterController.clear();
       _processFilterController.clear();
       _pruneSelection();
     });
-  }
-
-  void _selectEvent(TimelineEvent event) {
-    setState(() => _selectedEventId = event.eventId);
-  }
-
-  void _clearSelection() {
-    setState(() => _selectedEventId = null);
   }
 
   List<TimelineEvent> _visible(List<TimelineEvent> events) {
@@ -333,13 +420,11 @@ class _TimelinePageState extends State<TimelinePage> {
         .length;
   }
 
-  TimelineEvent? _selectedEvent(List<TimelineEvent> events) {
-    final id = _selectedEventId;
+  /// The open event as the list has it.
+  TimelineEvent? _openEventIn(List<TimelineEvent> events) {
+    final id = _openEvent?.eventId;
     if (id == null) return null;
-    for (final e in events) {
-      if (e.eventId == id) return e;
-    }
-    return null;
+    return events.where((e) => e.eventId == id).firstOrNull;
   }
 
   String _emptyMessage({
@@ -357,7 +442,8 @@ class _TimelinePageState extends State<TimelinePage> {
   }
 
   Future<void> _saveCurrentSearch() async {
-    if (!_query.isActive) {
+    final query = _queryToSave;
+    if (!query.isActive) {
       PulseSnack.info(context, 'Set a search or filter before saving.');
       return;
     }
@@ -397,17 +483,70 @@ class _TimelinePageState extends State<TimelinePage> {
     if (name == null || name.trim().isEmpty || !mounted) return;
     await context.read<TimelineLibraryController>().saveSearch(
           name: name,
-          query: _query,
+          query: query,
         );
     if (!mounted) return;
     PulseSnack.success(context, 'Saved search “${name.trim()}”.');
   }
 
+  /// The filters with the time window as their date range.
+  TimelineQuery get _queryToSave {
+    if (_viewingFile) return _query;
+    final window = context.read<TimelineWindowController>();
+    if (window.customRange case final range?) {
+      return _query.copyWith(
+        dateRange: TimelineDateRangeFilter.custom,
+        customFromUnixMs: range.fromUnixMs,
+        customToUnixMs: range.toUnixMs,
+      );
+    }
+    return switch (window.span) {
+      TimelineSpan.oneHour =>
+        _query.copyWith(dateRange: TimelineDateRangeFilter.lastHour),
+      TimelineSpan.oneDay =>
+        _query.copyWith(dateRange: TimelineDateRangeFilter.last24Hours),
+      // A saved search has no name for these; it then keeps the window.
+      TimelineSpan.twoHours || TimelineSpan.sixHours => _query,
+    };
+  }
+
+  /// Shows the time a saved search is about.
+  void _applyDateRange(TimelineQuery query) {
+    final window = context.read<TimelineWindowController>();
+    final now = DateTime.now();
+    switch (query.dateRange) {
+      case TimelineDateRangeFilter.all:
+        break;
+      case TimelineDateRangeFilter.last15Minutes:
+      case TimelineDateRangeFilter.lastHour:
+        window.setSpan(TimelineSpan.oneHour);
+      case TimelineDateRangeFilter.last24Hours:
+        window.setSpan(TimelineSpan.oneDay);
+      case TimelineDateRangeFilter.last7Days:
+        window.setCustomRange(now.subtract(const Duration(days: 7)), now);
+      case TimelineDateRangeFilter.custom:
+        final from = query.customFromUnixMs;
+        final to = query.customToUnixMs;
+        window.setCustomRange(
+          from == null
+              ? now.subtract(const Duration(days: 7))
+              : DateTime.fromMillisecondsSinceEpoch(from),
+          to == null ? now : DateTime.fromMillisecondsSinceEpoch(to),
+        );
+    }
+  }
+
   void _applySavedSearch(SavedTimelineSearch saved) {
     final q = context.read<TimelineLibraryController>().queryFromSaved(saved);
     if (q == null) return;
+    if (!_viewingFile) _applyDateRange(q);
     setState(() {
-      _query = q;
+      _query = _viewingFile
+          ? q
+          : q.copyWith(dateRange: TimelineDateRangeFilter.all);
+      _searchController.text = q.searchQuery;
+      _searchOpen = q.searchQuery.isNotEmpty;
+      _filtersOpen = _query.isActive;
       _providerFilterController.text = q.providerContains;
       _eventIdFilterController.text = q.eventIdEquals;
       _processFilterController.text = q.processContains;
@@ -434,7 +573,7 @@ class _TimelinePageState extends State<TimelinePage> {
 
   Future<void> _exportVisible({required bool asCsv}) async {
     final visible = _visible(_shownEvents);
-    final selected = _selectedEvent(visible);
+    final selected = _openEventIn(visible);
     final toExport = selected != null ? [selected] : visible;
     if (toExport.isEmpty) {
       PulseSnack.info(context, 'Nothing to export — adjust filters or wait for events.');
@@ -528,6 +667,27 @@ class _TimelinePageState extends State<TimelinePage> {
     context.read<EvtxImportController>().close();
   }
 
+  void _toggleSearch() {
+    setState(() {
+      _searchOpen = !_searchOpen;
+      if (!_searchOpen && _query.searchQuery.isNotEmpty) {
+        _searchController.clear();
+        _query = _query.copyWith(searchQuery: '');
+      }
+    });
+    if (_searchOpen) _searchFocus.requestFocus();
+  }
+
+  void _toggleHiddenTypes() =>
+      setState(() => _showHiddenTypes = !_showHiddenTypes);
+
+  Future<void> _refresh() async {
+    final imported = context.read<EvtxImportController>().current;
+    if (imported != null) return _importEventLog(imported.filePath);
+    await context.read<TimelineSessionController>().reloadSnapshot();
+    if (mounted) await context.read<TimelineWindowController>().reload();
+  }
+
   @override
   Widget build(BuildContext context) {
     Theme.of(context);
@@ -536,110 +696,42 @@ class _TimelinePageState extends State<TimelinePage> {
     );
     final offline = state == IpcConnectionState.disconnected ||
         state == IpcConnectionState.error;
-    final connecting = state == IpcConnectionState.connecting;
-
     final session = context.watch<TimelineSessionController>();
-    final library = context.watch<TimelineLibraryController>();
     final imports = context.watch<EvtxImportController>();
     // An opened .evtx replaces this PC's events until it is closed. It is
     // read without the service, so it also works while PulseService is offline.
     final imported = imports.current;
     if (!identical(imported, _shownImport)) {
       _shownImport = imported;
-      _selectedEventId = null;
+      _openFileEvent = null;
     }
     final viewingFile = imported != null;
     if (!viewingFile) _handleEventsChanged(session);
 
-    final events = _shownEvents;
-    final liveActive = !viewingFile && session.liveActive;
-    final loadingSnapshot = !viewingFile && session.loadingSnapshot;
+    final busy = imports.loading ||
+        (!viewingFile &&
+            (state == IpcConnectionState.connecting ||
+                session.loadingSnapshot));
     final loadError = viewingFile ? null : session.loadError;
-    final pendingNewCount = viewingFile ? 0 : session.pendingNewCount;
     final offlineView = offline && !viewingFile;
-    final busy =
-        imports.loading || (!viewingFile && (connecting || loadingSnapshot));
-
-    final visible = _visible(events);
-    final hiddenCount = _hiddenMatchingCount(events);
-    // The overview counts never include hidden types, even while shown.
-    final summaryEvents = library.hiddenEventTypes.isEmpty
-        ? events
-        : events.where((e) => !library.isHiddenType(e)).toList();
-    final selectedEvent = _selectedEvent(events);
-    final listItems = withMissedRanges(
-      _incidentEngine.buildItems(visible),
-      // An opened file has no gaps; a filter may rule out what is missing.
-      [
-        if (!viewingFile)
-          for (final range in session.missedRanges)
-            if (_query.mayMatchBetween(
-              range.fromUnixMs,
-              range.toUnixMs,
-              log: range.log,
-            ))
-              range,
-      ],
-      isPinned: (e) => library.isPinned(e.eventId),
-    );
-    final selectedRca = selectedEvent == null
-        ? null
-        : _incidentEngine.hintFromItems(selectedEvent, listItems);
-    final channelFilter = _ChannelFilterOptions(
-      channels: timelineChannelOptions(events, library.favoriteChannels),
-      favorites: library.favoriteChannels,
-      onChannel: _onChannel,
-      // An opened .evtx file has its own channels; nothing to manage there.
-      onManage: viewingFile || offlineView ? null : _openManageChannels,
-    );
-
+    if (!offlineView && !busy && loadError == null) {
+      return imported == null
+          ? _buildTimeline(context, session)
+          : _buildFile(context, imported);
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         PulseAppBar(
           title: widget.title,
-          connectionState: state,
-          searchEnabled: !offlineView && !busy && loadError == null,
-          searchHint: offlineView
-              ? 'Connect PulseService to search events'
-              : 'Search provider, Event ID, computer, message, process, PID…',
-          searchQuery: _query.searchQuery,
-          onSearchChanged: _onSearch,
           actions: [
-            IconButton(
+            PulseButton(
+              label: 'Open an event log file',
+              icon: LucideIcons.folderOpen,
+              variant: PulseButtonVariant.secondary,
               tooltip: 'Open an event log file (.evtx) from another PC',
               onPressed: imports.loading ? null : _openEventLogFile,
-              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-              icon: const Icon(LucideIcons.folderOpen, size: 16),
             ),
-            if (viewingFile)
-              const PulseBadge(
-                label: 'File',
-                tone: PulseBadgeTone.info,
-                icon: LucideIcons.fileText,
-                compact: true,
-              )
-            else if (kUseMockTimeline)
-              const PulseBadge(
-                label: 'Mock',
-                tone: PulseBadgeTone.accent,
-                icon: LucideIcons.sparkles,
-                compact: true,
-              )
-            else if (!offline && liveActive)
-              const PulseBadge(
-                label: 'Live',
-                tone: PulseBadgeTone.success,
-                icon: LucideIcons.radio,
-                compact: true,
-              )
-            else if (!offline && events.isNotEmpty)
-              const PulseBadge(
-                label: 'Snapshot',
-                tone: PulseBadgeTone.info,
-                icon: LucideIcons.history,
-                compact: true,
-              ),
           ],
         ),
         Expanded(
@@ -649,87 +741,468 @@ class _TimelinePageState extends State<TimelinePage> {
                 )
               : busy
                   ? const _TimelineSkeletonView()
-                  : loadError != null
-                      ? PulseEmptyState(
-                          useBrandIllustration: true,
-                          title: 'Could not load timeline',
-                          message:
-                              'Pulse connected, but the historical snapshot failed.\n\n'
-                              '${PulseUserErrors.fromMessage(loadError)}',
-                          actionLabel: 'Retry',
-                          onAction: session.reloadSnapshot,
-                        )
-                      : _TimelineBody(
-                          importBanner: imported == null
-                              ? null
-                              : _ImportBanner(
-                                  imported: imported,
-                                  onClose: _closeEventLogFile,
-                                ),
-                          sessionEvents: summaryEvents,
-                          selectedEventId: _selectedEventId,
-                          selectedEvent: selectedEvent,
-                          selectedRca: selectedRca,
-                          allVisibleEvents: visible,
-                          listItems: listItems,
-                          loadingMissedEvents: session.loadingMissedEvents,
-                          onLoadMissedEvents: _loadMissedEvents,
-                          liveActive: liveActive,
-                          expandedIncidents: _expandedIncidents,
-                          onToggleIncident: (id) {
-                            setState(() {
-                              if (_expandedIncidents.contains(id)) {
-                                _expandedIncidents.remove(id);
-                              } else {
-                                _expandedIncidents.add(id);
-                              }
-                            });
-                          },
-                          query: _query,
-                          providerFilterController: _providerFilterController,
-                          eventIdFilterController: _eventIdFilterController,
-                          processFilterController: _processFilterController,
-                          advancedFiltersOpen: _advancedFiltersOpen,
-                          onToggleAdvancedFilters: () => setState(
-                            () => _advancedFiltersOpen = !_advancedFiltersOpen,
-                          ),
-                          filtersActive: _filtersActive,
-                          hiddenCount: hiddenCount,
-                          showHiddenTypes: _showHiddenTypes,
-                          onToggleShowHiddenTypes: () => setState(
-                            () => _showHiddenTypes = !_showHiddenTypes,
-                          ),
-                          visible: visible,
-                          hasStoredEvents: events.isNotEmpty,
-                          emptyMessage: _emptyMessage(
-                            sessionEvents: events,
-                            mock: kUseMockTimeline,
-                          ),
-                          showMockBanner: kUseMockTimeline,
-                          pendingNewCount: pendingNewCount,
-                          scrollController: _listScrollController,
-                          onSeverity: _onSeverity,
-                          onSource: _onSource,
-                          channelFilter: channelFilter,
-                          onCategory: _onCategory,
-                          onDateRange: _onDateRange,
-                          onProviderFilter: _onProviderFilter,
-                          onEventIdFilter: _onEventIdFilter,
-                          onProcessFilter: _onProcessFilter,
-                          onClearFilters: _clearFilters,
-                          onSaveSearch: _saveCurrentSearch,
-                          onApplySavedSearch: _applySavedSearch,
-                          onSelect: _selectEvent,
-                          onClear: _clearSelection,
-                          onRefresh: imported == null
-                              ? session.reloadSnapshot
-                              : () => _importEventLog(imported.filePath),
-                          onJumpToNewest: _jumpToNewest,
-                          onExportJson: () => _exportVisible(asCsv: false),
-                          onExportCsv: () => _exportVisible(asCsv: true),
-                        ),
+                  : PulseEmptyState(
+                      useBrandIllustration: true,
+                      title: 'Could not load timeline',
+                      message:
+                          'Pulse connected, but the historical snapshot failed.\n\n'
+                          '${PulseUserErrors.fromMessage(loadError!)}',
+                      actionLabel: 'Retry',
+                      onAction: session.reloadSnapshot,
+                    ),
         ),
       ],
+    );
+  }
+
+  /// This PC: the recorded values over the events and the apps.
+  Widget _buildTimeline(
+    BuildContext context,
+    TimelineSessionController session,
+  ) {
+    final window = context.watch<TimelineWindowController>();
+    final library = context.watch<TimelineLibraryController>();
+    // Only a service that records the history can draw it.
+    final hasHistory = !context.select<MetricRecordingController, bool>(
+      (recording) => recording.serviceTooOld,
+    );
+    final inWindow = library.hiddenEventTypes.isEmpty
+        ? window.events
+        : window.events.where((e) => !library.isHiddenType(e));
+    final list = _buildEvents(
+      context,
+      detail: 'between ${windowBounds(window)}',
+      missedRanges: window.missedRanges,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TimelineHeadline(
+          summary: TimelineActivitySummary.of(
+            inWindow,
+            when: windowInWords(window),
+            hasMore: window.truncated,
+          ),
+          onCustomRange: _pickCustomDateRange,
+        ),
+        if (hasHistory) const TimelineChart(),
+        if (kUseMockTimeline) const _PreviewBanner(),
+        Expanded(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: PulseTokens.stroke)),
+            ),
+            child: LayoutBuilder(
+              builder: (context, constraints) => Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(flex: 52, child: list),
+                  if (hasHistory && constraints.maxWidth >= _twoColumnsWidth)
+                    Expanded(
+                      flex: 48,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          border: Border(
+                            left: BorderSide(color: PulseTokens.stroke),
+                          ),
+                        ),
+                        child: const MomentApps(),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Narrower than this, for example beside the open Assistant, the events
+  /// need the whole width.
+  static const double _twoColumnsWidth = 900;
+
+  /// An opened .evtx file: its events alone.
+  Widget _buildFile(BuildContext context, EvtxImport imported) {
+    context.watch<TimelineLibraryController>();
+    final count = imported.events.length;
+    final computers = imported.computerNames;
+    final source = switch (computers.length) {
+      0 => '',
+      1 => ' from ${computers.first}',
+      final n => ' from $n computers',
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PulsePageHeadline(
+          title: 'Viewing ${imported.fileName}',
+          detail: '${imported.reachedLimit ? 'Newest ' : ''}$count events'
+              '$source. Explained the same way as this PC\'s events; the file '
+              'was not changed or uploaded.',
+          actions: [
+            PulseButton(
+              label: 'Back to this PC',
+              icon: LucideIcons.x,
+              variant: PulseButtonVariant.secondary,
+              onPressed: _closeEventLogFile,
+            ),
+          ],
+        ),
+        Expanded(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: PulseTokens.stroke)),
+            ),
+            child: _buildEvents(
+              context,
+              detail: '',
+              missedRanges: const [],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// *What Windows reported*: the event list with its search and filters.
+  Widget _buildEvents(
+    BuildContext context, {
+    required String detail,
+    required List<TimelineMissedRange> missedRanges,
+  }) {
+    final library = context.read<TimelineLibraryController>();
+    final session = context.read<TimelineSessionController>();
+    final window = context.read<TimelineWindowController>();
+    // The open event decides which row shows its details.
+    context.select<MomentController, TimelineEvent?>((m) => m.openEvent);
+    final viewingFile = _viewingFile;
+
+    final events = _shownEvents;
+    final visible = _visible(events);
+    final hiddenCount = _hiddenMatchingCount(events);
+    final items = _items = withMissedRanges(
+      _incidentEngine.buildItems(visible),
+      // A filter may rule out what is missing.
+      [
+        for (final range in missedRanges)
+          if (_query.mayMatchBetween(
+            range.fromUnixMs,
+            range.toUnixMs,
+            log: range.log,
+          ))
+            range,
+      ],
+      isPinned: _isPinned,
+    );
+    final open = _openEventIn(visible);
+    final pendingNewCount =
+        viewingFile || !window.endsNow ? 0 : session.pendingNewCount;
+    final list = TimelineEventList(
+      controller: _listScrollController,
+      items: items,
+      events: visible,
+      openEvent: open,
+      openHint:
+          open == null ? null : _incidentEngine.hintFromItems(open, items),
+      expandedIncidents: _expandedIncidents,
+      isPinned: _isPinned,
+      isBookmarked: (e) => library.isBookmarked(e.eventId),
+      loadingMissedEvents: session.loadingMissedEvents,
+      onLoadMissedEvents: _loadMissedEvents,
+      onToggleIncident: (id) => setState(() {
+        if (!_expandedIncidents.remove(id)) _expandedIncidents.add(id);
+      }),
+      onOpenEvent: _toggleEvent,
+      empty: _buildEmpty(events, window, hiddenCount: hiddenCount),
+      footer: [
+        if (visible.isNotEmpty && hiddenCount > 0)
+          TimelineListNote(
+            text: _showHiddenTypes
+                ? 'Showing ${hiddenCountLabel(hiddenCount)}.'
+                : '${hiddenCountLabel(hiddenCount)} not shown because you '
+                    'hid their type.',
+            actionLabel: _showHiddenTypes ? 'Hide' : 'Show',
+            onAction: _toggleHiddenTypes,
+          ),
+        if (!viewingFile && window.error != null)
+          TimelineListNote(
+            text: 'Older events could not be loaded. ${window.error}',
+            actionLabel: 'Retry',
+            onAction: window.reload,
+          )
+        else if (!viewingFile && window.truncated)
+          const TimelineListNote(
+            text: 'Windows logged more than Pulse loads at once. Pick a '
+                'shorter time to see the older events.',
+          ),
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        MomentColumnHeader(
+          title: viewingFile ? 'Events' : 'What Windows reported',
+          detail: detail,
+          actions: [
+            _HeaderIcon(
+              tooltip: _searchOpen ? 'Close search' : 'Search events',
+              icon: LucideIcons.search,
+              active: _searchOpen,
+              onPressed: _toggleSearch,
+            ),
+            _HeaderIcon(
+              tooltip: _filtersOpen ? 'Close filters' : 'Filters',
+              icon: LucideIcons.listFilter,
+              active: _filtersOpen || _filtersActive,
+              onPressed: () => setState(() => _filtersOpen = !_filtersOpen),
+            ),
+            _TimelineMenu(
+              savedSearches: library.savedSearches,
+              exportsOpenEvent: open != null,
+              onOpenFile: _openEventLogFile,
+              onManageLogs: viewingFile ? null : _openManageChannels,
+              onSaveSearch: _saveCurrentSearch,
+              onApplySearch: _applySavedSearch,
+              onDeleteSearch: (s) => library.deleteSavedSearch(s.id),
+              onExportJson: () => _exportVisible(asCsv: false),
+              onExportCsv: () => _exportVisible(asCsv: true),
+              onRefresh: _refresh,
+            ),
+          ],
+        ),
+        if (_searchOpen)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              PulseTokens.pagePadX,
+              0,
+              PulseTokens.pagePadX,
+              8,
+            ),
+            child: TextField(
+              controller: _searchController,
+              focusNode: _searchFocus,
+              onChanged: _onSearch,
+              decoration: const InputDecoration(
+                isDense: true,
+                prefixIcon: Icon(LucideIcons.search, size: 15),
+                hintText: 'Text, provider, Event ID, computer, process, PID…',
+              ),
+            ),
+          ),
+        if (_filtersOpen || _filtersActive)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              PulseTokens.pagePadX,
+              0,
+              PulseTokens.pagePadX,
+              8,
+            ),
+            child: TimelineToolbar(
+              query: _query,
+              showDateRange: viewingFile,
+              advancedOpen: _advancedFiltersOpen,
+              onToggleAdvanced: () => setState(
+                () => _advancedFiltersOpen = !_advancedFiltersOpen,
+              ),
+              providerFilterController: _providerFilterController,
+              eventIdFilterController: _eventIdFilterController,
+              processFilterController: _processFilterController,
+              filtersActive: _filtersActive,
+              hiddenCount: hiddenCount,
+              showHiddenTypes: _showHiddenTypes,
+              onToggleShowHiddenTypes: _toggleHiddenTypes,
+              onSeverity: _onSeverity,
+              onSource: _onSource,
+              channelFilter: ChannelFilterOptions(
+                channels:
+                    timelineChannelOptions(events, library.favoriteChannels),
+                favorites: library.favoriteChannels,
+                onChannel: _onChannel,
+              ),
+              onCategory: _onCategory,
+              onDateRange: _onDateRange,
+              onProviderFilter: _onProviderFilter,
+              onEventIdFilter: _onEventIdFilter,
+              onProcessFilter: _onProcessFilter,
+              onClearFilters: _clearFilters,
+              onSaveSearch: _saveCurrentSearch,
+            ),
+          ),
+        Expanded(
+          child: Stack(
+            children: [
+              Positioned.fill(child: list),
+              if (pendingNewCount > 0)
+                Positioned(
+                  top: 6,
+                  left: 0,
+                  right: 0,
+                  child: Center(
+                    child: _NewEventsButton(
+                      count: pendingNewCount,
+                      onPressed: _jumpToNewest,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildEmpty(
+    List<TimelineEvent> events,
+    TimelineWindowController window, {
+    required int hiddenCount,
+  }) {
+    final String message;
+    String? actionLabel;
+    VoidCallback? onAction;
+    if (hiddenCount > 0) {
+      message = '${hiddenCountLabel(hiddenCount)} not shown because you hid '
+          'their type.';
+      actionLabel = 'Show hidden events';
+      onAction = _toggleHiddenTypes;
+    } else if (!_viewingFile && window.loading) {
+      message = 'Loading what Windows logged…';
+    } else if (_filtersActive) {
+      message = _emptyMessage(sessionEvents: events, mock: kUseMockTimeline);
+      actionLabel = 'Clear filters';
+      onAction = _clearFilters;
+    } else if (_viewingFile) {
+      message = 'This file has no events.';
+    } else {
+      message = 'Windows reported nothing ${windowInWords(window)}.';
+      if (window.customRange == null && window.span != TimelineSpan.oneDay) {
+        actionLabel = 'Show 24 hours';
+        onAction = () => window.setSpan(TimelineSpan.oneDay);
+      }
+    }
+    return TimelineListNote(
+      text: message,
+      actionLabel: actionLabel,
+      onAction: onAction,
+    );
+  }
+}
+
+class _HeaderIcon extends StatelessWidget {
+  const _HeaderIcon({
+    required this.tooltip,
+    required this.icon,
+    required this.active,
+    required this.onPressed,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final bool active;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+        tooltip: tooltip,
+        isSelected: active,
+        onPressed: onPressed,
+        constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+        icon: Icon(
+          icon,
+          size: 16,
+          color: active ? PulseTokens.accent : PulseTokens.textSecondary,
+        ),
+      );
+}
+
+/// Everything about the event list that is not needed every day.
+class _TimelineMenu extends StatelessWidget {
+  const _TimelineMenu({
+    required this.savedSearches,
+    required this.exportsOpenEvent,
+    required this.onOpenFile,
+    required this.onManageLogs,
+    required this.onSaveSearch,
+    required this.onApplySearch,
+    required this.onDeleteSearch,
+    required this.onExportJson,
+    required this.onExportCsv,
+    required this.onRefresh,
+  });
+
+  final List<SavedTimelineSearch> savedSearches;
+  final bool exportsOpenEvent;
+  final VoidCallback onOpenFile;
+
+  /// Null for an opened file, which has its own logs.
+  final VoidCallback? onManageLogs;
+  final VoidCallback onSaveSearch;
+  final ValueChanged<SavedTimelineSearch> onApplySearch;
+  final ValueChanged<SavedTimelineSearch> onDeleteSearch;
+  final VoidCallback onExportJson;
+  final VoidCallback onExportCsv;
+  final VoidCallback onRefresh;
+
+  @override
+  Widget build(BuildContext context) {
+    PopupMenuItem<VoidCallback> item(
+      IconData icon,
+      String label,
+      VoidCallback action, {
+      Color? color,
+    }) =>
+        PopupMenuItem(
+          value: action,
+          child: Row(
+            children: [
+              Icon(icon, size: 16, color: color ?? PulseTokens.textSecondary),
+              const SizedBox(width: 10),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: color == null ? null : TextStyle(color: color),
+                ),
+              ),
+            ],
+          ),
+        );
+    final what = exportsOpenEvent ? 'open event' : 'listed events';
+    return PopupMenuButton<VoidCallback>(
+      tooltip: 'More about these events',
+      onSelected: (action) => action(),
+      constraints: const BoxConstraints(minWidth: 240, maxWidth: 340),
+      itemBuilder: (context) => [
+        item(LucideIcons.refreshCw, 'Refresh', onRefresh),
+        if (onManageLogs case final manage?)
+          item(LucideIcons.listPlus, 'Manage event logs', manage),
+        const PopupMenuDivider(),
+        item(LucideIcons.save, 'Save this search', onSaveSearch),
+        for (final search in savedSearches) ...[
+          item(
+            LucideIcons.bookmark,
+            search.name,
+            () => onApplySearch(search),
+          ),
+          item(
+            LucideIcons.trash2,
+            'Delete “${search.name}”',
+            () => onDeleteSearch(search),
+            color: PulseTokens.error,
+          ),
+        ],
+        const PopupMenuDivider(),
+        item(LucideIcons.download, 'Export $what as JSON', onExportJson),
+        item(LucideIcons.download, 'Export $what as CSV', onExportCsv),
+        const PopupMenuDivider(),
+        item(
+          LucideIcons.folderOpen,
+          'Open an event log file (.evtx)',
+          onOpenFile,
+        ),
+      ],
+      icon: const Icon(LucideIcons.ellipsis, size: 16),
     );
   }
 }
@@ -764,979 +1237,6 @@ class _TimelineSkeletonView extends StatelessWidget {
         ),
         const Expanded(child: TimelineSkeleton(rows: 5)),
       ],
-    );
-  }
-}
-
-class _TimelineBody extends StatelessWidget {
-  const _TimelineBody({
-    this.importBanner,
-    required this.sessionEvents,
-    required this.selectedEventId,
-    required this.selectedEvent,
-    required this.selectedRca,
-    required this.allVisibleEvents,
-    required this.listItems,
-    required this.loadingMissedEvents,
-    required this.onLoadMissedEvents,
-    required this.liveActive,
-    required this.expandedIncidents,
-    required this.onToggleIncident,
-    required this.query,
-    required this.providerFilterController,
-    required this.eventIdFilterController,
-    required this.processFilterController,
-    required this.advancedFiltersOpen,
-    required this.onToggleAdvancedFilters,
-    required this.filtersActive,
-    required this.hiddenCount,
-    required this.showHiddenTypes,
-    required this.onToggleShowHiddenTypes,
-    required this.visible,
-    required this.hasStoredEvents,
-    required this.emptyMessage,
-    required this.showMockBanner,
-    required this.pendingNewCount,
-    required this.scrollController,
-    required this.onSeverity,
-    required this.onSource,
-    required this.onCategory,
-    required this.onDateRange,
-    required this.onProviderFilter,
-    required this.onEventIdFilter,
-    required this.onProcessFilter,
-    required this.onClearFilters,
-    required this.onSaveSearch,
-    required this.onApplySavedSearch,
-    required this.onSelect,
-    required this.onClear,
-    required this.onRefresh,
-    required this.onJumpToNewest,
-    required this.onExportJson,
-    required this.onExportCsv,
-    required this.channelFilter,
-  });
-
-  /// Shown instead of the "last hour" overview while an .evtx is open.
-  final Widget? importBanner;
-  final _ChannelFilterOptions channelFilter;
-
-  /// Every event held by the session (unfiltered) — feeds the hero summary.
-  final List<TimelineEvent> sessionEvents;
-  final String? selectedEventId;
-  final TimelineEvent? selectedEvent;
-  final TimelineRcaHint? selectedRca;
-  final List<TimelineEvent> allVisibleEvents;
-  final List<TimelineListItem> listItems;
-  final bool loadingMissedEvents;
-  final VoidCallback onLoadMissedEvents;
-  final bool liveActive;
-  final Set<String> expandedIncidents;
-  final ValueChanged<String> onToggleIncident;
-  final TimelineQuery query;
-  final TextEditingController providerFilterController;
-  final TextEditingController eventIdFilterController;
-  final TextEditingController processFilterController;
-  final bool advancedFiltersOpen;
-  final VoidCallback onToggleAdvancedFilters;
-  final bool filtersActive;
-
-  /// Events matching the filters whose type the user hid (issue #25).
-  final int hiddenCount;
-  final bool showHiddenTypes;
-  final VoidCallback onToggleShowHiddenTypes;
-  final List<TimelineEvent> visible;
-  final bool hasStoredEvents;
-  final String emptyMessage;
-  final bool showMockBanner;
-  final int pendingNewCount;
-  final ScrollController scrollController;
-  final ValueChanged<TimelineSeverityFilter> onSeverity;
-  final ValueChanged<TimelineSourceFilter> onSource;
-  final ValueChanged<TimelineCategoryFilter> onCategory;
-  final ValueChanged<TimelineDateRangeFilter> onDateRange;
-  final ValueChanged<String> onProviderFilter;
-  final ValueChanged<String> onEventIdFilter;
-  final ValueChanged<String> onProcessFilter;
-  final VoidCallback onClearFilters;
-  final VoidCallback onSaveSearch;
-  final ValueChanged<SavedTimelineSearch> onApplySavedSearch;
-  final ValueChanged<TimelineEvent> onSelect;
-  final VoidCallback onClear;
-  final VoidCallback onRefresh;
-  final VoidCallback onJumpToNewest;
-  final VoidCallback onExportJson;
-  final VoidCallback onExportCsv;
-
-  /// Inspector width including its 32 px right gutter.
-  static const double _detailsPanelWidth = 452;
-
-  Widget _missedRangeRow(TimelineMissedRangeItem gap) => TimelineMissedRangeRow(
-        key: ValueKey('missed|${gap.fromUnixMs}'),
-        gap: gap,
-        loading: loadingMissedEvents,
-        onRefresh: onLoadMissedEvents,
-      );
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 980;
-        final showSideDetail = wide && selectedEvent != null;
-        final selectedIsLive = liveActive &&
-            selectedEvent != null &&
-            selectedEvent!.timestampUnixMs > 0 &&
-            DateTime.now().millisecondsSinceEpoch -
-                    selectedEvent!.timestampUnixMs <
-                120000;
-
-        // "Latest" marks the newest event, not row 0: pinned events sort
-        // first and would otherwise be labelled Latest.
-        final latestEventId = latestEventIdOf(allVisibleEvents);
-
-        final now = DateTime.now();
-        final activity = TimelineActivitySummary.fromEvents(
-          sessionEvents,
-          nowUnixMs: now.millisecondsSinceEpoch,
-        );
-
-        final list = Scrollbar(
-          controller: scrollController,
-          child: CustomScrollView(
-            controller: scrollController,
-            slivers: [
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(
-                  PulseTokens.pagePadX,
-                  4,
-                  PulseTokens.pagePadX,
-                  8,
-                ),
-                sliver: SliverToBoxAdapter(
-                  child: importBanner ??
-                      TimelineOverviewHeader(summary: activity, now: now),
-                ),
-              ),
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(
-                  PulseTokens.pagePadX,
-                  12,
-                  PulseTokens.pagePadX,
-                  4,
-                ),
-                sliver: SliverToBoxAdapter(
-                  child: _CompactFilterToolbar(
-                    query: query,
-                    advancedOpen: advancedFiltersOpen,
-                    onToggleAdvanced: onToggleAdvancedFilters,
-                    providerFilterController: providerFilterController,
-                    eventIdFilterController: eventIdFilterController,
-                    processFilterController: processFilterController,
-                    filtersActive: filtersActive,
-                    hiddenCount: hiddenCount,
-                    showHiddenTypes: showHiddenTypes,
-                    onToggleShowHiddenTypes: onToggleShowHiddenTypes,
-                    selectedEvent: selectedEvent,
-                    onSeverity: onSeverity,
-                    onSource: onSource,
-                    channelFilter: channelFilter,
-                    onCategory: onCategory,
-                    onDateRange: onDateRange,
-                    onProviderFilter: onProviderFilter,
-                    onEventIdFilter: onEventIdFilter,
-                    onProcessFilter: onProcessFilter,
-                    onClearFilters: onClearFilters,
-                    onSaveSearch: onSaveSearch,
-                    onApplySavedSearch: onApplySavedSearch,
-                    onRefresh: onRefresh,
-                    onExportJson: onExportJson,
-                    onExportCsv: onExportCsv,
-                  ),
-                ),
-              ),
-              if (showMockBanner)
-                const SliverPadding(
-                  padding: EdgeInsets.fromLTRB(
-                    PulseTokens.pagePadX,
-                    10,
-                    PulseTokens.pagePadX,
-                    8,
-                  ),
-                  sliver: SliverToBoxAdapter(child: _PreviewBanner()),
-                ),
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(
-                  PulseTokens.pagePadX,
-                  12,
-                  PulseTokens.pagePadX,
-                  PulseTokens.pagePadBottom,
-                ),
-                sliver: visible.isEmpty
-                    ? SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 48),
-                          child: Column(
-                            children: [
-                              PulseEmptyState(
-                                useBrandIllustration: true,
-                                title: hasStoredEvents
-                                    ? 'Nothing matches'
-                                    : 'Waiting for Windows',
-                                message: hiddenCount > 0
-                                    ? '$emptyMessage\n\n'
-                                        '${_hiddenCountLabel(hiddenCount)} '
-                                        'not shown because you hid their type.'
-                                    : emptyMessage,
-                                actionLabel: hiddenCount > 0
-                                    ? 'Show hidden events'
-                                    : (filtersActive ? 'Clear filters' : null),
-                                onAction: hiddenCount > 0
-                                    ? onToggleShowHiddenTypes
-                                    : (filtersActive ? onClearFilters : null),
-                              ),
-                              // What was looked for may be in a gap.
-                              for (final gap in listItems
-                                  .whereType<TimelineMissedRangeItem>())
-                                _missedRangeRow(gap),
-                            ],
-                          ),
-                        ),
-                      )
-                    : DecoratedSliver(
-                        decoration: BoxDecoration(
-                          color: PulseTokens.surface,
-                          borderRadius:
-                              BorderRadius.circular(PulseTokens.radiusCard),
-                          border: Border.all(color: PulseTokens.stroke),
-                        ),
-                        sliver: SliverPadding(
-                          padding: const EdgeInsets.all(10),
-                          sliver: SliverList(
-                        delegate: SliverChildBuilderDelegate(
-                          (context, i) {
-                            final item = listItems[i];
-                            if (item is TimelineLoneEventItem) {
-                              final event = item.event;
-                              return TimelineEventTile(
-                                key: ValueKey(
-                                  event.eventId.isNotEmpty
-                                      ? event.eventId
-                                      : 'row-$i',
-                                ),
-                                event: event,
-                                isFirst: i == 0,
-                                isLast: i == listItems.length - 1,
-                                emphasize: !filtersActive &&
-                                    event.eventId == latestEventId,
-                                animationIndex: i.clamp(0, 12),
-                                selected: selectedEventId != null &&
-                                    event.eventId == selectedEventId,
-                                onTap: () => onSelect(event),
-                              );
-                            }
-                            if (item is TimelineMissedRangeItem) {
-                              return _missedRangeRow(item);
-                            }
-                            final incident =
-                                (item as TimelineIncidentItem).incident;
-                            final expanded =
-                                expandedIncidents.contains(incident.id);
-                            return _IncidentGroupTile(
-                              key: ValueKey(incident.id),
-                              incident: incident,
-                              expanded: expanded,
-                              selectedEventId: selectedEventId,
-                              onToggle: () => onToggleIncident(incident.id),
-                              onSelect: onSelect,
-                            );
-                          },
-                          childCount: listItems.length,
-                        ),
-                      ),
-                        ),
-                      ),
-              ),
-            ],
-          ),
-        );
-
-        return Stack(
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(flex: 3, child: list),
-                if (showSideDetail)
-                  SizedBox(
-                    width: _detailsPanelWidth,
-                    child: TimelineDetailsPanel(
-                      event: selectedEvent!,
-                      onClose: onClear,
-                      rcaHint: selectedRca,
-                      relatedEvents: allVisibleEvents,
-                      onSelectRelated: onSelect,
-                      isLive: selectedIsLive,
-                    ),
-                  ),
-              ],
-            ),
-            if (pendingNewCount > 0)
-              Positioned(
-                top: 52,
-                left: 0,
-                right: showSideDetail ? _detailsPanelWidth : 0,
-                child: Center(
-                  child: _NewEventsButton(
-                    count: pendingNewCount,
-                    onPressed: onJumpToNewest,
-                  ),
-                ),
-              ),
-            if (selectedEvent != null && !wide)
-              Positioned.fill(
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: GestureDetector(
-                        onTap: onClear,
-                        child: ColoredBox(
-                          color: Colors.black.withValues(alpha: 0.38),
-                        ),
-                      ),
-                    ),
-                    SizedBox(
-                      width: constraints.maxWidth.clamp(300, 420),
-                      child: TimelineDetailsPanel(
-                        event: selectedEvent!,
-                        onClose: onClear,
-                        rcaHint: selectedRca,
-                        relatedEvents: allVisibleEvents,
-                        onSelectRelated: onSelect,
-                        isLive: selectedIsLive,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-class _IncidentGroupTile extends StatelessWidget {
-  const _IncidentGroupTile({
-    super.key,
-    required this.incident,
-    required this.expanded,
-    required this.selectedEventId,
-    required this.onToggle,
-    required this.onSelect,
-  });
-
-  final TimelineIncident incident;
-  final bool expanded;
-  final String? selectedEventId;
-  final VoidCallback onToggle;
-  final ValueChanged<TimelineEvent> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: PulseTokens.surfaceElevated,
-          borderRadius: BorderRadius.circular(PulseTokens.radiusLg),
-          border: Border.all(color: PulseTokens.stroke),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ListTile(
-              leading: Icon(
-                expanded ? LucideIcons.chevronDown : LucideIcons.chevronRight,
-                size: 18,
-              ),
-              title: Text(incident.title),
-              subtitle: Text(
-                '${incident.memberCount} related · ${incident.rca.confidenceLabel} confidence · rule ${incident.ruleId}',
-              ),
-              trailing: const PulseBadge(label: 'Correlated', compact: true),
-              onTap: onToggle,
-            ),
-            if (expanded)
-              for (final e in incident.events)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-                  child: TimelineEventTile(
-                    event: e,
-                    isFirst: false,
-                    isLast: false,
-                    emphasize: false,
-                    animationIndex: 0,
-                    selected: selectedEventId != null &&
-                        e.eventId == selectedEventId,
-                    onTap: () => onSelect(e),
-                  ),
-                ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _CompactFilterToolbar extends StatelessWidget {
-  const _CompactFilterToolbar({
-    required this.query,
-    required this.advancedOpen,
-    required this.onToggleAdvanced,
-    required this.providerFilterController,
-    required this.eventIdFilterController,
-    required this.processFilterController,
-    required this.filtersActive,
-    required this.hiddenCount,
-    required this.showHiddenTypes,
-    required this.onToggleShowHiddenTypes,
-    required this.selectedEvent,
-    required this.onSeverity,
-    required this.onSource,
-    required this.onCategory,
-    required this.onDateRange,
-    required this.onProviderFilter,
-    required this.onEventIdFilter,
-    required this.onProcessFilter,
-    required this.onClearFilters,
-    required this.onSaveSearch,
-    required this.onApplySavedSearch,
-    required this.onRefresh,
-    required this.onExportJson,
-    required this.onExportCsv,
-    required this.channelFilter,
-  });
-
-  final TimelineQuery query;
-  final _ChannelFilterOptions channelFilter;
-  final bool advancedOpen;
-  final VoidCallback onToggleAdvanced;
-  final TextEditingController providerFilterController;
-  final TextEditingController eventIdFilterController;
-  final TextEditingController processFilterController;
-  final bool filtersActive;
-  final int hiddenCount;
-  final bool showHiddenTypes;
-  final VoidCallback onToggleShowHiddenTypes;
-  final TimelineEvent? selectedEvent;
-  final ValueChanged<TimelineSeverityFilter> onSeverity;
-  final ValueChanged<TimelineSourceFilter> onSource;
-  final ValueChanged<TimelineCategoryFilter> onCategory;
-  final ValueChanged<TimelineDateRangeFilter> onDateRange;
-  final ValueChanged<String> onProviderFilter;
-  final ValueChanged<String> onEventIdFilter;
-  final ValueChanged<String> onProcessFilter;
-  final VoidCallback onClearFilters;
-  final VoidCallback onSaveSearch;
-  final ValueChanged<SavedTimelineSearch> onApplySavedSearch;
-  final VoidCallback onRefresh;
-  final VoidCallback onExportJson;
-  final VoidCallback onExportCsv;
-
-  static String _severityLabel(TimelineSeverityFilter v) => switch (v) {
-        TimelineSeverityFilter.all => 'All severity',
-        TimelineSeverityFilter.errors => 'Errors',
-        TimelineSeverityFilter.warnings => 'Warnings',
-        TimelineSeverityFilter.info => 'Info',
-      };
-
-  static String _sourceLabel(TimelineSourceFilter v) => switch (v) {
-        TimelineSourceFilter.all => 'All sources',
-        TimelineSourceFilter.system => 'System',
-        TimelineSourceFilter.application => 'Application',
-        TimelineSourceFilter.security => 'Security',
-        TimelineSourceFilter.other => 'Other',
-      };
-
-  static String _channelLabel(String channel) =>
-      channel.trim().isEmpty ? 'All logs' : shortChannelLabel(channel);
-
-  static String _categoryLabel(TimelineCategoryFilter v) => switch (v) {
-        TimelineCategoryFilter.all => 'All types',
-        TimelineCategoryFilter.crash => 'Crash',
-        TimelineCategoryFilter.service => 'Service',
-        TimelineCategoryFilter.power => 'Power',
-        TimelineCategoryFilter.update => 'Update',
-        TimelineCategoryFilter.device => 'Device',
-        TimelineCategoryFilter.boot => 'Boot',
-        TimelineCategoryFilter.security => 'Security',
-        TimelineCategoryFilter.storage => 'Storage',
-      };
-
-  static String _dateLabel(TimelineDateRangeFilter v) => switch (v) {
-        TimelineDateRangeFilter.all => 'All time',
-        TimelineDateRangeFilter.last15Minutes => '15 minutes',
-        TimelineDateRangeFilter.lastHour => '1 hour',
-        TimelineDateRangeFilter.last24Hours => '24 hours',
-        TimelineDateRangeFilter.last7Days => '7 days',
-        TimelineDateRangeFilter.custom => 'Custom…',
-      };
-
-  /// Button and chip text: the picked range when a custom range is set.
-  String _dateRangeLabel() {
-    final from = query.customFromUnixMs;
-    final to = query.customToUnixMs;
-    if (query.dateRange != TimelineDateRangeFilter.custom ||
-        from == null ||
-        to == null) {
-      return _dateLabel(query.dateRange);
-    }
-    return formatTimelineCustomRange(
-      DateTime.fromMillisecondsSinceEpoch(from),
-      DateTime.fromMillisecondsSinceEpoch(to),
-    );
-  }
-
-  List<_ActiveFilterChip> _activeChips() {
-    final chips = <_ActiveFilterChip>[];
-    if (query.severity != TimelineSeverityFilter.all) {
-      chips.add(_ActiveFilterChip(
-        label: _severityLabel(query.severity),
-        onRemove: () => onSeverity(TimelineSeverityFilter.all),
-      ));
-    }
-    if (query.source != TimelineSourceFilter.all) {
-      chips.add(_ActiveFilterChip(
-        label: _sourceLabel(query.source),
-        onRemove: () => onSource(TimelineSourceFilter.all),
-      ));
-    }
-    if (query.channel.trim().isNotEmpty) {
-      chips.add(_ActiveFilterChip(
-        label: 'Log: ${shortChannelLabel(query.channel)}',
-        onRemove: () => channelFilter.onChannel(''),
-      ));
-    }
-    if (query.category != TimelineCategoryFilter.all) {
-      chips.add(_ActiveFilterChip(
-        label: _categoryLabel(query.category),
-        onRemove: () => onCategory(TimelineCategoryFilter.all),
-      ));
-    }
-    if (query.dateRange != TimelineDateRangeFilter.all) {
-      chips.add(_ActiveFilterChip(
-        label: _dateRangeLabel(),
-        onRemove: () => onDateRange(TimelineDateRangeFilter.all),
-      ));
-    }
-    final provider = query.providerContains.trim();
-    if (provider.isNotEmpty) {
-      chips.add(_ActiveFilterChip(
-        label: 'Provider: $provider',
-        onRemove: () {
-          providerFilterController.clear();
-          onProviderFilter('');
-        },
-      ));
-    }
-    final eventId = query.eventIdEquals.trim();
-    if (eventId.isNotEmpty) {
-      chips.add(_ActiveFilterChip(
-        label: 'Event ID: $eventId',
-        onRemove: () {
-          eventIdFilterController.clear();
-          onEventIdFilter('');
-        },
-      ));
-    }
-    final process = query.processContains.trim();
-    if (process.isNotEmpty) {
-      chips.add(_ActiveFilterChip(
-        label: 'Process: $process',
-        onRemove: () {
-          processFilterController.clear();
-          onProcessFilter('');
-        },
-      ));
-    }
-    return chips;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final chips = _activeChips();
-    final advancedActive = query.providerContains.trim().isNotEmpty ||
-        query.eventIdEquals.trim().isNotEmpty ||
-        query.processContains.trim().isNotEmpty;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    _FilterDropdown<TimelineSeverityFilter>(
-                      label: _severityLabel(query.severity),
-                      value: query.severity,
-                      items: TimelineSeverityFilter.values,
-                      itemLabel: _severityLabel,
-                      onSelected: onSeverity,
-                    ),
-                    const SizedBox(width: 8),
-                    _FilterDropdown<TimelineSourceFilter>(
-                      label: _sourceLabel(query.source),
-                      value: query.source,
-                      items: TimelineSourceFilter.values,
-                      itemLabel: _sourceLabel,
-                      onSelected: onSource,
-                    ),
-                    const SizedBox(width: 8),
-                    _FilterDropdown<String>(
-                      label: _channelLabel(query.channel),
-                      value: query.channel,
-                      items: ['', ...channelFilter.channels],
-                      itemLabel: _channelLabel,
-                      onSelected: channelFilter.onChannel,
-                    ),
-                    for (final favorite in channelFilter.favorites) ...[
-                      const SizedBox(width: 8),
-                      Tooltip(
-                        message: favorite,
-                        child: _FilterChip(
-                          label: '★ ${shortChannelLabel(favorite)}',
-                          selected: sameChannel(query.channel, favorite),
-                          onTap: () => channelFilter.onChannel(
-                            sameChannel(query.channel, favorite) ? '' : favorite,
-                          ),
-                        ),
-                      ),
-                    ],
-                    const SizedBox(width: 8),
-                    _FilterDropdown<TimelineCategoryFilter>(
-                      label: _categoryLabel(query.category),
-                      value: query.category,
-                      items: TimelineCategoryFilter.values,
-                      itemLabel: _categoryLabel,
-                      onSelected: onCategory,
-                    ),
-                    const SizedBox(width: 8),
-                    _FilterDropdown<TimelineDateRangeFilter>(
-                      label: _dateRangeLabel(),
-                      value: query.dateRange,
-                      items: TimelineDateRangeFilter.values,
-                      itemLabel: _dateLabel,
-                      onSelected: onDateRange,
-                    ),
-                    const SizedBox(width: 8),
-                    _FilterChip(
-                      label: advancedOpen
-                          ? 'Hide advanced'
-                          : (advancedActive
-                              ? 'Advanced (${[
-                                  if (query.providerContains.trim().isNotEmpty)
-                                    1,
-                                  if (query.eventIdEquals.trim().isNotEmpty) 1,
-                                  if (query.processContains.trim().isNotEmpty)
-                                    1,
-                                ].length})'
-                              : 'Advanced'),
-                      selected: advancedOpen || advancedActive,
-                      onTap: onToggleAdvanced,
-                    ),
-                    if (hiddenCount > 0) ...[
-                      const SizedBox(width: 8),
-                      Tooltip(
-                        message: showHiddenTypes
-                            ? 'Hide them again'
-                            : 'Events whose type you hid. Settings lists '
-                                'the hidden types.',
-                        child: _FilterChip(
-                          label: showHiddenTypes
-                              ? 'Showing ${_hiddenCountLabel(hiddenCount)}'
-                              : _hiddenCountLabel(hiddenCount),
-                          selected: showHiddenTypes,
-                          onTap: onToggleShowHiddenTypes,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-            if (filtersActive)
-              IconButton(
-                tooltip: 'Clear filters',
-                onPressed: onClearFilters,
-                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-                icon: const Icon(LucideIcons.filterX, size: 16),
-              ),
-            if (filtersActive)
-              IconButton(
-                tooltip: 'Save search',
-                onPressed: onSaveSearch,
-                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-                icon: const Icon(LucideIcons.save, size: 16),
-              ),
-            Consumer<TimelineLibraryController>(
-              builder: (context, library, _) {
-                if (library.savedSearches.isEmpty) {
-                  return const SizedBox.shrink();
-                }
-                return PopupMenuButton<String>(
-                  tooltip: 'Saved searches',
-                  onSelected: (id) {
-                    if (id.startsWith('del:')) {
-                      library.deleteSavedSearch(id.substring(4));
-                      return;
-                    }
-                    for (final s in library.savedSearches) {
-                      if (s.id == id) {
-                        onApplySavedSearch(s);
-                        break;
-                      }
-                    }
-                  },
-                  itemBuilder: (context) => [
-                    for (final s in library.savedSearches) ...[
-                      PopupMenuItem(value: s.id, child: Text(s.name)),
-                      PopupMenuItem(
-                        value: 'del:${s.id}',
-                        child: Text(
-                          'Delete “${s.name}”',
-                          style: TextStyle(
-                            color: PulseTokens.severityError,
-                            fontSize: 12.5,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                  icon: const Icon(LucideIcons.bookmark, size: 16),
-                );
-              },
-            ),
-            if (channelFilter.onManage != null)
-              IconButton(
-                tooltip: 'Manage event logs',
-                onPressed: channelFilter.onManage,
-                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-                icon: const Icon(LucideIcons.listPlus, size: 16),
-              ),
-            PopupMenuButton<String>(
-              tooltip: 'Export timeline',
-              onSelected: (value) {
-                if (value == 'json') onExportJson();
-                if (value == 'csv') onExportCsv();
-              },
-              itemBuilder: (context) => [
-                PopupMenuItem(
-                  value: 'json',
-                  child: Text(
-                    selectedEvent != null
-                        ? 'Export selected as JSON'
-                        : 'Export visible as JSON',
-                  ),
-                ),
-                PopupMenuItem(
-                  value: 'csv',
-                  child: Text(
-                    selectedEvent != null
-                        ? 'Export selected as CSV'
-                        : 'Export visible as CSV',
-                  ),
-                ),
-              ],
-              icon: const Icon(LucideIcons.download, size: 16),
-            ),
-            IconButton(
-              tooltip: 'Refresh snapshot',
-              onPressed: onRefresh,
-              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-              icon: const Icon(LucideIcons.refreshCw, size: 16),
-            ),
-          ],
-        ),
-        if (chips.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final chip in chips)
-                _RemovableFilterChip(
-                  label: chip.label,
-                  onRemove: chip.onRemove,
-                ),
-            ],
-          ),
-        ],
-        AnimatedCrossFade(
-          firstChild: const SizedBox.shrink(),
-          secondChild: Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: _AdvancedFilterFields(
-              providerController: providerFilterController,
-              eventIdController: eventIdFilterController,
-              processController: processFilterController,
-              onProvider: onProviderFilter,
-              onEventId: onEventIdFilter,
-              onProcess: onProcessFilter,
-            ),
-          ),
-          crossFadeState: advancedOpen
-              ? CrossFadeState.showSecond
-              : CrossFadeState.showFirst,
-          duration: PulseTokens.motionFast,
-        ),
-      ],
-    );
-  }
-}
-
-class _ActiveFilterChip {
-  const _ActiveFilterChip({required this.label, required this.onRemove});
-  final String label;
-  final VoidCallback onRemove;
-}
-
-class _FilterDropdown<T> extends StatelessWidget {
-  const _FilterDropdown({
-    required this.label,
-    required this.value,
-    required this.items,
-    required this.itemLabel,
-    required this.onSelected,
-  });
-
-  final String label;
-  final T value;
-  final List<T> items;
-  final String Function(T) itemLabel;
-  final ValueChanged<T> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final active = value != items.first;
-    return Semantics(
-      button: true,
-      child: PopupMenuButton<T>(
-        tooltip: label,
-        onSelected: onSelected,
-        itemBuilder: (context) => [
-          for (final item in items)
-            PopupMenuItem(
-              value: item,
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 18,
-                    child: item == value
-                        ? Icon(
-                            LucideIcons.check,
-                            size: 14,
-                            color: PulseTokens.accent,
-                          )
-                        : null,
-                  ),
-                  const SizedBox(width: 6),
-                  // Menus are at most 280 px wide; long log names are cut.
-                  Flexible(
-                    child: Text(
-                      itemLabel(item),
-                      overflow: TextOverflow.ellipsis,
-                      maxLines: 1,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-        ],
-        child: AnimatedContainer(
-          duration: PulseTokens.motionFast,
-          constraints: const BoxConstraints(minHeight: 28),
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-          decoration: BoxDecoration(
-            color: active
-                ? PulseTokens.accentSoft
-                : PulseTokens.surface.withValues(alpha: 0.9),
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: active
-                  ? PulseTokens.accent.withValues(alpha: 0.38)
-                  : PulseTokens.stroke.withValues(alpha: 0.65),
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                label,
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: active
-                          ? PulseTokens.accent
-                          : PulseTokens.textSecondary,
-                      fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-                      fontSize: 12.5,
-                    ),
-              ),
-              const SizedBox(width: 4),
-              Icon(
-                LucideIcons.chevronDown,
-                size: 12,
-                color: active ? PulseTokens.accent : PulseTokens.textTertiary,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _RemovableFilterChip extends StatelessWidget {
-  const _RemovableFilterChip({
-    required this.label,
-    required this.onRemove,
-  });
-
-  final String label;
-  final VoidCallback onRemove;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: PulseTokens.accentSoft,
-      borderRadius: BorderRadius.circular(999),
-      child: Semantics(
-        button: true,
-        child: InkWell(
-          onTap: onRemove,
-          borderRadius: BorderRadius.circular(999),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(10, 5, 6, 5),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  label,
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: PulseTokens.accent,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 12,
-                      ),
-                ),
-                const SizedBox(width: 4),
-                Icon(LucideIcons.x, size: 12, color: PulseTokens.accent),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -1792,74 +1292,6 @@ class _NewEventsButton extends StatelessWidget {
   }
 }
 
-/// Says which file is open and how to get back to this PC's live events.
-class _ImportBanner extends StatelessWidget {
-  const _ImportBanner({required this.imported, required this.onClose});
-
-  final EvtxImport imported;
-  final VoidCallback onClose;
-
-  String get _detail {
-    final count = imported.events.length;
-    final parts = <String>[
-      imported.reachedLimit ? 'Newest $count events' : '$count events',
-    ];
-    final computers = imported.computerNames;
-    if (computers.length == 1) {
-      parts.add('from ${computers.first}');
-    } else if (computers.length > 1) {
-      parts.add('from ${computers.length} computers');
-    }
-    return parts.join(' ');
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: PulseTokens.accentSoft.withValues(alpha: 0.4),
-        borderRadius: BorderRadius.circular(PulseTokens.radiusMd),
-        border: Border.all(color: PulseTokens.accent.withValues(alpha: 0.16)),
-      ),
-      child: Row(
-        children: [
-          Icon(LucideIcons.fileText, size: 16, color: PulseTokens.accent),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Viewing ${imported.fileName}',
-                  style: text.titleSmall,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '$_detail. Explained the same way as this PC\'s events; '
-                  'the file was not changed or uploaded.',
-                  style: text.bodySmall?.copyWith(
-                    color: PulseTokens.textSecondary,
-                    height: 1.45,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          TextButton.icon(
-            onPressed: onClose,
-            icon: const Icon(LucideIcons.radio, size: 15),
-            label: const Text('Back to live'),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _PreviewBanner extends StatelessWidget {
   const _PreviewBanner();
 
@@ -1892,156 +1324,3 @@ class _PreviewBanner extends StatelessWidget {
     );
   }
 }
-
-class _AdvancedFilterFields extends StatelessWidget {
-  const _AdvancedFilterFields({
-    required this.providerController,
-    required this.eventIdController,
-    required this.processController,
-    required this.onProvider,
-    required this.onEventId,
-    required this.onProcess,
-  });
-
-  final TextEditingController providerController;
-  final TextEditingController eventIdController;
-  final TextEditingController processController;
-  final ValueChanged<String> onProvider;
-  final ValueChanged<String> onEventId;
-  final ValueChanged<String> onProcess;
-
-  @override
-  Widget build(BuildContext context) {
-    InputDecoration deco(String label, String hint) {
-      return InputDecoration(
-        labelText: label,
-        hintText: hint,
-        isDense: true,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(PulseTokens.radiusMd),
-        ),
-      );
-    }
-
-    return Row(
-      children: [
-        Expanded(
-          flex: 3,
-          child: TextField(
-            controller: providerController,
-            decoration: deco('Provider', 'e.g. Kernel-Power'),
-            onChanged: onProvider,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: TextField(
-            controller: eventIdController,
-            decoration: deco('Event ID', '41'),
-            keyboardType: TextInputType.number,
-            onChanged: onEventId,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          flex: 2,
-          child: TextField(
-            controller: processController,
-            decoration: deco('Process / PID', 'explorer.exe'),
-            onChanged: onProcess,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _FilterChip extends StatefulWidget {
-  const _FilterChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  State<_FilterChip> createState() => _FilterChipState();
-}
-
-class _FilterChipState extends State<_FilterChip> with SafeHoverState {
-  @override
-  Widget build(BuildContext context) {
-    final selected = widget.selected;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: widget.label,
-      child: MouseRegion(
-        onEnter: (_) => setHovered(true),
-        onExit: (_) => setHovered(false),
-        cursor: SystemMouseCursors.click,
-        child: GestureDetector(
-          onTap: widget.onTap,
-          child: AnimatedContainer(
-            duration: PulseTokens.motionFast,
-            curve: PulseTokens.motionCurve,
-            constraints: const BoxConstraints(minHeight: 28),
-            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
-            decoration: BoxDecoration(
-              color: selected
-                  ? PulseTokens.accentSoft
-                  : hover
-                      ? PulseTokens.surfaceHover
-                      : PulseTokens.surface.withValues(alpha: 0.9),
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(
-                color: selected
-                    ? PulseTokens.accent.withValues(alpha: 0.38)
-                    : PulseTokens.stroke.withValues(alpha: 0.65),
-              ),
-              boxShadow: selected ? PulseTokens.elevationSoft : null,
-            ),
-            child: AnimatedDefaultTextStyle(
-              duration: PulseTokens.motionFast,
-              style: Theme.of(context).textTheme.labelMedium!.copyWith(
-                    color: selected
-                        ? PulseTokens.accent
-                        : PulseTokens.textSecondary,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                    fontSize: 12.5,
-                  ),
-              child: Text(widget.label),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// What the toolbar needs for the log (channel) filter and favorites (ADR-016).
-class _ChannelFilterOptions {
-  const _ChannelFilterOptions({
-    required this.channels,
-    required this.favorites,
-    required this.onChannel,
-    required this.onManage,
-  });
-
-  /// Favorites first, then the other logs present in the Timeline.
-  final List<String> channels;
-  final List<String> favorites;
-
-  /// Empty string shows every log merged.
-  final ValueChanged<String> onChannel;
-
-  /// Null while a file is open or the service is offline.
-  final VoidCallback? onManage;
-}
-
-/// "1 hidden event", "12 hidden events".
-String _hiddenCountLabel(int count) =>
-    count == 1 ? '1 hidden event' : '$count hidden events';

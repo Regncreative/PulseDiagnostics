@@ -113,7 +113,7 @@ Windows features are called what Turkish Windows calls them (*Olay Görüntüley
 
 ### 5. The setting
 
-*Settings > General > App language*: *Same as Windows*, *English*, *Türkçe*. It is the first setting of the first category, because someone who cannot read the app must find it. It applies at once, is part of the settings export, and is stored as `interface.language` (`system`, `en`, `tr`). An unknown value, for example from a newer version, counts as unset.
+*Settings > Look > App language*: *Same as Windows*, *English*, *Türkçe*. It is the first setting of the first category, because someone who cannot read the app must find it. It applies at once, is part of the settings export, and is stored as `interface.language` (`system`, `en`, `tr`). An unknown value, for example from a newer version, counts as unset.
 
 **English stays the default until the Timeline and Crashes are translated.** With *Same as Windows* as default, the next release would show every Turkish user Turkish menus around English pages without asking. Until then the setting says that some pages are still English. After that the default for people who never chose becomes *Same as Windows*.
 
@@ -121,7 +121,7 @@ Windows features are called what Turkish Windows calls them (*Olay Görüntüley
 
 - Numbers, percentages and dates that people read are formatted by `intl` in the app's language (`1.234`, `%45`, `1,25`). The 24-hour clock and the unit settings stay in charge. Exports keep ISO dates and a decimal point.
 - Plurals use ICU `plural` in ARB, never "add an s" in code.
-- **Upper case.** Dart's `toUpperCase()` ignores the language: it turns `Bildirimler` into `BILDIRIMLER`. Headings in capitals use one helper that knows the language and writes `BİLDİRİMLER`.
+- **Letter case.** Dart's `toUpperCase()` and `toLowerCase()` ignore the language: `Işık` would become `işık`. The design has no headings in capitals (ADR-018), and names that move into a sentence use one helper that knows the language and writes `ışık`.
 - **Search.** In Turkish `I/ı` and `İ/i` are two letters; in Dart `ı` never matches `i`. Search fields fold `I`, `İ`, `ı` and `i` to one letter on both sides, in every language, so `ISI`, `ısı` and `isi` find the same text.
 - **Identifiers** (channel, provider, process and file names) keep `toLowerCase()`. It does not depend on the language, as Windows needs.
 - Translations never attach an ending to a value. `{app} uygulaması kapandı` works for every name; `{app}'in` does not.

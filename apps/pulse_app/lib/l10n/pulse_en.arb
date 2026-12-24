@@ -16,6 +16,10 @@
   "@pageHealth": {
     "description": "Page title."
   },
+  "pageHistory": "History",
+  "@pageHistory": {
+    "description": "Page title: the last seven days."
+  },
   "pageInventory": "Inventory",
   "@pageInventory": {
     "description": "Page title: services, drivers, software and devices of this PC."
@@ -36,42 +40,6 @@
   "@pageSettings": {
     "description": "Page title."
   },
-  "railTimeline": "Timeline",
-  "@railTimeline": {
-    "description": "Label under a navigation icon. One short word, about 60 pixels wide."
-  },
-  "railCrashes": "Crashes",
-  "@railCrashes": {
-    "description": "Label under a navigation icon. One short word, about 60 pixels wide."
-  },
-  "railHealth": "Health",
-  "@railHealth": {
-    "description": "Label under a navigation icon. One short word, about 60 pixels wide."
-  },
-  "railInventory": "Inventory",
-  "@railInventory": {
-    "description": "Label under a navigation icon. One short word, about 60 pixels wide."
-  },
-  "railReports": "Reports",
-  "@railReports": {
-    "description": "Label under a navigation icon. One short word, about 60 pixels wide."
-  },
-  "railDiagnostics": "Diagnose",
-  "@railDiagnostics": {
-    "description": "Label under a navigation icon. One short word, about 60 pixels wide."
-  },
-  "railAssistant": "Assistant",
-  "@railAssistant": {
-    "description": "Label under a navigation icon. One short word, about 60 pixels wide."
-  },
-  "railSettings": "Settings",
-  "@railSettings": {
-    "description": "Label under a navigation icon. One short word, about 60 pixels wide."
-  },
-  "assistantTooltip": "Assistant — local AI",
-  "@assistantTooltip": {
-    "description": "Tooltip of the Assistant icon."
-  },
   "windowMinimize": "Minimize",
   "@windowMinimize": {
     "description": "Tooltip of the window button."
@@ -88,53 +56,46 @@
   "@windowClose": {
     "description": "Tooltip of the window button."
   },
-  "titleSearchHint": "Search or jump to…",
-  "@titleSearchHint": {
-    "description": "Text in the search box of the title bar."
+  "topSearchTooltip": "Search or jump to… (Ctrl+K)",
+  "@topSearchTooltip": {
+    "description": "Tooltip of the search button in the top row. Opens the command palette."
   },
-  "titleSearchTooltip": "Search commands (Ctrl+K)",
-  "@titleSearchTooltip": {
-    "description": "Tooltip of the search box in the title bar."
+  "topThemeTooltip": "Switch theme (now: {theme})",
+  "@topThemeTooltip": {
+    "description": "Tooltip of the theme button in the top row. {theme} is one of the theme names.",
+    "placeholders": {
+      "theme": {
+        "type": "String"
+      }
+    }
+  },
+  "topMore": "More",
+  "@topMore": {
+    "description": "Button at the end of the page names. Opens the names that do not fit."
+  },
+  "topMoreTooltip": "More pages",
+  "@topMoreTooltip": {
+    "description": "Tooltip of the button for the page names that do not fit."
+  },
+  "connectionWatching": "Watching",
+  "@connectionWatching": {
+    "description": "State beside a dot in the top row: Pulse is connected to its service and watches Windows. One short word."
+  },
+  "connectionConnecting": "Connecting",
+  "@connectionConnecting": {
+    "description": "State beside a dot in the top row. One short word."
+  },
+  "connectionOffline": "Offline",
+  "@connectionOffline": {
+    "description": "State beside a dot in the top row: not connected to PulseService. One or two short words."
   },
   "headerMoreActions": "More actions",
   "@headerMoreActions": {
     "description": "Tooltip of the menu that holds the actions of a page in a narrow window."
   },
-  "headerSearchEvents": "Search events…",
-  "@headerSearchEvents": {
-    "description": "Default text in the search box of a page."
-  },
   "headerClearSearch": "Clear search",
   "@headerClearSearch": {
     "description": "Tooltip."
-  },
-  "headerSearchUnavailable": "Unavailable",
-  "@headerSearchUnavailable": {
-    "description": "Shown in a search box that cannot be used now."
-  },
-  "connectionConnected": "Connected",
-  "@connectionConnected": {
-    "description": "State of the connection to PulseService. Short badge."
-  },
-  "connectionConnecting": "Connecting…",
-  "@connectionConnecting": {
-    "description": "State of the connection to PulseService. Short badge."
-  },
-  "connectionOffline": "Offline",
-  "@connectionOffline": {
-    "description": "State of the connection to PulseService. Short badge."
-  },
-  "connectionConnectedHint": "Connected to PulseService over the local named pipe.",
-  "@connectionConnectedHint": {
-    "description": "Tooltip of the connection badge."
-  },
-  "connectionConnectingHint": "Looking for PulseService on this PC…",
-  "@connectionConnectingHint": {
-    "description": "Tooltip of the connection badge."
-  },
-  "connectionOfflineHint": "Offline — start PulseService from this screen to observe Windows events.",
-  "@connectionOfflineHint": {
-    "description": "Tooltip of the connection badge."
   },
   "serviceConnected": "PulseService connected",
   "@serviceConnected": {
@@ -180,6 +141,10 @@
   "paletteCrashesNote": "Blue screens, app crashes and restarts",
   "@paletteCrashesNote": {
     "description": "Second line of the command that opens Crashes. It is searched too."
+  },
+  "paletteHistoryNote": "The last seven days",
+  "@paletteHistoryNote": {
+    "description": "Below the command that opens History."
   },
   "paletteAssistantNote": "Local AI diagnostics chat",
   "@paletteAssistantNote": {
@@ -238,10 +203,6 @@
   "@actionCancel": {
     "description": "Button."
   },
-  "actionConfirm": "Confirm",
-  "@actionConfirm": {
-    "description": "Button."
-  },
   "actionReset": "Reset",
   "@actionReset": {
     "description": "Button."
@@ -250,33 +211,13 @@
   "@actionSave": {
     "description": "Button."
   },
-  "actionApply": "Apply",
-  "@actionApply": {
-    "description": "Button."
-  },
   "actionClear": "Clear",
   "@actionClear": {
-    "description": "Button."
-  },
-  "actionSet": "Set",
-  "@actionSet": {
-    "description": "Button that lets the user choose a value."
-  },
-  "actionExport": "Export",
-  "@actionExport": {
-    "description": "Button."
-  },
-  "actionImport": "Import",
-  "@actionImport": {
     "description": "Button."
   },
   "actionRemove": "Remove",
   "@actionRemove": {
     "description": "Button."
-  },
-  "messageDone": "Done",
-  "@messageDone": {
-    "description": "Short message after a confirmed action."
   },
   "messageFailed": "Failed: {error}",
   "@messageFailed": {
@@ -286,177 +227,6 @@
         "type": "String"
       }
     }
-  },
-  "messageSavedTo": "Saved to {path}",
-  "@messageSavedTo": {
-    "description": "Short message after an export.",
-    "placeholders": {
-      "path": {
-        "type": "String"
-      }
-    }
-  },
-  "stateOn": "On",
-  "@stateOn": {
-    "description": "A setting is switched on. Shown as \"Animations: On\"."
-  },
-  "stateOff": "Off",
-  "@stateOff": {
-    "description": "A setting is switched off. Shown as \"Animations: Off\"."
-  },
-  "multiplier": "{value}×",
-  "@multiplier": {
-    "description": "A factor such as 1.25×.",
-    "placeholders": {
-      "value": {
-        "type": "double",
-        "format": "decimalPatternDigits",
-        "optionalParameters": {
-          "decimalDigits": 2
-        }
-      }
-    }
-  },
-  "minutes": "{count} min",
-  "@minutes": {
-    "description": "A time in minutes, short form.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "settingsGeneral": "General",
-  "@settingsGeneral": {
-    "description": "Settings category."
-  },
-  "settingsGeneralNote": "Language and the welcome screen. Density and motion live under Appearance.",
-  "@settingsGeneralNote": {
-    "description": "Below the title of the settings category."
-  },
-  "settingsAppearance": "Appearance",
-  "@settingsAppearance": {
-    "description": "Settings category."
-  },
-  "settingsAppearanceNote": "Theme, accent color, density, text size, and motion.",
-  "@settingsAppearanceNote": {
-    "description": "Below the title of the settings category."
-  },
-  "settingsBackground": "Background",
-  "@settingsBackground": {
-    "description": "Settings category: running in the background."
-  },
-  "settingsBackgroundNote": "System tray, startup, and local critical-condition notifications.",
-  "@settingsBackgroundNote": {
-    "description": "Below the title of the settings category."
-  },
-  "settingsHealthNote": "Units and display preferences for System Health.",
-  "@settingsHealthNote": {
-    "description": "Below the title of the settings category System Health."
-  },
-  "settingsTimelineNote": "In-memory event buffer and live monitoring.",
-  "@settingsTimelineNote": {
-    "description": "Below the title of the settings category Timeline."
-  },
-  "settingsDiagnosticsNote": "Local logging and advanced diagnostic surfaces.",
-  "@settingsDiagnosticsNote": {
-    "description": "Below the title of the settings category Diagnostics."
-  },
-  "settingsPerformance": "Performance",
-  "@settingsPerformance": {
-    "description": "Settings category."
-  },
-  "settingsPerformanceNote": "Balance responsiveness, detail, and battery.",
-  "@settingsPerformanceNote": {
-    "description": "Below the title of the settings category."
-  },
-  "settingsPrivacy": "Privacy",
-  "@settingsPrivacy": {
-    "description": "Settings category."
-  },
-  "settingsPrivacyNote": "Everything stays on this PC. No accounts or telemetry.",
-  "@settingsPrivacyNote": {
-    "description": "Below the title of the settings category."
-  },
-  "settingsUpdates": "Updates",
-  "@settingsUpdates": {
-    "description": "Settings category and group."
-  },
-  "settingsUpdatesNote": "App and service version information.",
-  "@settingsUpdatesNote": {
-    "description": "Below the title of the settings category."
-  },
-  "settingsDeveloper": "Developer",
-  "@settingsDeveloper": {
-    "description": "Settings category."
-  },
-  "settingsDeveloperNote": "Export, import, and reset local preferences.",
-  "@settingsDeveloperNote": {
-    "description": "Below the title of the settings category."
-  },
-  "languageGroup": "Language",
-  "@languageGroup": {
-    "description": "Heading of a group of settings."
-  },
-  "languageTitle": "App language",
-  "@languageTitle": {
-    "description": "Setting."
-  },
-  "languageNote": "Not every page is translated yet. The others stay in English, and messages from Windows stay in the language of Windows.",
-  "@languageNote": {
-    "description": "Below the language setting."
-  },
-  "languageSystem": "Same as Windows",
-  "@languageSystem": {
-    "description": "Choice in the language list."
-  },
-  "onboardingGroup": "Onboarding",
-  "@onboardingGroup": {
-    "description": "Heading of a group of settings."
-  },
-  "onboardingTitle": "Reset onboarding",
-  "@onboardingTitle": {
-    "description": "Setting."
-  },
-  "onboardingNote": "Show the welcome screen again on next launch",
-  "@onboardingNote": {
-    "description": "Below the setting."
-  },
-  "onboardingConfirmTitle": "Reset onboarding?",
-  "@onboardingConfirmTitle": {
-    "description": "Title of a question."
-  },
-  "onboardingConfirmBody": "The welcome screen will appear again the next time Pulse starts.",
-  "@onboardingConfirmBody": {
-    "description": "Text of a question."
-  },
-  "themeGroup": "Theme",
-  "@themeGroup": {
-    "description": "Heading of a group of settings, and the short name of the setting."
-  },
-  "themeTitle": "Theme mode",
-  "@themeTitle": {
-    "description": "Setting."
-  },
-  "themeNote": "Follow system, or force light / dark",
-  "@themeNote": {
-    "description": "Below the setting."
-  },
-  "themeSystem": "System",
-  "@themeSystem": {
-    "description": "Choice: light or dark as in Windows. Short, stands on a button."
-  },
-  "themeLight": "Light",
-  "@themeLight": {
-    "description": "Choice: light theme. Short, stands on a button."
-  },
-  "themeDark": "Dark",
-  "@themeDark": {
-    "description": "Choice: dark theme. Short, stands on a button."
-  },
-  "accentGroup": "Accent",
-  "@accentGroup": {
-    "description": "Heading of a group of settings, and the short name of the setting."
   },
   "accentLime": "Lime",
   "@accentLime": {
@@ -478,168 +248,476 @@
   "@accentOrange": {
     "description": "Accent color."
   },
-  "accentCustom": "Custom",
-  "@accentCustom": {
-    "description": "Accent color chosen by the user."
+  "paletteExportSettings": "Export settings",
+  "@paletteExportSettings": {
+    "description": "Command."
   },
-  "accentHexLabel": "Custom hex",
-  "@accentHexLabel": {
-    "description": "Label of the field for a color code such as 60CDFF."
+  "actionDelete": "Delete",
+  "@actionDelete": {
+    "description": "Button."
   },
-  "accentHexInvalid": "Enter a 6-digit hex color",
-  "@accentHexInvalid": {
-    "description": "Message when the color code is not valid."
+  "actionChange": "Change",
+  "@actionChange": {
+    "description": "Button."
   },
-  "densityGroup": "Density & motion",
-  "@densityGroup": {
-    "description": "Heading of a group of settings."
+  "actionLoad": "Load",
+  "@actionLoad": {
+    "description": "Button: load settings from a file."
   },
-  "compactTitle": "Compact mode",
-  "@compactTitle": {
+  "messageSavedTo": "Saved to {path}",
+  "@messageSavedTo": {
+    "description": "Confirmation after saving a file.",
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "messageSavedName": "{name} saved.",
+  "@messageSavedName": {
+    "description": "Confirmation after changing a value. {name} is the name of the setting.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "percent": "{value}%",
+  "@percent": {
+    "description": "A share of the usual size or speed, in the bubble of a slider.",
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "dayAndMonth": "{date}",
+  "@dayAndMonth": {
+    "description": "A day in short, such as 18 Dec.",
+    "placeholders": {
+      "date": {
+        "type": "DateTime",
+        "format": "d MMM",
+        "isCustomDateFormat": "true"
+      }
+    }
+  },
+  "dayAndTime": "{date} {time}",
+  "@dayAndTime": {
+    "description": "A day and a time, such as 18 Dec 14:00. {time} follows the clock setting.",
+    "placeholders": {
+      "date": {
+        "type": "DateTime",
+        "format": "d MMM",
+        "isCustomDateFormat": "true"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsLook": "Look",
+  "@settingsLook": {
+    "description": "Part of Settings: theme, colors, text size."
+  },
+  "settingsStart": "Start and alerts",
+  "@settingsStart": {
+    "description": "Part of Settings: starting with Windows, notifications."
+  },
+  "settingsPrivacy": "Privacy and history",
+  "@settingsPrivacy": {
+    "description": "Part of Settings: what Pulse keeps."
+  },
+  "settingsUpdates": "Updates",
+  "@settingsUpdates": {
+    "description": "Part of Settings."
+  },
+  "settingsAdvanced": "Advanced",
+  "@settingsAdvanced": {
+    "description": "Part of Settings: files and the log."
+  },
+  "lookTitle": "{theme}, {color}, {size} text.",
+  "@lookTitle": {
+    "description": "Headline: what is set, such as \"Dark, lime, normal text.\"",
+    "placeholders": {
+      "theme": {
+        "type": "String"
+      },
+      "color": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "lookDetail": "How Pulse looks on this PC.",
+  "@lookDetail": {
+    "description": "Below the headline."
+  },
+  "lookReset": "Reset the look",
+  "@lookReset": {
+    "description": "Button."
+  },
+  "languageGroup": "Language",
+  "@languageGroup": {
+    "description": "Heading."
+  },
+  "languageTitle": "App language",
+  "@languageTitle": {
     "description": "Setting."
   },
-  "compactNote": "Slightly denser typography",
-  "@compactNote": {
+  "languageNote": "Not every page is translated yet, the rest is in English. What Windows itself writes stays in its own language.",
+  "@languageNote": {
     "description": "Below the setting."
+  },
+  "languageSystem": "Same as Windows",
+  "@languageSystem": {
+    "description": "Choice: the display language of Windows."
+  },
+  "themeGroup": "Theme",
+  "@themeGroup": {
+    "description": "Heading."
+  },
+  "themeSystem": "Same as Windows",
+  "@themeSystem": {
+    "description": "Name of a theme: light or dark as Windows."
+  },
+  "themeLight": "Light",
+  "@themeLight": {
+    "description": "Name of a theme."
+  },
+  "themeDark": "Dark",
+  "@themeDark": {
+    "description": "Name of a theme."
+  },
+  "colorGroup": "Color",
+  "@colorGroup": {
+    "description": "Heading above the accent colors."
+  },
+  "accentCustom": "Your own",
+  "@accentCustom": {
+    "description": "Accent color the user enters."
+  },
+  "accentCustomInSentence": "your own color",
+  "@accentCustomInSentence": {
+    "description": "In the headline, in place of the name of an accent color."
+  },
+  "accentDigits": "Six digits, as other programs write colors.",
+  "@accentDigits": {
+    "description": "Beside the field for a hex color."
   },
   "textSizeTitle": "Text size",
   "@textSizeTitle": {
     "description": "Setting."
   },
-  "animationsTitle": "Animations",
-  "@animationsTitle": {
-    "description": "Setting."
+  "textSmall": "Small",
+  "@textSmall": {
+    "description": "Text size. Also in the headline, in small letters."
   },
-  "animationsNote": "Motion for panels and transitions",
-  "@animationsNote": {
+  "textNormal": "Normal",
+  "@textNormal": {
+    "description": "Text size. Also in the headline, in small letters."
+  },
+  "textLarge": "Large",
+  "@textLarge": {
+    "description": "Text size. Also in the headline, in small letters."
+  },
+  "textVeryLarge": "Very large",
+  "@textVeryLarge": {
+    "description": "Text size. Also in the headline, in small letters."
+  },
+  "closerRowsTitle": "Closer rows",
+  "@closerRowsTitle": {
+    "description": "Setting: less space between the rows of lists."
+  },
+  "closerRowsNote": "Shows more lines at once",
+  "@closerRowsNote": {
     "description": "Below the setting."
   },
-  "animationsBatteryNote": "Disabled while Performance mode is Battery",
-  "@animationsBatteryNote": {
-    "description": "Below the setting while it cannot be changed."
+  "movementTitle": "Movement",
+  "@movementTitle": {
+    "description": "Setting: animations."
   },
-  "animationSpeedTitle": "Animation speed",
-  "@animationSpeedTitle": {
-    "description": "Setting."
-  },
-  "trayGroup": "Tray",
-  "@trayGroup": {
-    "description": "Heading of a group of settings: the icons next to the clock."
-  },
-  "trayIntro": "Background Mode keeps Pulse running in the system tray so it can monitor your system and notify you about critical conditions even when the main window is closed.",
-  "@trayIntro": {
-    "description": "Explains the group."
-  },
-  "backgroundModeTitle": "Background Mode",
-  "@backgroundModeTitle": {
-    "description": "Setting."
-  },
-  "backgroundModeNote": "Keep Pulse running in the system tray when the window is closed.",
-  "@backgroundModeNote": {
+  "movementNote": "Panels slide and charts glide",
+  "@movementNote": {
     "description": "Below the setting."
   },
-  "startWithWindowsTitle": "Start Pulse with Windows",
-  "@startWithWindowsTitle": {
+  "speedTitle": "Speed of movement",
+  "@speedTitle": {
     "description": "Setting."
   },
-  "startWithWindowsNote": "Launch Pulse in the background when Windows starts (user session only).",
-  "@startWithWindowsNote": {
-    "description": "Below the setting."
+  "speedSlower": "Slower",
+  "@speedSlower": {
+    "description": "Speed of animations."
   },
-  "trayServiceNote": "PulseService continues to run independently. Exiting Pulse only closes the desktop application.",
-  "@trayServiceNote": {
-    "description": "Below the group."
+  "speedNormal": "Normal",
+  "@speedNormal": {
+    "description": "Speed of animations."
   },
-  "notificationsGroup": "Notifications",
-  "@notificationsGroup": {
-    "description": "Heading of a group of settings."
+  "speedFaster": "Faster",
+  "@speedFaster": {
+    "description": "Speed of animations."
   },
-  "notificationsTitle": "System Notifications",
-  "@notificationsTitle": {
-    "description": "Setting."
+  "unitsGroup": "Times and sizes",
+  "@unitsGroup": {
+    "description": "Heading."
   },
-  "notificationsNote": "Allow Pulse to notify you when critical system conditions are detected.",
-  "@notificationsNote": {
-    "description": "Below the setting."
+  "clockTitle": "Clock",
+  "@clockTitle": {
+    "description": "Setting: 24 or 12 hours."
   },
-  "cooldownTitle": "Notification cooldown",
-  "@cooldownTitle": {
-    "description": "Setting."
+  "clock24": "24 hours",
+  "@clock24": {
+    "description": "Choice."
   },
-  "cooldownNote": "{count} min between repeats for the same alert",
-  "@cooldownNote": {
-    "description": "Below the setting.",
+  "clock12": "12 hours",
+  "@clock12": {
+    "description": "Choice."
+  },
+  "clockExample": "Such as {time}",
+  "@clockExample": {
+    "description": "Below the setting. {time} is 21:24 in the chosen form.",
     "placeholders": {
-      "count": {
-        "type": "int"
+      "time": {
+        "type": "String"
       }
     }
-  },
-  "unitsGroup": "Units",
-  "@unitsGroup": {
-    "description": "Heading of a group of settings."
-  },
-  "byteUnitsTitle": "Byte units",
-  "@byteUnitsTitle": {
-    "description": "Setting."
-  },
-  "byteUnitsBinary": "Binary (KiB / MiB, base 1024)",
-  "@byteUnitsBinary": {
-    "description": "Current choice."
-  },
-  "byteUnitsDecimal": "Decimal (KB / MB, base 1000)",
-  "@byteUnitsDecimal": {
-    "description": "Current choice."
   },
   "temperatureTitle": "Temperature",
   "@temperatureTitle": {
     "description": "Setting."
   },
-  "temperatureCelsius": "Celsius (°C)",
+  "temperatureCelsius": "Celsius",
   "@temperatureCelsius": {
-    "description": "Current choice."
+    "description": "Below the setting."
   },
-  "temperatureFahrenheit": "Fahrenheit (°F)",
+  "temperatureFahrenheit": "Fahrenheit",
   "@temperatureFahrenheit": {
-    "description": "Current choice."
+    "description": "Below the setting."
   },
-  "clockTitle": "Clock format",
-  "@clockTitle": {
+  "sizesTitle": "Sizes",
+  "@sizesTitle": {
+    "description": "Setting: how the sizes of files are counted."
+  },
+  "sizesBinaryNote": "1 KiB is 1,024 bytes, as Windows counts",
+  "@sizesBinaryNote": {
+    "description": "Below the setting."
+  },
+  "sizesDecimalNote": "1 KB is 1,000 bytes, as drives are sold",
+  "@sizesDecimalNote": {
+    "description": "Below the setting."
+  },
+  "sizesBinary": "By 1,024",
+  "@sizesBinary": {
+    "description": "Choice."
+  },
+  "sizesDecimal": "By 1,000",
+  "@sizesDecimal": {
+    "description": "Choice."
+  },
+  "previewLabel": "An example of the Timeline in this look",
+  "@previewLabel": {
+    "description": "For screen readers: the example beside the settings."
+  },
+  "previewNote": "Changes show here at once",
+  "@previewNote": {
+    "description": "Above the example."
+  },
+  "previewTitle": "Discord crashed at {time}.",
+  "@previewTitle": {
+    "description": "Headline in the example.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "previewDetail": "blender was using most of the graphics card.",
+  "@previewDetail": {
+    "description": "Below the headline in the example. blender is an app."
+  },
+  "previewUpdate": "Windows Update installed",
+  "@previewUpdate": {
+    "description": "Event in the example."
+  },
+  "previewDns": "A website name could not be found in time",
+  "@previewDns": {
+    "description": "Event in the example."
+  },
+  "previewCrash": "Discord crashed",
+  "@previewCrash": {
+    "description": "Event in the example."
+  },
+  "previewDriver": "The display driver recovered",
+  "@previewDriver": {
+    "description": "Event in the example."
+  },
+  "previewBack": "Back to now",
+  "@previewBack": {
+    "description": "Button in the example."
+  },
+  "startStaysTitle": "Pulse stays when you close its window.",
+  "@startStaysTitle": {
+    "description": "Headline."
+  },
+  "startEndsTitle": "Pulse ends when you close its window.",
+  "@startEndsTitle": {
+    "description": "Headline."
+  },
+  "startStaysDetail": "You find it beside the clock of Windows.",
+  "@startStaysDetail": {
+    "description": "Below the headline."
+  },
+  "startEndsDetail": "Its service goes on watching Windows either way.",
+  "@startEndsDetail": {
+    "description": "Below the headline."
+  },
+  "startGroup": "Start",
+  "@startGroup": {
+    "description": "Heading."
+  },
+  "stayTitle": "Stay when the window is closed",
+  "@stayTitle": {
     "description": "Setting."
   },
-  "clock24": "24-hour",
-  "@clock24": {
-    "description": "Current choice."
+  "stayNote": "Pulse keeps an icon beside the clock and can still tell you when something is wrong.",
+  "@stayNote": {
+    "description": "Below the setting."
   },
-  "clock12": "12-hour",
-  "@clock12": {
-    "description": "Current choice."
-  },
-  "sampleRateTitle": "Sample rate",
-  "@sampleRateTitle": {
-    "description": "Information in the settings."
-  },
-  "sampleRateNote": "Health metrics refresh ~1 Hz from PulseService",
-  "@sampleRateNote": {
-    "description": "Below the information."
-  },
-  "bufferGroup": "Buffer",
-  "@bufferGroup": {
-    "description": "Heading of a group of settings: events kept in memory."
-  },
-  "maxEventsTitle": "Maximum stored events",
-  "@maxEventsTitle": {
+  "startWithWindowsTitle": "Start with Windows",
+  "@startWithWindowsTitle": {
     "description": "Setting."
   },
-  "maxEventsNote": "{count} in memory · higher limits use more RAM",
-  "@maxEventsNote": {
-    "description": "Below the setting.",
+  "startWithWindowsNote": "When you sign in, without opening its window.",
+  "@startWithWindowsNote": {
+    "description": "Below the setting."
+  },
+  "welcomeTitle": "Welcome screen",
+  "@welcomeTitle": {
+    "description": "Setting."
+  },
+  "welcomeNote": "What Pulse shows when it starts for the first time.",
+  "@welcomeNote": {
+    "description": "Below the setting."
+  },
+  "welcomeAction": "Show it again",
+  "@welcomeAction": {
+    "description": "Button for the welcome screen."
+  },
+  "alertsGroup": "Alerts",
+  "@alertsGroup": {
+    "description": "Heading."
+  },
+  "alertsTitle": "Tell me when something is wrong",
+  "@alertsTitle": {
+    "description": "Setting."
+  },
+  "alertsNote": "As a notification of Windows. Nothing is sent anywhere.",
+  "@alertsNote": {
+    "description": "Below the setting."
+  },
+  "alertsPausedTitle": "Alerts are paused",
+  "@alertsPausedTitle": {
+    "description": "Shown while alerts are paused."
+  },
+  "alertsPausedNote": "You paused them from the icon beside the clock.",
+  "@alertsPausedNote": {
+    "description": "Below the line about paused alerts."
+  },
+  "alertsPausedAction": "Go on",
+  "@alertsPausedAction": {
+    "description": "Button that ends the pause of the alerts."
+  },
+  "alertsWaitTitle": "Wait before telling the same again",
+  "@alertsWaitTitle": {
+    "description": "Setting."
+  },
+  "alertsWaitNote": "Minutes between two alerts about one thing.",
+  "@alertsWaitNote": {
+    "description": "Below the setting. The choices are numbers."
+  },
+  "alertsAboutGroup": "What Pulse tells you about",
+  "@alertsAboutGroup": {
+    "description": "Heading above the causes of alerts."
+  },
+  "alertsProcessor": "Processor",
+  "@alertsProcessor": {
+    "description": "Cause of alerts."
+  },
+  "alertsCritical": "Critical events",
+  "@alertsCritical": {
+    "description": "Cause of alerts."
+  },
+  "alertsCriticalNote": "What Windows itself calls critical, except events you hid",
+  "@alertsCriticalNote": {
+    "description": "Below the cause."
+  },
+  "alertsCriticalOffNote": "Not now, because new events do not come in by themselves. You turned that off for the Timeline.",
+  "@alertsCriticalOffNote": {
+    "description": "Below the cause."
+  },
+  "alertsLimitNote": "At {percent}% or more for {seconds} seconds",
+  "@alertsLimitNote": {
+    "description": "Below the cause: when it leads to an alert.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "alertsTurnOn": "Turn alerts on",
+  "@alertsTurnOn": {
+    "description": "Link."
+  },
+  "timelineTitle": "The Timeline holds the newest {count} events.",
+  "@timelineTitle": {
+    "description": "Headline.",
     "placeholders": {
       "count": {
         "type": "int",
         "format": "decimalPattern"
       }
     }
+  },
+  "timelineTitleOff": "New events do not come in by themselves.",
+  "@timelineTitleOff": {
+    "description": "Headline while live events are off."
+  },
+  "timelineDetail": "They are copies. Windows keeps its own, so nothing is lost when they go.",
+  "@timelineDetail": {
+    "description": "Below the headline."
+  },
+  "eventsGroup": "Events",
+  "@eventsGroup": {
+    "description": "Heading."
+  },
+  "liveTitle": "Show new events as they happen",
+  "@liveTitle": {
+    "description": "Setting."
+  },
+  "liveNote": "Without this, they come with Refresh in the Timeline, and no alert tells you about a critical one.",
+  "@liveNote": {
+    "description": "Below the setting. Refresh is a button of the Timeline, which is not translated yet."
+  },
+  "followTitle": "Follow the newest",
+  "@followTitle": {
+    "description": "Setting."
+  },
+  "followNote": "The list moves up by itself when an event comes in.",
+  "@followNote": {
+    "description": "Below the setting."
+  },
+  "amountTitle": "How many events",
+  "@amountTitle": {
+    "description": "Setting: how many events the Timeline holds."
+  },
+  "amountNote": "More of them need more memory.",
+  "@amountNote": {
+    "description": "Below the setting."
   },
   "eventCount": "{count}",
   "@eventCount": {
@@ -651,12 +729,12 @@
       }
     }
   },
-  "snapshotTitle": "Startup snapshot size",
-  "@snapshotTitle": {
-    "description": "Setting."
+  "atStartTitle": "Loaded at the start",
+  "@atStartTitle": {
+    "description": "Setting: how many events are loaded when Pulse starts."
   },
-  "snapshotNote": "{count, plural, =1{1 event on connect} other{{count} events on connect}}",
-  "@snapshotNote": {
+  "atStartNote": "The newest {count} events",
+  "@atStartNote": {
     "description": "Below the setting.",
     "placeholders": {
       "count": {
@@ -665,197 +743,312 @@
       }
     }
   },
-  "autoScrollTitle": "Auto-scroll",
-  "@autoScrollTitle": {
-    "description": "Setting."
+  "atStartSlider": "Events loaded at the start",
+  "@atStartSlider": {
+    "description": "For screen readers: name of the slider."
   },
-  "autoScrollNote": "Keep Timeline pinned to newest events",
-  "@autoScrollNote": {
-    "description": "Below the setting."
-  },
-  "liveMonitoringTitle": "Live Monitoring",
-  "@liveMonitoringTitle": {
-    "description": "Setting."
-  },
-  "liveMonitoringNote": "Receive pushed Event Log updates",
-  "@liveMonitoringNote": {
-    "description": "Below the setting."
-  },
-  "hiddenGroup": "Hidden events",
+  "hiddenGroup": "Events you hid",
   "@hiddenGroup": {
-    "description": "Heading of a group of settings."
+    "description": "Heading."
   },
-  "hiddenEmptyTitle": "No hidden events",
-  "@hiddenEmptyTitle": {
-    "description": "Shown while no event type is hidden."
+  "hiddenNone": "None",
+  "@hiddenNone": {
+    "description": "Shown when no events are hidden."
   },
-  "hiddenEmptyNote": "To hide events you expect, open one in the Timeline and choose “Hide events like this”. They stay in reports and exports.",
-  "@hiddenEmptyNote": {
-    "description": "The name in quotes is a button on the Timeline: use the text the button has there."
+  "hiddenNoneNote": "To hide events you expect, open one in the Timeline and choose “Hide events like this”. They stay in reports.",
+  "@hiddenNoneNote": {
+    "description": "Shown when no events are hidden. The words in quotes are on the Timeline, which is not translated yet."
   },
-  "hiddenShowAgain": "Show again",
-  "@hiddenShowAgain": {
-    "description": "Button: stop hiding an event type."
-  },
-  "eventId": "Event ID {id}",
-  "@eventId": {
-    "description": "Event number as in Event Viewer.",
+  "hiddenSource": "{provider}, event {id}",
+  "@hiddenSource": {
+    "description": "Below the title of a hidden event.",
     "placeholders": {
+      "provider": {
+        "type": "String"
+      },
       "id": {
         "type": "int"
       }
     }
   },
-  "loggingGroup": "Logging",
-  "@loggingGroup": {
-    "description": "Heading of a group of settings: the log Pulse writes about itself."
+  "hiddenShowAgain": "Show again",
+  "@hiddenShowAgain": {
+    "description": "Button for a hidden event."
   },
-  "debugLoggingTitle": "Enable debug logging",
-  "@debugLoggingTitle": {
-    "description": "Setting."
+  "privacyTitle": "Nothing leaves this PC.",
+  "@privacyTitle": {
+    "description": "Headline."
   },
-  "debugLoggingNote": "Verbose AppLogger lines (local only)",
-  "@debugLoggingNote": {
-    "description": "Below the setting."
+  "privacyDetail": "No account, no tracking. This is everything Pulse keeps, and for how long.",
+  "@privacyDetail": {
+    "description": "Below the headline."
   },
-  "advancedTitle": "Show advanced diagnostics",
-  "@advancedTitle": {
-    "description": "Setting."
+  "keptNow": "Now",
+  "@keptNow": {
+    "description": "Mark on a line of days."
   },
-  "advancedNote": "Show identity, IPC throughput, reconnect history, and developer tools on Diagnostics",
-  "@advancedNote": {
-    "description": "Below the setting."
+  "keptLater": "Later",
+  "@keptLater": {
+    "description": "On a line of days, after the mark for now."
   },
-  "exportLogsTitle": "Export logs",
-  "@exportLogsTitle": {
-    "description": "Setting."
+  "keptHistory": "Recorded history",
+  "@keptHistory": {
+    "description": "Something Pulse keeps."
   },
-  "exportLogsNoteDefault": "Write recent app log lines to Downloads/Pulse",
-  "@exportLogsNoteDefault": {
-    "description": "Below the setting."
+  "keptNothing": "Nothing yet",
+  "@keptNothing": {
+    "description": "Amount of recorded history."
   },
-  "exportLogsNoteCustom": "Write recent app log lines to the export directory",
-  "@exportLogsNoteCustom": {
-    "description": "Below the setting when the user chose a folder."
+  "keptHistorySwitch": "Record how busy this PC is",
+  "@keptHistorySwitch": {
+    "description": "For screen readers: name of the switch."
   },
-  "resetCountersTitle": "Reset diagnostics",
-  "@resetCountersTitle": {
-    "description": "Setting."
+  "keptServiceTooOld": "PulseService is older than this version of Pulse. Update or reinstall Pulse so both match.",
+  "@keptServiceTooOld": {
+    "description": "Below the recorded history."
   },
-  "resetCountersNote": "Clear client ping / message counters",
-  "@resetCountersNote": {
-    "description": "Below the setting."
+  "keptNotConnected": "PulseService is not connected.",
+  "@keptNotConnected": {
+    "description": "Below the recorded history."
   },
-  "resetCountersDone": "Diagnostics counters reset",
-  "@resetCountersDone": {
-    "description": "Short message."
+  "keptHistoryOff": "Off for everyone who uses this PC.",
+  "@keptHistoryOff": {
+    "description": "Below the recorded history."
   },
-  "performanceGroup": "Mode",
-  "@performanceGroup": {
-    "description": "Heading of a group of settings."
-  },
-  "performanceTitle": "Performance mode",
-  "@performanceTitle": {
-    "description": "Setting."
-  },
-  "performanceBalanced": "Balanced",
-  "@performanceBalanced": {
-    "description": "Choice."
-  },
-  "performancePerformance": "Performance",
-  "@performancePerformance": {
-    "description": "Choice."
-  },
-  "performanceBattery": "Battery",
-  "@performanceBattery": {
-    "description": "Choice."
-  },
-  "performanceBalancedNote": "Balanced defaults for everyday use",
-  "@performanceBalancedNote": {
-    "description": "Below the setting."
-  },
-  "performancePerformanceNote": "Preference stored for future refresh/history tuning; UI same as Balanced today",
-  "@performancePerformanceNote": {
-    "description": "Below the setting."
-  },
-  "performanceBatteryNote": "Disables animations (same as turning Animations off)",
-  "@performanceBatteryNote": {
-    "description": "Below the setting."
-  },
-  "localFirstTitle": "Local-first",
-  "@localFirstTitle": {
-    "description": "Heading of a group and name of a promise: data stays on this PC."
-  },
-  "localFirstNote": "All observation data stays on this PC",
-  "@localFirstNote": {
-    "description": "Below the promise."
-  },
-  "noTelemetryTitle": "No telemetry",
-  "@noTelemetryTitle": {
-    "description": "A promise."
-  },
-  "noTelemetryNote": "Pulse does not send analytics or crash reports",
-  "@noTelemetryNote": {
-    "description": "Below the promise."
-  },
-  "maskTitle": "Mask personal details in exports",
-  "@maskTitle": {
-    "description": "Setting."
-  },
-  "maskNote": "Hide user and computer names, account SIDs, IP and MAC addresses and serial numbers in reports and exports. Some names can remain, so look through a file before you share it",
-  "@maskNote": {
-    "description": "Below the setting. The warning at the end must stay."
-  },
-  "clearHistoryTitle": "Clear local history",
-  "@clearHistoryTitle": {
-    "description": "Setting."
-  },
-  "clearHistoryNote": "Remove Timeline events from this session",
-  "@clearHistoryNote": {
-    "description": "Below the setting."
-  },
-  "clearHistoryConfirmTitle": "Clear local history?",
-  "@clearHistoryConfirmTitle": {
-    "description": "Title of a question."
-  },
-  "clearHistoryConfirmBody": "This clears the in-memory Timeline. It does not modify Windows Event Logs.",
-  "@clearHistoryConfirmBody": {
-    "description": "Text of a question."
-  },
-  "resetAllTitle": "Reset all settings",
-  "@resetAllTitle": {
-    "description": "Setting."
-  },
-  "resetAllNote": "Restore defaults and clear preferences",
-  "@resetAllNote": {
-    "description": "Below the setting."
-  },
-  "resetAllConfirmTitle": "Reset all settings?",
-  "@resetAllConfirmTitle": {
-    "description": "Title of a question."
-  },
-  "resetAllConfirmBody": "Timeline preferences and interface options return to defaults. A saved LM Studio API key is removed.",
-  "@resetAllConfirmBody": {
-    "description": "Text of a question."
-  },
-  "assistantLocalTitle": "This PC only",
-  "@assistantLocalTitle": {
-    "description": "A promise."
-  },
-  "assistantLocalNote": "The Assistant talks only to a local AI on 127.0.0.1. Other computers and cloud services are not supported.",
-  "@assistantLocalNote": {
-    "description": "Below the promise."
-  },
-  "assistantPortTitle": "{runtime} port",
-  "@assistantPortTitle": {
-    "description": "Setting. {runtime} is Ollama or LM Studio.",
+  "keptHistoryNote": "How busy this PC is and which apps use the most, once a minute for {days} days",
+  "@keptHistoryNote": {
+    "description": "Below the recorded history.",
     "placeholders": {
-      "runtime": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteHistoryTitle": "Delete the history?",
+  "@deleteHistoryTitle": {
+    "description": "Title of a question."
+  },
+  "deleteHistoryBody": "The recorded values and apps of the last days are deleted for everyone who uses this PC. This cannot be undone. Windows keeps its own Event Logs.",
+  "@deleteHistoryBody": {
+    "description": "Text of the question."
+  },
+  "deleteHistoryDone": "History deleted.",
+  "@deleteHistoryDone": {
+    "description": "Confirmation."
+  },
+  "keptTimelineNote": "Copies of Windows events, until you close Pulse",
+  "@keptTimelineNote": {
+    "description": "Below the Timeline in the list of what Pulse keeps."
+  },
+  "keptInMemory": "In memory",
+  "@keptInMemory": {
+    "description": "Amount: only in memory, not on the drive."
+  },
+  "clearTimelineTitle": "Clear the Timeline?",
+  "@clearTimelineTitle": {
+    "description": "Title of a question."
+  },
+  "clearTimelineBody": "Pulse forgets the events it has loaded. Windows keeps its own Event Logs.",
+  "@clearTimelineBody": {
+    "description": "Text of the question."
+  },
+  "keptReports": "Reports you saved",
+  "@keptReports": {
+    "description": "Something Pulse keeps."
+  },
+  "keptReportsDownloads": "In your Downloads folder, until you delete them",
+  "@keptReportsDownloads": {
+    "description": "Below the saved reports."
+  },
+  "keptReportsFolder": "In the folder you chose, until you delete them",
+  "@keptReportsFolder": {
+    "description": "Below the saved reports."
+  },
+  "keptFiles": "{count, plural, =0{None yet} =1{1 file} other{{count} files}}",
+  "@keptFiles": {
+    "description": "How many files there are.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "keptLog": "The log of Pulse",
+  "@keptLog": {
+    "description": "Something Pulse keeps."
+  },
+  "keptLogNote": "What Pulse did, to find faults. Deleted after {days} days",
+  "@keptLogNote": {
+    "description": "Below the log.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "keptLogFiles": "Log files",
+  "@keptLogFiles": {
+    "description": "Amount of the log."
+  },
+  "keptSettingsNote": "Your choices on these pages, and what you marked or hid in the Timeline",
+  "@keptSettingsNote": {
+    "description": "Below the settings in the list of what Pulse keeps."
+  },
+  "openFolder": "Open folder",
+  "@openFolder": {
+    "description": "Button."
+  },
+  "openFolderFailed": "Windows could not open {path}.",
+  "@openFolderFailed": {
+    "description": "Error.",
+    "placeholders": {
+      "path": {
         "type": "String"
       }
     }
   },
-  "assistantPortNote": "Default {port}",
+  "neverGroup": "The history never holds",
+  "@neverGroup": {
+    "description": "Heading above three things Pulse does not record."
+  },
+  "neverWindows": "Titles of your windows",
+  "@neverWindows": {
+    "description": "Something Pulse does not record."
+  },
+  "neverFiles": "Names of your files",
+  "@neverFiles": {
+    "description": "Something Pulse does not record."
+  },
+  "neverWebsites": "Websites you visit",
+  "@neverWebsites": {
+    "description": "Something Pulse does not record."
+  },
+  "neverNote": "It is one for everyone who uses this PC. Others see only the sum of your apps, not their names. An administrator can read every file on a PC.",
+  "@neverNote": {
+    "description": "Below the list. \"It\" is the history."
+  },
+  "outGroup": "What could go out, and only if you want it",
+  "@outGroup": {
+    "description": "Heading."
+  },
+  "maskTitle": "Hide personal details in reports",
+  "@maskTitle": {
+    "description": "Setting."
+  },
+  "maskNote": "Names of people and PCs, addresses and serial numbers. Some can remain, so look through a file before you share it.",
+  "@maskNote": {
+    "description": "Below the setting."
+  },
+  "outAssistantNote": "Talks only to an AI on this PC, at 127.0.0.1.",
+  "@outAssistantNote": {
+    "description": "Below the name of the Assistant."
+  },
+  "outAlways": "Always",
+  "@outAlways": {
+    "description": "Beside a lock: this cannot be changed."
+  },
+  "recordingOffTitle": "Turn off the history?",
+  "@recordingOffTitle": {
+    "description": "Title of a question."
+  },
+  "recordingOffBody": "Pulse stops recording how busy this PC is, for everyone who uses it. Live values and events stay as they are.\n\nWhat should happen to what is recorded already?",
+  "@recordingOffBody": {
+    "description": "Text of the question."
+  },
+  "recordingOffKeep": "Turn off, keep it for now",
+  "@recordingOffKeep": {
+    "description": "Button."
+  },
+  "recordingOffDelete": "Turn off and delete",
+  "@recordingOffDelete": {
+    "description": "Button."
+  },
+  "recordingOffDone": "History is off.",
+  "@recordingOffDone": {
+    "description": "Confirmation."
+  },
+  "recordingOffDeleted": "History is off and deleted.",
+  "@recordingOffDeleted": {
+    "description": "Confirmation."
+  },
+  "assistantAnswersTitle": "{model} answers your questions.",
+  "@assistantAnswersTitle": {
+    "description": "Headline. {model} is the name of an AI model.",
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantAnswersDetail": "It runs in {program} on this PC, so nothing leaves it.",
+  "@assistantAnswersDetail": {
+    "description": "Below the headline. {program} is Ollama or LM Studio.",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantLookingTitle": "Looking for an AI on this PC.",
+  "@assistantLookingTitle": {
+    "description": "Headline."
+  },
+  "assistantLookingDetail": "Pulse asks Ollama and LM Studio, nowhere else.",
+  "@assistantLookingDetail": {
+    "description": "Below the headline."
+  },
+  "assistantChooseTitle": "Which model should answer?",
+  "@assistantChooseTitle": {
+    "description": "Headline."
+  },
+  "assistantChooseDetail": "These were found on this PC. You can change it at any time.",
+  "@assistantChooseDetail": {
+    "description": "Below the headline."
+  },
+  "assistantNoModelTitle": "{program} has no model yet.",
+  "@assistantNoModelTitle": {
+    "description": "Headline. {program} is Ollama or LM Studio.",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantAnyProgram": "The AI program",
+  "@assistantAnyProgram": {
+    "description": "In place of Ollama or LM Studio when it is not known which."
+  },
+  "assistantNoModelDetail": "It runs on this PC, but needs a model to answer.",
+  "@assistantNoModelDetail": {
+    "description": "Below the headline."
+  },
+  "assistantNoneTitle": "No AI was found on this PC.",
+  "@assistantNoneTitle": {
+    "description": "Headline."
+  },
+  "assistantNoneDetail": "With one, you can ask about this PC in your own words. It runs here, so nothing leaves the PC.",
+  "@assistantNoneDetail": {
+    "description": "Below the headline."
+  },
+  "assistantLookAgain": "Look again",
+  "@assistantLookAgain": {
+    "description": "Button: look for an AI on this PC again."
+  },
+  "assistantWhereGroup": "Where Pulse finds it",
+  "@assistantWhereGroup": {
+    "description": "Heading."
+  },
+  "assistantPortTitle": "{program} port",
+  "@assistantPortTitle": {
+    "description": "Setting. {program} is Ollama or LM Studio.",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantPortNote": "Usually {port}",
   "@assistantPortNote": {
     "description": "Below the setting.",
     "placeholders": {
@@ -866,7 +1059,7 @@
   },
   "assistantPortInvalid": "Enter a port from {min} to {max}.",
   "@assistantPortInvalid": {
-    "description": "Message when the port is not valid.",
+    "description": "Error.",
     "placeholders": {
       "min": {
         "type": "int"
@@ -876,216 +1069,340 @@
       }
     }
   },
-  "assistantPortSaved": "Port saved",
-  "@assistantPortSaved": {
-    "description": "Short message."
+  "assistantLookedGroup": "Where Pulse looked",
+  "@assistantLookedGroup": {
+    "description": "Heading above what each program answered."
+  },
+  "assistantLocalNote": "Always 127.0.0.1, which is this PC. Other computers and cloud services cannot be set.",
+  "@assistantLocalNote": {
+    "description": "Below the list."
   },
   "assistantKeyTitle": "LM Studio API key",
   "@assistantKeyTitle": {
-    "description": "Setting."
+    "description": "Setting and title of a dialog."
   },
-  "assistantKeySavedNote": "Saved in Windows Credential Manager. Never written to settings, logs or exports.",
+  "assistantKeySavedNote": "Saved in Windows Credential Manager. Never written to settings, logs or reports.",
   "@assistantKeySavedNote": {
-    "description": "Below the setting. Use the name Credential Manager has in Windows."
+    "description": "Below the setting."
   },
-  "assistantKeyMissingNote": "Only needed when \"Require API key\" is on in LM Studio. Kept in Windows Credential Manager.",
+  "assistantKeyMissingNote": "Only needed when “Require API key” is on in LM Studio. Windows Credential Manager keeps it.",
   "@assistantKeyMissingNote": {
-    "description": "Below the setting. \"Require API key\" is a name in LM Studio."
+    "description": "Below the setting. The words in quotes are a setting of LM Studio."
   },
-  "assistantKeyHint": "Paste the key from LM Studio → Developer",
+  "assistantKeyHint": "Paste the key from LM Studio, Developer",
   "@assistantKeyHint": {
-    "description": "Text in an empty field."
+    "description": "In the empty field."
   },
   "assistantKeyAdd": "Add key",
   "@assistantKeyAdd": {
     "description": "Button."
   },
-  "assistantKeySaved": "API key saved",
+  "assistantKeySaved": "Key saved.",
   "@assistantKeySaved": {
-    "description": "Short message."
+    "description": "Confirmation."
   },
-  "assistantKeyRemoved": "API key removed",
+  "assistantKeyRemoved": "Key removed.",
   "@assistantKeyRemoved": {
-    "description": "Short message."
+    "description": "Confirmation."
   },
-  "assistantKeySaveFailed": "Windows could not save the key. Details are in the Pulse log.",
+  "assistantKeySaveFailed": "Windows could not save the key. Details are in the log of Pulse.",
   "@assistantKeySaveFailed": {
-    "description": "Message."
+    "description": "Error."
   },
-  "assistantKeyRemoveFailed": "Windows could not remove the key. Details are in the Pulse log.",
+  "assistantKeyRemoveFailed": "Windows could not remove the key. Details are in the log of Pulse.",
   "@assistantKeyRemoveFailed": {
-    "description": "Message."
+    "description": "Error."
   },
-  "updateCheckTitle": "Check for updates",
-  "@updateCheckTitle": {
-    "description": "Setting."
+  "updateYouHaveTitle": "You have Pulse {version}.",
+  "@updateYouHaveTitle": {
+    "description": "Headline.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
   },
-  "updateAvailableTitle": "Update available",
+  "updateStoreDetail": "The Microsoft Store keeps it up to date.",
+  "@updateStoreDetail": {
+    "description": "Below the headline."
+  },
+  "updateUnknownDetail": "Pulse does not know yet whether there is a newer one.",
+  "@updateUnknownDetail": {
+    "description": "Below the headline."
+  },
+  "updateCheckingTitle": "Looking for a newer Pulse.",
+  "@updateCheckingTitle": {
+    "description": "Headline."
+  },
+  "updateCheckingDetail": "You have {version}.",
+  "@updateCheckingDetail": {
+    "description": "Below the headline.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateNewestTitle": "Pulse {version} is the newest.",
+  "@updateNewestTitle": {
+    "description": "Headline.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateNewestDetail": "There is nothing to update.",
+  "@updateNewestDetail": {
+    "description": "Below the headline."
+  },
+  "updateAvailableTitle": "Pulse {version} is out.",
   "@updateAvailableTitle": {
-    "description": "Replaces the title while a newer version exists."
-  },
-  "updateIdle": "Ask GitHub whether a newer Pulse is out. Nothing is downloaded or installed, and nothing about this PC is sent.",
-  "@updateIdle": {
-    "description": "Below the setting."
-  },
-  "updateChecking": "Checking GitHub…",
-  "@updateChecking": {
-    "description": "Below the setting while checking."
-  },
-  "updateLatest": "You have the latest version ({version}).",
-  "@updateLatest": {
-    "description": "Below the setting.",
+    "description": "Headline.",
     "placeholders": {
       "version": {
         "type": "String"
       }
     }
   },
-  "updateAvailable": "Pulse {version} is available (you have {current}).",
-  "@updateAvailable": {
-    "description": "Below the setting.",
+  "updateAvailableDetail": "You have {version}. Its page says what is new and has the download.",
+  "@updateAvailableDetail": {
+    "description": "Below the headline. \"Its page\" is the page of the new version.",
     "placeholders": {
       "version": {
         "type": "String"
-      },
-      "current": {
-        "type": "String"
       }
     }
   },
-  "updateFailed": "The check failed.",
-  "@updateFailed": {
-    "description": "Below the setting."
+  "updateFailedDetail": "Pulse could not ask for the newest version.",
+  "@updateFailedDetail": {
+    "description": "Below the headline."
   },
-  "updateLastChecked": "Last checked {date}, {time}.",
-  "@updateLastChecked": {
-    "description": "Added after the state of the check. {time} follows the clock format setting.",
-    "placeholders": {
-      "date": {
-        "type": "DateTime",
-        "format": "yMMMd"
-      },
-      "time": {
-        "type": "String"
-      }
-    }
+  "updateGroup": "Newer versions",
+  "@updateGroup": {
+    "description": "Heading."
   },
-  "updateReleaseNotes": "Release notes",
-  "@updateReleaseNotes": {
-    "description": "Button that opens the release page in the browser."
+  "updateAskedTitle": "What is asked",
+  "@updateAskedTitle": {
+    "description": "Heading of a note."
   },
-  "updateBrowserFailed": "Could not open the browser. The release is at {url}",
+  "updateAskedNote": "GitHub, where Pulse is published, for the number of the newest version. Nothing about this PC is sent, and nothing is downloaded or installed.",
+  "@updateAskedNote": {
+    "description": "Below \"What is asked\"."
+  },
+  "updateAskedLast": "Asked last",
+  "@updateAskedLast": {
+    "description": "Before a day and a time."
+  },
+  "updateOpenPage": "Open its page",
+  "@updateOpenPage": {
+    "description": "Button: the page of the new version."
+  },
+  "updateBrowserFailed": "Windows could not open the browser. The page is {url}",
   "@updateBrowserFailed": {
-    "description": "Message.",
+    "description": "Error.",
     "placeholders": {
       "url": {
         "type": "String"
       }
     }
   },
-  "updateCheckAction": "Check",
-  "@updateCheckAction": {
-    "description": "Button."
+  "updateLookNow": "Look now",
+  "@updateLookNow": {
+    "description": "Button: look for a newer version."
   },
-  "updateAutomaticTitle": "Check automatically",
+  "updateAutomaticTitle": "Look for updates",
   "@updateAutomaticTitle": {
     "description": "Setting."
   },
-  "updateAutomaticNote": "Once a week, when Pulse starts. Off by default.",
+  "updateAutomaticNote": "Once a week, asks GitHub for the newest version. Off by default.",
   "@updateAutomaticNote": {
     "description": "Below the setting."
   },
-  "aboutGroup": "About",
+  "aboutGroup": "This Pulse",
   "@aboutGroup": {
-    "description": "Heading of a group."
+    "description": "Heading above versions."
   },
-  "aboutAppVersion": "{product} version",
-  "@aboutAppVersion": {
-    "description": "Information. {product} is Pulse Diagnostics.",
+  "aboutVersion": "Version",
+  "@aboutVersion": {
+    "description": "Before the version of Pulse."
+  },
+  "aboutBuilt": "Built on",
+  "@aboutBuilt": {
+    "description": "Before a date."
+  },
+  "aboutService": "Its service",
+  "@aboutService": {
+    "description": "Before the version of PulseService."
+  },
+  "aboutServiceOffline": "Not connected",
+  "@aboutServiceOffline": {
+    "description": "In place of the version of PulseService."
+  },
+  "aboutProtocol": "Protocol between them",
+  "@aboutProtocol": {
+    "description": "Before a version number: how the app and its service talk."
+  },
+  "aboutWindowsUnknown": "Known when the service answers",
+  "@aboutWindowsUnknown": {
+    "description": "In place of the version of Windows."
+  },
+  "aboutCopyAddress": "Copy the address of all versions",
+  "@aboutCopyAddress": {
+    "description": "Link."
+  },
+  "aboutAddressCopied": "Address copied.",
+  "@aboutAddressCopied": {
+    "description": "Confirmation."
+  },
+  "advancedTitle": "Files you save go to Downloads.",
+  "@advancedTitle": {
+    "description": "Headline."
+  },
+  "advancedTitleOwn": "Files you save go to your own folder.",
+  "@advancedTitleOwn": {
+    "description": "Headline."
+  },
+  "advancedDetail": "Into a folder named Pulse. You can choose another one.",
+  "@advancedDetail": {
+    "description": "Below the headline."
+  },
+  "filesGroup": "Files",
+  "@filesGroup": {
+    "description": "Heading."
+  },
+  "folderTitle": "Folder for reports and other files",
+  "@folderTitle": {
+    "description": "Setting."
+  },
+  "folderDefault": "Downloads, Pulse",
+  "@folderDefault": {
+    "description": "Below the setting: the folder Pulse in Downloads."
+  },
+  "folderUseDownloads": "Use Downloads",
+  "@folderUseDownloads": {
+    "description": "Link: back to the usual folder."
+  },
+  "folderChoose": "Save files here",
+  "@folderChoose": {
+    "description": "Button in the folder window of Windows."
+  },
+  "saveSettingsTitle": "Save your settings to a file",
+  "@saveSettingsTitle": {
+    "description": "Setting."
+  },
+  "saveSettingsNote": "To have them on another PC, or to come back to them.",
+  "@saveSettingsNote": {
+    "description": "Below the setting."
+  },
+  "loadSettingsTitle": "Load settings from a file",
+  "@loadSettingsTitle": {
+    "description": "Setting."
+  },
+  "loadSettingsNote": "Replaces what is set now.",
+  "@loadSettingsNote": {
+    "description": "Below the setting."
+  },
+  "loadSettingsAction": "Choose file",
+  "@loadSettingsAction": {
+    "description": "Button."
+  },
+  "loadSettingsFileType": "Settings of Pulse",
+  "@loadSettingsFileType": {
+    "description": "Kind of file in the file window of Windows."
+  },
+  "loadSettingsAskTitle": "Load these settings?",
+  "@loadSettingsAskTitle": {
+    "description": "Title of a question."
+  },
+  "loadSettingsAskBody": "{file} replaces what is set now.",
+  "@loadSettingsAskBody": {
+    "description": "Text of the question.",
     "placeholders": {
-      "product": {
+      "file": {
         "type": "String"
       }
     }
   },
-  "aboutBuildDate": "Build date",
-  "@aboutBuildDate": {
-    "description": "Information."
+  "loadSettingsDone": "Settings loaded.",
+  "@loadSettingsDone": {
+    "description": "Confirmation."
   },
-  "aboutServiceVersion": "Service version",
-  "@aboutServiceVersion": {
-    "description": "Information: version of PulseService."
+  "loadSettingsWrongFile": "{file} is not a settings file of Pulse. Nothing changed.",
+  "@loadSettingsWrongFile": {
+    "description": "Error.",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
   },
-  "aboutProtocolVersion": "Protocol version",
-  "@aboutProtocolVersion": {
-    "description": "Information: version of the connection between Pulse and PulseService."
-  },
-  "aboutWindowsVersion": "Windows version",
-  "@aboutWindowsVersion": {
-    "description": "Information."
-  },
-  "aboutWindowsLoading": "Loading from PulseService…",
-  "@aboutWindowsLoading": {
-    "description": "Shown until the Windows version is known."
-  },
-  "aboutWindowsOffline": "Unavailable — PulseService offline",
-  "@aboutWindowsOffline": {
-    "description": "Shown instead of the Windows version."
-  },
-  "aboutReleases": "Releases",
-  "@aboutReleases": {
-    "description": "Information: address of the release page."
-  },
-  "aboutCopyUrl": "Copy URL",
-  "@aboutCopyUrl": {
-    "description": "Tooltip."
-  },
-  "aboutUrlCopied": "Release URL copied",
-  "@aboutUrlCopied": {
-    "description": "Short message."
-  },
-  "settingsDataGroup": "Settings data",
-  "@settingsDataGroup": {
-    "description": "Heading of a group of settings."
-  },
-  "exportSettingsTitle": "Export settings",
-  "@exportSettingsTitle": {
-    "description": "Setting and command."
-  },
-  "exportSettingsNote": "Write JSON to Downloads/Pulse/settings-export.json",
-  "@exportSettingsNote": {
-    "description": "Below the setting."
-  },
-  "importSettingsTitle": "Restore from last export",
-  "@importSettingsTitle": {
+  "startOverTitle": "Start over",
+  "@startOverTitle": {
     "description": "Setting."
   },
-  "importSettingsNote": "Import Downloads/Pulse/settings-export.json",
-  "@importSettingsNote": {
+  "startOverNote": "Every setting goes back to how it was at first.",
+  "@startOverNote": {
     "description": "Below the setting."
   },
-  "importSettingsConfirmTitle": "Import settings?",
-  "@importSettingsConfirmTitle": {
+  "resetAllAction": "Reset all settings",
+  "@resetAllAction": {
+    "description": "Button."
+  },
+  "resetAllTitle": "Reset all settings?",
+  "@resetAllTitle": {
     "description": "Title of a question."
   },
-  "importSettingsConfirmBody": "Current preferences will be replaced with the last export file.",
-  "@importSettingsConfirmBody": {
-    "description": "Text of a question."
+  "resetAllBody": "Every choice goes back to how it was at first. Marked and hidden events, saved searches and a saved key for LM Studio are forgotten. The recorded history and your reports stay.",
+  "@resetAllBody": {
+    "description": "Text of the question."
   },
-  "exportFolderTitle": "Export directory",
-  "@exportFolderTitle": {
+  "resetAllKeyFailed": "Windows could not remove the key for LM Studio. You find it in Windows Credential Manager.",
+  "@resetAllKeyFailed": {
+    "description": "Error."
+  },
+  "faultGroup": "When Pulse itself has a fault",
+  "@faultGroup": {
+    "description": "Heading."
+  },
+  "logMoreTitle": "Write more into its log",
+  "@logMoreTitle": {
     "description": "Setting."
   },
-  "exportFolderDefault": "Default: Downloads/Pulse",
-  "@exportFolderDefault": {
+  "logMoreNote": "Helps to find a fault. Stays on this PC.",
+  "@logMoreNote": {
     "description": "Below the setting."
   },
-  "exportFolderReset": "Export directory reset to default",
-  "@exportFolderReset": {
-    "description": "Short message."
+  "everyDetailTitle": "Every detail in Diagnostics",
+  "@everyDetailTitle": {
+    "description": "Setting. Diagnostics is a page."
   },
-  "exportFolderSet": "Export directory set",
-  "@exportFolderSet": {
-    "description": "Short message."
+  "everyDetailNote": "Shows the technical part without a click.",
+  "@everyDetailNote": {
+    "description": "Below the setting."
+  },
+  "saveLogTitle": "Save the log to a file",
+  "@saveLogTitle": {
+    "description": "Setting."
+  },
+  "saveLogNote": "What Pulse did since it started.",
+  "@saveLogNote": {
+    "description": "Below the setting."
+  },
+  "countersTitle": "Counters in Diagnostics",
+  "@countersTitle": {
+    "description": "Setting. Diagnostics is a page."
+  },
+  "countersNote": "Counts messages from now on again.",
+  "@countersNote": {
+    "description": "Below the setting."
+  },
+  "countersAction": "Set to zero",
+  "@countersAction": {
+    "description": "Button."
+  },
+  "countersDone": "The counters are at zero.",
+  "@countersDone": {
+    "description": "Confirmation."
   }
 }

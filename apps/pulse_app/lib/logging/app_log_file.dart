@@ -21,15 +21,20 @@ class AppLogFile {
   String? _openDay;
   bool _disabled = false;
 
-  /// Default location, or null when %LOCALAPPDATA% is unavailable.
-  static AppLogFile? openDefault() {
+  /// Where the log is, or null when %LOCALAPPDATA% is unavailable.
+  static Directory? defaultDirectory() {
     final localAppData = Platform.environment['LOCALAPPDATA'];
     if (localAppData == null || localAppData.isEmpty) return null;
-    final sep = Platform.pathSeparator;
-    final dir = Directory(
-      [localAppData, 'Pulse', 'logs', 'app'].join(sep),
+    return Directory(
+      [localAppData, 'Pulse', 'logs', 'app'].join(Platform.pathSeparator),
     );
-    return AppLogFile(dir)..pruneOldFiles();
+  }
+
+  /// The log in [defaultDirectory], or null without one.
+  static AppLogFile? openDefault() {
+    final directory = defaultDirectory();
+    if (directory == null) return null;
+    return AppLogFile(directory)..pruneOldFiles();
   }
 
   void write(DateTime timestamp, String level, String component, String message) {

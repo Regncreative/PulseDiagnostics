@@ -52,8 +52,9 @@ Same folder layout as previously documented under `apps/pulse_app/lib/`. Setting
 
 ## Timeline UI
 
+- A sentence, a chart of the window, the events and the apps of the moment, and the time bar ([45](45-time-bar.md))
 - Virtualized list; Level **1 only** in rows
-- Detail pane: Level 2; Level 3 on expand → `GetEvent` (may trigger lazy raw fetch)
+- An event opens in place: Level 2; Level 3 on expand → `GetEvent` (may trigger lazy raw fetch)
 - Debounced search/filter (simple server filters in v1; FTS optional later)
 - Connection StatusBar with human errors
 
@@ -81,20 +82,25 @@ Offline Timeline / Health / Diagnostics share `ServiceOfflineRecovery` (Start / 
 
 ## Theme
 
-Dark-mode-first; whitespace; minimal icons; no clutter. Light mode later.
+Dark and light, whitespace, few icons, no clutter. See [31 — UI design system](31-ui-design-system.md).
 
 ---
 
-## v1 Screens
+## Screens
+
+The pages stand by name in one row at the top (`PulseTopBar`); those that do not fit move into *More*.
 
 | Screen | Purpose |
 |--------|---------|
-| Timeline | Primary |
-| Event Detail | Side panel Level 2 / 3 |
-| Settings | Service status, enabled channels (display) |
-| About | Version |
-
-No multi-source dashboards.
+| Timeline | Primary: what Windows reported, next to what the PC was doing |
+| Crashes | Crash events grouped by cause ([43](43-crash-history.md)) |
+| System Health | Five resources and who uses them, now or at a picked moment |
+| History | The last seven days ([44](44-metric-history.md), [45](45-time-bar.md)) |
+| Inventory | What the PC consists of ([39](39-inventory-engine-r3.md)) |
+| Reports | Files with chosen content |
+| Diagnostics | State of Pulse and PulseService |
+| Assistant | Questions to a model on this PC ([ADR-013](decisions/ADR-013-remove-pulsemcp.md)) |
+| Settings | Preferences, privacy, updates, About |
 
 ---
 

@@ -4,18 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pulse/features/crashes/crash_history_summary.dart';
-import 'package:pulse/features/crashes/widgets/crash_overview_header.dart';
+import 'package:pulse/features/crashes/widgets/crash_lanes.dart';
 import 'package:pulse/features/timeline/timeline_incident_engine.dart';
-import 'package:pulse/features/timeline/widgets/timeline_event_tile.dart';
+import 'package:pulse/features/timeline/widgets/timeline_event_row.dart';
 import 'package:pulse/features/timeline/widgets/timeline_missed_range_row.dart';
 import 'package:pulse/presentation/components/pulse_button.dart';
 import 'package:pulse/presentation/components/pulse_focus.dart';
-import 'package:pulse/presentation/components/pulse_nav_rail.dart';
 import 'package:pulse/presentation/components/pulse_segmented_control.dart';
-import 'package:pulse/presentation/health/health_cards.dart';
-import 'package:pulse/presentation/health/health_overview_bento.dart';
-import 'package:pulse/presentation/health/health_view_models.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 /// Narrator and other assistive tools press a control through Windows UI
@@ -73,57 +68,6 @@ void main() {
     return labels;
   }
 
-  testWidgets('navigation rail items open their page', (tester) async {
-    final semantics = tester.ensureSemantics();
-    final opened = <int>[];
-    await pump(
-      tester,
-      SizedBox(
-        height: 600,
-        child: PulseNavRail(
-          selectedIndex: 0,
-          onSelected: opened.add,
-          primaryItems: const [
-            PulseNavItem(label: 'Timeline', icon: Icons.list, pageIndex: 0),
-            PulseNavItem(label: 'Health', icon: Icons.favorite, pageIndex: 2),
-          ],
-          secondaryItems: const [
-            PulseNavItem(label: 'Settings', icon: Icons.tune, pageIndex: 6),
-          ],
-        ),
-      ),
-    );
-
-    press(tester, find.bySemanticsLabel(RegExp('Health')));
-    press(tester, find.bySemanticsLabel(RegExp('Settings')));
-    expect(opened, [2, 6]);
-    semantics.dispose();
-  });
-
-  testWidgets('health cards open their details', (tester) async {
-    final semantics = tester.ensureSemantics();
-    var taps = 0;
-    await pump(
-      tester,
-      HealthHeroCard(
-        metric: const HealthMetric(
-          id: 'cpu',
-          title: 'CPU',
-          value: '12',
-          unit: '%',
-          description: '',
-          status: HealthStatus.good,
-          icon: Icons.memory,
-        ),
-        onTap: () => taps++,
-      ),
-    );
-
-    press(tester, find.bySemanticsLabel('CPU: 12 %'));
-    expect(taps, 1);
-    semantics.dispose();
-  });
-
   testWidgets('shared controls are buttons', (tester) async {
     final semantics = tester.ensureSemantics();
     final done = <String>[];
@@ -145,15 +89,13 @@ void main() {
             selected: 0,
             onChanged: (v) => done.add('segment $v'),
           ),
-          TimelineEventTile(
+          TimelineEventRow(
             event: TimelineEvent(
               eventId: 'e1',
               timestampUnixMs: 1000,
               title: 'Windows restarted Explorer',
             ),
-            isFirst: true,
-            isLast: true,
-            onTap: () => done.add('event'),
+            onPressed: () => done.add('event'),
           ),
         ],
       ),
@@ -164,7 +106,10 @@ void main() {
     press(tester, find.text('Export'));
     press(tester, find.text('Cancel'));
     press(tester, find.text('Favorites'));
-    press(tester, find.text('Windows restarted Explorer'));
+    press(
+      tester,
+      find.bySemanticsLabel(RegExp('Windows restarted Explorer')),
+    );
     expect(done, ['button', 'secondary', 'segment 1', 'event']);
     expect(
       tester.getSemantics(find.text('All')),
@@ -173,68 +118,46 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('each System Health tile is one button', (tester) async {
-    tester.view.physicalSize = const Size(1440, 900);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+  testWidgets('a crash lane is one button, and a slider while open',
+      (tester) async {
     final semantics = tester.ensureSemantics();
-    final opened = <HealthPanelKind>[];
-    final view = HealthViewState()
-      ..applySample(
-        HealthSample(
-          cpuPercent: 12,
-          uptimeMs: 3600000,
-          gpuPercent: 3,
-          gpuTempC: 34,
-          hasGpuTempC: true,
-        ),
-      );
-    await pump(
-      tester,
-      HealthOverviewBento(
-        view: view,
-        selectedPanel: null,
-        onSelect: opened.add,
-        gap: 12,
-      ),
+    final day = const Duration(days: 1).inMilliseconds;
+    final group = CrashGroup(
+      kind: CrashKind.appCrash,
+      subject: 'Tool.exe',
+      count: 2,
+      firstUnixMs: 2 * day,
+      lastUnixMs: 5 * day,
+      occurrenceUnixMs: [5 * day, 2 * day],
     );
-
-    final labels = buttons(tester);
-    expect(labels, hasLength(5));
-    // What the tile shows besides its value is still read.
-    expect(labels, contains(allOf(startsWith('System pulse: '), contains('Up for'))));
-    expect(labels, contains(allOf(startsWith('GPU: '), contains('34'))));
-    press(tester, find.bySemanticsLabel(RegExp('^GPU: ')));
-    expect(opened, [HealthPanelKind.gpu]);
-    semantics.dispose();
-  });
-
-  testWidgets('each crash category is one button', (tester) async {
-    final semantics = tester.ensureSemantics();
-    CrashCategory? picked;
-    await pump(
-      tester,
-      SizedBox(
-        width: 780,
-        child: CrashOverviewHeader(
-          summary: CrashHistorySummary.from(
-            CrashHistory(days: 30),
-            now: DateTime(2026, 12, 20),
+    final picked = <int>[];
+    var toggles = 0;
+    Widget lane({required bool isOpen}) => SizedBox(
+          width: 1200,
+          child: CrashLane(
+            group: group,
+            period: (fromUnixMs: 0, toUnixMs: 7 * day),
+            isOpen: isOpen,
+            pickedUnixMs: 5 * day,
+            onToggle: () => toggles++,
+            onPick: picked.add,
           ),
-          selectedDays: 30,
-          selectedCategory: null,
-          onCategory: (category) => picked = category,
-          onDays: (_) {},
-        ),
-      ),
-    );
+        );
 
-    expect(
-      buttons(tester).where((label) => label.contains('show only these')),
-      hasLength(CrashCategory.values.length),
+    await pump(tester, lane(isOpen: false));
+    expect(buttons(tester), hasLength(1));
+    final label = find.bySemanticsLabel(
+      RegExp(r'^Tool\. Closed by itself\. 2 times'),
     );
-    press(tester, find.bySemanticsLabel(RegExp('^Blue screens: ')));
-    expect(picked, CrashCategory.blueScreens);
+    press(tester, label);
+    expect(toggles, 1);
+
+    await pump(tester, lane(isOpen: true));
+    tester.semantics.performAction(
+      find.semantics.byLabel(RegExp('^Tool')),
+      SemanticsAction.decrease,
+    );
+    expect(picked, [2 * day]);
     semantics.dispose();
   });
 

@@ -1,13 +1,42 @@
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pulse/application/settings_controller.dart';
-import 'package:pulse/logging/app_logger.dart';
-import 'package:pulse/presentation/reports/report_exporter.dart';
-import 'package:pulse/presentation/reports/report_models.dart';
+import 'package:pulse/features/diagnostics/pulse_measurements.dart';
+import 'package:pulse/features/reports/report_contents.dart';
+import 'package:pulse/features/reports/report_data.dart';
+import 'package:pulse/features/reports/report_document.dart';
+import 'package:pulse/features/reports/report_exporter.dart';
+import 'package:pulse/features/reports/report_html.dart';
+import 'package:pulse/features/reports/report_input.dart';
+import 'package:pulse/features/reports/report_models.dart';
+import 'package:pulse/features/reports/report_pdf.dart';
+import 'package:pulse/ipc/pulse_ipc_client.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
+import 'screenshots/sample_data.dart';
+
+Map<InventoryDomainId, InventoryDomainSnapshot> _parts(
+  List<InventoryDomainSnapshot> snapshots,
+) =>
+    {for (final snapshot in snapshots) snapshot.domain: snapshot};
+
+/// The text of the file, as it is saved.
+Future<String> _saved(ReportInput input, {bool mask = true}) async {
+  // Only a PDF needs fonts.
+  final none = ByteData(0);
+  final draft = await makeReport(
+    input,
+    mask: mask,
+    fonts: ReportFonts(regular: none, medium: none, semiBold: none),
+  );
+  return utf8.decode(draft.bytes);
+}
+
+const _textFormats = [ReportFormat.json, ReportFormat.csv, ReportFormat.html];
 
 void main() {
-  group('ReportExporter JSON', () {
+  group('JSON', () {
     test('encodes health snapshot metrics', () {
       final health = HealthSnapshot(
         info: HealthStaticInfo(
@@ -26,8 +55,8 @@ void main() {
         ),
       );
 
-      final json = ReportExporter.buildJson(
-        ReportExportInput(
+      final json = reportJson(
+        ReportInput(
           template: ReportTemplate.healthSnapshot,
           format: ReportFormat.json,
           health: health,
@@ -42,7 +71,7 @@ void main() {
     });
 
     test('masks personal details when a redactor is given', () {
-      final input = ReportExportInput(
+      final input = ReportInput(
         template: ReportTemplate.systemInventory,
         format: ReportFormat.json,
         events: [
@@ -52,7 +81,7 @@ void main() {
             summary: r'Crash in C:\Users\jane\app.exe',
           ),
         ],
-        inventoryStorage: InventoryDomainSnapshot(
+        inventory: _parts([InventoryDomainSnapshot(
           domain: InventoryDomainId.storage,
           storage: [
             InventoryStorageEntry(
@@ -61,39 +90,37 @@ void main() {
               serialNumber: 'S5GXNX0T123456',
             ),
           ],
-        ),
+        )]),
       );
-      final exporter = ReportExporter();
-      final json = ReportExporter.buildJson(
+      final json = reportJson(
         input,
-        redactor: exporter.redactorFor(input),
+        redactor: reportRedactor(input),
       );
       expect(json, isNot(contains('S5GXNX0T123456')));
       expect(json, contains('[serial]'));
       expect(json, contains('Test SSD'));
 
-      final timeline = ReportExportInput(
+      final timeline = ReportInput(
         template: ReportTemplate.timeline,
         format: ReportFormat.json,
         events: input.events,
       );
-      final timelineJson = ReportExporter.buildJson(
+      final timelineJson = reportJson(
         timeline,
-        redactor: exporter.redactorFor(timeline),
+        redactor: reportRedactor(timeline),
       );
       expect(timelineJson, isNot(contains('SHOP-PC')));
       expect(timelineJson, isNot(contains('jane')));
       expect(timelineJson, contains('[computer]'));
     });
 
-    test('masks accounts of other PCs in every text format', () {
-      final exporter = ReportExporter();
+    test('masks accounts of other PCs in every text format', () async {
       for (final format in [
         ReportFormat.json,
         ReportFormat.csv,
         ReportFormat.html,
       ]) {
-        final input = ReportExportInput(
+        final input = ReportInput(
           template: ReportTemplate.timeline,
           format: format,
           events: [
@@ -105,36 +132,16 @@ void main() {
             ),
           ],
         );
-        final redactor = exporter.redactorFor(input)!;
-        final text = switch (format) {
-          ReportFormat.json =>
-            ReportExporter.buildJson(input, redactor: redactor),
-          ReportFormat.csv => redactor.redact(ReportExporter.buildCsv(input)),
-          _ => redactor.redact(ReportExporter.buildHtml(input)),
-        };
+        final text = await _saved(input);
         expect(text, isNot(contains('alice')), reason: format.name);
         expect(text, isNot(contains('SHOP-PC')), reason: format.name);
         expect(text, contains('[user] restarted the PC.'), reason: format.name);
       }
     });
 
-    /// The report as text, masked the way [ReportExporter.export] does it.
-    String exported(ReportExportInput input, {ReportExporter? exporter}) {
-      final redactor = (exporter ?? ReportExporter()).redactorFor(input);
-      String clean(String text) => redactor?.redact(text) ?? text;
-      return switch (input.format) {
-        ReportFormat.json =>
-          ReportExporter.buildJson(input, redactor: redactor),
-        ReportFormat.csv => clean(ReportExporter.buildCsv(input)),
-        _ => clean(ReportExporter.buildHtml(input)),
-      };
-    }
-
-    const textFormats = [ReportFormat.json, ReportFormat.csv, ReportFormat.html];
-
-    test('masks computers that only an event field names', () {
-      for (final format in textFormats) {
-        final text = exported(ReportExportInput(
+    test('masks computers that only an event field names', () async {
+      for (final format in _textFormats) {
+        final text = await _saved(ReportInput(
           template: ReportTemplate.timeline,
           format: format,
           events: [
@@ -157,10 +164,10 @@ void main() {
     });
 
     group('of services', () {
-      ReportExportInput services(ReportFormat format) => ReportExportInput(
+      ReportInput services(ReportFormat format) => ReportInput(
             template: ReportTemplate.serviceInventory,
             format: format,
-            inventory: InventoryDomainSnapshot(
+            inventory: _parts([InventoryDomainSnapshot(
               domain: InventoryDomainId.services,
               services: [
                 for (final (id, account) in [
@@ -181,12 +188,12 @@ void main() {
                     description: 'Makes a backup.',
                   ),
               ],
-            ),
+            )]),
           );
 
-      test('masks their accounts, not the built-in ones', () {
-        for (final format in textFormats) {
-          final text = exported(services(format));
+      test('masks their accounts, not the built-in ones', () async {
+        for (final format in _textFormats) {
+          final text = await _saved(services(format));
           for (final name in [
             'alice',
             'SHOP-PC',
@@ -198,6 +205,14 @@ void main() {
           ]) {
             expect(text, isNot(contains(name)), reason: '${format.name} $name');
           }
+          if (format == ReportFormat.html) {
+            // The web page says who that is.
+            expect(text, contains('>[computer]\\[user]<'));
+            for (final kept in ['Windows', 'Local service', 'Network service']) {
+              expect(text, contains('>$kept<'), reason: kept);
+            }
+            continue;
+          }
           final slash = format == ReportFormat.json ? r'\\' : r'\';
           for (final kept in [
             '.$slash[user]',
@@ -207,7 +222,7 @@ void main() {
             'NT Authority${slash}NetworkService',
             'NT SERVICE${slash}MSSQLSERVER',
             'Orders service',
-            if (format != ReportFormat.html) 'Makes a backup.',
+            'Makes a backup.',
           ]) {
             expect(text, contains(kept), reason: '${format.name} $kept');
           }
@@ -215,13 +230,8 @@ void main() {
       });
 
       test('keeps their accounts when masking is off', () async {
-        SharedPreferences.setMockInitialValues({});
-        final settings = SettingsController(logger: AppLogger());
-        await settings.load();
-        await settings.setMaskPersonalDataInExports(false);
-        final exporter = ReportExporter(settings: settings);
-        for (final format in textFormats) {
-          final text = exported(services(format), exporter: exporter);
+        for (final format in _textFormats) {
+          final text = await _saved(services(format), mask: false);
           for (final name in ['alice', 'SHOP-PC', 'carol', 'svc-farm']) {
             expect(text, contains(name), reason: '${format.name} $name');
           }
@@ -241,8 +251,8 @@ void main() {
         ),
       ];
 
-      final json = ReportExporter.buildJson(
-        ReportExportInput(
+      final json = reportJson(
+        ReportInput(
           template: ReportTemplate.timeline,
           format: ReportFormat.json,
           events: events,
@@ -265,11 +275,14 @@ void main() {
         liveChannel: 'System',
       );
 
-      final json = ReportExporter.buildJson(
-        ReportExportInput(
+      final json = reportJson(
+        ReportInput(
           template: ReportTemplate.diagnostics,
           format: ReportFormat.json,
-          diagnostics: snap,
+          pulse: PulseMeasurements(
+            ipc: const IpcStatus(state: IpcConnectionState.connected),
+            service: snap,
+          ),
         ),
       );
 
@@ -280,11 +293,11 @@ void main() {
     });
 
     test('encodes hardware inventory from Inventory USB/PCI', () {
-      final json = ReportExporter.buildJson(
-        ReportExportInput(
+      final json = reportJson(
+        ReportInput(
           template: ReportTemplate.hardwareInventory,
           format: ReportFormat.json,
-          inventoryUsb: InventoryDomainSnapshot(
+          inventory: _parts([InventoryDomainSnapshot(
             domain: InventoryDomainId.usb,
             status: InventoryStatus.available,
             generation: 1,
@@ -296,7 +309,7 @@ void main() {
               ),
             ],
           ),
-          inventoryPci: InventoryDomainSnapshot(
+          InventoryDomainSnapshot(
             domain: InventoryDomainId.pci,
             status: InventoryStatus.available,
             generation: 2,
@@ -307,7 +320,7 @@ void main() {
                 hardwareId: r'PCI\VEN_10DE&DEV_2684',
               ),
             ],
-          ),
+          )]),
         ),
       );
 
@@ -320,8 +333,8 @@ void main() {
 
     test('encodes system inventory from Inventory P2 domains, not Health',
         () {
-      final json = ReportExporter.buildJson(
-        ReportExportInput(
+      final json = reportJson(
+        ReportInput(
           template: ReportTemplate.systemInventory,
           format: ReportFormat.json,
           // Health present but must NOT be the identity source for this
@@ -329,7 +342,7 @@ void main() {
           health: HealthSnapshot(
             info: HealthStaticInfo(cpuModel: 'Health CPU (must not appear)'),
           ),
-          inventoryMotherboard: InventoryDomainSnapshot(
+          inventory: _parts([InventoryDomainSnapshot(
             domain: InventoryDomainId.motherboard,
             status: InventoryStatus.available,
             generation: 1,
@@ -341,7 +354,7 @@ void main() {
               ),
             ],
           ),
-          inventoryCpu: InventoryDomainSnapshot(
+          InventoryDomainSnapshot(
             domain: InventoryDomainId.cpu,
             status: InventoryStatus.available,
             generation: 2,
@@ -354,7 +367,7 @@ void main() {
                 physicalCores: 8,
               ),
             ],
-          ),
+          )]),
         ),
       );
 
@@ -366,7 +379,7 @@ void main() {
     });
   });
 
-  group('ReportExporter CSV', () {
+  group('CSV', () {
     test('timeline CSV has required columns and escaped cells', () {
       final events = [
         TimelineEvent(
@@ -378,8 +391,8 @@ void main() {
         ),
       ];
 
-      final csv = ReportExporter.buildCsv(
-        ReportExportInput(
+      final csv = reportCsv(
+        ReportInput(
           template: ReportTemplate.timeline,
           format: ReportFormat.csv,
           events: events,
@@ -403,8 +416,8 @@ void main() {
         ),
       );
 
-      final csv = ReportExporter.buildCsv(
-        ReportExportInput(
+      final csv = reportCsv(
+        ReportInput(
           template: ReportTemplate.healthSnapshot,
           format: ReportFormat.csv,
           health: health,
@@ -417,18 +430,18 @@ void main() {
     });
 
     test('hardware CSV uses Inventory USB/PCI catalogs', () {
-      final csv = ReportExporter.buildCsv(
-        ReportExportInput(
+      final csv = reportCsv(
+        ReportInput(
           template: ReportTemplate.hardwareInventory,
           format: ReportFormat.csv,
-          inventoryUsb: InventoryDomainSnapshot(
+          inventory: _parts([InventoryDomainSnapshot(
             domain: InventoryDomainId.usb,
             status: InventoryStatus.available,
             usb: [
               InventoryUsbEntry(id: r'USB\VID_1\1', description: 'Hub'),
             ],
           ),
-          inventoryPci: InventoryDomainSnapshot(
+          InventoryDomainSnapshot(
             domain: InventoryDomainId.pci,
             status: InventoryStatus.partial,
             statusDetail: 'truncated',
@@ -436,7 +449,7 @@ void main() {
             pci: [
               InventoryPciEntry(id: r'PCI\VEN_1\0', description: 'Bridge'),
             ],
-          ),
+          )]),
         ),
       );
 
@@ -448,11 +461,11 @@ void main() {
     });
 
     test('service inventory CSV uses Inventory Engine rows', () {
-      final csv = ReportExporter.buildCsv(
-        ReportExportInput(
+      final csv = reportCsv(
+        ReportInput(
           template: ReportTemplate.serviceInventory,
           format: ReportFormat.csv,
-          inventory: InventoryDomainSnapshot(
+          inventory: _parts([InventoryDomainSnapshot(
             domain: InventoryDomainId.services,
             status: InventoryStatus.available,
             generation: 3,
@@ -464,7 +477,7 @@ void main() {
                 startType: 'automatic',
               ),
             ],
-          ),
+          )]),
         ),
       );
 
@@ -474,24 +487,24 @@ void main() {
     });
 
     test('system inventory CSV covers all six P2 domains', () {
-      final csv = ReportExporter.buildCsv(
-        ReportExportInput(
+      final csv = reportCsv(
+        ReportInput(
           template: ReportTemplate.systemInventory,
           format: ReportFormat.csv,
-          inventoryMotherboard: InventoryDomainSnapshot(
+          inventory: _parts([InventoryDomainSnapshot(
             domain: InventoryDomainId.motherboard,
             status: InventoryStatus.available,
             motherboard: [
               InventoryMotherboardEntry(id: 'motherboard', product: 'Board'),
             ],
           ),
-          inventoryStorage: InventoryDomainSnapshot(
+          InventoryDomainSnapshot(
             domain: InventoryDomainId.storage,
             status: InventoryStatus.available,
             storage: [
               InventoryStorageEntry(id: r'disk\0', model: 'Test SSD'),
             ],
-          ),
+          )]),
         ),
       );
 
@@ -508,8 +521,8 @@ void main() {
 
     test('diagnostics rejects CSV', () {
       expect(
-        () => ReportExporter.buildCsv(
-          const ReportExportInput(
+        () => reportCsv(
+          const ReportInput(
             template: ReportTemplate.diagnostics,
             format: ReportFormat.csv,
           ),
@@ -527,17 +540,24 @@ void main() {
     expect(ReportTemplate.diagnostics.supportsCsv, isFalse);
   });
 
-  test('ReportTemplate.systemInventory uses the Inventory Engine', () {
-    expect(ReportTemplate.systemInventory.usesInventoryEngine, isTrue);
-    expect(ReportTemplate.systemInventory.inventoryDomain, isNull);
-    expect(ReportTemplateX.systemInventoryDomains, [
-      InventoryDomainId.motherboard,
-      InventoryDomainId.bios,
-      InventoryDomainId.cpu,
-      InventoryDomainId.memoryModules,
-      InventoryDomainId.storage,
-      InventoryDomainId.networkAdapters,
-    ]);
+  test('the reports of the inventory cover every part once', () {
+    final covered = [
+      for (final template in ReportTemplate.values) ...template.domains,
+    ];
+    expect(
+      covered.toSet(),
+      InventoryDomainId.values.toSet()..remove(InventoryDomainId.unspecified),
+    );
+    expect(covered, hasLength(covered.toSet().length));
+    for (final template in ReportTemplate.values) {
+      for (final domain in template.domains) {
+        expect(ReportTemplateX.forDomain(domain), template);
+      }
+    }
+    expect(
+      [for (final group in ReportGroup.values) ...group.templates],
+      unorderedEquals(ReportTemplate.values),
+    );
   });
 
   group('Crash history report', () {
@@ -572,17 +592,16 @@ void main() {
         ),
       ],
     );
-    final input = ReportExportInput(
+    final input = ReportInput(
       template: ReportTemplate.crashHistory,
       format: ReportFormat.json,
       crashHistory: history,
     );
 
     test('JSON lists groups and masks profile paths', () {
-      final exporter = ReportExporter();
-      final json = ReportExporter.buildJson(
+      final json = reportJson(
         input,
-        redactor: exporter.redactorFor(input),
+        redactor: reportRedactor(input),
       );
       expect(json, contains('"pulse_export": "pulse-crashes"'));
       expect(json, contains('"title": "Tool Crashed"'));
@@ -593,7 +612,7 @@ void main() {
     });
 
     test('CSV has one row per group', () {
-      final csv = ReportExporter.buildCsv(input);
+      final csv = reportCsv(input);
       final lines = csv.trim().split('\n');
       expect(lines.first, startsWith('kind,title,count,first,last'));
       expect(lines, hasLength(2));
@@ -601,18 +620,153 @@ void main() {
       expect(lines[1], contains("The app's own file"));
     });
 
-    test('HTML and missing history', () {
-      final html = ReportExporter.buildHtml(input);
-      expect(html, contains('Crashes in the last 30 days</h2>'));
-      expect(html, contains('Tool Crashed'));
-      final empty = ReportExporter.buildHtml(
-        const ReportExportInput(
+    test('is explained for people', () {
+      final document = reportDocument(input);
+      expect(document.title, 'Crash history');
+      expect(document.statement, 'Tool crashed 3 times in 30 days. Nothing else crashed.');
+      final table = document.blocks.whereType<ReportTable>().single;
+      expect(table.rows.single.name, 'Tool crashed');
+      expect(table.rows.single.detail, 'Closed by itself, in tool.dll');
+      expect(table.rows.single.cells.first, '3');
+      final days = document.blocks.whereType<ReportDays>().single;
+      expect(days.marked, hasLength(31));
+      expect(days.marked.where((marked) => marked), hasLength(2));
+      expect(
+        document.blocks.whereType<ReportParagraph>().map((p) => p.text),
+        contains('What you can do: Update the app.'),
+      );
+    });
+
+    test('says when it could not be read', () {
+      final empty = reportDocument(
+        const ReportInput(
           template: ReportTemplate.crashHistory,
           format: ReportFormat.html,
         ),
       );
-      expect(empty, contains('No crash history available.'));
-      expect(ReportTemplate.crashHistory.supportsCsv, isTrue);
+      expect(empty.statement, 'The crash history could not be read.');
+      expect(empty.blocks, isEmpty);
     });
+  });
+
+  group('For people', () {
+    final now = DateTime(2026, 12, 23, 21, 54);
+
+    ReportInput sample(ReportTemplate template, ReportFormat format) =>
+        ReportInput(
+          template: template,
+          format: format,
+          windowsName: 'Windows 11 Pro, build 26100',
+          crashHistory: sampleCrashHistory(now, 30),
+          events: sampleTimelineEvents(now),
+          health: HealthSnapshot(
+            info: sampleHealthInfo(),
+            sample: sampleHealthSample(now, 59),
+          ),
+          pulse: PulseMeasurements(
+            ipc: const IpcStatus(state: IpcConnectionState.connected),
+            service: sampleDiagnostics(now, '1.7.0'),
+          ),
+          inventory: _parts([
+            for (final domain in template.domains) sampleInventory(now, domain),
+          ]),
+        );
+
+    test('every report has a statement and says what made it', () {
+      for (final template in ReportTemplate.values) {
+        final document = reportDocument(sample(template, ReportFormat.pdf));
+        expect(document.title, template.title);
+        expect(document.statement, endsWith('.'), reason: template.name);
+        expect(
+          document.about,
+          endsWith('on Windows 11 Pro, build 26100.'),
+          reason: template.name,
+        );
+        expect(document.blocks, isNotEmpty, reason: template.name);
+      }
+    });
+
+    test('lists put what a thing is for below its name', () {
+      final document = reportDocument(
+        sample(ReportTemplate.serviceInventory, ReportFormat.pdf),
+      );
+      expect(
+        document.statement,
+        '14 of 17 services are running. 3 are stopped. 11 start together with '
+        'Windows.',
+      );
+      final table = document.blocks.single as ReportTable;
+      expect(
+        [for (final column in table.columns) column.name],
+        ['Name', 'State', 'Starts', 'Runs as'],
+      );
+      final fax = table.rows.firstWhere((row) => row.name == 'Fax');
+      expect(fax.detail, 'Sends and receives faxes.');
+      expect(fax.cells, ['Stopped', 'When needed', 'Network service']);
+    });
+
+    test('the web page escapes what comes from Windows', () {
+      final html = reportHtml(
+        const ReportDocument(
+          title: 'Apps',
+          about: 'Today',
+          statement: 'One & <only>.',
+          blocks: [
+            ReportTable(
+              columns: [ReportColumn('Name'), ReportColumn('Version', 92)],
+              rows: [
+                ReportRow('<script>alert(1)</script>', '"quoted"', ['1']),
+              ],
+            ),
+          ],
+        ),
+      );
+      expect(html, contains('One &amp; &lt;only&gt;.'));
+      expect(html, isNot(contains('<script>')));
+      expect(html, isNot(contains('http')), reason: 'needs no other file');
+    });
+
+    test('a PDF has the pages it says, also a long one', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      final fonts = await ReportFonts.load(rootBundle);
+      final short = await makeReport(
+        sample(ReportTemplate.softwareInventory, ReportFormat.pdf),
+        mask: true,
+        fonts: fonts,
+      );
+      expect(short.pageCount, 1);
+      expect(latin1.decode(short.bytes.sublist(0, 5)), '%PDF-');
+
+      // More than the 20 pages the package allows by itself.
+      final long = await makeReport(
+        ReportInput(
+          template: ReportTemplate.timeline,
+          format: ReportFormat.pdf,
+          events: [
+            for (var i = 0; i < 700; i++)
+              TimelineEvent(
+                eventId: '$i',
+                timestampUnixMs: now.millisecondsSinceEpoch - i * 60000,
+                title: 'Hizmet durduruldu, ığüşöç $i',
+                summary: 'word ' * 2000,
+              ),
+          ],
+        ),
+        mask: true,
+        fonts: fonts,
+      );
+      expect(long.pageCount, greaterThan(20));
+    });
+  });
+
+  test('the name of the file has the time', () {
+    expect(
+      reportFileName(
+        ReportTemplate.crashHistory,
+        ReportFormat.pdf,
+        DateTime(2026, 12, 23, 21, 54, 7),
+      ),
+      'pulse-crashes-2026-12-23-215407.pdf',
+    );
   });
 }

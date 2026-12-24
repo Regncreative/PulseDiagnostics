@@ -11,7 +11,6 @@
 // `flutter test` only picks up files ending in _test.dart.
 
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -29,6 +28,8 @@ import 'package:pulse/application/crash_history_controller.dart';
 import 'package:pulse/application/diagnostics_controller.dart';
 import 'package:pulse/application/evtx_import_controller.dart';
 import 'package:pulse/application/health_navigation.dart';
+import 'package:pulse/application/inventory_controller.dart';
+import 'package:pulse/application/moment_controller.dart';
 import 'package:pulse/application/service_lifecycle_controller.dart';
 import 'package:pulse/application/settings_controller.dart';
 import 'package:pulse/application/shell_navigation.dart';
@@ -41,12 +42,18 @@ import 'package:pulse/assistant/local_ai_types.dart';
 import 'package:pulse/ipc/pulse_ipc_client.dart';
 import 'package:pulse/logging/app_logger.dart';
 import 'package:pulse/platform/pulse_service_scm.dart';
-import 'package:pulse/presentation/components/pulse_nav_rail.dart';
+import 'package:pulse/presentation/components/pulse_top_bar.dart';
+import 'package:pulse/presentation/health/health_view_models.dart';
+import 'package:pulse/presentation/health/widgets/process_inventory/process_window_classifier.dart';
 import 'package:pulse_protocol/pulse_constants.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/app_fonts.dart';
+import '../support/history_providers.dart';
+import '../support/report_providers.dart';
 import 'sample_data.dart';
+import 'sample_history.dart';
 
 /// Window size of the screenshots (logical pixels) and output scale.
 const _windowSize = Size(1440, 900);
@@ -55,15 +62,20 @@ const _pixelRatio = 1.0;
 /// Health history the charts show (one sample per second).
 const _healthSeconds = 60;
 
+/// The Timeline shows this problem, counted back from now.
+const _problemsBack = 2;
+
 /// Output file per screen: README name, website name (null = not used).
 const _outputs = <String, (String?, String?)>{
   'timeline': ('timeline', 'timeline'),
   'crashes': ('crashes', 'crashes'),
   'health': ('system-health', 'health'),
+  'history': ('history', 'history'),
   'inventory': ('inventory', 'inventory'),
   'reports': ('reports', 'reports'),
   'diagnostics': ('diagnostics', null),
   'assistant': ('assistant', 'assistant'),
+  'settings': ('settings', null),
 };
 
 const _readmeDir = '../../docs/readme';
@@ -86,7 +98,15 @@ class _SampleIpc extends PulseIpcClient {
   @override
   Stream<TimelineEvent> get liveEvents => _live.stream;
 
-  void emitHealth(HealthSample sample) => _health.add(HealthUpdate(sample: sample));
+  void emitHealth(int second) {
+    final sample = sampleHealthSample(now, second, total: _healthSeconds);
+    _health.add(
+      HealthUpdate(
+        sample: sample,
+        processInventory: sampleProcesses(sample, second),
+      ),
+    );
+  }
 
   @override
   Future<void> start() async {}
@@ -110,6 +130,48 @@ class _SampleIpc extends PulseIpcClient {
         requestedLimit: limit,
         collectedUnixMs: now.millisecondsSinceEpoch,
       );
+
+  @override
+  Future<TimelineSnapshot> getTimelineRange({
+    required DateTime from,
+    required DateTime to,
+    int limit = 500,
+    bool problemsOnly = false,
+  }) async =>
+      TimelineSnapshot(
+        events: [
+          for (final event in [
+            ...sampleTimelineEvents(now),
+            ...sampleEarlierEvents(now),
+          ])
+            if (event.timestampUnixMs >= from.millisecondsSinceEpoch &&
+                event.timestampUnixMs < to.millisecondsSinceEpoch &&
+                (!problemsOnly || event.severity >= Severity.warning))
+              event,
+        ],
+      );
+
+  @override
+  Future<MetricRecording> getMetricRecording() async => MetricRecording(
+        enabled: true,
+        oldestUnixMs:
+            now.subtract(const Duration(days: 7)).millisecondsSinceEpoch,
+        fileBytes: 6 * 1024 * 1024,
+        retentionDays: 7,
+      );
+
+  @override
+  Future<MetricHistory> getMetricHistory({
+    required DateTime from,
+    required DateTime to,
+    required int maxPoints,
+    bool includePowerPeriods = false,
+  }) async =>
+      sampleHistory(now, from, to);
+
+  @override
+  Future<MinuteApps> getMinuteApps(DateTime minute) async =>
+      sampleMinuteApps(now, minute.millisecondsSinceEpoch);
 
   @override
   Future<TimelineEventDetail> getTimelineEventDetail({
@@ -207,18 +269,18 @@ class _RunningScm implements PulseServiceScm {
       const PulseServiceScmSnapshot(state: PulseServiceScmState.running);
 }
 
-/// Loads every font in the app's FontManifest (Geist, Geist Mono, Lucide,
-/// Material Icons) so text and icons render as in the app, not as boxes.
-Future<void> _loadFonts() async {
-  final manifest = jsonDecode(await rootBundle.loadString('FontManifest.json'))
-      as List<dynamic>;
-  for (final entry in manifest.cast<Map<String, dynamic>>()) {
-    final loader = FontLoader(entry['family'] as String);
-    for (final font in (entry['fonts'] as List).cast<Map<String, dynamic>>()) {
-      loader.addFont(rootBundle.load(font['asset'] as String));
-    }
-    await loader.load();
+/// What the window of a release build measures, not that of a test.
+class _SampleFrameMetrics extends ClientFrameMetrics {
+  _SampleFrameMetrics() {
+    avgBuildMs = 1.3;
+    avgRasterMs = 2.1;
+    avgTotalFrameMs = 4.1;
+    fps = 1000 / avgTotalFrameMs!;
+    rssBytes = 118 * 1024 * 1024;
   }
+
+  @override
+  void refreshMemory() {}
 }
 
 /// Window and backdrop plugins have no host in tests; answer them quietly.
@@ -241,11 +303,12 @@ Future<Widget> _app(_SampleIpc ipc) async {
   final settings = SettingsController(logger: logger);
   await settings.load();
   await settings.completeWelcome();
+  await settings.markHistoryNoticeSeen();
   await settings.setAssistantLocalAiSelection(providerId: 'ollama', modelId: 'qwen3:8b');
   final timelineLibrary = TimelineLibraryController(logger: logger);
   await timelineLibrary.load();
   final timeline = TimelineSessionController(ipc: ipc, settings: settings, logger: logger);
-  final frameMetrics = ClientFrameMetrics();
+  final ClientFrameMetrics frameMetrics = _SampleFrameMetrics();
   final shellNavigation = ShellNavigation();
   final lifecycle = ServiceLifecycleController(logger: logger, scm: _RunningScm())
     ..refresh();
@@ -295,6 +358,19 @@ Future<Widget> _app(_SampleIpc ipc) async {
         ),
       ),
       ChangeNotifierProvider(create: (_) => CrashHistoryController(ipc: ipc, logger: logger)),
+      ChangeNotifierProvider(
+        create: (_) => InventoryController(
+          ipc: ipc,
+          logger: logger,
+          windowsName: 'Windows 11 Pro, build 26100',
+        ),
+      ),
+      reportsProvider(ipc: ipc, logger: logger),
+      ...historyProviders(
+        ipc: ipc,
+        session: timeline,
+        library: timelineLibrary,
+      ),
     ],
     child: RepaintBoundary(key: _shotKey, child: const PulseApp()),
   );
@@ -309,10 +385,10 @@ Future<void> _settle(WidgetTester tester, {int seconds = 2}) async {
   }
 }
 
-Future<void> _openPage(WidgetTester tester, String railLabel) async {
+Future<void> _openPage(WidgetTester tester, String pageName) async {
   final item = find.descendant(
-    of: find.byType(PulseNavRail),
-    matching: find.text(railLabel),
+    of: find.byType(PulseTopBar),
+    matching: find.text(pageName),
   );
   await tester.tap(item.first);
   await _settle(tester);
@@ -347,8 +423,10 @@ void main() {
     tester.view.physicalSize = _windowSize;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.runAsync(_loadFonts);
+    await tester.runAsync(loadAppFonts);
     _mockPlatformChannels();
+    ProcessWindowClassifier.debugApplicationPids = sampleWindowPids();
+    addTearDown(() => ProcessWindowClassifier.debugApplicationPids = null);
 
     final now = DateTime.now();
     final ipc = _SampleIpc(now)
@@ -360,51 +438,65 @@ void main() {
       const IpcStatus(state: IpcConnectionState.connected, serviceVersion: kAppVersion),
     );
     await _settle(tester, seconds: 3);
+    // A picked moment shows what the Timeline is for: an event, and what was
+    // using the PC then.
+    final moment = Provider.of<MomentController>(
+      tester.element(find.byType(PulseTopBar)),
+      listen: false,
+    )..selectResource(HealthPanelKind.gpu);
+    for (var i = 0; i < _problemsBack; i++) {
+      moment.goToPreviousProblem();
+      await _settle(tester);
+    }
     await _capture(tester, 'timeline');
+    moment.backToNow();
 
     await _openPage(tester, 'Crashes');
-    await tester.tap(find.text('Discord Crashed').first);
-    await _settle(tester);
     await _capture(tester, 'crashes');
 
-    await _openPage(tester, 'Health');
+    await _openPage(tester, 'System Health');
     for (var i = 0; i < _healthSeconds; i++) {
-      ipc.emitHealth(sampleHealthSample(now, i, total: _healthSeconds));
+      ipc.emitHealth(i);
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       await tester.pump(const Duration(milliseconds: 50));
     }
     await _settle(tester);
     await _capture(tester, 'health');
 
+    await _openPage(tester, 'History');
+    await _capture(tester, 'history');
+
     await _openPage(tester, 'Inventory');
-    await tester.tap(find.text('PulseService · running · automatic').first);
-    await _settle(tester);
     await _capture(tester, 'inventory');
 
     await _openPage(tester, 'Reports');
-    await tester.tap(find.text('Crash history').first);
-    await _settle(tester);
     await _capture(tester, 'reports');
 
-    await _openPage(tester, 'Diagnose');
+    await _openPage(tester, 'Diagnostics');
     await _capture(tester, 'diagnostics');
 
     await _openPage(tester, 'Assistant');
     final assistant = Provider.of<AssistantController>(
-      tester.element(find.byType(PulseNavRail)),
+      tester.element(find.byType(PulseTopBar)),
       listen: false,
     );
     await _settle(tester);
     await tester.runAsync(assistant.refreshConnection);
     await _settle(tester);
-    if (assistant.selectedProvider == null) {
-      await tester.runAsync(() => assistant.selectProvider('ollama'));
-      await _settle(tester);
-    }
-    assistant.setDraft(sampleAssistantQuestion);
-    await tester.runAsync(assistant.sendDraft);
+    assistant.ask(sampleAssistantQuestion);
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await _settle(tester, seconds: 3);
     await _capture(tester, 'assistant');
+
+    await tester.tap(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Tooltip &&
+            (widget.message ?? '').startsWith('Settings'),
+      ),
+    );
+    await _settle(tester);
+    await _capture(tester, 'settings');
 
     // Tear the app down so its timers stop before the test ends.
     await tester.pumpWidget(const SizedBox.shrink());

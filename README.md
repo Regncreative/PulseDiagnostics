@@ -134,7 +134,8 @@ Full notes: [v1.4.3](docs/releases/v1.4.3.md) · [v1.4.2](docs/releases/v1.4.2.m
 ## Features
 
 **Timeline**
-- Live Windows Event Log feed in plain language, newest first, with a one-sentence summary of the last hour and a 24-hour activity strip
+- Live Windows Event Log feed in plain language, newest first, next to a chart of what the PC was doing and the apps that used the most
+- Click an event, the chart or the time bar of the last 24 hours to see that moment
 - Explained · Technical · Raw XML views for every event
 - Correlated incidents (app crash and its error report, blue screen and restart, service crash and recovery)
 - Search and filters by severity, source, category, provider, Event ID, process and time; saved searches, bookmarks and pins
@@ -147,9 +148,14 @@ Full notes: [v1.4.3](docs/releases/v1.4.3.md) · [v1.4.2](docs/releases/v1.4.2.m
 - Opens each Windows event in the Timeline's Explained · Technical · Raw XML views
 
 **System Health**
-- Health score, CPU (frequency-aware, matches Task Manager), memory, GPU, disk and network, with 60-second history
-- Per-process CPU, memory and network
+- A sentence that says what the PC is doing and which app is behind it
+- CPU (frequency-aware, matches Task Manager), memory, disk, network and GPU as one row each, with the last minute and the apps that use the most
+- All apps and services with their use of all five, now or at a moment of the last 24 hours
 - Optional background alerts for sustained high CPU or memory, from the system tray
+
+**History**
+- The last seven days, one row each: a sentence, the day's chart and its problems. Any event or day opens on the Timeline
+- Recorded once a minute by PulseService, kept on this PC, and turned off or deleted in Settings
 
 **Inventory**
 - System: motherboard, BIOS, CPU, memory modules, storage, network adapters, battery
@@ -157,7 +163,7 @@ Full notes: [v1.4.3](docs/releases/v1.4.3.md) · [v1.4.2](docs/releases/v1.4.2.m
 - Software: installed programs, drivers and Windows services
 
 **Reports and diagnostics**
-- Health, Timeline, crash history, Diagnostics and inventory reports as JSON, CSV, HTML or PDF, saved locally
+- Crash history, Timeline, health, Diagnostics and inventory reports as PDF, HTML, CSV or JSON. You see the file before it is saved
 - Service and IPC diagnostics with a support bundle you can attach to an issue
 
 **Assistant (optional)**
@@ -166,8 +172,11 @@ Full notes: [v1.4.3](docs/releases/v1.4.3.md) · [v1.4.2](docs/releases/v1.4.2.m
 
 **App**
 - Dark-first Midnight design, Ctrl+K command search, custom title bar, DPI aware
-- Settings for appearance, background mode, System Health, Timeline, diagnostics, performance, privacy and updates; all stored locally
+- Settings with a live preview of the look, and one page that lists everything Pulse keeps on this PC and for how long
 
+<p align="center">
+  <img src="docs/readme/history.png" alt="History: the last seven days" width="99%" />
+</p>
 <p align="center">
   <img src="docs/readme/crashes.png" alt="Crashes" width="49%" />
   <img src="docs/readme/system-health.png" alt="System Health" width="49%" />
@@ -218,6 +227,7 @@ Releases are not code-signed yet (see [Code signing policy](#code-signing-policy
 - **Read-only.** Pulse reads Windows data through official APIs and never changes the system.
 - **Nothing leaves your PC.** No telemetry, analytics, crash reporting, account or cloud.
 - **Network use is opt-in:** the Assistant talks only to `localhost`; the update check (GitHub edition) contacts GitHub only when you click *Check* or turn on weekly checks.
+- **A week of history, on this PC only.** PulseService records once a minute how busy the PC is and which apps use the most, never window titles, files or websites. Other users of the PC do not see the names of your apps. Settings turns it off and deletes it.
 - **Low privilege.** PulseService runs as `LocalService`, not SYSTEM, and talks to the app over a local named pipe that is not reachable from the network.
 - **Shareable exports.** Personal details are masked in reports and exports by default.
 
@@ -241,7 +251,7 @@ Details: [security guide](docs/guides/security.md) · [SECURITY.md](SECURITY.md)
                                │ local named pipe (framed binary protocol)
 ┌──────────────────────────────▼───────────────────────────────┐
 │                     Pulse app (Flutter)                      │
-│   Timeline · System Health · Inventory · Reports · Assistant │
+│ Timeline · System Health · History · Crashes · Inventory · … │
 └──────────────────────────────────────────────────────────────┘
 ```
 

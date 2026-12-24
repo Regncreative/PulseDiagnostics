@@ -11,18 +11,9 @@ class TimelineCustomRange {
   final DateTime to;
 }
 
-/// "18 Oct 14:00" in local time, honoring the 12/24-hour setting.
-String formatTimelineDateTime(DateTime local) =>
-    '${local.day} ${_months[local.month - 1]} ${PulseFormatters.clockTime(local)}';
-
 /// "18 Oct 14:00 – 18 Oct 15:30" for the date filter button and chip.
 String formatTimelineCustomRange(DateTime from, DateTime to) =>
-    '${formatTimelineDateTime(from)} – ${formatTimelineDateTime(to)}';
-
-const _months = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-];
+    '${PulseFormatters.dateAndTime(from)} – ${PulseFormatters.dateAndTime(to)}';
 
 /// Asks for a from / to range in local time. Returns null when cancelled.
 Future<TimelineCustomRange?> showTimelineDateRangeDialog(
@@ -95,7 +86,7 @@ class _DateRangeDialogState extends State<_DateRangeDialog> {
               final picked = await _pick(value);
               if (picked != null) setState(() => onPicked(picked));
             },
-            child: Text(formatTimelineDateTime(value)),
+            child: Text(PulseFormatters.dateAndTime(value)),
           ),
         ),
       ],

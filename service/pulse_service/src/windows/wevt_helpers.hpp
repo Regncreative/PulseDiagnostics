@@ -83,10 +83,20 @@ class EvtHandle {
 /// Returns true when the log opens; closes the handle immediately.
 [[nodiscard]] bool TryOpenChannel(const std::wstring& channel, DWORD* out_error);
 
-/// Query a channel for events (newest first when reverse is true).
+/// Query a channel for events (newest first when reverse is true). `query` is
+/// an XPath expression; the default selects every event.
 [[nodiscard]] EvtHandle QueryChannel(const std::wstring& channel,
                                      bool reverse_direction,
-                                     DWORD* out_error);
+                                     DWORD* out_error,
+                                     const std::wstring& query = L"*");
+
+/// XPath condition for the time of an event, to use inside System[...]. Both
+/// ends are included; 0 leaves an end open, but not both.
+[[nodiscard]] std::wstring TimeCondition(std::int64_t from_unix_ms,
+                                         std::int64_t to_unix_ms);
+
+/// Unix epoch milliseconds → FILETIME (UTC).
+[[nodiscard]] FILETIME UnixMsToFileTime(std::int64_t unix_ms);
 
 /// Pull up to `max_events` event handles from an open query.
 /// Each returned handle must be closed (wrapped in EvtHandle).

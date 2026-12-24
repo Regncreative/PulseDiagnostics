@@ -157,7 +157,7 @@ void main() {
       final lmStudio = LmStudioProvider()..useLoopbackPort(runtime.port);
       final missing = await lmStudio.probe();
       expect(missing.state, LocalAiConnectionState.unavailable);
-      expect(missing.detail, contains('Settings → Privacy'));
+      expect(missing.detail, contains('Settings → Assistant'));
 
       lmStudio.apiToken = 'wrong';
       final rejected = await lmStudio.probe();
@@ -212,8 +212,7 @@ void main() {
       await settings.setAssistantLmStudioPort(runtime.port);
       final controller = AssistantController(settings: settings);
       await controller.load();
-      await controller.selectProvider('ollama');
-      await controller.selectModel('llama3.2:latest');
+      await controller.chooseModel('ollama', 'llama3.2:latest');
       expect(controller.showChatUi, isTrue);
 
       await runtime.close(); // the user quits Ollama

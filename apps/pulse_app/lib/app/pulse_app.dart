@@ -52,6 +52,7 @@ class PulseApp extends StatelessWidget {
         // Sync ambient tokens on every Material theme animation frame so
         // PulseTokens.* callers never paint the previous palette.
         PulseThemeScope.sync(pulse);
+        PulseThemeScope.closeRows = settings.compactMode;
         PulseWindowChrome.syncLater(theme.brightness);
 
         final media = MediaQuery.of(context);
@@ -67,6 +68,7 @@ class PulseApp extends StatelessWidget {
             theme: pulse,
             themeMode: settings.themeMode,
             accentArgb: accent.toARGB32(),
+            closeRows: settings.compactMode,
             child: child ?? const SizedBox.shrink(),
           ),
         );
@@ -91,17 +93,20 @@ class _PulseThemeBridge extends InheritedWidget {
     required this.theme,
     required this.themeMode,
     required this.accentArgb,
+    required this.closeRows,
     required super.child,
   });
 
   final PulseThemeData theme;
   final String themeMode;
   final int accentArgb;
+  final bool closeRows;
 
   @override
   bool updateShouldNotify(_PulseThemeBridge oldWidget) {
     return themeMode != oldWidget.themeMode ||
         accentArgb != oldWidget.accentArgb ||
+        closeRows != oldWidget.closeRows ||
         theme.brightness != oldWidget.theme.brightness ||
         theme.canvas != oldWidget.theme.canvas ||
         theme.accent != oldWidget.theme.accent;

@@ -8,7 +8,7 @@ import 'app_group_engine.dart';
 import 'process_inventory_store.dart';
 
 /// Which metric columns the process list shows.
-enum ProcessListMetrics { standard, memory, gpu, network }
+enum ProcessListMetrics { cpuAndMemory, gpu, network }
 
 /// Column geometry shared by header + rows (keeps metrics aligned).
 class _ProcessColumns {
@@ -20,8 +20,6 @@ class _ProcessColumns {
   static const double chevron = 24;
   static const double cpu = 56;
   static const double memory = 72;
-  static const double disk = 72;
-  static const double network = 76;
   static const double netDown = 72;
   static const double netUp = 72;
   static const double netTotal = 72;
@@ -42,7 +40,7 @@ class ProcessInventoryList extends StatefulWidget {
     this.compact = false,
     this.groupSort = ProcessGroupSort.nameAscending,
     this.memoryFormat = false,
-    this.metrics = ProcessListMetrics.standard,
+    this.metrics = ProcessListMetrics.cpuAndMemory,
   });
 
   final ProcessInventoryStore store;
@@ -109,7 +107,8 @@ class _ProcessInventoryListState extends State<ProcessInventoryList> {
           );
         }
 
-        final rowH = widget.compact ? 36.0 : 40.0;
+        final rowH =
+            widget.compact || PulseThemeScope.closeRows ? 36.0 : 40.0;
         final headerH = widget.compact ? 26.0 : 28.0;
         final metrics = widget.metrics;
 
@@ -233,10 +232,6 @@ class _ColumnHeader extends StatelessWidget {
           ] else ...[
             _metricHeader('CPU', _ProcessColumns.cpu, style),
             _metricHeader('Memory', _ProcessColumns.memory, style),
-            if (metrics == ProcessListMetrics.standard) ...[
-              _metricHeader('Disk', _ProcessColumns.disk, style),
-              _metricHeader('Network', _ProcessColumns.network, style),
-            ],
           ],
         ],
       ),
@@ -284,7 +279,7 @@ class _AppGroupRow extends StatelessWidget {
     required this.onToggleExpand,
     required this.onSelect,
     this.memoryFormat = false,
-    this.metrics = ProcessListMetrics.standard,
+    this.metrics = ProcessListMetrics.cpuAndMemory,
   });
 
   final ProcessAppGroup group;
@@ -417,23 +412,9 @@ class _AppGroupRow extends StatelessWidget {
             ? formatMemorySize(group.memoryBytes)
             : formatBytesBinary(group.memoryBytes, fractionDigits: 0))
         : kUnavailableDash;
-    if (metrics == ProcessListMetrics.memory) {
-      return [
-        _metricCell(cpu, _ProcessColumns.cpu, metricStyle),
-        _metricCell(mem, _ProcessColumns.memory, metricStyle),
-      ];
-    }
-    final disk = group.hasDisk
-        ? formatTransferRate(group.diskBps)
-        : kUnavailableDash;
-    final net = group.hasNet
-        ? formatTransferRate(group.netBps)
-        : kUnavailableDash;
     return [
       _metricCell(cpu, _ProcessColumns.cpu, metricStyle),
       _metricCell(mem, _ProcessColumns.memory, metricStyle),
-      _metricCell(disk, _ProcessColumns.disk, metricStyle),
-      _metricCell(net, _ProcessColumns.network, metricStyle),
     ];
   }
 }
@@ -444,7 +425,7 @@ class _ProcessChildRow extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.memoryFormat = false,
-    this.metrics = ProcessListMetrics.standard,
+    this.metrics = ProcessListMetrics.cpuAndMemory,
   });
 
   final HealthProcessEntry entry;
@@ -555,23 +536,9 @@ class _ProcessChildRow extends StatelessWidget {
             ? formatMemorySize(entry.memoryBytes)
             : formatBytesBinary(entry.memoryBytes, fractionDigits: 0))
         : kUnavailableDash;
-    if (metrics == ProcessListMetrics.memory) {
-      return [
-        _metricCell(cpu, _ProcessColumns.cpu, metricStyle),
-        _metricCell(mem, _ProcessColumns.memory, metricStyle),
-      ];
-    }
-    final disk = entry.hasDiskBps
-        ? formatTransferRate(entry.diskBps)
-        : kUnavailableDash;
-    final net = entry.hasNetBps
-        ? formatTransferRate(entry.netBps)
-        : kUnavailableDash;
     return [
       _metricCell(cpu, _ProcessColumns.cpu, metricStyle),
       _metricCell(mem, _ProcessColumns.memory, metricStyle),
-      _metricCell(disk, _ProcessColumns.disk, metricStyle),
-      _metricCell(net, _ProcessColumns.network, metricStyle),
     ];
   }
 }

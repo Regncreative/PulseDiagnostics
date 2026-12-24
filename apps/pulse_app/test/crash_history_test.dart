@@ -1,32 +1,54 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 import 'package:pulse/app/theme/pulse_theme.dart';
+import 'package:pulse/application/crash_history_controller.dart';
+import 'package:pulse/application/moment_controller.dart';
+import 'package:pulse/application/service_lifecycle_controller.dart';
+import 'package:pulse/application/settings_controller.dart';
+import 'package:pulse/application/shell_navigation.dart';
+import 'package:pulse/application/timeline_library_controller.dart';
+import 'package:pulse/application/timeline_session_controller.dart';
 import 'package:pulse/features/crashes/crash_display.dart';
 import 'package:pulse/features/crashes/crash_history_summary.dart';
-import 'package:pulse/features/crashes/widgets/crash_group_panel.dart';
-import 'package:pulse/features/crashes/widgets/crash_group_tile.dart';
-import 'package:pulse/features/crashes/widgets/crash_overview_header.dart';
+import 'package:pulse/features/crashes/widgets/crash_lanes.dart';
 import 'package:pulse/features/timeline/hidden_event_types.dart';
+import 'package:pulse/features/timeline/widgets/event_side_panel.dart';
+import 'package:pulse/ipc/pulse_ipc_client.dart';
+import 'package:pulse/logging/app_logger.dart';
+import 'package:pulse/presentation/crashes/crashes_page.dart';
+import 'package:pulse/presentation/shell/app_shell.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-Widget _wrap(Widget child, {double width = 1200}) {
-  return MaterialApp(
-    debugShowCheckedModeBanner: false,
-    theme: PulseTheme.dark(),
-    builder: (context, app) {
-      final pulse = Theme.of(context).extension<PulseThemeData>();
-      if (pulse != null) PulseThemeScope.current = pulse;
-      return app ?? const SizedBox.shrink();
-    },
-    home: Scaffold(
-      body: SingleChildScrollView(
-        child: Align(
-          alignment: Alignment.topLeft,
-          child: SizedBox(width: width, child: child),
-        ),
-      ),
-    ),
-  );
+import 'support/history_providers.dart';
+import 'support/recorded_day.dart';
+
+class _CrashIpc extends RecordedIpc {
+  _CrashIpc(this.groups);
+
+  final List<CrashGroup> groups;
+  final List<int> openedRecords = [];
+
+  @override
+  Future<CrashHistory> getCrashHistory({int days = 30}) async => CrashHistory(
+        days: days,
+        collectedUnixMs: DateTime.now().millisecondsSinceEpoch,
+        groups: groups,
+      );
+
+  @override
+  Future<TimelineEventDetail> getTimelineEventDetail({
+    required String channel,
+    required int recordId,
+  }) async {
+    openedRecords.add(recordId);
+    return TimelineEventDetail(
+      found: true,
+      event: recordedEvent(at(20, 0), 'Game crashed, from the log'),
+    );
+  }
 }
 
 int _daysAgo(DateTime now, int days, {int hour = 12}) =>
@@ -104,59 +126,80 @@ void main() {
   final now = DateTime.now();
 
   group('CrashHistorySummary', () {
-    test('no crashes', () {
-      final summary =
-          CrashHistorySummary.from(CrashHistory(days: 30), now: now);
-      expect(summary.total, 0);
-      expect(summary.headline, 'No crashes in the last 30 days.');
-      expect(summary.buckets, hasLength(30));
-      expect(summary.buckets.last.day, DateTime(now.year, now.month, now.day));
-      expect(summary.peakBucketCount, 0);
-      expect(summary.lastCrashUnixMs, 0);
-    });
+    CrashHistorySummary of(List<CrashGroup> groups, {int days = 30}) =>
+        CrashHistorySummary.from(CrashHistory(days: days, groups: groups));
 
-    test('counts, headline and daily buckets', () {
-      final history = CrashHistory(
-        days: 30,
-        groups: [_blueScreen(now), _appCrash(now), _hang(now)],
-      );
-      final summary = CrashHistorySummary.from(history, now: now);
-      expect(summary.total, 8);
-      expect(summary.counts[CrashCategory.blueScreens], 2);
-      expect(summary.counts[CrashCategory.appCrashes], 5);
-      expect(summary.counts[CrashCategory.notResponding], 1);
-      expect(summary.counts[CrashCategory.restarts], 0);
-      expect(summary.headline, '8 crashes in the last 30 days.');
-      expect(summary.detail, contains('blue screen 2 times'));
-      expect(summary.detail, contains('Most often: Game Crashed, 5 times.'));
-
-      final today = summary.buckets.last;
-      expect(today.count, 1);
-      expect(today.worst, CrashKind.blueScreen);
-      final yesterday = summary.buckets[summary.buckets.length - 2];
-      expect(yesterday.count, 3); // Two app crashes and a hang.
-      expect(yesterday.worst, CrashKind.appCrash);
-      // 40 days ago is outside the period.
+    test('names what crashed most often and counts the rest', () {
+      final summary = of([_blueScreen(now), _appCrash(now), _hang(now)]);
+      expect(summary.headline, 'Game crashed 5 times in 30 days.');
       expect(
-        summary.buckets.fold<int>(0, (sum, b) => sum + b.count),
-        7,
+        summary.detail,
+        '8 crashes altogether, 2 of them blue screens.',
       );
-      expect(summary.peakBucketCount, 3);
+      expect(of([_appCrash(now)]).detail, 'Nothing else crashed.');
+      expect(
+        of([_blueScreen(now), _hang(now)]).detail,
+        '3 crashes altogether.',
+        reason: 'the headline is about the blue screens',
+      );
     });
 
-    test('category filter', () {
-      final history = CrashHistory(
-        days: 7,
-        groups: [_blueScreen(now), _appCrash(now), _hang(now)],
-      );
-      expect(crashGroupsIn(history, null), hasLength(3));
+    test('has words for one, several different and no crashes', () {
       expect(
-        crashGroupsIn(history, CrashCategory.notResponding).single.key,
-        'hang|tool.exe',
+        of([_hang(now)], days: 7).headline,
+        'Tool stopped responding once in 7 days.',
       );
-      expect(crashGroupsIn(history, CrashCategory.restarts), isEmpty);
-      expect(CrashCategory.of(CrashKind.gpuReset), CrashCategory.other);
+      final once = of([_hang(now), _hang(now)]);
+      expect(once.headline, '2 crashes in 30 days.');
+      expect(once.detail, 'Each of them happened once.');
+      expect(of([]).headline, 'No crashes in the last 30 days.');
+      expect(of([], days: 0).headline, 'No crashes in the last 30 days.');
     });
+  });
+
+  test('every kind of crash has plain words', () {
+    CrashWords words(CrashKind kind, {String subject = '', String key = ''}) =>
+        CrashWords.of(CrashGroup(kind: kind, subject: subject, key: key));
+    expect(words(CrashKind.appCrash, subject: 'explorer.exe').what,
+        'Closed by itself');
+    expect(
+      words(CrashKind.blueScreen, subject: 'DPC_WATCHDOG_VIOLATION').what,
+      'Blue screen, dpc watchdog violation',
+    );
+    expect(words(CrashKind.blueScreen).what, 'Blue screen');
+    expect(
+      words(CrashKind.unexpectedRestart, key: 'restart|power_button').what,
+      'Forced off with the power button',
+    );
+    expect(
+      words(CrashKind.unexpectedRestart, key: 'restart|unknown').what,
+      'Restarted unexpectedly',
+    );
+    for (final kind in CrashKind.values) {
+      final CrashWords(:name, :what, :sentence) = words(kind);
+      for (final text in [name, what, sentence]) {
+        expect(text, isNotEmpty, reason: kind.name);
+      }
+    }
+  });
+
+  test('details leave the long parts to the clipboard', () {
+    final group = _appCrash(now);
+    final facts = {
+      for (final (name, value) in crashFacts(group)) name: value,
+    };
+    expect(facts['App'], 'Game.exe');
+    expect(facts['File'], 'nvwgf2umx.dll');
+    expect(facts['Belongs to'], 'Part of a device driver, NVIDIA Corporation');
+    expect(facts['Error code'], '0xC0000005');
+    expect(facts['Versions'], '2.1, 4 times\n2.0, 1 time');
+    expect(facts, isNot(contains('Path')));
+
+    final text = crashAsText(group);
+    expect(text, startsWith('Game Crashed\nGame closed unexpectedly'));
+    expect(text, contains('What you can do: Update or reinstall the driver'));
+    expect(text, contains(r'Path: C:\Windows\System32\DriverStore'));
+    expect(text, contains('Versions: 2.1, 4 times; 2.0, 1 time'));
   });
 
   test('display helpers', () {
@@ -182,72 +225,163 @@ void main() {
     expect(hiddenEventTypeTitleOf(other, 'Secure Boot'), 'Secure Boot');
   });
 
-  group('widgets', () {
-    // The window is at least 1200 px wide; 900 leaves room for the rail.
-    testWidgets('overview header fits the narrowest page and filters',
-        (tester) async {
-      CrashCategory? picked;
-      final summary = CrashHistorySummary.from(
-        CrashHistory(days: 90, groups: [_blueScreen(now), _appCrash(now)]),
-        now: now,
-      );
-      await tester.pumpWidget(_wrap(
-        CrashOverviewHeader(
-          summary: summary,
-          selectedDays: 90,
-          selectedCategory: null,
-          onCategory: (category) => picked = category,
-          onDays: (_) {},
-        ),
-        width: 900,
-      ));
-      expect(tester.takeException(), isNull);
-      expect(find.text('7 crashes in the last 90 days.'), findsOneWidget);
-      await tester.tap(find.text('Blue screens'));
-      expect(picked, CrashCategory.blueScreens);
-    });
+  group('page', () {
+    late _CrashIpc ipc;
+    late ShellNavigation navigation;
 
-    testWidgets('group tile and panel explain an app crash', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(1400, 1600));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      final group = _appCrash(now);
-      CrashOccurrence? opened;
-      await tester.pumpWidget(_wrap(
-        SizedBox(
-          height: 1500,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: CrashGroupTile(
-                  group: group,
-                  selected: true,
-                  onTap: () {},
-                ),
+    Future<void> open(
+      WidgetTester tester, {
+      required List<CrashGroup> groups,
+      Size size = const Size(1440, 900),
+      double textScale = 1,
+    }) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      SharedPreferences.setMockInitialValues({});
+      final logger = AppLogger();
+      ipc = _CrashIpc(groups)
+        ..recording = MetricRecording(
+          enabled: true,
+          oldestUnixMs: _daysAgo(now, 7),
+          retentionDays: 7,
+        );
+      navigation = ShellNavigation();
+      final settings = SettingsController(logger: logger);
+      final library = TimelineLibraryController(logger: logger);
+      final crashes = CrashHistoryController(ipc: ipc, logger: logger);
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<PulseIpcClient>.value(value: ipc),
+            ChangeNotifierProvider.value(value: navigation),
+            ChangeNotifierProvider.value(value: crashes),
+            ChangeNotifierProvider.value(value: library),
+            ChangeNotifierProvider.value(value: settings),
+            ChangeNotifierProvider(
+              create: (_) => ServiceLifecycleController(logger: logger),
+            ),
+            ...historyProviders(
+              ipc: ipc,
+              session: TimelineSessionController(
+                ipc: ipc,
+                settings: settings,
+                logger: logger,
               ),
-              SizedBox(
-                width: 452,
-                child: CrashGroupPanel(
-                  group: group,
-                  onClose: () {},
-                  onOpenOccurrence: (o) => opened = o,
-                ),
-              ),
-            ],
+              library: library,
+            ),
+          ],
+          child: MaterialApp(
+            theme: PulseTheme.dark(),
+            builder: (context, child) => MediaQuery.withClampedTextScaling(
+              minScaleFactor: textScale,
+              maxScaleFactor: textScale,
+              child: child!,
+            ),
+            home: const Scaffold(body: CrashesPage(title: 'Crashes')),
           ),
         ),
-      ));
-      expect(tester.takeException(), isNull);
-      expect(find.text('Game Crashed'), findsNWidgets(2));
+      );
+      ipc.connect();
+      crashes.setPageVisible(true);
+      await tester.pumpAndSettle();
+    }
+
+    final groups = [_blueScreen(now), _appCrash(now), _hang(now)];
+
+    testWidgets('opens the most frequent crash and explains it',
+        (tester) async {
+      await open(tester, groups: groups);
+      expect(find.text('Game crashed 5 times in 30 days.'), findsOneWidget);
+      expect(find.byType(CrashLane), findsNWidgets(3));
+      expect(find.text(_appCrash(now).summary), findsOneWidget);
+      expect(find.text('What you can do'), findsOneWidget);
+
+      // Another lane takes its place; a second click closes that.
+      await tester.tap(find.text('Tool'));
+      await tester.pumpAndSettle();
+      expect(find.text(_appCrash(now).summary), findsNothing);
+      expect(find.text(_hang(now).summary), findsOneWidget);
+      await tester.tap(find.text('Tool'));
+      await tester.pumpAndSettle();
+      expect(find.text('What happened'), findsNothing);
+    });
+
+    testWidgets('a mark is a crash to go to', (tester) async {
+      await open(tester, groups: groups);
+      // Yesterday was recorded.
+      await tester.tap(find.textContaining('Go to '));
+      expect(navigation.pendingShellPage, PulseShellPages.health);
+      final moment = Provider.of<MomentController>(
+        tester.element(find.byType(CrashesPage)),
+        listen: false,
+      );
+      expect(moment.pickedUnixMs, _daysAgo(now, 1));
+
+      // The lane shows 30 days between the name and the count; the oldest
+      // crash is 20 days back and older than the recording.
+      final lane = tester.getRect(find.byType(CrashLane).at(1));
+      final (left, right) = (372.0, 118.0);
+      final width = lane.width - left - right;
+      final ago = DateTime.now().millisecondsSinceEpoch - _daysAgo(now, 20);
+      final share = 1 - ago / const Duration(days: 30).inMilliseconds;
+      await tester.tapAt(
+        Offset(lane.left + left + width * share, lane.center.dy),
+      );
+      await tester.pumpAndSettle();
       expect(
-        find.text('Part of a device driver · NVIDIA Corporation'),
+        find.text('See what else Windows reported then.'),
         findsOneWidget,
       );
-      expect(find.text('0xC0000005'), findsOneWidget);
-      expect(find.text('Newest 1 of 5'.toUpperCase()), findsOneWidget);
-      await tester.ensureVisible(find.text('2.1').last);
-      await tester.tap(find.text('2.1').last);
-      expect(opened?.recordId, 42);
+      await tester.tap(find.textContaining('Go to '));
+      expect(navigation.pendingShellPage, PulseShellPages.timeline);
+      expect(moment.pickedUnixMs, _daysAgo(now, 20));
+      // Let the picked moment finish loading.
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('copies the details and opens the Windows event',
+        (tester) async {
+      String? copied;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied = (call.arguments as Map)['text'] as String;
+          }
+          return null;
+        },
+      );
+      await open(tester, groups: groups);
+      await tester.tap(find.text('Copy all details'));
+      await tester.pump();
+      expect(copied, contains('nvwgf2umx.dll'));
+
+      await tester.tap(find.text('Show the Windows event'));
+      await tester.pumpAndSettle();
+      expect(ipc.openedRecords, [42]);
+      expect(find.byType(EventSidePanel), findsOneWidget);
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      expect(find.byType(EventSidePanel), findsNothing);
+    });
+
+    testWidgets('fits the smallest window and large text', (tester) async {
+      for (final scale in [1.0, 1.5]) {
+        await open(
+          tester,
+          groups: groups,
+          size: const Size(1200, 742),
+          textScale: scale,
+        );
+        expect(tester.takeException(), isNull, reason: 'text $scale');
+      }
+    });
+
+    testWidgets('says so when nothing crashed', (tester) async {
+      await open(tester, groups: []);
+      expect(find.text('No crashes in the last 30 days.'), findsOneWidget);
+      expect(find.byType(CrashDateAxis), findsNothing);
     });
   });
 }

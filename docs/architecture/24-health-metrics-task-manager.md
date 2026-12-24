@@ -4,7 +4,9 @@ Pulse System Health aims to stay within a few percentage points of Task Manager 
 
 Source: `service/pulse_service/src/collectors/health_metrics_collector.cpp`  
 Process CPU math: `service/pulse_service/src/collectors/process_metrics.cpp`  
-Sample rate: ~1 Hz when a client enables health monitoring.
+Sample rate: ~1 Hz when a client enables health monitoring, every 10 s for the metric history alone ([44](44-metric-history.md)).
+
+Lists of apps in System Health show averages over five seconds, so they can differ from Task Manager for a moment. The values above the charts are the latest sample.
 
 ---
 

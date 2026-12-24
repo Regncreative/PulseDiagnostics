@@ -564,4 +564,134 @@ void main() {
     expect(EventLogChannelAccess.error.index, 4);
     expect(TrackedChannelStatus.failed.index, 8);
   });
+
+  group('metric history (ADR-018)', () {
+    T roundTrip<T>(T body) =>
+        decodeEnvelope(encodeEnvelope(Envelope(requestId: 5, body: body))).body!
+            as T;
+
+    test('time range of a timeline request and its answer', () {
+      final request = roundTrip(GetTimelineSnapshot(
+        fromUnixMs: 1790000000000,
+        toUnixMs: 1790003600000,
+        problemsOnly: true,
+      ));
+      expect(request.fromUnixMs, 1790000000000);
+      expect(request.toUnixMs, 1790003600000);
+      expect(request.problemsOnly, isTrue);
+
+      final answer = roundTrip(TimelineSnapshot(
+        collectedUnixMs: 3,
+        fromUnixMs: 1,
+        toUnixMs: 2,
+        truncated: true,
+      ));
+      expect(answer.collectedUnixMs, 3);
+      expect((answer.fromUnixMs, answer.toUnixMs), (1, 2));
+      expect(answer.truncated, isTrue);
+    });
+
+    test('a missing value stays apart from zero', () {
+      final history = roundTrip(MetricHistory(
+        fromUnixMs: 1790000000000,
+        toUnixMs: 1790003600000,
+        minutesPerPoint: 2,
+        points: [
+          MetricPoint(
+            startUnixMs: 1790000000000,
+            cpu: 0,
+            cpuMax: 1000,
+            networkMax: 125000000,
+          ),
+          MetricPoint(),
+        ],
+        powerPeriods: [
+          PowerPeriod(startUnixMs: 1, endUnixMs: 2, state: PowerState.asleep),
+        ],
+        oldestUnixMs: 1789000000000,
+        highestDisk: 5000000000,
+        highestNetwork: 7,
+        installedMemory: 34359738368,
+      ));
+      expect(history.minutesPerPoint, 2);
+      expect(history.points, hasLength(2));
+      expect(history.points.first.cpu, 0);
+      expect(history.points.first.cpuMax, 1000);
+      expect(history.points.first.memory, isNull);
+      expect(history.points.first.networkMax, 125000000);
+      expect(history.points.first.gpuMax, isNull);
+      expect(history.points.last.cpu, isNull);
+      expect(history.powerPeriods.single.state, PowerState.asleep);
+      expect(history.oldestUnixMs, 1789000000000);
+      expect(history.highestDisk, 5000000000);
+      expect(history.highestNetwork, 7);
+      expect(history.installedMemory, 34359738368);
+    });
+
+    test('apps of a minute, with and without other users', () {
+      final apps = roundTrip(MinuteApps(
+        minuteUnixMs: 60000,
+        recorded: true,
+        apps: [
+          MinuteAppUsage(
+            executable: 'render.exe',
+            cpu: 310,
+            memory: 6200,
+            disk: 8000000,
+            network: 12,
+            gpu: 870,
+          ),
+        ],
+        otherUsers: MinuteAppUsage(memory: 900),
+      ));
+      expect(apps.minuteUnixMs, 60000);
+      expect(apps.recorded, isTrue);
+      final app = apps.apps.single;
+      expect(app.executable, 'render.exe');
+      expect(
+        [app.cpu, app.memory, app.disk, app.network, app.gpu],
+        [310, 6200, 8000000, 12, 870],
+      );
+      expect(apps.otherUsers!.memory, 900);
+      expect(roundTrip(MinuteApps()).otherUsers, isNull);
+    });
+
+    test('recording state and requests', () {
+      final recording = roundTrip(MetricRecording(
+        enabled: true,
+        oldestUnixMs: 5,
+        fileBytes: 3400000,
+        retentionDays: 7,
+        problem: RecordingProblem.cannotWrite,
+        problemDetail: 'disk full',
+        problemSinceUnixMs: 6,
+      ));
+      expect(recording.enabled, isTrue);
+      expect(recording.oldestUnixMs, 5);
+      expect(recording.fileBytes, 3400000);
+      expect(recording.retentionDays, 7);
+      expect(recording.problem, RecordingProblem.cannotWrite);
+      expect(recording.problemDetail, 'disk full');
+      expect(recording.problemSinceUnixMs, 6);
+
+      final set =
+          roundTrip(SetMetricRecording(enabled: true, deleteHistory: true));
+      expect((set.enabled, set.deleteHistory), (true, true));
+      expect(roundTrip(GetMetricRecording()), isA<GetMetricRecording>());
+      expect(roundTrip(GetMinuteApps(minuteUnixMs: 9)).minuteUnixMs, 9);
+      final get = roundTrip(GetMetricHistory(
+        fromUnixMs: 1,
+        toUnixMs: 2,
+        maxPoints: 3,
+        includePowerPeriods: true,
+      ));
+      expect((get.fromUnixMs, get.toUnixMs, get.maxPoints), (1, 2, 3));
+      expect(get.includePowerPeriods, isTrue);
+    });
+
+    test('C++ and Dart agree on the enum wire values', () {
+      expect(PowerState.asleep.index, 2);
+      expect(RecordingProblem.olderDamaged.index, 4);
+    });
+  });
 }

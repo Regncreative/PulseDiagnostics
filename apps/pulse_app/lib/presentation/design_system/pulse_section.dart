@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme/pulse_theme.dart';
-import '../components/pulse_section_header.dart';
 
 /// Collapsible section with title, optional subtitle, chevron, and soft divider.
 ///
@@ -118,6 +117,22 @@ class PulseSection extends StatelessWidget {
         ),
         SoftDivider(),
       ],
+    );
+  }
+}
+
+class SoftDivider extends StatelessWidget {
+  const SoftDivider({super.key, this.indent = 0});
+
+  final double indent;
+
+  @override
+  Widget build(BuildContext context) {
+    return Divider(
+      height: 1,
+      thickness: 1,
+      indent: indent,
+      color: PulseTokens.strokeSubtle,
     );
   }
 }

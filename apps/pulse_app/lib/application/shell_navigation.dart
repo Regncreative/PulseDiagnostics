@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../features/reports/report_models.dart';
 import '../presentation/health/health_view_models.dart';
 import '../presentation/settings/settings_category.dart';
 import '../presentation/shell/app_shell.dart';
@@ -11,52 +12,51 @@ class ShellNavigation extends ChangeNotifier {
   HealthPanelKind? _pendingHealthPanel;
   bool _clearHealthPanel = false;
   SettingsCategoryId? _pendingSettingsCategory;
+  ReportTemplate? _pendingReport;
 
   int? get pendingShellPage => _pendingShellPage;
   HealthPanelKind? get pendingHealthPanel => _pendingHealthPanel;
   bool get clearHealthPanel => _clearHealthPanel;
   SettingsCategoryId? get pendingSettingsCategory => _pendingSettingsCategory;
+  ReportTemplate? get pendingReport => _pendingReport;
 
   void open(PulseNavTarget target) {
-    switch (target) {
-      case PulseNavTarget.open:
-      case PulseNavTarget.dashboard:
-      case PulseNavTarget.systemHealth:
-        _pendingShellPage = PulseShellPages.health;
-        _pendingHealthPanel = null;
-        _clearHealthPanel = true;
-        _pendingSettingsCategory = null;
-      case PulseNavTarget.processes:
-        _pendingShellPage = PulseShellPages.health;
-        _pendingHealthPanel = HealthPanelKind.cpu;
-        _clearHealthPanel = false;
-        _pendingSettingsCategory = null;
-      case PulseNavTarget.hardware:
-        _pendingShellPage = PulseShellPages.health;
-        _pendingHealthPanel = HealthPanelKind.hardware;
-        _clearHealthPanel = false;
-        _pendingSettingsCategory = null;
-      case PulseNavTarget.storage:
-        _pendingShellPage = PulseShellPages.health;
-        _pendingHealthPanel = HealthPanelKind.disk;
-        _clearHealthPanel = false;
-        _pendingSettingsCategory = null;
-      case PulseNavTarget.network:
-        _pendingShellPage = PulseShellPages.health;
-        _pendingHealthPanel = HealthPanelKind.network;
-        _clearHealthPanel = false;
-        _pendingSettingsCategory = null;
-      case PulseNavTarget.eventLogs:
-        _pendingShellPage = PulseShellPages.timeline;
-        _pendingHealthPanel = null;
-        _clearHealthPanel = false;
-        _pendingSettingsCategory = null;
-      case PulseNavTarget.settings:
-        _pendingShellPage = PulseShellPages.settings;
-        _pendingHealthPanel = null;
-        _clearHealthPanel = false;
-        _pendingSettingsCategory = null;
-    }
+    const health = PulseShellPages.health;
+    final (page, panel) = switch (target) {
+      PulseNavTarget.open ||
+      PulseNavTarget.dashboard ||
+      PulseNavTarget.systemHealth =>
+        (health, null),
+      PulseNavTarget.processes => (health, HealthPanelKind.cpu),
+      PulseNavTarget.hardware => (health, HealthPanelKind.hardware),
+      PulseNavTarget.storage => (health, HealthPanelKind.disk),
+      PulseNavTarget.network => (health, HealthPanelKind.network),
+      PulseNavTarget.eventLogs => (PulseShellPages.timeline, null),
+      PulseNavTarget.crashes => (PulseShellPages.crashes, null),
+      PulseNavTarget.inventory => (PulseShellPages.inventory, null),
+      PulseNavTarget.diagnostics => (PulseShellPages.diagnostics, null),
+      PulseNavTarget.settings => (PulseShellPages.settings, null),
+    };
+    _pendingShellPage = page;
+    _pendingHealthPanel = panel;
+    _clearHealthPanel = page == health && panel == null;
+    _pendingSettingsCategory = null;
+    notifyListeners();
+  }
+
+  /// Opens one category of the Settings page.
+  void openSettings(SettingsCategoryId category) {
+    open(PulseNavTarget.settings);
+    _pendingSettingsCategory = category;
+    notifyListeners();
+  }
+
+  /// Opens the Reports page with [report] chosen.
+  void openReport(ReportTemplate report) {
+    _pendingShellPage = PulseShellPages.reports;
+    _pendingHealthPanel = null;
+    _clearHealthPanel = false;
+    _pendingReport = report;
     notifyListeners();
   }
 
@@ -83,6 +83,9 @@ class ShellNavigation extends ChangeNotifier {
     _clearHealthPanel = false;
   }
 
+  /// Clears the chosen report after the Reports page applies it.
+  void consumeReport() => _pendingReport = null;
+
   /// Clears settings deep-link after [SettingsPage] applies it.
   void consumeSettingsCategory() {
     _pendingSettingsCategory = null;
@@ -99,5 +102,8 @@ enum PulseNavTarget {
   storage,
   network,
   eventLogs,
+  crashes,
+  inventory,
+  diagnostics,
   settings,
 }

@@ -116,6 +116,19 @@ String _formatLocalDateTime(DateTime dt) {
       '${two(dt.hour)}:${two(dt.minute)}:${two(dt.second)}';
 }
 
+/// Orders severities so verbose/unknown never outrank real levels.
+int severityRank(int severity) => switch (severity) {
+      Severity.critical => 4,
+      Severity.error => 3,
+      Severity.warning => 2,
+      Severity.info => 1,
+      _ => 0,
+    };
+
+/// Error or critical: something did not work.
+bool isProblem(TimelineEvent event) =>
+    event.severity == Severity.error || event.severity == Severity.critical;
+
 class TimelineSeverityVisual {
   const TimelineSeverityVisual({
     required this.color,

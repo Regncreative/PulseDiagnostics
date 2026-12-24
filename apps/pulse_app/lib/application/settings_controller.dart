@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app/theme/pulse_theme.dart';
@@ -37,12 +36,9 @@ class SettingsController extends ChangeNotifier {
   static const _kByteUnitBinary = 'health.byte_unit_binary';
   static const _kTemperatureCelsius = 'health.temperature_celsius';
   static const _kClock24h = 'health.clock_24h';
-  static const _kDashboardWidgetOrder = 'health.dashboard.widget_order';
-  static const _kDashboardHiddenWidgets = 'health.dashboard.hidden_widgets';
-  static const _kDashboardDensity = 'health.dashboard.density';
-  static const _kPerformanceMode = 'performance.mode';
   static const _kShowAdvancedDiagnostics = 'diagnostics.show_advanced';
   static const _kMaskPersonalDataInExports = 'privacy.mask_exports';
+  static const _kHistoryNoticeSeen = 'privacy.history_notice_seen';
   static const _kCheckUpdatesAutomatically = 'updates.check_automatically';
   static const _kExportDirectory = 'exports.directory';
   static const _kBackgroundMode = 'background.mode';
@@ -74,23 +70,6 @@ class SettingsController extends ChangeNotifier {
   static const String releasesUrl =
       'https://github.com/Regncreative/PulseDiagnostics/releases';
 
-  /// Default System Health dashboard section order.
-  static const List<String> defaultDashboardWidgetOrder = [
-    'status',
-    'heroes',
-    'system',
-    'performance',
-    'bottom',
-  ];
-
-  static const Set<String> _knownDashboardWidgets = {
-    'status',
-    'heroes',
-    'system',
-    'performance',
-    'bottom',
-  };
-
   SharedPreferences? _prefs;
   bool _ready = false;
   bool get ready => _ready;
@@ -111,16 +90,6 @@ class SettingsController extends ChangeNotifier {
 
   /// Map key: `"cpu.overview"` etc. `true` = expanded.
   Map<String, bool> healthSectionExpanded = {};
-
-  /// Ordered System Health dashboard widget ids.
-  List<String> dashboardWidgetOrder =
-      List<String>.from(defaultDashboardWidgetOrder);
-
-  /// Hidden dashboard widget ids (still present in [dashboardWidgetOrder]).
-  Set<String> dashboardHiddenWidgets = {};
-
-  /// `compact` | `comfortable`
-  String dashboardDensity = 'comfortable';
 
   /// `system` | `light` | `dark`
   String themeMode = 'dark';
@@ -147,14 +116,14 @@ class SettingsController extends ChangeNotifier {
   /// 24-hour vs 12-hour clock formatting preference.
   bool clock24h = true;
 
-  /// `balanced` | `performance` | `battery`
-  String performanceMode = 'balanced';
-
   bool showAdvancedDiagnostics = false;
 
   /// Mask user / computer names, SIDs, IP and MAC addresses and serial
   /// numbers in exported files. On by default (privacy first).
   bool maskPersonalDataInExports = true;
+
+  /// The user knows that Pulse records a history (ADR-018 A4).
+  bool historyNoticeSeen = false;
 
   /// Weekly GitHub release check (GitHub edition). Off by default: Pulse
   /// contacts nothing unless the user turns this on or clicks Check.
@@ -263,18 +232,13 @@ class SettingsController extends ChangeNotifier {
         (p.getDouble(_kTextScale) ?? 1.0).clamp(0.9, 1.3).toDouble();
     healthSectionExpanded =
         _decodeHealthSections(p.getString(_kHealthSectionsExpanded));
-    dashboardWidgetOrder =
-        _decodeDashboardOrder(p.getString(_kDashboardWidgetOrder));
-    dashboardHiddenWidgets =
-        _decodeDashboardHidden(p.getString(_kDashboardHiddenWidgets));
-    dashboardDensity = _normalizeDashboardDensity(p.getString(_kDashboardDensity));
     byteUnitBinary = p.getBool(_kByteUnitBinary) ?? true;
     temperatureCelsius = p.getBool(_kTemperatureCelsius) ?? true;
     clock24h = p.getBool(_kClock24h) ?? true;
-    performanceMode = _normalizePerformanceMode(p.getString(_kPerformanceMode));
     showAdvancedDiagnostics = p.getBool(_kShowAdvancedDiagnostics) ?? false;
     maskPersonalDataInExports =
         p.getBool(_kMaskPersonalDataInExports) ?? true;
+    historyNoticeSeen = p.getBool(_kHistoryNoticeSeen) ?? false;
     checkUpdatesAutomatically =
         p.getBool(_kCheckUpdatesAutomatically) ?? false;
     exportDirectory = p.getString(_kExportDirectory) ?? '';
@@ -435,16 +399,6 @@ class SettingsController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> setPerformanceMode(String value) async {
-    performanceMode = _normalizePerformanceMode(value);
-    await _prefs?.setString(_kPerformanceMode, performanceMode);
-    if (performanceMode == 'battery' && animationsEnabled) {
-      animationsEnabled = false;
-      await _prefs?.setBool(_kAnimations, false);
-    }
-    notifyListeners();
-  }
-
   Future<void> setShowAdvancedDiagnostics(bool value) async {
     showAdvancedDiagnostics = value;
     await _prefs?.setBool(_kShowAdvancedDiagnostics, value);
@@ -466,6 +420,12 @@ class SettingsController extends ChangeNotifier {
   Future<void> setExportDirectory(String value) async {
     exportDirectory = value.trim();
     await _prefs?.setString(_kExportDirectory, exportDirectory);
+    notifyListeners();
+  }
+
+  Future<void> markHistoryNoticeSeen() async {
+    historyNoticeSeen = true;
+    await _prefs?.setBool(_kHistoryNoticeSeen, true);
     notifyListeners();
   }
 
@@ -505,54 +465,6 @@ class SettingsController extends ChangeNotifier {
     notifyListeners();
   }
 
-  bool isDashboardWidgetVisible(String widgetId) =>
-      !dashboardHiddenWidgets.contains(widgetId);
-
-  Future<void> setDashboardWidgetOrder(List<String> order) async {
-    dashboardWidgetOrder = _normalizeDashboardOrder(order);
-    await _prefs?.setString(
-      _kDashboardWidgetOrder,
-      jsonEncode(dashboardWidgetOrder),
-    );
-    notifyListeners();
-  }
-
-  Future<void> reorderDashboardWidget(int oldIndex, int newIndex) async {
-    if (oldIndex < 0 || oldIndex >= dashboardWidgetOrder.length) return;
-    final next = List<String>.from(dashboardWidgetOrder);
-    final item = next.removeAt(oldIndex);
-    final target = newIndex.clamp(0, next.length);
-    next.insert(target, item);
-    await setDashboardWidgetOrder(next);
-  }
-
-  Future<void> setDashboardWidgetVisible(String widgetId, bool visible) async {
-    if (!_knownDashboardWidgets.contains(widgetId)) return;
-    if (visible) {
-      dashboardHiddenWidgets.remove(widgetId);
-    } else {
-      dashboardHiddenWidgets.add(widgetId);
-    }
-    await _prefs?.setString(
-      _kDashboardHiddenWidgets,
-      jsonEncode(dashboardHiddenWidgets.toList()..sort()),
-    );
-    notifyListeners();
-  }
-
-  Future<void> toggleDashboardWidgetVisibility(String widgetId) async {
-    await setDashboardWidgetVisible(
-      widgetId,
-      !isDashboardWidgetVisible(widgetId),
-    );
-  }
-
-  Future<void> setDashboardDensity(String value) async {
-    dashboardDensity = _normalizeDashboardDensity(value);
-    await _prefs?.setString(_kDashboardDensity, dashboardDensity);
-    notifyListeners();
-  }
-
   /// Cycles theme: dark → light → system → dark.
   Future<void> cycleThemeMode() async {
     final next = switch (themeMode) {
@@ -561,6 +473,20 @@ class SettingsController extends ChangeNotifier {
       _ => 'dark',
     };
     await setThemeMode(next);
+  }
+
+  /// Back to how Pulse looks after installing it, with its units.
+  Future<void> resetLook() async {
+    await setThemeMode('dark');
+    await setAccentPreset('lime');
+    await setCustomAccentArgb(defaultCustomAccentArgb);
+    await setTextScale(1);
+    await setCompactMode(false);
+    await setAnimationsEnabled(true);
+    await setAnimationSpeed(1);
+    await setClock24h(true);
+    await setTemperatureCelsius(true);
+    await setByteUnitBinary(true);
   }
 
   Future<void> resetAll() async {
@@ -573,19 +499,16 @@ class SettingsController extends ChangeNotifier {
     animationsEnabled = true;
     debugLogging = false;
     welcomeCompleted = false;
+    historyNoticeSeen = false;
     themeMode = 'dark';
     accentPreset = 'lime';
     customAccentArgb = defaultCustomAccentArgb;
     animationSpeed = 1.0;
     textScale = 1.0;
     healthSectionExpanded = {};
-    dashboardWidgetOrder = List<String>.from(defaultDashboardWidgetOrder);
-    dashboardHiddenWidgets = {};
-    dashboardDensity = 'comfortable';
     byteUnitBinary = true;
     temperatureCelsius = true;
     clock24h = true;
-    performanceMode = 'balanced';
     showAdvancedDiagnostics = false;
     maskPersonalDataInExports = true;
     checkUpdatesAutomatically = false;
@@ -673,14 +596,9 @@ class SettingsController extends ChangeNotifier {
         'text_scale': textScale,
         'health_sections_expanded':
             Map<String, bool>.from(healthSectionExpanded),
-        'dashboard_widget_order': List<String>.from(dashboardWidgetOrder),
-        'dashboard_hidden_widgets':
-            dashboardHiddenWidgets.toList()..sort(),
-        'dashboard_density': dashboardDensity,
         'byte_unit_binary': byteUnitBinary,
         'temperature_celsius': temperatureCelsius,
         'clock_24h': clock24h,
-        'performance_mode': performanceMode,
         'show_advanced_diagnostics': showAdvancedDiagnostics,
         'mask_personal_data_in_exports': maskPersonalDataInExports,
         'check_updates_automatically': checkUpdatesAutomatically,
@@ -748,24 +666,6 @@ class SettingsController extends ChangeNotifier {
         jsonEncode(map['health_sections_expanded']),
       );
     }
-    if (map['dashboard_widget_order'] is List) {
-      dashboardWidgetOrder = _normalizeDashboardOrder(
-        (map['dashboard_widget_order'] as List)
-            .whereType<String>()
-            .toList(growable: false),
-      );
-    }
-    if (map['dashboard_hidden_widgets'] is List) {
-      dashboardHiddenWidgets = _normalizeDashboardHidden(
-        (map['dashboard_hidden_widgets'] as List)
-            .whereType<String>()
-            .toSet(),
-      );
-    }
-    if (map['dashboard_density'] is String) {
-      dashboardDensity =
-          _normalizeDashboardDensity(map['dashboard_density'] as String);
-    }
     if (map['byte_unit_binary'] is bool) {
       byteUnitBinary = map['byte_unit_binary'] as bool;
     }
@@ -773,10 +673,6 @@ class SettingsController extends ChangeNotifier {
       temperatureCelsius = map['temperature_celsius'] as bool;
     }
     if (map['clock_24h'] is bool) clock24h = map['clock_24h'] as bool;
-    if (map['performance_mode'] is String) {
-      performanceMode =
-          _normalizePerformanceMode(map['performance_mode'] as String);
-    }
     if (map['show_advanced_diagnostics'] is bool) {
       showAdvancedDiagnostics = map['show_advanced_diagnostics'] as bool;
     }
@@ -848,19 +744,9 @@ class SettingsController extends ChangeNotifier {
         _kHealthSectionsExpanded,
         jsonEncode(healthSectionExpanded),
       );
-      await p.setString(
-        _kDashboardWidgetOrder,
-        jsonEncode(dashboardWidgetOrder),
-      );
-      await p.setString(
-        _kDashboardHiddenWidgets,
-        jsonEncode(dashboardHiddenWidgets.toList()..sort()),
-      );
-      await p.setString(_kDashboardDensity, dashboardDensity);
       await p.setBool(_kByteUnitBinary, byteUnitBinary);
       await p.setBool(_kTemperatureCelsius, temperatureCelsius);
       await p.setBool(_kClock24h, clock24h);
-      await p.setString(_kPerformanceMode, performanceMode);
       await p.setBool(_kShowAdvancedDiagnostics, showAdvancedDiagnostics);
       await p.setBool(
         _kMaskPersonalDataInExports,
@@ -895,16 +781,6 @@ class SettingsController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Where [exportSettingsJson] writes by default (nothing is created).
-  Future<String> defaultSettingsExportPath() async {
-    final custom = exportDirectory.trim();
-    final dir = custom.isNotEmpty
-        ? custom
-        : [(await ExportWriter().defaultRoot())?.path ?? '', 'Pulse']
-            .join(Platform.pathSeparator);
-    return '$dir${Platform.pathSeparator}$defaultSettingsExportFileName';
-  }
-
   /// Writes current settings JSON (see [ExportWriter] for where).
   Future<ExportResult> exportSettingsJson() async {
     const encoder = JsonEncoder.withIndent('  ');
@@ -928,30 +804,13 @@ class SettingsController extends ChangeNotifier {
     await importSettingsFromJsonString(raw);
   }
 
-  /// Restores settings from the last export. Exports made before 1.4 were
-  /// written to Documents/Pulse; reading them is not blocked by Windows.
-  Future<void> importSettingsFromLastExport() async {
-    final defaultPath = await defaultSettingsExportPath();
-    final documents = await getApplicationDocumentsDirectory();
-    final candidates = [
-      defaultPath,
-      if (exportDirectory.trim().isEmpty)
-        [documents.path, 'Pulse', defaultSettingsExportFileName]
-            .join(Platform.pathSeparator),
-    ];
-    for (final path in candidates) {
-      if (await File(path).exists()) {
-        await importSettingsJson(path);
-        return;
-      }
-    }
-    await importSettingsJson(defaultPath);
-  }
-
   Future<void> importSettingsFromJsonString(String raw) async {
     final decoded = jsonDecode(raw);
     if (decoded is! Map) {
       throw const FormatException('Settings JSON must be an object');
+    }
+    if (!toMap().keys.any(decoded.containsKey)) {
+      throw const FormatException('Not one setting of Pulse in this file');
     }
     await applyFromMap(Map<String, dynamic>.from(decoded));
   }
@@ -990,17 +849,6 @@ class SettingsController extends ChangeNotifier {
     }
   }
 
-  static String _normalizePerformanceMode(String? value) {
-    switch (value) {
-      case 'balanced':
-      case 'performance':
-      case 'battery':
-        return value!;
-      default:
-        return 'balanced';
-    }
-  }
-
   static Map<String, bool> _decodeHealthSections(String? raw) {
     if (raw == null || raw.isEmpty) return {};
     try {
@@ -1015,64 +863,6 @@ class SettingsController extends ChangeNotifier {
         }
       }
       return out;
-    } catch (_) {
-      return {};
-    }
-  }
-
-  static String _normalizeDashboardDensity(String? value) {
-    switch (value) {
-      case 'compact':
-      case 'comfortable':
-        return value!;
-      default:
-        return 'comfortable';
-    }
-  }
-
-  static List<String> _normalizeDashboardOrder(List<String> order) {
-    final seen = <String>{};
-    final out = <String>[];
-    for (final id in order) {
-      if (_knownDashboardWidgets.contains(id) && seen.add(id)) {
-        out.add(id);
-      }
-    }
-    for (final id in defaultDashboardWidgetOrder) {
-      if (seen.add(id)) out.add(id);
-    }
-    return out;
-  }
-
-  static Set<String> _normalizeDashboardHidden(Set<String> hidden) {
-    return hidden.where(_knownDashboardWidgets.contains).toSet();
-  }
-
-  static List<String> _decodeDashboardOrder(String? raw) {
-    if (raw == null || raw.isEmpty) {
-      return List<String>.from(defaultDashboardWidgetOrder);
-    }
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is! List) {
-        return List<String>.from(defaultDashboardWidgetOrder);
-      }
-      return _normalizeDashboardOrder(
-        decoded.whereType<String>().toList(growable: false),
-      );
-    } catch (_) {
-      return List<String>.from(defaultDashboardWidgetOrder);
-    }
-  }
-
-  static Set<String> _decodeDashboardHidden(String? raw) {
-    if (raw == null || raw.isEmpty) return {};
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is! List) return {};
-      return _normalizeDashboardHidden(
-        decoded.whereType<String>().toSet(),
-      );
     } catch (_) {
       return {};
     }

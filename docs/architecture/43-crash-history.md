@@ -26,8 +26,8 @@ intelligence/crash_history
                                  faulting file's publisher (version resource)
         │
         ▼  CrashHistory { groups }              (Envelope field 40)
-Flutter ─ CrashHistoryController → CrashesPage (hero, filters, groups, inspector)
-                                 → Timeline details panel for a single event
+Flutter ─ CrashHistoryController → CrashesPage (sentence, filters, one line per cause)
+                                 → Timeline, opened at the moment of a crash
 ```
 
 Nothing runs in the background: the service reads the logs only when the page is shown (and its data is older than two minutes), on Refresh, for a Crash history report, or when the Assistant calls `crash_history`.
@@ -52,7 +52,7 @@ Windows 11 names the Application Error / Hang fields. Older builds write the sam
 
 **PulseService** reads, classifies, removes duplicates, groups, explains and caps. All logic except the log query and the version-resource read is in pure functions with unit tests (`crash_history_tests`, `app_crash_explainer_tests`).
 
-**Flutter** shows the result: one-sentence hero, a counter per category (each filters the list), a bar per local day, the groups, and an inspector. A single event opens in the Timeline details panel through `GetTimelineEventDetail` (channel + record id), so Level 2 and Level 3 work as in the Timeline.
+**Flutter** shows the result: a sentence that says what matters, filters by category, and one line per cause with a mark on the days for every time it happened. A line opens in place: what happened, what helps, and the way to that moment on the Timeline, where Level 2 and Level 3 come from `GetTimelineEventDetail` (channel + record id).
 
 ## Grouping
 

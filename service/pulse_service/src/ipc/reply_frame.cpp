@@ -46,6 +46,9 @@ std::size_t DropEventsThatDoNotFit(ipc::TimelineSnapshot* snapshot,
   head.channel = snapshot->channel;
   head.requested_limit = snapshot->requested_limit;
   head.collected_unix_ms = snapshot->collected_unix_ms;
+  head.from_unix_ms = snapshot->from_unix_ms;
+  head.to_unix_ms = snapshot->to_unix_ms;
+  head.truncated = true;  // the caller may say so afterwards
   without_events.body = std::move(head);
   std::size_t used = PayloadBytes(without_events);
 

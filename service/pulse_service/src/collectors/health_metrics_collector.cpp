@@ -8,6 +8,7 @@
 #include "logging/logger.hpp"
 #include "util/windows_edition.hpp"
 #include "windows/file_version_info.hpp"
+#include "windows/service_executable_paths.hpp"
 #include "windows/wevt_helpers.hpp"
 
 #include <algorithm>
@@ -115,6 +116,9 @@ std::string KnownSystemExecutablePath(const std::string& name) {
 
   if (file == "explorer.exe") {
     return win + "\\explorer.exe";
+  }
+  if (file == "wmiprvse.exe") {
+    return sys + "\\wbem\\WmiPrvSE.exe";
   }
 
   static constexpr const char* kSystem32[] = {
@@ -1613,7 +1617,8 @@ static bool LooksLikeWindowsProcessName(const std::string& name) {
 
 void HealthMetricsCollector::SampleProcessesCombined(
     ipc::HealthSample* sample_out,
-    ipc::HealthProcessInventoryUpdate* inv_out) {
+    ipc::HealthProcessInventoryUpdate* inv_out,
+    std::vector<ProcessUsage>* usage_out) {
   // NtQuerySystemInformation(SystemProcessInformation) — same family as
   // System Informer / Task Manager process lists. Metrics need no handles.
   auto* NtQuery = ResolveNtQuerySystemInformation();
@@ -1677,6 +1682,8 @@ void HealthMetricsCollector::SampleProcessesCombined(
     uint64_t io_bytes = 0;
     NetworkPidBytes net_bytes;
     uint32_t parent_pid = 0;
+    uint32_t session_id = 0;
+    bool has_image_name = false;
   };
 
   std::vector<RowBuild> rows;
@@ -1703,6 +1710,8 @@ void HealthMetricsCollector::SampleProcessesCombined(
                      static_cast<uint64_t>(info->OtherTransferCount.QuadPart);
       row.parent_pid = static_cast<uint32_t>(
           reinterpret_cast<uintptr_t>(info->InheritedFromUniqueProcessId));
+      row.session_id = info->SessionId;
+      row.has_image_name = info->ImageName.Length > 0;
       const auto net_it = net_bytes_by_pid.find(pid);
       if (net_it != net_bytes_by_pid.end()) row.net_bytes = net_it->second;
 
@@ -1782,6 +1791,20 @@ void HealthMetricsCollector::SampleProcessesCombined(
       (now_ms - last_full_resync_ms_) >= kFullResyncIntervalMs;
   constexpr double kMaxPlausibleBps = 40.0 * 1024 * 1024 * 1024;
 
+  // Read once, and only if a new process cannot be opened.
+  std::optional<std::unordered_map<uint32_t, std::string>> service_paths;
+  const auto registered_service_path = [&service_paths](
+                                           uint32_t pid,
+                                           const std::string& name) {
+    if (!service_paths) service_paths = RunningServiceExecutablePaths();
+    const auto found = service_paths->find(pid);
+    if (found == service_paths->end()) return std::string();
+    // The service may have started another program under this process ID.
+    const bool same_program =
+        AsciiLowerCopy(BaseFileNameAscii(found->second)) == AsciiLowerCopy(name);
+    return same_program ? found->second : std::string();
+  };
+
   for (auto& row : rows) {
     const ProcessKey& key = row.key;
     next_cpu[key] = ProcCpuPrev{row.cpu_100ns, row.cycle_time};
@@ -1860,6 +1883,7 @@ void HealthMetricsCollector::SampleProcessesCombined(
     const bool is_new = prev_inventory_.find(key) == prev_inventory_.end();
     if (full || is_new) {
       e.path = ResolveProcessExecutablePath(key.pid, e.name);
+      if (e.path.empty()) e.path = registered_service_path(key.pid, e.name);
     } else {
       e.path = prev_inventory_[key].path;
     }
@@ -1880,6 +1904,22 @@ void HealthMetricsCollector::SampleProcessesCombined(
         e.has_gpu_shared_bytes = true;
         e.gpu_shared_bytes = g.shared_bytes;
       }
+    }
+
+    if (usage_out != nullptr && row.has_image_name) {
+      ProcessUsage usage;
+      usage.name = e.name;
+      usage.session_id = row.session_id;
+      const auto set = [&usage](Resource resource, bool has, double value) {
+        if (has) usage.values[static_cast<std::size_t>(resource)] = value;
+      };
+      set(Resource::Cpu, e.has_cpu_percent, e.cpu_percent);
+      set(Resource::Memory, e.has_memory_bytes,
+          static_cast<double>(e.memory_bytes));
+      set(Resource::Disk, e.has_disk_bps, e.disk_bps);
+      set(Resource::Network, e.has_net_bps, e.net_bps);
+      set(Resource::Gpu, e.has_gpu_percent, e.gpu_percent);
+      usage_out->push_back(std::move(usage));
     }
 
     if (e.has_cpu_percent && e.cpu_percent > 0.01) cpu_rows.push_back(e);
@@ -2135,11 +2175,13 @@ ipc::ProcessDetails HealthMetricsCollector::QueryProcessDetails(uint32_t pid) {
   return d;
 }
 
-ipc::HealthSample HealthMetricsCollector::CollectSample() {
-  return CollectHealthUpdate().sample;
+void HealthMetricsCollector::RequestFullInventory() {
+  std::lock_guard lock(mu_);
+  force_full_resync_ = true;
 }
 
-ipc::HealthUpdate HealthMetricsCollector::CollectHealthUpdate() {
+ipc::HealthUpdate HealthMetricsCollector::CollectHealthUpdate(
+    std::vector<ProcessUsage>* usage) {
   std::lock_guard lock(mu_);
   ipc::HealthUpdate update;
   auto& sample = update.sample;
@@ -2174,7 +2216,7 @@ ipc::HealthUpdate HealthMetricsCollector::CollectHealthUpdate() {
       health_monitor_start_ms_, static_cast<uint64_t>(sample.unix_ms),
       &net_peak_download_bps_, &net_peak_upload_bps_, &net_sum_download_bps_,
       &net_sum_upload_bps_, &net_rate_samples_, &sample);
-  SampleProcessesCombined(&sample, &update.process_inventory);
+  SampleProcessesCombined(&sample, &update.process_inventory, usage);
   SampleTopGpuFromPdh(&sample);
   return update;
 }

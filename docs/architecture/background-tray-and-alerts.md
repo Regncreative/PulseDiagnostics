@@ -99,7 +99,7 @@ Live events are requested in one place, `TimelineSessionController`. It keeps li
 | Pause Notifications | `background.notifications_paused` | `false` |
 | Cooldown minutes | `background.notification_cooldown_minutes` | `15` |
 
-UI: Settings → **Background**.
+UI: Settings → **Start and alerts**.
 
 ### Start with Windows
 
@@ -122,6 +122,6 @@ UI: Settings → **Background**.
 
 - Cooldown duration updates apply to future cooling intervals (engine `updateCooldown`).
 - Event Log alerts require a critical classification already present on the wire event.
-- Settings → Timeline → **Live Monitoring** off also turns Event Log alerts off. CPU, memory and system alerts keep working.
+- Settings → Timeline → **Show new events as they happen** off also turns Event Log alerts off. CPU, memory and system alerts keep working.
 - Tray / toast plugins are Windows-desktop specific; unit tests cover the FSM and close policy without plugins.
 - Manual verification required for tray icon, toast click-through, and “service still running after Exit Pulse”.

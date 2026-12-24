@@ -1,6 +1,7 @@
 import 'dart:ffi';
 
 import 'package:ffi/ffi.dart';
+import 'package:flutter/foundation.dart';
 import 'package:win32/win32.dart';
 
 final Set<int> _enumAppPids = {};
@@ -25,8 +26,14 @@ final _enumCallback = Pointer.fromFunction<WNDENUMPROC>(_enumWindowsProc, 0);
 
 /// Detects Task Manager "Apps" via visible top-level windows (user session).
 class ProcessWindowClassifier {
+  /// Window owners a test reports instead of those on the PC it runs on.
+  @visibleForTesting
+  static Set<int>? debugApplicationPids;
+
   /// PIDs that own at least one visible, non-tool top-level window.
   static Future<Set<int>> visibleApplicationPids() async {
+    final testPids = debugApplicationPids;
+    if (testPids != null) return testPids;
     _enumAppPids.clear();
     EnumWindows(_enumCallback, 0);
     return Set<int>.from(_enumAppPids);
