@@ -1404,5 +1404,81 @@
   "countersDone": "The counters are at zero.",
   "@countersDone": {
     "description": "Confirmation."
+  },
+  "hiddenAppCrashes": "App crashes",
+  "@hiddenAppCrashes": {
+    "description": "Hidden event type: crashes of every app."
+  },
+  "hiddenAppHangs": "Apps that stopped responding",
+  "@hiddenAppHangs": {
+    "description": "Hidden event type: every app that stopped responding."
+  },
+  "hiddenServiceCrashesWithRecovery": "Service crashes (with recovery)",
+  "@hiddenServiceCrashesWithRecovery": {
+    "description": "Hidden event type: crashes of every Windows service that Windows then tried to start again."
+  },
+  "hiddenServiceCrashes": "Service crashes",
+  "@hiddenServiceCrashes": {
+    "description": "Hidden event type: crashes of every Windows service."
+  },
+  "incidentAppCrashTitle": "Application crash reported",
+  "@incidentAppCrashTitle": {
+    "description": "Title of a group of related events in the Timeline."
+  },
+  "incidentAppCrashCause": "An application faulted; Windows Error Reporting recorded a follow-up report.",
+  "@incidentAppCrashCause": {
+    "description": "Possible cause of these related events."
+  },
+  "incidentAppCrashNextStep": "Read the Faulting application / module fields in the Application Error message; open the matching WER report if present.",
+  "@incidentAppCrashNextStep": {
+    "description": "Suggested next step for these related events."
+  },
+  "incidentBlueScreenTitle": "Blue screen and restart",
+  "@incidentBlueScreenTitle": {
+    "description": "Title of a group of related events in the Timeline."
+  },
+  "incidentBlueScreenCause": "Windows stopped with a blue screen (bug check) and restarted; Kernel-Power 41 marks the unexpected restart and the bug check event records the stop code.",
+  "@incidentBlueScreenCause": {
+    "description": "Possible cause of these related events."
+  },
+  "incidentBlueScreenNextStep": "Read the stop code explanation on the bug check event; check recently installed drivers or hardware.",
+  "@incidentBlueScreenNextStep": {
+    "description": "Suggested next step for these related events."
+  },
+  "incidentShutdownTitle": "Unexpected shutdown recorded",
+  "@incidentShutdownTitle": {
+    "description": "Title of a group of related events in the Timeline."
+  },
+  "incidentShutdownCause": "The system restarted without a clean shutdown; Kernel-Power 41 marks an unexpected reset, and EventLog 6008 records the prior unclean shutdown.",
+  "@incidentShutdownCause": {
+    "description": "Possible cause of these related events."
+  },
+  "incidentShutdownNextStep": "Review Kernel-Power 41 details and recent Bugcheck / WER entries around the same time.",
+  "@incidentShutdownNextStep": {
+    "description": "Suggested next step for these related events."
+  },
+  "incidentServiceCrashTitle": "Service crash and recovery",
+  "@incidentServiceCrashTitle": {
+    "description": "Title of a group of related events in the Timeline."
+  },
+  "incidentServiceCrashCause": "A Windows service terminated unexpectedly and later reported a state change (often a recovery restart).",
+  "@incidentServiceCrashCause": {
+    "description": "Possible cause of these related events."
+  },
+  "incidentServiceCrashNextStep": "Confirm the service name in both events. Investigate repeated 7031 crashes for the same service.",
+  "@incidentServiceCrashNextStep": {
+    "description": "Suggested next step for these related events."
+  },
+  "incidentDisplayResetTitle": "Display driver reset (TDR)",
+  "@incidentDisplayResetTitle": {
+    "description": "Title of a group of related events in the Timeline."
+  },
+  "incidentDisplayResetCause": "Timeout Detection and Recovery reset the display driver after it stopped responding.",
+  "@incidentDisplayResetCause": {
+    "description": "Possible cause of these related events."
+  },
+  "incidentDisplayResetNextStep": "Note the driver name in the 4101 message; update or clean-install the GPU driver; check thermals / overclock.",
+  "@incidentDisplayResetNextStep": {
+    "description": "Suggested next step for these related events."
   }
 }

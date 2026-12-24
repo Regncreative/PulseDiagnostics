@@ -4,6 +4,7 @@ import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../../app/theme/pulse_theme.dart';
 import '../../../presentation/utils/pulse_formatters.dart';
+import '../../explanations/explanation_translations.dart';
 import '../../history/widgets/history_chart.dart';
 import '../timeline_display.dart';
 
@@ -50,6 +51,7 @@ class TimelineEventRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final eventTitle = context.explanations.eventTitle(event);
     final title = textTheme.bodyLarge?.copyWith(
       color: PulseTokens.textPrimary,
       fontWeight: FontWeight.w500,
@@ -96,7 +98,7 @@ class TimelineEventRow extends StatelessWidget {
           ),
           Expanded(
             child: Text(
-              event.displayTitle,
+              eventTitle,
               maxLines: _open ? null : 1,
               overflow: _open ? null : TextOverflow.ellipsis,
               style: title,
@@ -128,7 +130,7 @@ class TimelineEventRow extends StatelessWidget {
             button: true,
             expanded: _open,
             label: '$time, ${event.severityVisual.label}: '
-                '${event.displayTitle}'
+                '$eventTitle'
                 '${pinned ? ', pinned' : ''}'
                 '${bookmarked ? ', bookmarked' : ''}',
             onTap: onPressed,

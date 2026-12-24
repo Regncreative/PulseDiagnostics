@@ -4,9 +4,11 @@ import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../app/theme/pulse_theme.dart';
 import '../../features/timeline/timeline_incident_engine.dart';
+import '../../features/timeline/timeline_incident_texts.dart';
 import '../../features/timeline/widgets/timeline_event_details.dart';
 import '../../features/timeline/widgets/timeline_event_row.dart';
 import '../../features/timeline/widgets/timeline_missed_range_row.dart';
+import '../../l10n/l10n.dart';
 import '../utils/pulse_formatters.dart';
 
 /// The events of the Timeline, newest first, under a heading for each day.
@@ -265,6 +267,7 @@ class _IncidentHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final name = incidentTexts(context.l10n, incident.ruleId).title;
     final count = '${incident.memberCount} related events';
     final time = PulseFormatters.clockTime(
       DateTime.fromMillisecondsSinceEpoch(incident.events.first.timestampUnixMs),
@@ -278,7 +281,7 @@ class _IncidentHeading extends StatelessWidget {
     return Semantics(
       button: true,
       expanded: expanded,
-      label: '$time, ${incident.title}, $count',
+      label: '$time, $name, $count',
       onTap: onPressed,
       excludeSemantics: true,
       child: InkWell(
@@ -319,7 +322,7 @@ class _IncidentHeading extends StatelessWidget {
                   child: Text.rich(
                     TextSpan(
                       children: [
-                        TextSpan(text: incident.title),
+                        TextSpan(text: name),
                         TextSpan(
                           text: '   $count',
                           style: textTheme.bodySmall
