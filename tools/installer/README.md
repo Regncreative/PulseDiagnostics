@@ -3,7 +3,7 @@
 End-user deliverable is built with **Inno Setup 6**:
 
 ```text
-tools/installer/Pulse.iss  →  dist/PulseDiagnostics-Setup-1.6.3-windows-x64.exe
+tools/installer/Pulse.iss  →  dist/PulseDiagnostics-Setup-1.7.0-windows-x64.exe
 ```
 
 ## Behavior

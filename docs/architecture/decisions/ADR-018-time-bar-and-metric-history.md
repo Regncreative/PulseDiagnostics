@@ -1,6 +1,6 @@
 # ADR-018: Time bar interface and metric history
 
-**Status:** **Accepted** (2026-12-24) by the maintainer after trying two trial builds. What *Validation* still lists as open has to pass before the release
+**Status:** **Accepted** (2026-12-24) by the maintainer after trying two trial builds. What *Validation* lists as open was to pass before the release; the maintainer released 1.7.0 on the same day without it
 
 **Date:** 2026-12-23
 
@@ -227,7 +227,7 @@ Checked on 2026-12-24 with the trial build 1.7.0-test.3 (Setup edition) on one d
 - [x] Minutes from 10-second samples agree with minutes from 1-second samples. Two services beside each other, 8 minutes: processor within 3 points, graphics card within 0.2 points (highest load 13 %), memory within 1.5 %, network within 9 %, disk within 15 %. The rest comes from the edge of a minute: a 10-second sample belongs to one of the two.
 - [x] After the service was ended by force, `metrics.db` was whole and held every finished minute (both services above).
 
-**Open, before the release that contains step 3**
+**Open.** These were planned before the release that contains step 3. The maintainer decided on 2026-12-24 to release 1.7.0 first. They are still to be done, and what they find is fixed in a later version.
 
 - [ ] The same names and access rights in the Store edition, and with a second Windows user signed in. (A5)
 - [ ] 24 hours without a window under LocalService: no crash, no lost connection.

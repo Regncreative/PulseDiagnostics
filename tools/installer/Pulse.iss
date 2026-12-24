@@ -5,7 +5,7 @@
 ; No PowerShell. No ExecutionPolicy. UAC elevation only.
 
 #define MyAppName "Pulse Diagnostics"
-#define MyAppVersion "1.6.3"
+#define MyAppVersion "1.7.0"
 #define MyAppPublisher "Regncreative"
 #define MyAppURL "https://github.com/Regncreative/PulseDiagnostics"
 #define MyAppExeName "Pulse.exe"

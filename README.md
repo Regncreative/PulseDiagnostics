@@ -91,6 +91,16 @@ Windows ships two tools for this. Pulse does not replace them; it sits between t
 
 ---
 
+## What's new in 1.7
+
+- **What the PC was doing when it happened.** The Timeline shows a chart of processor, memory, disk, network and graphics card next to the events, and the apps that used the most at that moment.
+- **A week of history.** The new History page has the last seven days, one row each. PulseService records once a minute, on this PC only. Settings turns it off and deletes it.
+- **New interface.** Every page starts with a sentence that says what matters. System Health, Crashes, Inventory, Reports, Diagnostics, Assistant and Settings are redesigned.
+- **Pulse in Turkish**, from the pages to the explanations of events and Setup.
+- **New logo**, and names and headings that screen readers can use.
+
+Full notes: [v1.7.0](docs/releases/v1.7.0.md) · [CHANGELOG](CHANGELOG.md)
+
 ## What's new in 1.6
 
 - **Crashes page.** Blue screens, app crashes and hangs, unexpected restarts, graphics driver resets, service crashes and hardware errors of the last 7, 30 or 90 days on one page, grouped by cause, with a bar for each day.
@@ -220,7 +230,7 @@ The release also has a payload ZIP. It still needs PulseService and is not a por
 Each release lists SHA-256 checksums in `SHA256SUMS.txt`:
 
 ```powershell
-Get-FileHash .\PulseDiagnostics-Setup-1.6.3-windows-x64.exe -Algorithm SHA256
+Get-FileHash .\PulseDiagnostics-Setup-1.7.0-windows-x64.exe -Algorithm SHA256
 ```
 
 Releases are not code-signed yet (see [Code signing policy](#code-signing-policy)), so SmartScreen or some antivirus tools may warn about a new file. More help: [installation guide](docs/guides/installation.md) · [troubleshooting](docs/guides/troubleshooting.md) · [upgrade notes](docs/guides/upgrade-notes.md)
@@ -311,6 +321,7 @@ Releases are built by [`.github/workflows/release.yml`](.github/workflows/releas
 - [x] Crash explainer, `.evtx` import, masked exports, update notice — 1.4
 - [x] Every GPU, hide expected events, one Pulse at a time — 1.5
 - [x] Crashes page: crash history grouped by cause — 1.6
+- [x] A week of history beside the events, new interface, Turkish — 1.7
 - [ ] Code-signed releases (SignPath Foundation, in review)
 - [ ] Process lifecycle in the Timeline via ETW ([ADR-015](docs/architecture/decisions/ADR-015-kernel-activity-via-etw.md))
 - [ ] Minidump analysis for blue screens
@@ -336,7 +347,7 @@ Every feature should answer one question: **"What is Windows doing right now?"**
 | [AGENTS.md](AGENTS.md) | Product principles and development rules |
 | [docs/architecture](docs/architecture/README.md) | Architecture package and ADRs |
 | [docs/guides](docs/guides/installation.md) | Installation, troubleshooting, upgrade notes, security |
-| [docs/releases](docs/releases/v1.6.3.md) | Release notes |
+| [docs/releases](docs/releases/v1.7.0.md) | Release notes |
 | [CHANGELOG.md](CHANGELOG.md) | Version history |
 | [BUILD.md](BUILD.md) · [DEVELOPMENT.md](DEVELOPMENT.md) | Building and local workflow |
 | [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) | Contributing and vulnerability reports |

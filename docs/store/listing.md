@@ -2,7 +2,7 @@
 
 The text of the [Store page](https://apps.microsoft.com/detail/9PNDTLNTJ82T), to paste into Partner Center (*Store listings > English (United States)*). Change it here first, so that a pull request shows what changes.
 
-**Applies from:** the release that contains the metric history ([ADR-018](../architecture/decisions/ADR-018-time-bar-and-metric-history.md)). Until that release is out, the page keeps its older text: it must not promise what the app does not do yet.
+**Applies from:** 1.7.0, the release that contains the metric history ([ADR-018](../architecture/decisions/ADR-018-time-bar-and-metric-history.md)). Until the Store offers it, the page keeps its older text: it must not promise what the app does not do yet.
 
 **Before the submission**
 
