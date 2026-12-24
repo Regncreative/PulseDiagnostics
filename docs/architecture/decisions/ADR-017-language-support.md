@@ -141,9 +141,20 @@ For contributed languages a missing text is printed, not failed. A contributor c
 
 Masking (`features/privacy`) reads names from the raw event fields and masks the finished file, so it works on translated text. One part depends on the language: `ordinary_words.dart` lists words that must not be masked everywhere when an account happens to be called that. The Turkish words of the reports are on that list, and letters such as *ş* count as part of a word, both with tests.
 
+### 9. Outside the app
+
+| What | How |
+|------|-----|
+| Setup | Speaks the language of Windows, English when it does not have that one, and asks nothing. An upgrade does not keep the language of the install before: until 1.6 every install was recorded as English. Texts Inno Setup lacks are in `[CustomMessages]` of `Pulse.iss` |
+| Store package | Declares every language of the app, so the Store lists them on Pulse's page |
+| Store page | `docs/store/listing.tr.md`, pasted into Partner Center by hand |
+| README | `README.tr.md` with its own pictures, which `test/screenshots` renders in both languages |
+
+`installer_texts_test.dart` and `translated_documents_test.dart` compare the languages, so a new text of Setup or a new section of the README cannot be forgotten in one. Guides, release notes, the changelog and the documents for developers stay English.
+
 ## Order of work
 
-Each step is its own small pull request. Steps 1 to 6 are done, step 7 is open.
+Each step is its own small pull request. All of them are done.
 
 1. Infrastructure, the setting, navigation and Settings.
 2. Service: IDs and values in the protocol, `en.json`, its test. No visible change.
@@ -163,7 +174,7 @@ Each step is its own small pull request. Steps 1 to 6 are done, step 7 is open.
 ## Limitations and open points
 
 - Right-to-left languages are not covered; layouts use left and right.
-- Windows limits a packaged app to the languages in its manifest. The Store package declares only `en-us`, so *Same as Windows* may give English there. To be checked with a real Store package in step 7; choosing *Türkçe* works regardless.
+- *Same as Windows* works in the Store edition as well. The documentation says that a packaged app gets only the languages its manifest declares. That is not so for the function Flutter asks, `GetThreadPreferredUILanguages`: on a Turkish Windows 11 it answered `tr-TR, tr, en-US` both in a probe package that declared only `en-us` and in one that declared `tr-tr` too (24 December 2026). Not checked with the real Store package.
 - Flutter's file dialogs are drawn by Windows and follow Windows, not Pulse.
 
 ## References

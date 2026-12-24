@@ -1,8 +1,10 @@
 """Generates the Midnight-branded Inno Setup wizard images.
 
 Outputs PNGs next to Pulse.iss under branding/:
-  wizard-image-<scale>.png        welcome / finish side panel
-  wizard-small-image-<scale>.png  top-right mark on inner pages
+  wizard-image-<scale>.png          welcome / finish side panel
+  wizard-image-turkish-<scale>.png  the same with the Turkish slogan; Pulse.iss
+                                    shows it by the name of its language
+  wizard-small-image-<scale>.png    top-right mark on inner pages
 
 Sizes follow Inno Setup's modern wizard (164x314 and 55x55 at 100 %), one file
 per DPI scale so Setup can pick the sharpest. Colors and fonts come from the
@@ -48,6 +50,12 @@ ACTIVITY_COLORS = {9: WARNING, 17: ERROR}
 
 SUPERSAMPLE = 4
 
+# The slogan on the side panel, by the middle part of the file name.
+SLOGANS = {
+    "": ("See what Windows", "is really doing."),
+    "turkish-": ("Windows'un gerçekte", "ne yaptığını görün."),
+}
+
 
 def draw_mark(draw, origin, size, color):
     """Draws the Pulse peak mark scaled to a size x size box at origin."""
@@ -72,7 +80,7 @@ def draw_tile(img, box, radius):
     draw_mark(draw, (x0 + inset, y0 + inset), (x1 - x0) - 2 * inset, CANVAS)
 
 
-def side_image(scale):
+def side_image(scale, slogan):
     w, h = (round(v * scale / 100) for v in SIDE_SIZE)
     s = SUPERSAMPLE
     img = Image.new("RGBA", (w * s, h * s), CANVAS + (255,))
@@ -95,7 +103,7 @@ def side_image(scale):
     tag_font = ImageFont.truetype(str(FONTS / "Geist-Medium.ttf"), round(w * s * 0.068))
     draw.text((w * s / 2, h * s * 0.54), "Pulse", font=title_font, fill=TEXT_PRIMARY, anchor="mm")
     draw.text((w * s / 2, h * s * 0.61), "Diagnostics", font=name_font, fill=LIME, anchor="mm")
-    for i, line in enumerate(("See what Windows", "is really doing.")):
+    for i, line in enumerate(slogan):
         draw.text(
             (w * s / 2, h * s * (0.68 + i * 0.045)),
             line,
@@ -133,9 +141,10 @@ def small_image(scale):
 def main():
     OUT_DIR.mkdir(exist_ok=True)
     for scale in SCALES:
-        side_image(scale).save(OUT_DIR / f"wizard-image-{scale}.png", optimize=True)
+        for name, slogan in SLOGANS.items():
+            side_image(scale, slogan).save(OUT_DIR / f"wizard-image-{name}{scale}.png", optimize=True)
         small_image(scale).save(OUT_DIR / f"wizard-small-image-{scale}.png", optimize=True)
-    print(f"Wrote {len(SCALES) * 2} images to {OUT_DIR}")
+    print(f"Wrote {len(SCALES) * (len(SLOGANS) + 1)} images to {OUT_DIR}")
 
 
 if __name__ == "__main__":

@@ -5,6 +5,10 @@
 <h1 align="center">Pulse Diagnostics</h1>
 
 <p align="center">
+  <strong>English</strong> · <a href="README.tr.md">Türkçe</a>
+</p>
+
+<p align="center">
   <strong>See what Windows is really doing.</strong><br />
   A read-only Windows diagnostics app that turns the Event Log into plain language.<br />
   Fully offline. No telemetry, no account — nothing leaves your PC.
@@ -171,6 +175,7 @@ Full notes: [v1.4.3](docs/releases/v1.4.3.md) · [v1.4.2](docs/releases/v1.4.2.m
 - Localhost only, read-only tools; it cannot run commands or change settings
 
 **App**
+- In English and Turkish, in the language of Windows or the one you choose
 - Dark-first Midnight design, Ctrl+K command search, custom title bar, DPI aware
 - Settings with a live preview of the look, and one page that lists everything Pulse keeps on this PC and for how long
 

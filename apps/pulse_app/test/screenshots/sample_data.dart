@@ -963,7 +963,10 @@ List<EventLogChannelInfo> sampleEventLogs() {
   ];
 }
 
-const sampleAssistantQuestion = 'What crashed on this PC this month?';
+const sampleAssistantQuestions = {
+  'en': 'What crashed on this PC this month?',
+  'tr': 'Bu ay bu bilgisayarda neler çöktü?',
+};
 
 /// What a local model answers from the crash_history tool result above.
 const sampleAssistantAnswers = {

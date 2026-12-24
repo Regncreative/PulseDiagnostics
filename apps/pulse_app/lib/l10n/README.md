@@ -35,4 +35,4 @@ A text nobody reads in the app, such as one for the log, gets a comment behind i
 
 The explanations of events and crashes come from PulseService. Their translations are in [`assets/explanation_texts`](../../assets/explanation_texts), and [`shared/explanation_texts`](../../../../shared/explanation_texts/README.md) says how to change them.
 
-Not here yet: the installer and the Store listing.
+Outside the app: [Setup](../../../../tools/installer/README.md), [README.tr.md](../../../../README.tr.md) and the [Store page](../../../../docs/store/listing.tr.md). A new language also goes into `languages` of `msix_config` in `pubspec.yaml`. `installer_texts_test.dart` and `translated_documents_test.dart` check them.

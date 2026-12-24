@@ -54,12 +54,47 @@ CloseApplications=yes
 ChangesAssociations=yes
 RestartIfNeededByRun=no
 MinVersion=10.0
+; Setup speaks the language of Windows, as the app does (ADR-017), and English
+; when it does not have that one. An upgrade must not keep the language of the
+; earlier install: every install up to 1.6 was recorded as English.
+ShowLanguageDialog=no
+UsePreviousLanguage=no
 
 [Languages]
+; English comes first: Setup uses the first one when none matches.
 Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "turkish"; MessagesFile: "compiler:Languages\Turkish.isl"
+
+; Corrections of Inno Setup's Turkish texts on the pages Pulse shows: buttons
+; called by the wrong name, broken grammar, and icons that nobody chose.
+[Messages]
+turkish.SelectDirBrowseLabel=İlerlemek için Sonraki düğmesine tıklayın. Başka bir klasör seçmek için Göz at düğmesine tıklayın.
+turkish.ReadyLabel2a=Kurulumu başlatmak için Kur düğmesine, ayarlara yeniden bakmak için Önceki düğmesine tıklayın.
+turkish.ReadyLabel2b=Kurulumu başlatmak için Kur düğmesine tıklayın.
+turkish.ApplicationsFound=Aşağıdaki uygulamalar, güncellenmesi gereken dosyaları kullanıyor. Kurulumun bu uygulamaları kapatmasına izin vermeniz önerilir.
+turkish.ApplicationsFound2=Aşağıdaki uygulamalar, güncellenmesi gereken dosyaları kullanıyor. Kurulumun bu uygulamaları kapatmasına izin vermeniz önerilir. Kurulum bitince uygulamalar yeniden açılmaya çalışılır.
+turkish.FinishedLabel=[name] bilgisayarınıza kuruldu. Uygulamayı Başlat menüsünden açabilirsiniz.
+
+; What Inno Setup does not bring along. Every text needs both languages:
+; installer_texts_test.dart in apps/pulse_app/test checks it.
+[CustomMessages]
+english.InstallingRuntime=Installing Visual C++ runtime…
+english.RuntimeExitCode=Visual C++ Redistributable returned exit code %1.%nPulse may still run using bundled runtime DLLs.
+english.StartingService=Installing and starting PulseService…
+english.ServiceFileMissing=PulseService.exe is missing from the install folder.
+english.ServiceCommandFailed=Could not run PulseService --install-start.
+english.ServiceNotStarted=PulseService did not start (exit code %1).%nPulse will stay Offline until the service is running.%nReboot and open Pulse from the Start menu, or re-run this installer.
+english.ServiceRunning=PulseService is running.
+turkish.InstallingRuntime=Pulse'ın kullandığı Visual C++ dosyaları yükleniyor…
+turkish.RuntimeExitCode=Visual C++ dosyaları yüklenemedi (çıkış kodu %1).%nPulse, kendi klasöründeki dosyalarla yine de çalışabilir.
+turkish.StartingService=PulseService kuruluyor ve başlatılıyor…
+turkish.ServiceFileMissing=PulseService.exe kurulum klasöründe yok.
+turkish.ServiceCommandFailed=PulseService --install-start komutu çalıştırılamadı.
+turkish.ServiceNotStarted=PulseService başlatılamadı (çıkış kodu %1).%nHizmet çalışana kadar Pulse'ta “Bağlı değil” yazar.%nBilgisayarı yeniden başlatıp Pulse'ı Başlat menüsünden açın veya bu kurulumu yeniden çalıştırın.
+turkish.ServiceRunning=PulseService çalışıyor.
 
 [Tasks]
-Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional icons:"; Flags: unchecked
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [InstallDelete]
 ; Leftovers from earlier versions that upgrades never removed (~41 MB):
@@ -83,11 +118,18 @@ Type: files; Name: "{commonprograms}\Pulse\Pulse.lnk"; Check: ShortcutOpensInsta
 Type: files; Name: "{commonprograms}\Pulse\Uninstall Pulse.lnk"; Check: ShortcutOpensInstallFolder('{commonprograms}\Pulse\Uninstall Pulse.lnk')
 Type: dirifempty; Name: "{commonprograms}\Pulse"
 Type: files; Name: "{commondesktop}\Pulse.lnk"; Check: ShortcutOpensInstallFolder('{commondesktop}\Pulse.lnk')
+; The shortcut that removes Pulse is named in the language of Setup. The one of
+; an earlier install in another language would stay beside it, so both names go
+; and [Icons] creates the right one again.
+Type: files; Name: "{group}\Uninstall {#MyAppName}.lnk"
+Type: files; Name: "{group}\{#MyAppName} uygulamasını kaldır.lnk"
 
 [Files]
 Source: "{#PulsePayloadDir}\*"; DestDir: "{app}"; Excludes: "redist\*,*.pdb"; Flags: ignoreversion recursesubdirs
 ; Only needed while installing: extract to the temp folder Setup cleans up.
 Source: "{#PulsePayloadDir}\redist\VC_redist.x64.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall
+; The side panel with the slogan in Turkish (see ShowPanelInSetupLanguage).
+Source: "branding\wizard-image-turkish-*.png"; Flags: dontcopy; Languages: turkish
 
 [Icons]
 ; The app's shortcuts carry Pulse.exe's AppUserModelID (kNotificationAppName
@@ -96,13 +138,13 @@ Source: "{#PulsePayloadDir}\redist\VC_redist.x64.exe"; DestDir: "{tmp}"; Flags: 
 ; the app created a second "Pulse Diagnostics" shortcut for every user (#60).
 ; The id also groups a pinned shortcut with the running window on the taskbar.
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; AppUserModelID: "{#MyAppName}"
-Name: "{group}\Uninstall {#MyAppName}"; Filename: "{uninstallexe}"
+Name: "{group}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; AppUserModelID: "{#MyAppName}"; Tasks: desktopicon
 
 [Run]
 ; Launch after install — service is started in [Code] before this runs.
 Filename: "{app}\{#MyAppExeName}"; \
-  Description: "Launch {#MyAppName}"; \
+  Description: "{cm:LaunchProgram,{#MyAppName}}"; \
   Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
@@ -117,6 +159,39 @@ Filename: "{app}\service\PulseService.exe"; \
 Type: filesandordirs; Name: "{commonappdata}\Pulse\history"
 
 [Code]
+// WizardImageFile has one set of pictures for every language, and the side
+// panel carries the slogan. Other languages than English therefore bring
+// their own, wizard-image-<language>-<scale>.png, made by
+// make_wizard_images.py. Setup keeps the English one if that fails.
+procedure ShowPanelInSetupLanguage;
+var
+  Scales: array of Integer;
+  Scale, I: Integer;
+  FileName: String;
+begin
+  if ActiveLanguage = 'english' then
+    Exit;
+  Scales := [100, 125, 150, 175, 200, 250];
+  // The smallest one that fills the panel; 164 is its width at 100 %.
+  Scale := Scales[GetArrayLength(Scales) - 1];
+  for I := GetArrayLength(Scales) - 1 downto 0 do
+    if 164 * Scales[I] div 100 >= WizardForm.WizardBitmapImage2.Width then
+      Scale := Scales[I];
+  FileName := 'wizard-image-' + ActiveLanguage + '-' + IntToStr(Scale) + '.png';
+  try
+    ExtractTemporaryFile(FileName);
+    WizardForm.WizardBitmapImage.PngImage.LoadFromFile(ExpandConstant('{tmp}\' + FileName));
+    WizardForm.WizardBitmapImage2.PngImage.LoadFromFile(ExpandConstant('{tmp}\' + FileName));
+  except
+    Log('Could not show ' + FileName + ': ' + GetExceptionMessage);
+  end;
+end;
+
+procedure InitializeWizard;
+begin
+  ShowPanelInSetupLanguage;
+end;
+
 // Close PulseMCP processes left by 1.2 (the status daemon and AI-client
 // sessions run runtime\node.exe) so [InstallDelete] can remove them. Setup
 // only checks files it installs unless told otherwise.
@@ -170,42 +245,39 @@ begin
   { 1) Visual C++ Redistributable (quiet). 0 / 1638 / 3010 are acceptable. }
   if FileExists(Redist) then
   begin
-    WizardForm.StatusLabel.Caption := 'Installing Visual C++ runtime…';
+    WizardForm.StatusLabel.Caption := CustomMessage('InstallingRuntime');
     if ExecChecked(Redist, '/install /quiet /norestart',
                    ExpandConstant('{tmp}'), ResultCode) then
     begin
       if (ResultCode <> 0) and (ResultCode <> 1638) and (ResultCode <> 3010) then
-        MsgBox('Visual C++ Redistributable returned exit code ' + IntToStr(ResultCode) + '.' + #13#10 +
-               'Pulse may still run using bundled runtime DLLs.',
+        MsgBox(FmtMessage(CustomMessage('RuntimeExitCode'), [IntToStr(ResultCode)]),
                mbInformation, MB_OK);
     end;
   end;
 
   { 2) Register + auto-start + start PulseService. No PowerShell. }
-  WizardForm.StatusLabel.Caption := 'Installing and starting PulseService…';
+  WizardForm.StatusLabel.Caption := CustomMessage('StartingService');
   if not FileExists(ServiceExe) then
   begin
-    MsgBox('PulseService.exe is missing from the install folder.', mbError, MB_OK);
+    MsgBox(CustomMessage('ServiceFileMissing'), mbError, MB_OK);
     Exit;
   end;
 
   if not ExecChecked(ServiceExe, '--install-start',
                      ExpandConstant('{app}\service'), ResultCode) then
   begin
-    MsgBox('Could not run PulseService --install-start.', mbError, MB_OK);
+    MsgBox(CustomMessage('ServiceCommandFailed'), mbError, MB_OK);
     Exit;
   end;
 
   if ResultCode <> 0 then
   begin
-    MsgBox('PulseService did not start (exit code ' + IntToStr(ResultCode) + ').' + #13#10 +
-           'Pulse will stay Offline until the service is running.' + #13#10 +
-           'Reboot and open Pulse from the Start menu, or re-run this installer.',
+    MsgBox(FmtMessage(CustomMessage('ServiceNotStarted'), [IntToStr(ResultCode)]),
            mbError, MB_OK);
     Exit;
   end;
 
-  WizardForm.StatusLabel.Caption := 'PulseService is running.';
+  WizardForm.StatusLabel.Caption := CustomMessage('ServiceRunning');
 end;
 
 { Uninstall: close Pulse.exe from this install folder first. CloseApplications
