@@ -105,7 +105,7 @@ Matching on the English sentence was rejected too: any correction of the English
 | JSON and CSV exports: field names **and** Pulse's own texts | files for programs and support must not depend on who exported them |
 | Settings export | keys and values are data |
 | Logs of the app and the service, `technical_summary` | for developers, and searched for in issues |
-| Tool results and the system prompt of the Assistant | input for the model. Its answers are a later step |
+| Tool results and the system prompt of the Assistant | input for the model, which is told to answer in the language of the question |
 
 **HTML and PDF reports follow the app's language.** People read them, usually the person who made them. Original messages inside stay as Windows wrote them. A language choice in the report dialog can follow if someone needs a report for an English-speaking helper.
 
@@ -115,7 +115,7 @@ Windows features are called what Turkish Windows calls them (*Olay Görüntüley
 
 *Settings > Look > App language*: *Same as Windows*, *English*, *Türkçe*. It is the first setting of the first category, because someone who cannot read the app must find it. It applies at once, is part of the settings export, and is stored as `interface.language` (`system`, `en`, `tr`). An unknown value, for example from a newer version, counts as unset.
 
-**People who never chose get *Same as Windows*.** English was the default until the Timeline and Crashes were translated (step 3), because Turkish menus around English pages must not come without asking. The setting says that some pages are still English until the last one is translated.
+**People who never chose get *Same as Windows*.** English was the default until the Timeline and Crashes were translated (step 3), because Turkish menus around English pages must not come without asking. The setting said that some pages were still English until the last one was translated (step 6).
 
 ### 6. Dates, numbers, plurals and Turkish letters
 
@@ -139,11 +139,11 @@ For contributed languages a missing text is printed, not failed. A contributor c
 
 ### 8. Privacy
 
-Masking (`features/privacy`) reads names from the raw event fields and masks the finished file, so it works on translated text. One part depends on the language: `ordinary_words.dart` lists words that must not be masked everywhere when an account happens to be called that. When the reports are translated, the Turkish words of the reports join that list, with a test.
+Masking (`features/privacy`) reads names from the raw event fields and masks the finished file, so it works on translated text. One part depends on the language: `ordinary_words.dart` lists words that must not be masked everywhere when an account happens to be called that. The Turkish words of the reports are on that list, and letters such as *ş* count as part of a word, both with tests.
 
 ## Order of work
 
-Each step is its own small pull request.
+Each step is its own small pull request. Steps 1 to 6 are done, step 7 is open.
 
 1. Infrastructure, the setting, navigation and Settings.
 2. Service: IDs and values in the protocol, `en.json`, its test. No visible change.
@@ -155,7 +155,7 @@ Each step is its own small pull request.
 
 ## Consequences
 
-- Every new text needs an ARB entry, and a Turkish one. Widgets no longer contain literals once their page is done.
+- Every new text needs an ARB entry, and a Turkish one. Two tests find a text that has none: one reads the code, the other opens every page in both languages.
 - Rewording an English explanation of the service touches the catalog and `en.json`, and a new meaning needs a new ID.
 - Turkish text is often longer. Layouts are checked in Turkish at the default and the minimum window size.
 - Tests that look for English text keep working, because English is the default.

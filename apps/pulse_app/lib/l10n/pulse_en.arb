@@ -346,7 +346,7 @@
   "@languageTitle": {
     "description": "Setting."
   },
-  "languageNote": "Not every page is translated yet, the rest is in English. What Windows itself writes stays in its own language.",
+  "languageNote": "What Windows itself writes stays in its own language.",
   "@languageNote": {
     "description": "Below the setting."
   },
@@ -680,7 +680,7 @@
   },
   "liveNote": "Without this, they come with Refresh in the Timeline, and no alert tells you about a critical one.",
   "@liveNote": {
-    "description": "Below the setting. Refresh is a button of the Timeline, which is not translated yet."
+    "description": "Below the setting. Refresh is a button of the Timeline (actionRefresh)."
   },
   "followTitle": "Follow the newest",
   "@followTitle": {
@@ -736,7 +736,7 @@
   },
   "hiddenNoneNote": "To hide events you expect, open one in the Timeline and choose “Hide events like this”. They stay in reports.",
   "@hiddenNoneNote": {
-    "description": "Shown when no events are hidden. The words in quotes are on the Timeline, which is not translated yet."
+    "description": "Shown when no events are hidden. The words in quotes are a button of the Timeline (eventHideType)."
   },
   "hiddenSource": "{provider}, event {id}",
   "@hiddenSource": {

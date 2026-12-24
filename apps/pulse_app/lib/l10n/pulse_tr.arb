@@ -75,7 +75,7 @@
   "lookReset": "Görünümü sıfırla",
   "languageGroup": "Dil",
   "languageTitle": "Uygulama dili",
-  "languageNote": "Henüz her sayfa çevrilmedi, kalanlar İngilizce görünür. Windows'un kendi iletileri Windows'un dilinde kalır.",
+  "languageNote": "Windows'un kendi yazdıkları Windows'un dilinde kalır.",
   "languageSystem": "Windows ile aynı",
   "themeGroup": "Tema",
   "themeSystem": "Windows ile aynı",

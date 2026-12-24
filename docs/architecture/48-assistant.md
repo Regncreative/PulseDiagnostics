@@ -31,6 +31,7 @@ AssistantPage → AssistantController → AssistantOrchestrator → LocalAiProvi
 - Every tool only reads. Text from Windows is marked as untrusted data for the model.
 - Pulse never installs an AI or a model and never chooses one by itself.
 - Links in an answer are not clickable.
+- What the model gets is English, whatever the language of the app. It is told to answer in the language of the question. What Pulse says itself, such as why there is no answer, follows the app.
 
 ## Public API
 
@@ -38,15 +39,16 @@ AssistantPage → AssistantController → AssistantOrchestrator → LocalAiProvi
 |------|-----|
 | `AssistantController.ask(question)` | Asks; the answer grows in `turns` |
 | `AssistantController.chooseModel(provider, model)` | Lets another model answer |
-| `EvidenceFacts.of(evidence)` | Sentence, rows, and the page with the same facts |
+| `EvidenceFacts.of(texts, explanations, evidence)` | Sentence, rows, and the page with the same facts, in the app's language |
 
 ## Example
 
-To add a tool: describe it in `AssistantToolAllowlist`, read it in `IpcAssistantToolLayer`, then give it a name, words while it reads, and its facts in `EvidenceFacts`. A test fails while a tool has no words.
+To add a tool: describe it in `AssistantToolAllowlist`, read it in `IpcAssistantToolLayer`, then give it words (`assistantReading` and its neighbours in the ARB files) and its facts in `EvidenceFacts`. A test fails while a tool has no words.
 
 ## Limitations
 
 - A local model can be wrong or ignore what it was given. The page says so.
+- How well a model answers in another language than English depends on the model.
 - The recorded history of the last week is not a tool yet.
 
 ## Future improvements
