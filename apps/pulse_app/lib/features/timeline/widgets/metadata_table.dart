@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/theme/pulse_theme.dart';
+import '../../../l10n/l10n.dart';
 
 class MetadataEntry {
   const MetadataEntry(this.label, this.value);
@@ -28,7 +29,7 @@ class MetadataTable extends StatelessWidget {
     ];
     if (visible.isEmpty) {
       return Text(
-        'No metadata available.',
+        context.l10n.fieldsEmpty,
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: PulseTokens.textTertiary,
             ),

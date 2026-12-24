@@ -6,9 +6,12 @@ import 'package:provider/provider.dart';
 import '../../../app/theme/pulse_theme.dart';
 import '../../../application/moment_controller.dart';
 import '../../../application/timeline_window_controller.dart';
+import '../../../l10n/dates.dart';
+import '../../../l10n/l10n.dart';
 import '../../../presentation/components/pulse_bottom_bar.dart';
 import '../../../presentation/components/pulse_button.dart';
 import '../../../presentation/utils/pulse_formatters.dart';
+import '../../explanations/explanation_translations.dart';
 import '../metric_history_view.dart';
 import 'history_chart.dart';
 
@@ -34,13 +37,14 @@ class MomentBar extends StatelessWidget {
       moment.pickedUnixMs ?? moment.clock().millisecondsSinceEpoch,
     );
     final textTheme = Theme.of(context).textTheme;
+    final texts = context.l10n;
     return PulseBottomBar(
       growsWithText: false,
       padding: const EdgeInsets.only(left: 18, right: 20),
       child: Row(
         children: [
           IconButton(
-            tooltip: 'Previous problem',
+            tooltip: texts.momentPreviousProblem,
             onPressed: moment.problemBefore() == null
                 ? null
                 : moment.goToPreviousProblem,
@@ -63,7 +67,7 @@ class MomentBar extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  PulseFormatters.shortDate(time),
+                  texts.shortDate(time),
                   style: textTheme.bodySmall
                       ?.copyWith(color: PulseTokens.textTertiary),
                 ),
@@ -71,7 +75,7 @@ class MomentBar extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: 'Next problem',
+            tooltip: texts.momentNextProblem,
             onPressed: moment.isNow ? null : moment.goToNextProblem,
             icon: const Icon(LucideIcons.chevronRight, size: 18),
           ),
@@ -84,7 +88,9 @@ class MomentBar extends StatelessWidget {
           ConstrainedBox(
             constraints: const BoxConstraints(minWidth: _buttonMinWidth),
             child: PulseButton(
-              label: moment.isNow ? 'This is now' : 'Back to now',
+              label: moment.isNow
+                  ? texts.momentThisIsNow
+                  : texts.momentBackToNow,
               variant: moment.isNow
                   ? PulseButtonVariant.secondary
                   : PulseButtonVariant.primary,
@@ -112,11 +118,10 @@ class _MomentSliderState extends State<_MomentSlider> {
 
   MomentController get _moment => widget.moment;
 
-  String _described(int? unixMs) {
-    if (unixMs == null) return 'Now';
+  String _described(PulseLocalizations texts, int? unixMs) {
+    if (unixMs == null) return texts.momentNow;
     final time = DateTime.fromMillisecondsSinceEpoch(unixMs);
-    return '${PulseFormatters.clockTime(time)}, '
-        '${PulseFormatters.shortDate(time)}';
+    return '${PulseFormatters.clockTime(time)}, ${texts.shortDate(time)}';
   }
 
   @override
@@ -126,7 +131,8 @@ class _MomentSliderState extends State<_MomentSlider> {
         ? context.watch<TimelineWindowController>()
         : null;
     final picked = moment.pickedUnixMs;
-    final sentence = moment.sentence;
+    final texts = context.l10n;
+    final sentence = moment.sentence(texts, context.explanations);
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
@@ -143,14 +149,16 @@ class _MomentSliderState extends State<_MomentSlider> {
         onFocusChange: (focused) => setState(() => _focused = focused),
         child: Semantics(
           slider: true,
-          label: 'Moment in the last 24 hours',
+          label: texts.momentSlider,
           value: sentence == null
-              ? _described(picked)
-              : '${_described(picked)}. ${sentence.title}',
+              ? _described(texts, picked)
+              : '${_described(texts, picked)}. ${sentence.title}',
           increasedValue: _described(
+            texts,
             picked == null ? null : picked + kMsPerMinute,
           ),
           decreasedValue: _described(
+            texts,
             (picked ?? moment.toUnixMs) - kMsPerMinute,
           ),
           onIncrease: () => moment.step(1),

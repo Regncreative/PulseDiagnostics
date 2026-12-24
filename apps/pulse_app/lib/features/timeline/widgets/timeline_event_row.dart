@@ -3,7 +3,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../../app/theme/pulse_theme.dart';
-import '../../../presentation/utils/pulse_formatters.dart';
+import '../../../l10n/dates.dart';
+import '../../../l10n/l10n.dart';
 import '../../explanations/explanation_translations.dart';
 import '../../history/widgets/history_chart.dart';
 import '../timeline_display.dart';
@@ -51,6 +52,7 @@ class TimelineEventRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final texts = context.l10n;
     final eventTitle = context.explanations.eventTitle(event);
     final title = textTheme.bodyLarge?.copyWith(
       color: PulseTokens.textPrimary,
@@ -59,7 +61,7 @@ class TimelineEventRow extends StatelessWidget {
       letterSpacing: 0,
     );
     final time = showDate && event.timestampUnixMs > 0
-        ? PulseFormatters.shortDate(
+        ? texts.shortDate(
             DateTime.fromMillisecondsSinceEpoch(event.timestampUnixMs),
           )
         : event.clockLabel;
@@ -105,8 +107,8 @@ class TimelineEventRow extends StatelessWidget {
             ),
           ),
           for (final (shown, icon, name) in [
-            (pinned, LucideIcons.pin, 'Pinned'),
-            (bookmarked, LucideIcons.bookmark, 'Bookmarked'),
+            (pinned, LucideIcons.pin, texts.eventPinned),
+            (bookmarked, LucideIcons.bookmark, texts.eventBookmarked),
           ])
             if (shown)
               Padding(
@@ -129,10 +131,11 @@ class TimelineEventRow extends StatelessWidget {
           Semantics(
             button: true,
             expanded: _open,
-            label: '$time, ${event.severityVisual.label}: '
-                '$eventTitle'
-                '${pinned ? ', pinned' : ''}'
-                '${bookmarked ? ', bookmarked' : ''}',
+            label: [
+              '$time, ${severityName(texts, event.severity)}: $eventTitle',
+              if (pinned) texts.eventPinned,
+              if (bookmarked) texts.eventBookmarked,
+            ].join(', '),
             onTap: onPressed,
             excludeSemantics: true,
             child: InkWell(

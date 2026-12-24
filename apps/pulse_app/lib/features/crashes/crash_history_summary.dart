@@ -1,12 +1,18 @@
 import 'package:pulse_protocol/pulse_wire.dart';
 
+import '../../l10n/l10n.dart';
+import '../explanations/explanation_translations.dart';
 import 'crash_display.dart';
 
 /// The two sentences the Crashes page starts with.
 class CrashHistorySummary {
   const CrashHistorySummary._(this.headline, this.detail);
 
-  factory CrashHistorySummary.from(CrashHistory history) {
+  factory CrashHistorySummary.from(
+    PulseLocalizations texts,
+    ExplanationTranslations explanations,
+    CrashHistory history,
+  ) {
     final days = history.days > 0 ? history.days : fallbackDays;
     var total = 0;
     var blueScreens = 0;
@@ -17,41 +23,31 @@ class CrashHistorySummary {
     final mostFrequent = mostFrequentCrash(history.groups);
     if (mostFrequent == null) {
       return CrashHistorySummary._(
-        'No crashes in the last $days days.',
-        'Windows recorded no blue screens, app crashes or unexpected '
-            'restarts.',
+        texts.crashNone(days),
+        texts.crashNoneNote,
       );
     }
 
-    final top = CrashWords.of(mostFrequent).sentence;
+    final top = CrashWords.of(texts, explanations, mostFrequent).sentence;
     if (total == 1) {
       return CrashHistorySummary._(
-        '$top once in $days days.',
-        'Nothing else crashed.',
+        texts.crashOnce(top, days),
+        texts.crashNothingElse,
       );
     }
-    final repeats = mostFrequent.count > 1;
-    final ofThem = switch (blueScreens) {
-      _ when repeats && mostFrequent.kind == CrashKind.blueScreen => '',
-      0 => '',
-      1 => 'one of them a blue screen',
-      _ => '$blueScreens of them blue screens',
-    };
-    if (!repeats) {
+    if (mostFrequent.count == 1) {
       return CrashHistorySummary._(
-        '$total crashes in $days days.',
-        ofThem.isEmpty
-            ? 'Each of them happened once.'
-            : 'Each of them happened once, $ofThem.',
+        texts.crashMany(total, days),
+        texts.crashEachOnce(blueScreens),
       );
     }
+    // The headline already is about them.
+    final namesThem = mostFrequent.kind == CrashKind.blueScreen;
     return CrashHistorySummary._(
-      '$top ${mostFrequent.count} times in $days days.',
+      texts.crashRepeated(top, mostFrequent.count, days),
       total == mostFrequent.count
-          ? 'Nothing else crashed.'
-          : ofThem.isEmpty
-              ? '$total crashes altogether.'
-              : '$total crashes altogether, $ofThem.',
+          ? texts.crashNothingElse
+          : texts.crashAltogether(namesThem ? 0 : blueScreens, total),
     );
   }
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../../presentation/components/pulse_side_panel.dart';
 import '../../explanations/explanation_translations.dart';
 import '../timeline_display.dart';
@@ -16,7 +17,8 @@ class EventSidePanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PulseSidePanel(
-        label: '${event.severityVisual.label}, ${event.absoluteTimeLabel}',
+        label: '${severityName(context.l10n, event.severity)}, '
+            '${event.absoluteTime(context.l10n)}',
         onClose: onClose,
         topLine: true,
         children: [

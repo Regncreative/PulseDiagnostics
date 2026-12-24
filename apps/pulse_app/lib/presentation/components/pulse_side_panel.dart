@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/theme/pulse_theme.dart';
+import '../../l10n/l10n.dart';
 
 /// Details beside a list: a line instead of a frame separates them, as between
 /// the columns of the Timeline.
@@ -52,7 +53,7 @@ class PulseSidePanel extends StatelessWidget {
                   ),
                   if (onClose != null)
                     IconButton(
-                      tooltip: 'Close',
+                      tooltip: context.l10n.actionClose,
                       onPressed: onClose,
                       icon: const Icon(LucideIcons.x, size: 17),
                     ),

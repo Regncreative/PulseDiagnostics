@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse/features/timeline/timeline_activity.dart';
+import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 void main() {
@@ -20,33 +21,33 @@ void main() {
       Severity.info,
       Severity.critical,
     ]);
-    expect(mixed.headline, 'Windows reported 2 problems in the last hour.');
-    expect(mixed.detail, '4 events · 2 errors · 1 warning');
+    expect(mixed.headline(englishTexts), 'Windows reported 2 problems in the last hour.');
+    expect(mixed.detail(englishTexts), '4 events · 2 errors · 1 warning');
     expect(
-      summary([Severity.error]).headline,
+      summary([Severity.error]).headline(englishTexts),
       'Windows reported a problem in the last hour.',
     );
   });
 
   test('without problems it is quiet, without events nothing was reported', () {
     expect(
-      summary([Severity.warning, Severity.info]).headline,
+      summary([Severity.warning, Severity.info]).headline(englishTexts),
       'Windows was mostly quiet in the last hour.',
     );
     expect(
-      summary([Severity.info, Severity.verbose]).headline,
+      summary([Severity.info, Severity.verbose]).headline(englishTexts),
       'Windows was quiet in the last hour.',
     );
     expect(
-      summary([]).headline,
+      summary([]).headline(englishTexts),
       'Windows reported nothing in the last hour.',
     );
-    expect(summary([]).detail, contains('New events appear here'));
+    expect(summary([]).detail(englishTexts), contains('New events appear here'));
   });
 
   test('says when Pulse has not loaded all of them', () {
     expect(
-      summary([Severity.info], hasMore: true).detail,
+      summary([Severity.info], hasMore: true).detail(englishTexts),
       'More than 1 event',
     );
   });

@@ -28,7 +28,7 @@ Map<String, String> _texts(Map<String, dynamic> arb) => {
 
 /// Names in braces, such as `{count}` and `{count, plural, …}`.
 Set<String> _placeholders(String text) => {
-  for (final match in RegExp(r'\{(\w+)\s*[,}]').allMatches(text))
+  for (final match in RegExp(r'(?<!\w)\{(\w+)\s*[,}]').allMatches(text))
     match.group(1)!,
 };
 
@@ -109,6 +109,11 @@ void main() {
     final used = {
       for (final match in RegExp(r'\.\s*(\w+)').allMatches(code))
         match.group(1)!,
+      // An extension on the texts, which uses them without a dot.
+      for (final match in RegExp(r'\w+').allMatches(
+        File('$_folder/dates.dart').readAsStringSync(),
+      ))
+        match.group(0)!,
     };
     expect(english.keys.where((key) => !used.contains(key)), isEmpty);
   });
@@ -134,10 +139,12 @@ void main() {
     expect(turkish.keptFiles(1200), '1.200 dosya');
   });
 
-  test('small letters follow the language', () {
+  test('small and capital letters follow the language', () {
     final turkish = lookupPulseLocalizations(const Locale('tr'));
     expect(turkish.lowerCase('BİLDİRİMLER, IŞIK'), 'bildirimler, ışık');
     expect(englishTexts.lowerCase('NOTIFICATIONS'), 'notifications');
+    expect(turkish.upperCase('Teknik bilgi, ısı'), 'TEKNİK BİLGİ, ISI');
+    expect(englishTexts.upperCase('Technical'), 'TECHNICAL');
   });
 
   test('command search ignores the four kinds of i and letter case', () {

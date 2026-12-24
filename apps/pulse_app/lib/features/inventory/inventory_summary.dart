@@ -1,6 +1,7 @@
 import 'package:pulse_protocol/pulse_wire.dart';
 
-import '../../presentation/utils/pulse_formatters.dart';
+import '../../l10n/dates.dart';
+import '../../l10n/l10n.dart';
 import 'device_words.dart';
 import 'inventory_items.dart';
 import 'inventory_words.dart';
@@ -348,7 +349,7 @@ class InventorySummary {
       newest == null
           ? ''
           : 'Newest: ${newest.$1.displayName}, '
-              '${PulseFormatters.dayAndMonth(newest.$2)}',
+              '${englishTexts.dayAndMonth(newest.$2)}',
     );
   }
 

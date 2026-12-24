@@ -3,9 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../../app/theme/pulse_theme.dart';
+import '../../../l10n/dates.dart';
+import '../../../l10n/l10n.dart';
 import '../../../presentation/components/safe_hover.dart';
 import '../../../presentation/health/widgets/process_app_icon.dart';
-import '../../../presentation/utils/pulse_formatters.dart';
+import '../../explanations/explanation_translations.dart';
 import '../../history/time_axis.dart';
 import '../crash_display.dart';
 
@@ -43,6 +45,7 @@ class CrashDateAxis extends StatelessWidget {
           ),
           child: CustomPaint(
             painter: _AxisPainter(
+              texts: context.l10n,
               period: period,
               grid: PulseTokens.strokeSubtle,
               text: PulseTokens.textTertiary,
@@ -58,7 +61,13 @@ class CrashDateAxis extends StatelessWidget {
 /// Dates at least this far apart, in logical pixels.
 const double _tickSpacing = 110;
 
-List<TimeTick> _ticks(CrashPeriod period, double width) => timeTicks(
+List<TimeTick> _ticks(
+  PulseLocalizations texts,
+  CrashPeriod period,
+  double width,
+) =>
+    timeTicks(
+      texts,
       fromUnixMs: period.fromUnixMs,
       toUnixMs: period.toUnixMs,
       width: width,
@@ -87,9 +96,15 @@ TextPainter _layout(String text, TextStyle style, TextScaler scaler) =>
       textScaler: scaler,
     )..layout();
 
-void _paintGrid(Canvas canvas, Size size, CrashPeriod period, Color color) {
+void _paintGrid(
+  Canvas canvas,
+  Size size,
+  PulseLocalizations texts,
+  CrashPeriod period,
+  Color color,
+) {
   final paint = Paint()..color = color;
-  for (final tick in _ticks(period, size.width)) {
+  for (final tick in _ticks(texts, period, size.width)) {
     final x = _xOf(tick.unixMs, period, size.width);
     canvas.drawRect(Rect.fromLTWH(x, 0, 1, size.height), paint);
   }
@@ -97,6 +112,7 @@ void _paintGrid(Canvas canvas, Size size, CrashPeriod period, Color color) {
 
 class _AxisPainter extends CustomPainter {
   const _AxisPainter({
+    required this.texts,
     required this.period,
     required this.grid,
     required this.text,
@@ -108,6 +124,7 @@ class _AxisPainter extends CustomPainter {
   static const double _tickHeight = 6;
   static const double _labelGap = 10;
 
+  final PulseLocalizations texts;
   final CrashPeriod period;
   final Color grid;
   final Color text;
@@ -118,7 +135,7 @@ class _AxisPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final today = _layout(
-      'Today',
+      texts.today,
       textStyle.copyWith(color: strongText, fontWeight: FontWeight.w600),
       textScaler,
     );
@@ -129,7 +146,7 @@ class _AxisPainter extends CustomPainter {
       ..dispose();
 
     final line = Paint()..color = grid;
-    for (final tick in _ticks(period, size.width)) {
+    for (final tick in _ticks(texts, period, size.width)) {
       final x = _xOf(tick.unixMs, period, size.width);
       canvas.drawRect(
         Rect.fromLTWH(x, size.height - _tickHeight, 1, _tickHeight),
@@ -147,6 +164,7 @@ class _AxisPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _AxisPainter old) =>
+      old.texts != texts ||
       old.period != period ||
       old.grid != grid ||
       old.strongText != strongText ||
@@ -246,7 +264,10 @@ class _CrashLaneState extends State<CrashLane> {
   Widget build(BuildContext context) {
     final group = widget.group;
     final isOpen = widget.isOpen;
-    final words = CrashWords.of(group);
+    final texts = context.l10n;
+    final words = CrashWords.of(texts, context.explanations, group);
+    String when(int unixMs) =>
+        texts.todayOrDate(DateTime.fromMillisecondsSinceEpoch(unixMs));
     final nameWidth = CrashLaneLayout.nameWidth(context);
     final before = _beside(-1);
     final after = _beside(1);
@@ -267,12 +288,15 @@ class _CrashLaneState extends State<CrashLane> {
           child: Semantics(
             button: true,
             expanded: isOpen,
-            label: '${words.name}. ${words.what}. '
-                '${crashTimesLabel(group.count)}, '
-                'last ${_dateAndTime(group.lastUnixMs)}',
-            value: isOpen ? _dateAndTime(widget.pickedUnixMs) : null,
-            increasedValue: after == null ? null : _dateAndTime(after),
-            decreasedValue: before == null ? null : _dateAndTime(before),
+            label: texts.crashLane(
+              group.count,
+              words.name,
+              words.what,
+              when(group.lastUnixMs),
+            ),
+            value: isOpen ? when(widget.pickedUnixMs) : null,
+            increasedValue: after == null ? null : when(after),
+            decreasedValue: before == null ? null : when(before),
             onTap: widget.onToggle,
             onIncrease: after == null ? null : () => widget.onPick(after),
             onDecrease: before == null ? null : () => widget.onPick(before),
@@ -369,6 +393,7 @@ class _CrashLaneState extends State<CrashLane> {
           child: CustomPaint(
             size: Size.infinite,
             painter: _MarksPainter(
+              texts: context.l10n,
               group: widget.group,
               period: widget.period,
               pointerX: _pointerX,
@@ -405,7 +430,7 @@ class _CrashLaneState extends State<CrashLane> {
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
-              TextSpan(text: count == 1 ? ' time' : ' times'),
+              TextSpan(text: context.l10n.crashTimesUnit(count)),
             ],
           ),
           maxLines: 1,
@@ -419,15 +444,9 @@ class _CrashLaneState extends State<CrashLane> {
   }
 }
 
-String _dateAndTime(int unixMs) {
-  final time = DateTime.fromMillisecondsSinceEpoch(unixMs);
-  return DateUtils.isSameDay(time, DateTime.now())
-      ? 'Today ${PulseFormatters.clockTime(time)}'
-      : PulseFormatters.dateAndTime(time);
-}
-
 class _MarksPainter extends CustomPainter {
   _MarksPainter({
+    required this.texts,
     required this.group,
     required this.period,
     required this.pointerX,
@@ -446,6 +465,7 @@ class _MarksPainter extends CustomPainter {
   static const double _othersOpacity = 0.6;
   static const double _labelGap = 8;
 
+  final PulseLocalizations texts;
   final CrashGroup group;
   final CrashPeriod period;
   final ValueNotifier<double?> pointerX;
@@ -462,7 +482,7 @@ class _MarksPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    _paintGrid(canvas, size, period, grid);
+    _paintGrid(canvas, size, texts, period, grid);
     final picked = pickedUnixMs;
     final middle = size.height / 2;
     final paint = Paint();
@@ -494,7 +514,7 @@ class _MarksPainter extends CustomPainter {
       final isPicked = unixMs == picked;
       final time = DateTime.fromMillisecondsSinceEpoch(unixMs);
       final date = _layout(
-        isPicked ? _dateAndTime(unixMs) : PulseFormatters.dayAndMonth(time),
+        isPicked ? texts.todayOrDate(time) : texts.dayAndMonth(time),
         textStyle.copyWith(color: isPicked ? strongText : text),
         textScaler,
       );
@@ -517,7 +537,7 @@ class _MarksPainter extends CustomPainter {
     final unixMs = _CrashLaneState._nearest(group, period, size.width, x);
     if (unixMs == null || unixMs == pickedUnixMs) return;
     final time = _layout(
-      _dateAndTime(unixMs),
+      texts.todayOrDate(DateTime.fromMillisecondsSinceEpoch(unixMs)),
       textStyle.copyWith(color: strongText),
       textScaler,
     );
@@ -541,6 +561,7 @@ class _MarksPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _MarksPainter old) =>
+      old.texts != texts ||
       old.group != group ||
       old.period != period ||
       old.pickedUnixMs != pickedUnixMs ||

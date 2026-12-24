@@ -1,5 +1,6 @@
 import 'package:pulse_protocol/pulse_wire.dart';
 
+import '../../l10n/l10n.dart';
 import '../../presentation/health/health_view_models.dart';
 import '../../presentation/health/resource_usage.dart';
 import '../../presentation/health/widgets/process_inventory/app_group_engine.dart';
@@ -35,15 +36,15 @@ List<AppUsage> recordedApps(MinuteApps minute, MetricPoint? total) {
     ...named,
     if (others != null)
       AppUsage(
-        id: 'other-users',
-        name: "Other users' apps",
+        id: _otherUsersId,
+        name: englishTexts.appsOfOtherUsers,
         shares: shares(others.value),
         isRest: true,
       ),
     if (total != null)
       AppUsage(
-        id: 'everything-else',
-        name: 'Everything else',
+        id: _everythingElseId,
+        name: englishTexts.appsEverythingElse,
         shares: shares((kind) {
           final all = total.average(kind) ?? 0;
           final rest = all - listed(kind);
@@ -55,4 +56,14 @@ List<AppUsage> recordedApps(MinuteApps minute, MetricPoint? total) {
   ];
 }
 
+/// What a list calls [app]. The sums have a name in the app's language.
+String recordedAppName(PulseLocalizations texts, AppUsage app) =>
+    switch (app.id) {
+      _otherUsersId => texts.appsOfOtherUsers,
+      _everythingElseId => texts.appsEverythingElse,
+      _ => app.name,
+    };
+
+const String _otherUsersId = 'other-users';
+const String _everythingElseId = 'everything-else';
 const double _roundingShare = 0.01;

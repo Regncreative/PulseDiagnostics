@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../app/theme/pulse_theme.dart';
 import '../../features/channels/channel_display.dart';
 import '../../features/timeline/timeline_query.dart';
+import '../../l10n/l10n.dart';
 import '../components/safe_hover.dart';
 import 'timeline_date_range_dialog.dart';
 
@@ -58,96 +59,101 @@ class TimelineToolbar extends StatelessWidget {
   final VoidCallback onClearFilters;
   final VoidCallback onSaveSearch;
 
-  static String _severityLabel(TimelineSeverityFilter v) => switch (v) {
-        TimelineSeverityFilter.all => 'All severity',
-        TimelineSeverityFilter.errors => 'Errors',
-        TimelineSeverityFilter.warnings => 'Warnings',
-        TimelineSeverityFilter.info => 'Info',
+  static String _severityLabel(PulseLocalizations texts, TimelineSeverityFilter v) =>
+      switch (v) {
+        TimelineSeverityFilter.all => texts.severityAll,
+        TimelineSeverityFilter.errors => texts.severityErrors,
+        TimelineSeverityFilter.warnings => texts.severityWarnings,
+        TimelineSeverityFilter.info => texts.levelInfo,
       };
 
-  static String _sourceLabel(TimelineSourceFilter v) => switch (v) {
-        TimelineSourceFilter.all => 'All sources',
-        TimelineSourceFilter.system => 'System',
-        TimelineSourceFilter.application => 'Application',
-        TimelineSourceFilter.security => 'Security',
-        TimelineSourceFilter.other => 'Other',
+  static String _sourceLabel(PulseLocalizations texts, TimelineSourceFilter v) =>
+      switch (v) {
+        TimelineSourceFilter.all => texts.sourceAll,
+        TimelineSourceFilter.system => texts.sourceSystem,
+        TimelineSourceFilter.application => texts.sourceApplication,
+        TimelineSourceFilter.security => texts.sourceSecurity,
+        TimelineSourceFilter.other => texts.sourceOther,
       };
 
-  static String _channelLabel(String channel) =>
-      channel.trim().isEmpty ? 'All logs' : shortChannelLabel(channel);
+  static String _channelLabel(PulseLocalizations texts, String channel) =>
+      channel.trim().isEmpty ? texts.logsAll : shortChannelLabel(channel);
 
-  static String _categoryLabel(TimelineCategoryFilter v) => switch (v) {
-        TimelineCategoryFilter.all => 'All types',
-        TimelineCategoryFilter.crash => 'Crash',
-        TimelineCategoryFilter.service => 'Service',
-        TimelineCategoryFilter.power => 'Power',
-        TimelineCategoryFilter.update => 'Update',
-        TimelineCategoryFilter.device => 'Device',
-        TimelineCategoryFilter.boot => 'Boot',
-        TimelineCategoryFilter.security => 'Security',
-        TimelineCategoryFilter.storage => 'Storage',
+  static String _categoryLabel(PulseLocalizations texts, TimelineCategoryFilter v) =>
+      switch (v) {
+        TimelineCategoryFilter.all => texts.categoryAll,
+        TimelineCategoryFilter.crash => texts.categoryCrash,
+        TimelineCategoryFilter.service => texts.categoryService,
+        TimelineCategoryFilter.power => texts.categoryPower,
+        TimelineCategoryFilter.update => texts.categoryUpdate,
+        TimelineCategoryFilter.device => texts.categoryDevice,
+        TimelineCategoryFilter.boot => texts.categoryBoot,
+        TimelineCategoryFilter.security => texts.categorySecurity,
+        TimelineCategoryFilter.storage => texts.categoryStorage,
       };
 
-  static String _dateLabel(TimelineDateRangeFilter v) => switch (v) {
-        TimelineDateRangeFilter.all => 'All time',
-        TimelineDateRangeFilter.last15Minutes => '15 minutes',
-        TimelineDateRangeFilter.lastHour => '1 hour',
-        TimelineDateRangeFilter.last24Hours => '24 hours',
-        TimelineDateRangeFilter.last7Days => '7 days',
-        TimelineDateRangeFilter.custom => 'Custom…',
+  static String _dateLabel(PulseLocalizations texts, TimelineDateRangeFilter v) =>
+      switch (v) {
+        TimelineDateRangeFilter.all => texts.dateAll,
+        TimelineDateRangeFilter.last15Minutes => texts.dateMinutes(15),
+        TimelineDateRangeFilter.lastHour => texts.spanHours(1),
+        TimelineDateRangeFilter.last24Hours => texts.spanHours(24),
+        TimelineDateRangeFilter.last7Days => texts.dateDays(7),
+        TimelineDateRangeFilter.custom => texts.dateCustom,
       };
 
   /// Button and chip text: the picked range when a custom range is set.
-  String _dateRangeLabel() {
+  String _dateRangeLabel(PulseLocalizations texts) {
     final from = query.customFromUnixMs;
     final to = query.customToUnixMs;
     if (query.dateRange != TimelineDateRangeFilter.custom ||
         from == null ||
         to == null) {
-      return _dateLabel(query.dateRange);
+      return _dateLabel(texts, query.dateRange);
     }
     return formatTimelineCustomRange(
+      texts,
       DateTime.fromMillisecondsSinceEpoch(from),
       DateTime.fromMillisecondsSinceEpoch(to),
     );
   }
 
-  List<_ActiveFilterChip> _activeChips() {
+  List<_ActiveFilterChip> _activeChips(PulseLocalizations texts) {
     final chips = <_ActiveFilterChip>[];
     if (query.severity != TimelineSeverityFilter.all) {
       chips.add(_ActiveFilterChip(
-        label: _severityLabel(query.severity),
+        label: _severityLabel(texts, query.severity),
         onRemove: () => onSeverity(TimelineSeverityFilter.all),
       ));
     }
     if (query.source != TimelineSourceFilter.all) {
       chips.add(_ActiveFilterChip(
-        label: _sourceLabel(query.source),
+        label: _sourceLabel(texts, query.source),
         onRemove: () => onSource(TimelineSourceFilter.all),
       ));
     }
     if (query.channel.trim().isNotEmpty) {
       chips.add(_ActiveFilterChip(
-        label: 'Log: ${shortChannelLabel(query.channel)}',
+        label: texts.chipLog(shortChannelLabel(query.channel)),
         onRemove: () => channelFilter.onChannel(''),
       ));
     }
     if (query.category != TimelineCategoryFilter.all) {
       chips.add(_ActiveFilterChip(
-        label: _categoryLabel(query.category),
+        label: _categoryLabel(texts, query.category),
         onRemove: () => onCategory(TimelineCategoryFilter.all),
       ));
     }
     if (query.dateRange != TimelineDateRangeFilter.all) {
       chips.add(_ActiveFilterChip(
-        label: _dateRangeLabel(),
+        label: _dateRangeLabel(texts),
         onRemove: () => onDateRange(TimelineDateRangeFilter.all),
       ));
     }
     final provider = query.providerContains.trim();
     if (provider.isNotEmpty) {
       chips.add(_ActiveFilterChip(
-        label: 'Provider: $provider',
+        label: texts.chipProvider(provider),
         onRemove: () {
           providerFilterController.clear();
           onProviderFilter('');
@@ -157,7 +163,7 @@ class TimelineToolbar extends StatelessWidget {
     final eventId = query.eventIdEquals.trim();
     if (eventId.isNotEmpty) {
       chips.add(_ActiveFilterChip(
-        label: 'Event ID: $eventId',
+        label: texts.chipEventId(eventId),
         onRemove: () {
           eventIdFilterController.clear();
           onEventIdFilter('');
@@ -167,7 +173,7 @@ class TimelineToolbar extends StatelessWidget {
     final process = query.processContains.trim();
     if (process.isNotEmpty) {
       chips.add(_ActiveFilterChip(
-        label: 'Process: $process',
+        label: texts.chipProcess(process),
         onRemove: () {
           processFilterController.clear();
           onProcessFilter('');
@@ -179,10 +185,13 @@ class TimelineToolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final chips = _activeChips();
-    final advancedActive = query.providerContains.trim().isNotEmpty ||
-        query.eventIdEquals.trim().isNotEmpty ||
-        query.processContains.trim().isNotEmpty;
+    final texts = context.l10n;
+    final chips = _activeChips(texts);
+    final advancedCount = [
+      query.providerContains,
+      query.eventIdEquals,
+      query.processContains,
+    ].where((filter) => filter.trim().isNotEmpty).length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -195,26 +204,26 @@ class TimelineToolbar extends StatelessWidget {
                 child: Row(
                   children: [
                     _FilterDropdown<TimelineSeverityFilter>(
-                      label: _severityLabel(query.severity),
+                      label: _severityLabel(texts, query.severity),
                       value: query.severity,
                       items: TimelineSeverityFilter.values,
-                      itemLabel: _severityLabel,
+                      itemLabel: (v) => _severityLabel(texts, v),
                       onSelected: onSeverity,
                     ),
                     const SizedBox(width: 8),
                     _FilterDropdown<TimelineSourceFilter>(
-                      label: _sourceLabel(query.source),
+                      label: _sourceLabel(texts, query.source),
                       value: query.source,
                       items: TimelineSourceFilter.values,
-                      itemLabel: _sourceLabel,
+                      itemLabel: (v) => _sourceLabel(texts, v),
                       onSelected: onSource,
                     ),
                     const SizedBox(width: 8),
                     _FilterDropdown<String>(
-                      label: _channelLabel(query.channel),
+                      label: _channelLabel(texts, query.channel),
                       value: query.channel,
                       items: ['', ...channelFilter.channels],
-                      itemLabel: _channelLabel,
+                      itemLabel: (v) => _channelLabel(texts, v),
                       onSelected: channelFilter.onChannel,
                     ),
                     for (final favorite in channelFilter.favorites) ...[
@@ -232,49 +241,42 @@ class TimelineToolbar extends StatelessWidget {
                     ],
                     const SizedBox(width: 8),
                     _FilterDropdown<TimelineCategoryFilter>(
-                      label: _categoryLabel(query.category),
+                      label: _categoryLabel(texts, query.category),
                       value: query.category,
                       items: TimelineCategoryFilter.values,
-                      itemLabel: _categoryLabel,
+                      itemLabel: (v) => _categoryLabel(texts, v),
                       onSelected: onCategory,
                     ),
                     if (showDateRange) ...[
                       const SizedBox(width: 8),
                       _FilterDropdown<TimelineDateRangeFilter>(
-                        label: _dateRangeLabel(),
+                        label: _dateRangeLabel(texts),
                         value: query.dateRange,
                         items: TimelineDateRangeFilter.values,
-                        itemLabel: _dateLabel,
+                        itemLabel: (v) => _dateLabel(texts, v),
                         onSelected: onDateRange,
                       ),
                     ],
                     const SizedBox(width: 8),
                     _FilterChip(
-                      label: advancedOpen
-                          ? 'Hide advanced'
-                          : (advancedActive
-                              ? 'Advanced (${[
-                                  if (query.providerContains.trim().isNotEmpty)
-                                    1,
-                                  if (query.eventIdEquals.trim().isNotEmpty) 1,
-                                  if (query.processContains.trim().isNotEmpty)
-                                    1,
-                                ].length})'
-                              : 'Advanced'),
-                      selected: advancedOpen || advancedActive,
+                      label: switch (advancedCount) {
+                        _ when advancedOpen => texts.filtersAdvancedHide,
+                        0 => texts.filtersAdvanced,
+                        final count => texts.filtersAdvancedCount(count),
+                      },
+                      selected: advancedOpen || advancedCount > 0,
                       onTap: onToggleAdvanced,
                     ),
                     if (hiddenCount > 0) ...[
                       const SizedBox(width: 8),
                       Tooltip(
                         message: showHiddenTypes
-                            ? 'Hide them again'
-                            : 'Events whose type you hid. Settings lists '
-                                'the hidden types.',
+                            ? texts.hiddenHideAgain
+                            : texts.hiddenChipNote,
                         child: _FilterChip(
                           label: showHiddenTypes
-                              ? 'Showing ${hiddenCountLabel(hiddenCount)}'
-                              : hiddenCountLabel(hiddenCount),
+                              ? texts.hiddenShowingChip(hiddenCount)
+                              : texts.hiddenCount(hiddenCount),
                           selected: showHiddenTypes,
                           onTap: onToggleShowHiddenTypes,
                         ),
@@ -286,13 +288,13 @@ class TimelineToolbar extends StatelessWidget {
             ),
             if (filtersActive) ...[
               IconButton(
-                tooltip: 'Clear filters',
+                tooltip: texts.filtersClear,
                 onPressed: onClearFilters,
                 constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                 icon: const Icon(LucideIcons.filterX, size: 16),
               ),
               IconButton(
-                tooltip: 'Save search',
+                tooltip: texts.saveSearchTitle,
                 onPressed: onSaveSearch,
                 constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                 icon: const Icon(LucideIcons.save, size: 16),
@@ -510,13 +512,14 @@ class _AdvancedFilterFields extends StatelessWidget {
       );
     }
 
+    final texts = context.l10n;
     return Row(
       children: [
         Expanded(
           flex: 3,
           child: TextField(
             controller: providerController,
-            decoration: deco('Provider', 'e.g. Kernel-Power'),
+            decoration: deco(texts.fieldProvider, texts.fieldProviderExample),
             onChanged: onProvider,
           ),
         ),
@@ -524,7 +527,7 @@ class _AdvancedFilterFields extends StatelessWidget {
         Expanded(
           child: TextField(
             controller: eventIdController,
-            decoration: deco('Event ID', '41'),
+            decoration: deco(texts.fieldEventId, '41'),
             keyboardType: TextInputType.number,
             onChanged: onEventId,
           ),
@@ -534,7 +537,7 @@ class _AdvancedFilterFields extends StatelessWidget {
           flex: 2,
           child: TextField(
             controller: processController,
-            decoration: deco('Process / PID', 'explorer.exe'),
+            decoration: deco(texts.fieldProcess, 'explorer.exe'),
             onChanged: onProcess,
           ),
         ),
@@ -625,7 +628,3 @@ class ChannelFilterOptions {
   /// Empty string shows every log merged.
   final ValueChanged<String> onChannel;
 }
-
-/// "1 hidden event", "12 hidden events".
-String hiddenCountLabel(int count) =>
-    count == 1 ? '1 hidden event' : '$count hidden events';

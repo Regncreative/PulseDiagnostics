@@ -5,8 +5,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:pulse/application/moment_controller.dart';
 import 'package:pulse/application/shell_navigation.dart';
 import 'package:pulse/ipc/pulse_ipc_client.dart';
+import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/presentation/components/pulse_top_bar.dart';
 import 'package:pulse/presentation/settings/settings_category.dart';
 import 'package:pulse_protocol/pulse_constants.dart';
@@ -16,15 +18,22 @@ import 'support/app_fonts.dart';
 
 /// Names, units, and words that Turkish writes like English.
 final _names = RegExp(
-  r'\b(?:Pulse Diagnostics|Windows|English|Türkçe|MiB|Disk|Normal)\b',
+  r'\b(?:Pulse Diagnostics|Windows|English|Türkçe|Disk|Normal|CPU|GPU|PID|'
+  // Units
+  'MiB|GB|MB/s|Mbps|'
+  // Apps of the sample data
+  'Discord|Google Chrome|MsMpEng|OneDrive|Photoshop|Spotify|'
+  r'Visual Studio Code|blender|explorer\.exe)\b',
 );
 
 /// Texts of the pages below that come from parts of the app that are still
 /// English. Whoever translates one takes it out of here.
 const _notTranslatedYet = {
   'Ollama answers and has 1 model.',
-  'Beklediğiniz olayları gizlemek için birini zaman çizelgesinde açıp “Hide '
-      'events like this” seçeneğine tıklayın. Raporlarda kalırlar.',
+  // Apps of Windows, which have a Turkish name there
+  'Desktop Window Manager',
+  'Task Manager',
+  'Windows Explorer',
 };
 
 /// Words that only an English text has.
@@ -39,9 +48,10 @@ bool _hasWords(String text) =>
 typedef _ShownText = ({String page, String text});
 
 /// Fewer texts than this mean that the pages did not open.
-const _leastTexts = 100;
+const _leastTexts = 200;
 
-/// Every text on screen or read aloud, with the page it is on.
+/// Every text on screen or read aloud, with the page it is on. Texts drawn
+/// on a chart are not among them.
 Future<Set<_ShownText>> _textsOfPages(
   WidgetTester tester,
   String language,
@@ -87,12 +97,41 @@ Future<Set<_ShownText>> _textsOfPages(
     }
   }
 
-  final navigation = Provider.of<ShellNavigation>(
-    tester.element(find.byType(PulseTopBar)),
-    listen: false,
-  );
+  final texts = lookupPulseLocalizations(Locale(language));
+  T controller<T>() =>
+      Provider.of<T>(tester.element(find.byType(PulseTopBar)), listen: false);
+  Future<void> press(Finder button, String page) async {
+    await tester.ensureVisible(button);
+    await settle(tester);
+    await tester.tap(button);
+    await settle(tester, seconds: 1);
+    collect(page);
+  }
+
+  collect('Timeline, now');
+  await press(find.byTooltip(texts.searchEvents), 'Timeline, search');
+  await press(find.byTooltip(texts.searchClose), 'Timeline, now');
+  await press(find.byTooltip(texts.filters), 'Timeline, filters');
+  await press(find.text(texts.filtersAdvanced), 'Timeline, more filters');
+  await press(find.text(texts.severityAll), 'Timeline, severities');
+  await press(find.text(texts.severityErrors), 'Timeline, errors only');
+  await press(find.byTooltip(texts.filtersClear), 'Timeline, all again');
+  await press(find.byTooltip(texts.timelineMore), 'Timeline, menu');
+  await tester.tapAt(Offset.zero);
+  await settle(tester);
+  controller<MomentController>().goToPreviousProblem();
+  await settle(tester, seconds: 1);
+  collect('Timeline, a problem');
+  await press(find.text(texts.eventTechnical), 'Timeline, technical');
+  await press(find.text(texts.eventRaw), 'Timeline, raw');
+  controller<MomentController>().backToNow();
+
+  await openPage(tester, texts.pageCrashes);
+  collect('Crashes');
+  await press(find.text(texts.crashShowEvent), 'Crashes, the event');
+
   for (final section in SettingsCategoryId.values) {
-    navigation.openSettings(section);
+    controller<ShellNavigation>().openSettings(section);
     await settle(tester, seconds: 1);
     collect('Settings, ${section.name}');
   }

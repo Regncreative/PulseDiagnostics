@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
+import '../l10n/l10n.dart';
+
 /// The folder in Downloads that holds everything Pulse saves.
 const String pulseSubfolder = 'Pulse';
 
@@ -11,7 +13,7 @@ class ExportResult {
 
   final String path;
 
-  String get summary => 'Saved to $path';
+  String get summary => englishTexts.messageSavedTo(path);
 }
 
 /// An export that could not be written; [message] is user-facing.

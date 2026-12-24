@@ -77,14 +77,14 @@ class _TimelineEventDetailsState extends State<TimelineEventDetails> {
     if (isImportedEvent(event)) {
       setState(() {
         _xmlRequested = true;
-        _xmlError = 'The file did not include Event XML for this record.';
+        _xmlError = context.l10n.xmlNotInFile;
       });
       return;
     }
     if (event.channel.isEmpty || event.recordId == 0) {
       setState(() {
         _xmlRequested = true;
-        _xmlError = 'Record ID or channel unavailable — cannot load Event XML.';
+        _xmlError = context.l10n.xmlNoRecord;
       });
       return;
     }
@@ -103,7 +103,7 @@ class _TimelineEventDetailsState extends State<TimelineEventDetails> {
       if (!detail.found) {
         setState(() {
           _loadingXml = false;
-          _xmlError = 'Event was not found in the Event Log (it may have been cleared).';
+          _xmlError = context.l10n.xmlEventGone;
         });
         return;
       }
@@ -111,7 +111,7 @@ class _TimelineEventDetailsState extends State<TimelineEventDetails> {
         _loadingXml = false;
         _rawXml = detail.event.rawXml;
         if (_rawXml == null || _rawXml!.isEmpty) {
-          _xmlError = 'Windows did not return Event XML for this record.';
+          _xmlError = context.l10n.xmlNotReturned;
         }
       });
     } catch (e) {
@@ -133,38 +133,39 @@ class _TimelineEventDetailsState extends State<TimelineEventDetails> {
     // Structured Wevtapi system props mirrored on TimelineEvent.
     // Version / Qualifiers / Provider Guid appear in Raw Event XML when present
     // (not duplicated as structured columns in R2 — see validation report).
+    final texts = context.l10n;
     return [
-      MetadataEntry('Logged (ISO UTC)', dash(event.timestampIso)),
+      MetadataEntry(texts.fieldLoggedUtc, dash(event.timestampIso)),
       MetadataEntry(
-        'Logged (Unix ms)',
+        texts.fieldLoggedUnix,
         event.timestampUnixMs == 0
             ? dash('')
             : event.timestampUnixMs.toString(),
       ),
-      MetadataEntry('Provider', dash(event.providerName)),
+      MetadataEntry(texts.fieldProvider, dash(event.providerName)),
       MetadataEntry(
-        'Event ID',
+        texts.fieldEventId,
         event.winEventId == 0 ? dash('') : event.winEventId.toString(),
       ),
-      MetadataEntry('Channel', dash(event.displayChannel)),
-      MetadataEntry('Computer', dash(event.computerName)),
+      MetadataEntry(texts.fieldChannel, dash(event.displayChannel)),
+      MetadataEntry(texts.fieldComputer, dash(event.computerName)),
       MetadataEntry(
-        'Level',
+        texts.fieldLevel,
         dash(event.levelName.isNotEmpty
             ? event.levelName
-            : event.severityVisual.label),
+            : severityName(texts, event.severity)),
       ),
       MetadataEntry(
-        'Task',
+        texts.fieldTask,
         event.hasTask ? event.task.toString() : dash(''),
       ),
       MetadataEntry(
-        'Opcode',
+        texts.fieldOpcode,
         event.hasOpcode ? event.opcode.toString() : dash(''),
       ),
-      MetadataEntry('Keywords', dash(hexKeywords())),
+      MetadataEntry(texts.fieldKeywords, dash(hexKeywords())),
       MetadataEntry(
-        'Process',
+        texts.fieldProcessName,
         dash(event.processName),
       ),
       MetadataEntry(
@@ -172,23 +173,29 @@ class _TimelineEventDetailsState extends State<TimelineEventDetails> {
         event.hasProcessId ? event.processId.toString() : dash(''),
       ),
       MetadataEntry(
-        'Thread ID',
+        texts.fieldThreadId,
         event.hasThreadId ? event.threadId.toString() : dash(''),
       ),
-      MetadataEntry('User (SID)', dash(event.userSid)),
+      MetadataEntry(texts.fieldUser, dash(event.userSid)),
       MetadataEntry(
-        'Record ID',
+        texts.fieldRecordId,
         event.recordId == 0 ? dash('') : event.recordId.toString(),
       ),
-      MetadataEntry('Activity ID', dash(event.activityId)),
+      MetadataEntry(texts.fieldActivityId, dash(event.activityId)),
       MetadataEntry(
-        'Related Activity ID',
+        texts.fieldRelatedActivityId,
         dash(event.relatedActivityId),
       ),
-      MetadataEntry('Category', dash(event.category)),
-      MetadataEntry('Importance', dash(event.importanceLabel)),
       MetadataEntry(
-        'Pulse event id',
+        texts.fieldCategory,
+        dash(categoryName(texts, event.category)),
+      ),
+      MetadataEntry(
+        texts.fieldImportance,
+        dash(importanceName(texts, event.importance)),
+      ),
+      MetadataEntry(
+        texts.fieldPulseId,
         dense
             ? (event.eventId.isEmpty ? '—' : event.eventId)
             : dash(event.eventId),
@@ -204,7 +211,7 @@ class _TimelineEventDetailsState extends State<TimelineEventDetails> {
     if (library.isHiddenType(event)) {
       await library.showEventType(key);
       if (!mounted) return;
-      PulseSnack.info(context, 'Events like this show in the Timeline again.');
+      PulseSnack.info(context, context.l10n.eventUnhidden);
       return;
     }
     await library.hideEventType(
@@ -214,14 +221,14 @@ class _TimelineEventDetailsState extends State<TimelineEventDetails> {
     if (!mounted) return;
     PulseSnack.info(
       context,
-      'Hidden: ${event.providerName}, Event ID ${event.winEventId}. '
-      'They stay in reports and exports. Show them again here or in Settings.',
+      context.l10n.eventHidden(event.providerName, '${event.winEventId}'),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final library = context.watch<TimelineLibraryController>();
+    final texts = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -235,16 +242,19 @@ class _TimelineEventDetailsState extends State<TimelineEventDetails> {
           children: [
             Expanded(
               child: PulseSegmentedControl<_DetailLevel>(
-                segments: const [
+                segments: [
                   PulseSegment(
                     value: _DetailLevel.explained,
-                    label: 'Explained',
+                    label: texts.eventExplained,
                   ),
                   PulseSegment(
                     value: _DetailLevel.technical,
-                    label: 'Technical',
+                    label: texts.eventTechnical,
                   ),
-                  PulseSegment(value: _DetailLevel.raw, label: 'Raw'),
+                  PulseSegment(
+                    value: _DetailLevel.raw,
+                    label: texts.eventRaw,
+                  ),
                 ],
                 selected: _level,
                 onChanged: (level) {
@@ -278,6 +288,7 @@ class _TimelineEventDetailsState extends State<TimelineEventDetails> {
     final hint = widget.rcaHint;
     final onSelectRelated = widget.onSelectRelated;
     final explanations = context.explanations;
+    final texts = context.l10n;
     return [
       Text(
         explanations.eventSummary(event),
@@ -289,7 +300,7 @@ class _TimelineEventDetailsState extends State<TimelineEventDetails> {
           TextSpan(
             children: [
               TextSpan(
-                text: 'What you can do. ',
+                text: '${texts.adviceTitle}. ',
                 style: TextStyle(
                   color: PulseTokens.warning,
                   fontWeight: FontWeight.w600,
@@ -298,7 +309,7 @@ class _TimelineEventDetailsState extends State<TimelineEventDetails> {
               TextSpan(
                 text: event.showRecommendationSection
                     ? explanations.eventRecommendation(event)
-                    : event.actionGuidance,
+                    : texts.adviceMaybe,
               ),
             ],
           ),
@@ -306,12 +317,15 @@ class _TimelineEventDetailsState extends State<TimelineEventDetails> {
         )
       else
         Text(
-          'Nothing here needs fixing.',
+          texts.adviceNone,
           style: style?.copyWith(color: PulseTokens.textTertiary),
         ),
       if (hint != null) ...[
         const SizedBox(height: 10),
-        DetailSection(title: 'Possible cause', child: _RcaHintBox(hint: hint)),
+        DetailSection(
+          title: texts.possibleCause,
+          child: _RcaHintBox(hint: hint),
+        ),
       ],
       if (onSelectRelated != null)
         _EventLinks(
@@ -326,25 +340,23 @@ class _TimelineEventDetailsState extends State<TimelineEventDetails> {
   /// Level 2 — technical summary, structured fields, original message.
   List<Widget> _technical(BuildContext context) {
     return [
-      if (event.technicalSummary.isNotEmpty) ...[
-        Text(
-          event.technicalSummary,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: PulseTokens.textPrimary,
-              ),
-        ),
-        const SizedBox(height: 8),
-      ],
+      Text(
+        technicalSummaryIn(context.l10n, event),
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: PulseTokens.textPrimary,
+            ),
+      ),
+      const SizedBox(height: 8),
       DetailSection(
-        title: 'Technical information',
+        title: context.l10n.technicalTitle,
         child: MetadataTable(entries: _technicalEntries(dense: false)),
       ),
       DetailSection(
-        title: 'Original Windows message',
+        title: context.l10n.originalMessage,
         child: _OriginalMessageBox(
           message: event.message.isNotEmpty
               ? event.message
-              : 'No original Event Viewer message was available for this entry.',
+              : context.l10n.originalMessageNone,
         ),
       ),
     ];
@@ -361,7 +373,7 @@ class _TimelineEventDetailsState extends State<TimelineEventDetails> {
         loaded: _xmlRequested && !_loadingXml,
       ),
       DetailSection(
-        title: 'Raw metadata',
+        title: context.l10n.rawTitle,
         child: MetadataTable(
           dense: true,
           entries: _technicalEntries(dense: true),
@@ -381,7 +393,8 @@ class _RcaHintBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final incident = incidentTexts(context.l10n, hint.ruleId);
+    final texts = context.l10n;
+    final incident = incidentTexts(texts, hint.ruleId);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -398,18 +411,18 @@ class _RcaHintBox extends StatelessWidget {
           runSpacing: 8,
           children: [
             PulseBadge(
-              label: 'Confidence: ${hint.confidenceLabel}',
+              label: texts.causeConfidence(hint.confidence.name),
               compact: true,
             ),
             PulseBadge(
-              label: 'Rule ${hint.ruleId}',
+              label: texts.causeRule(hint.ruleId),
               compact: true,
             ),
           ],
         ),
         const SizedBox(height: 10),
         Text(
-          'Suggested next step',
+          texts.causeNextStep,
           style: Theme.of(context).textTheme.labelMedium?.copyWith(
                 fontWeight: FontWeight.w600,
               ),
@@ -476,6 +489,7 @@ class _EventLinks extends StatelessWidget {
             .toList()
         : const <TimelineEvent>[];
 
+    final texts = context.l10n;
     Widget link(String label, TimelineEvent target) {
       return TextButton(
         onPressed: () => onSelect(target),
@@ -490,12 +504,15 @@ class _EventLinks extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (var i = 0; i < related.length; i++)
-          link(i == 0 ? 'Previous related' : 'Next related', related[i]),
-        for (final e in sameProvider) link('Same provider', e),
-        for (final e in sameProcess) link('Same process', e),
+          link(
+            i == 0 ? texts.relatedPrevious : texts.relatedNext,
+            related[i],
+          ),
+        for (final e in sameProvider) link(texts.relatedSameProvider, e),
+        for (final e in sameProcess) link(texts.relatedSameProcess, e),
         if (relatedIds.length > 1)
           Text(
-            'Same incident · ${relatedIds.length} events',
+            texts.relatedSameIncident(relatedIds.length),
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
                   color: PulseTokens.textTertiary,
                 ),
@@ -528,22 +545,22 @@ class _RawXmlSection extends StatelessWidget {
         child: TextButton.icon(
           onPressed: onLoad,
           icon: const Icon(LucideIcons.fileCode, size: 16),
-          label: const Text('Load Event XML'),
+          label: Text(context.l10n.xmlLoad),
         ),
       );
     }
     if (loading) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 12),
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
         child: Row(
           children: [
-            SizedBox(
+            const SizedBox(
               width: 16,
               height: 16,
               child: CircularProgressIndicator(strokeWidth: 2),
             ),
-            SizedBox(width: 10),
-            Text('Loading Event XML…'),
+            const SizedBox(width: 10),
+            Text(context.l10n.xmlLoading),
           ],
         ),
       );
@@ -564,14 +581,14 @@ class _RawXmlSection extends StatelessWidget {
         Align(
           alignment: Alignment.centerRight,
           child: IconButton(
-            tooltip: 'Copy XML',
+            tooltip: context.l10n.xmlCopy,
             onPressed: text.isEmpty
                 ? null
                 : () => Clipboard.setData(ClipboardData(text: text)),
             icon: const Icon(LucideIcons.copy, size: 16),
           ),
         ),
-        _OriginalMessageBox(message: text.isEmpty ? '(empty)' : text),
+        _OriginalMessageBox(message: text.isEmpty ? context.l10n.xmlEmpty : text),
       ],
     );
   }
@@ -600,11 +617,12 @@ class _EventActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         IconButton(
-          tooltip: bookmarked ? 'Remove bookmark' : 'Bookmark',
+          tooltip: bookmarked ? texts.eventBookmarkRemove : texts.eventBookmark,
           onPressed: onToggleBookmark,
           icon: Icon(
             bookmarked ? LucideIcons.bookmarkCheck : LucideIcons.bookmark,
@@ -612,7 +630,7 @@ class _EventActions extends StatelessWidget {
           ),
         ),
         IconButton(
-          tooltip: pinned ? 'Unpin' : 'Pin to the top of the list',
+          tooltip: pinned ? texts.eventUnpin : texts.eventPin,
           onPressed: onTogglePin,
           icon: Icon(
             pinned ? LucideIcons.pinOff : LucideIcons.pin,
@@ -622,8 +640,8 @@ class _EventActions extends StatelessWidget {
         if (onToggleHiddenType != null)
           IconButton(
             tooltip: hiddenType
-                ? 'Show events like this again'
-                : 'Hide events like this',
+                ? texts.eventShowType
+                : texts.eventHideType,
             onPressed: onToggleHiddenType,
             icon: Icon(
               hiddenType ? LucideIcons.eye : LucideIcons.eyeOff,

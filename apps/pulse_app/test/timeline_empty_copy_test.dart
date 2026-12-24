@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse/features/timeline/timeline_empty_copy.dart';
 import 'package:pulse/features/timeline/timeline_query.dart';
+import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 TimelineEvent _ev({String channel = 'System'}) {
@@ -27,6 +28,7 @@ void main() {
   group('timelineEmptyMessage', () {
     test('Security source with no Security events explains LocalService ACL', () {
       final msg = timelineEmptyMessage(
+        englishTexts,
         hasSessionEvents: true,
         filtersActive: true,
         query: const TimelineQuery(source: TimelineSourceFilter.security),
@@ -40,6 +42,7 @@ void main() {
 
     test('Security source with Security events uses filter-empty copy', () {
       final msg = timelineEmptyMessage(
+        englishTexts,
         hasSessionEvents: true,
         filtersActive: true,
         query: const TimelineQuery(source: TimelineSourceFilter.security),
@@ -52,6 +55,7 @@ void main() {
 
     test('non-Security empty session uses listening copy', () {
       final msg = timelineEmptyMessage(
+        englishTexts,
         hasSessionEvents: false,
         filtersActive: false,
         query: const TimelineQuery(),

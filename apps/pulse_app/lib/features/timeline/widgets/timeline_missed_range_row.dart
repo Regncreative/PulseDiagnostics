@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/theme/pulse_theme.dart';
+import '../../../l10n/dates.dart';
+import '../../../l10n/l10n.dart';
 import '../../../presentation/components/pulse_button.dart';
 import '../../../presentation/components/pulse_focus.dart';
 import '../../../presentation/utils/pulse_formatters.dart';
@@ -29,42 +31,37 @@ class TimelineMissedRangeRow extends StatelessWidget {
   static const double _padY = 9;
   static const double _iconSize = 16;
 
-  String get _title {
+  String _title(PulseLocalizations texts) {
     final from = DateTime.fromMillisecondsSinceEpoch(gap.fromUnixMs);
     final to = DateTime.fromMillisecondsSinceEpoch(gap.toUnixMs);
     final now = DateTime.now();
     final label = DateUtils.isSameDay(from, now) && DateUtils.isSameDay(to, now)
         ? PulseFormatters.clockTime
-        : PulseFormatters.dateAndTime;
+        : texts.dateAndTime;
     final start = label(from);
     final end = label(to);
     return start == end
-        ? 'Events around $start may be missing'
-        : 'Events between $start and $end may be missing';
+        ? texts.missedAround(start)
+        : texts.missedBetween(start, end);
   }
 
-  String get _detail {
-    final logs = gap.logs;
-    if (logs.isEmpty) {
-      return 'Live monitoring was off, and Pulse could not load everything '
-          'Windows logged.';
-    }
-    final where = logs.length == 1
-        ? 'the ${shortChannelLabel(logs.first)} log'
-        : '${logs.length} logs';
-    return 'Live monitoring was off, and Windows wrote more to $where than '
-        'Pulse loaded.';
-  }
+  String _detail(PulseLocalizations texts) => switch (gap.logs.length) {
+        0 => texts.missedNote,
+        1 => texts.missedNoteLog(shortChannelLabel(gap.logs.first)),
+        final count => texts.missedNoteLogs(count),
+      };
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final title = _title;
-    final detail = _detail;
+    final texts = context.l10n;
+    final title = _title(texts);
+    final detail = _detail(texts);
     return PulseFocus(
       onPressed: onRefresh,
       borderRadius: BorderRadius.circular(PulseTokens.radiusSm),
-      semanticsLabel: '$title. $detail ${loading ? 'Refreshing' : 'Refresh'}',
+      semanticsLabel: '$title. $detail '
+          '${loading ? texts.stateRefreshing : texts.actionRefresh}',
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: PulseTokens.pagePadX,
@@ -111,7 +108,7 @@ class TimelineMissedRangeRow extends StatelessWidget {
             // The row is the focus stop; this is where the mouse presses it.
             ExcludeFocus(
               child: PulseButton(
-                label: 'Refresh',
+                label: texts.actionRefresh,
                 icon: LucideIcons.refreshCw,
                 variant: PulseButtonVariant.secondary,
                 dense: true,

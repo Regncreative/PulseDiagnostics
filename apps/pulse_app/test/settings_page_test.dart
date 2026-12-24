@@ -15,7 +15,8 @@ import 'package:pulse/application/timeline_library_controller.dart';
 import 'package:pulse/application/timeline_session_controller.dart';
 import 'package:pulse/application/update_check_controller.dart';
 import 'package:pulse/assistant/local_ai_provider.dart';
-import 'package:pulse/ipc/pulse_ipc_client.dart';
+import 'package:pulse/ipc/pulse_ipc_client.dart';
+import 'package:pulse/l10n/dates.dart';
 import 'package:pulse/logging/app_log_file.dart';
 import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/logging/app_logger.dart';
@@ -371,7 +372,7 @@ void main() {
         category: SettingsCategoryId.privacy,
         window: const Size(3440, 1400),
       );
-      final yesterday = PulseFormatters.dayAndMonth(
+      final yesterday = englishTexts.dayAndMonth(
         DateTime.now().subtract(const Duration(days: 1)),
       );
       expect(find.text(yesterday), findsOneWidget);

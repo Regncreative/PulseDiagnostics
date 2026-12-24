@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../app/theme/pulse_theme.dart';
 import '../../../features/history/time_axis.dart';
+import '../../../l10n/dates.dart';
 import '../../../l10n/l10n.dart';
 
 /// Something Pulse keeps, and from when until when.
@@ -90,6 +91,7 @@ class KeptDataChart extends StatelessWidget {
               );
           final texts = context.l10n;
           final ticks = timeTicks(
+            texts,
             fromUnixMs: fromUnixMs,
             toUnixMs: nowUnixMs,
             width: nowX,

@@ -8,9 +8,11 @@ import 'package:pulse_protocol/pulse_wire.dart';
 import '../../application/health_navigation.dart';
 import '../../application/moment_controller.dart';
 import '../../app/theme/pulse_theme.dart';
+import '../../features/explanations/explanation_translations.dart';
 import '../../features/history/busiest_resource.dart';
 import '../../features/history/widgets/moment_rows.dart';
 import '../../ipc/pulse_ipc_client.dart';
+import '../../l10n/l10n.dart';
 import '../components/pulse_app_bar.dart';
 import '../components/pulse_button.dart';
 import '../components/pulse_empty_state.dart';
@@ -347,7 +349,7 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
   /// used the most, so there are no details, processes or temperatures.
   Widget _buildMoment(BuildContext context, MomentController moment) {
     final history = moment.history;
-    final sentence = moment.sentence;
+    final sentence = moment.sentence(context.l10n, context.explanations);
     if (history == null || sentence == null) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

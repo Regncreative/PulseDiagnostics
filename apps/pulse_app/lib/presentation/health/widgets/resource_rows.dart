@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../app/theme/pulse_theme.dart';
+import '../../../features/history/recorded_apps.dart';
+import '../../../l10n/l10n.dart';
 import '../../components/pulse_link.dart';
 import '../health_view_models.dart';
 import '../resource_usage.dart';
@@ -314,14 +316,17 @@ class _ResourceRowState extends State<_ResourceRow> {
             ),
     );
     if (isOpen) return material;
+    final texts = context.l10n;
     return Semantics(
       button: true,
       expanded: false,
       label: [
         '${reading.kind.title}: ${reading.number} ${reading.unitAndMaximum}',
         if (users != null && users.isNotEmpty)
-          'Most used by ${users.first.name}, '
-              '${reading.format(users.first.shares[reading.kind]!)}',
+          texts.momentMostUsedBy(
+            recordedAppName(texts, users.first),
+            reading.format(users.first.shares[reading.kind]!),
+          ),
       ].join('. '),
       onTap: widget.onOpen,
       excludeSemantics: true,
@@ -361,7 +366,9 @@ class _ResourceRowState extends State<_ResourceRow> {
     final more = rest <= 0
         ? null
         : PulseLink(
-            label: _showsAll ? 'Show fewer' : 'Show $rest more',
+            label: _showsAll
+                ? context.l10n.momentShowFewer
+                : context.l10n.momentShowMore(rest),
             onPressed: () => setState(() => _showsAll = !_showsAll),
           );
     final shown = _showsAll ? users : users.take(fitting).toList();
@@ -556,11 +563,11 @@ class _AppUse extends StatelessWidget {
             ],
             Expanded(
               child: Tooltip(
-                message: app.name,
+                message: recordedAppName(context.l10n, app),
                 waitDuration: const Duration(milliseconds: 600),
                 excludeFromSemantics: true,
                 child: Text(
-                  app.name,
+                  recordedAppName(context.l10n, app),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: style,

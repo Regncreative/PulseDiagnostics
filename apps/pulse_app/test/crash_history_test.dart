@@ -12,10 +12,12 @@ import 'package:pulse/application/timeline_library_controller.dart';
 import 'package:pulse/application/timeline_session_controller.dart';
 import 'package:pulse/features/crashes/crash_display.dart';
 import 'package:pulse/features/crashes/crash_history_summary.dart';
-import 'package:pulse/features/crashes/widgets/crash_lanes.dart';
+import 'package:pulse/features/crashes/widgets/crash_lanes.dart';
+import 'package:pulse/features/explanations/explanation_translations.dart';
 import 'package:pulse/features/timeline/hidden_event_types.dart';
 import 'package:pulse/features/timeline/widgets/event_side_panel.dart';
-import 'package:pulse/ipc/pulse_ipc_client.dart';
+import 'package:pulse/ipc/pulse_ipc_client.dart';
+import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/logging/app_logger.dart';
 import 'package:pulse/presentation/crashes/crashes_page.dart';
 import 'package:pulse/presentation/shell/app_shell.dart';
@@ -127,7 +129,11 @@ void main() {
 
   group('CrashHistorySummary', () {
     CrashHistorySummary of(List<CrashGroup> groups, {int days = 30}) =>
-        CrashHistorySummary.from(CrashHistory(days: days, groups: groups));
+        CrashHistorySummary.from(
+          englishTexts,
+          ExplanationTranslations.english,
+          CrashHistory(days: days, groups: groups),
+        );
 
     test('names what crashed most often and counts the rest', () {
       final summary = of([_blueScreen(now), _appCrash(now), _hang(now)]);
@@ -159,7 +165,11 @@ void main() {
 
   test('every kind of crash has plain words', () {
     CrashWords words(CrashKind kind, {String subject = '', String key = ''}) =>
-        CrashWords.of(CrashGroup(kind: kind, subject: subject, key: key));
+        CrashWords.of(
+          englishTexts,
+          ExplanationTranslations.english,
+          CrashGroup(kind: kind, subject: subject, key: key),
+        );
     expect(words(CrashKind.appCrash, subject: 'explorer.exe').what,
         'Closed by itself');
     expect(
@@ -186,7 +196,7 @@ void main() {
   test('details leave the long parts to the clipboard', () {
     final group = _appCrash(now);
     final facts = {
-      for (final (name, value) in crashFacts(group)) name: value,
+      for (final (name, value) in crashFacts(englishTexts, group)) name: value,
     };
     expect(facts['App'], 'Game.exe');
     expect(facts['File'], 'nvwgf2umx.dll');
@@ -195,7 +205,11 @@ void main() {
     expect(facts['Versions'], '2.1, 4 times\n2.0, 1 time');
     expect(facts, isNot(contains('Path')));
 
-    final text = crashAsText(group);
+    final text = crashAsText(
+      englishTexts,
+      ExplanationTranslations.english,
+      group,
+    );
     expect(text, startsWith('Game Crashed\nGame closed unexpectedly'));
     expect(text, contains('What you can do: Update or reinstall the driver'));
     expect(text, contains(r'Path: C:\Windows\System32\DriverStore'));
@@ -205,13 +219,14 @@ void main() {
   test('display helpers', () {
     expect(formatCrashCode(0xC0000005), '0xC0000005');
     expect(formatCrashCode(0x9F), '0x0000009F');
-    expect(crashTimesLabel(1), '1 time');
-    expect(crashTimesLabel(3), '3 times');
     expect(
-      faultingModuleOriginLabel(FaultingModuleOrigin.driver),
+      faultingModuleOriginLabel(englishTexts, FaultingModuleOrigin.driver),
       'Part of a device driver',
     );
-    expect(faultingModuleOriginLabel(FaultingModuleOrigin.unknown), isEmpty);
+    expect(
+      faultingModuleOriginLabel(englishTexts, FaultingModuleOrigin.unknown),
+      isEmpty,
+    );
   });
 
   test('hidden app crashes are named for the whole type', () {

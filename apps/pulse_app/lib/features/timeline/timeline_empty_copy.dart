@@ -1,5 +1,6 @@
 import 'package:pulse_protocol/pulse_wire.dart';
 
+import '../../l10n/l10n.dart';
 import 'timeline_display.dart';
 import 'timeline_query.dart';
 
@@ -15,7 +16,8 @@ bool sessionContainsSecurityChannelEvents(Iterable<TimelineEvent> events) {
 }
 
 /// Timeline empty-state copy for list / filtered views.
-String timelineEmptyMessage({
+String timelineEmptyMessage(
+  PulseLocalizations texts, {
   required bool hasSessionEvents,
   required bool filtersActive,
   required TimelineQuery query,
@@ -24,21 +26,17 @@ String timelineEmptyMessage({
 }) {
   final securitySource = query.source == TimelineSourceFilter.security;
   if (securitySource && !sessionHasSecurityChannelEvents) {
-    return 'Security log is unavailable because PulseService runs as LocalService.\n\n'
-        'Windows often denies LocalService read access to the Security Event Log. '
-        'Pulse skips the channel and does not fake Security events. '
-        'Other diagnostics channels continue normally.';
+    return texts.timelineEmptySecurity;
   }
 
   if (!hasSessionEvents) {
     return mock
+        // Not translated: only for development
         ? 'No sample events are loaded. Rebuild with PULSE_MOCK_TIMELINE or connect PulseService.'
-        : 'Pulse is connected and listening across diagnostics Event Log channels.\n\n'
-            'New events appear here as Windows works. Use Refresh if you expect a historical snapshot.';
+        : texts.timelineEmptyListening;
   }
   if (filtersActive) {
-    return 'No events match the current search and filters.\n\n'
-        'Clear filters or try a different severity, source, category, provider, or date range.';
+    return texts.timelineEmptyFiltered;
   }
-  return 'Nothing to show in this view.';
+  return texts.timelineEmptyView;
 }

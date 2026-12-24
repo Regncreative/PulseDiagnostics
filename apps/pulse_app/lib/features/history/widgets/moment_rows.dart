@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../../app/theme/pulse_theme.dart';
+import '../../../l10n/l10n.dart';
 import '../../../presentation/health/health_view_models.dart';
 import '../../../presentation/health/resource_usage.dart';
 import '../../../presentation/health/widgets/resource_rows.dart';
@@ -67,7 +68,7 @@ class MomentRows extends StatelessWidget {
       ),
       apps: apps,
       waitingNote: waitingNote,
-      nobodyNote: 'No app was using it.',
+      nobodyNote: context.l10n.momentNoApp,
       open: open,
       onOpen: onOpen,
       shownTime: pickedUnixMs,

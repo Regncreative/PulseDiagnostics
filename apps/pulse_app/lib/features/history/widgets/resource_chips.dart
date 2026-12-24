@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../../presentation/components/pulse_dot_chips.dart';
 import '../../../presentation/health/health_view_models.dart';
 import '../../../presentation/health/resource_usage.dart';
@@ -28,15 +29,16 @@ class ResourceChips extends StatelessWidget {
   Widget build(BuildContext context) {
     // Rebuild with the theme: the colours come from its tokens.
     Theme.of(context);
+    final texts = context.l10n;
     return PulseDotChips(
       children: [
         for (final kind in kChartedResources)
           PulseDotChip(
             color: resourceColor(kind),
-            label: kind.title,
+            label: kind.titleIn(texts),
             selected: kind == selected,
             value: showValues ? _value(kind) : '',
-            detail: showValues ? _maximum(kind) : '',
+            detail: showValues ? _maximum(texts, kind) : '',
             onPressed: () => onSelected(kind),
           ),
       ],
@@ -49,13 +51,13 @@ class ResourceChips extends StatelessWidget {
   }
 
   /// What the value is measured against; percentages speak for themselves.
-  String _maximum(HealthPanelKind kind) {
+  String _maximum(PulseLocalizations texts, HealthPanelKind kind) {
     if (point?.average(kind) == null ||
         kind == HealthPanelKind.cpu ||
         kind == HealthPanelKind.gpu) {
       return '';
     }
     final maximum = historyMaximum(kind, history).label;
-    return maximum.isEmpty ? '' : 'of $maximum';
+    return maximum.isEmpty ? '' : texts.valueOf(maximum);
   }
 }

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:pulse_protocol/pulse_constants.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
+import '../../l10n/l10n.dart';
 import '../crashes/crash_display.dart';
 import '../inventory/inventory_records.dart';
 import '../privacy/personal_data_redactor.dart';
@@ -296,14 +297,14 @@ String _crashHistoryCsv(CrashHistory? history) {
     [
       for (final g in history.groups)
         [
-          CrashKindVisual.of(g.kind).label,
+          crashKindName(englishTexts, g.kind),
           g.title,
           g.count,
           time(g.firstUnixMs),
           time(g.lastUnixMs),
           g.subject,
           g.moduleName,
-          faultingModuleOriginLabel(g.moduleOrigin),
+          faultingModuleOriginLabel(englishTexts, g.moduleOrigin),
           g.moduleCompany,
           g.hasCode ? formatCrashCode(g.code) : '',
           g.summary,

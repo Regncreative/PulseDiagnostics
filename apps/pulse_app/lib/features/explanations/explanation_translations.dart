@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
+import '../../l10n/l10n.dart';
 import '../timeline/timeline_display.dart';
 
 /// The explanations of events and crashes in the app's language (ADR-017).
@@ -16,12 +17,16 @@ import '../timeline/timeline_display.dart';
 /// Only for what people read on screen. Exports, logs and the Assistant's
 /// tools use the English texts of the event itself.
 class ExplanationTranslations {
-  const ExplanationTranslations(this._texts);
+  const ExplanationTranslations(this._texts, [this._appTexts]);
 
   /// [source] is a file of `assets/explanation_texts`: text by ID.
-  factory ExplanationTranslations.fromJson(String source) =>
+  factory ExplanationTranslations.fromJson(
+    String source, [
+    PulseLocalizations? appTexts,
+  ]) =>
       ExplanationTranslations(
         (jsonDecode(source) as Map<String, dynamic>).cast<String, String>(),
+        appTexts,
       );
 
   /// Shows the service's own texts.
@@ -36,6 +41,9 @@ class ExplanationTranslations {
   static final _placeholder = RegExp(r'\{(\w+)\}');
 
   final Map<String, String> _texts;
+
+  /// For events without any text; English when null.
+  final PulseLocalizations? _appTexts;
 
   /// [original] in this language, made from [parts].
   String translate(String original, List<ExplanationText> parts) {
@@ -55,10 +63,10 @@ class ExplanationTranslations {
   }
 
   String eventTitle(TimelineEvent event) =>
-      translate(event.displayTitle, event.titleTexts);
+      translate(event.titleIn(_appTexts ?? englishTexts), event.titleTexts);
 
   String eventSummary(TimelineEvent event) =>
-      translate(event.displaySummary, event.summaryTexts);
+      translate(event.summaryIn(_appTexts ?? englishTexts), event.summaryTexts);
 
   String eventRecommendation(TimelineEvent event) =>
       translate(event.recommendation.trim(), event.recommendationTexts);
@@ -104,15 +112,16 @@ class ExplanationTranslationsDelegate
     if (!ExplanationTranslations.languages.contains(language)) {
       return SynchronousFuture(ExplanationTranslations.english);
     }
-    return _read(language);
+    return _read(locale);
   }
 
-  Future<ExplanationTranslations> _read(String language) async {
-    final asset = ExplanationTranslations.assetOf(language);
+  Future<ExplanationTranslations> _read(Locale locale) async {
+    final asset = ExplanationTranslations.assetOf(locale.languageCode);
     try {
       final bytes = await (bundle ?? rootBundle).load(asset);
       return ExplanationTranslations.fromJson(
         utf8.decode(Uint8List.sublistView(bytes)),
+        lookupPulseLocalizations(locale),
       );
     } catch (error) {
       // The window stays empty until every text is loaded, so a damaged file

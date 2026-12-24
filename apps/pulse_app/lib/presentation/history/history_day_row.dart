@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
+import '../../l10n/dates.dart';
+import '../../l10n/l10n.dart';
 import '../../app/theme/pulse_theme.dart';
 import '../../features/history/history_week.dart';
 import '../../features/history/widgets/history_chart.dart';
@@ -42,7 +44,7 @@ class HistoryDayRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final date = PulseFormatters.longDate(day.date);
+    final date = englishTexts.longDate(day.date);
     final title = textTheme.titleSmall?.copyWith(
       color: PulseTokens.textPrimary,
       fontSize: 15,
@@ -241,7 +243,8 @@ class _DayEventButton extends StatelessWidget {
     final times = group.count == 1 ? '' : '${group.count} times';
     return Semantics(
       button: true,
-      label: '$time, ${event.severityVisual.label}, ${event.displayTitle}, '
+      label: '$time, ${severityName(englishTexts, event.severity)}, '
+          '${event.displayTitle}, '
           '$times. Show on the Timeline',
       onTap: onPressed,
       excludeSemantics: true,

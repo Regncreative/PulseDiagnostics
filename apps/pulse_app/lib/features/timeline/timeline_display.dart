@@ -2,28 +2,36 @@ import 'package:flutter/material.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../app/theme/pulse_theme.dart';
+import '../../l10n/l10n.dart';
 import '../../presentation/components/pulse_badge.dart';
 import '../../presentation/utils/pulse_formatters.dart';
 
 /// Display helpers for IPC [TimelineEvent] — no duplicated event model.
+///
+/// Title and summary are the English ones, for exports and the search. Pages
+/// show them in the app's language with `context.explanations`.
 extension TimelineEventDisplay on TimelineEvent {
-  String get displayTitle {
+  String get displayTitle => titleIn(englishTexts);
+
+  /// [texts] are for an event that has neither a title nor a provider.
+  String titleIn(PulseLocalizations texts) {
     if (title.isNotEmpty) return title;
     if (providerName.isNotEmpty) return providerName;
-    return 'Windows Event';
+    return texts.eventNoTitle;
   }
 
-  String get displaySummary {
+  String get displaySummary => summaryIn(englishTexts);
+
+  String summaryIn(PulseLocalizations texts) {
     if (summary.isNotEmpty) return summary;
     if (message.isNotEmpty) return message;
-    return 'No message available.';
+    return texts.eventNoSummary;
   }
 
-  String get displayChannel => channel.isNotEmpty ? channel : 'System';
+  String get displayChannel =>
+      channel.isNotEmpty ? channel : 'System'; // Not translated: a log
 
-  String get relativeTimeLabel => formatRelativeTime(timestampUnixMs, timestampIso);
-
-  String get absoluteTimeLabel {
+  String absoluteTime(PulseLocalizations texts) {
     if (timestampUnixMs > 0) {
       final dt =
           DateTime.fromMillisecondsSinceEpoch(timestampUnixMs, isUtc: true)
@@ -31,7 +39,7 @@ extension TimelineEventDisplay on TimelineEvent {
       return _formatLocalDateTime(dt);
     }
     if (timestampIso.isNotEmpty) return timestampIso;
-    return 'Unknown';
+    return texts.unknown;
   }
 
   /// Local wall-clock time for the story feed's time column (`19:32`).
@@ -45,23 +53,6 @@ extension TimelineEventDisplay on TimelineEvent {
 
   TimelineSeverityVisual get severityVisual =>
       TimelineSeverityVisual.fromWire(severity);
-
-  String get importanceLabel => switch (importance) {
-        Importance.critical => 'Critical',
-        Importance.high => 'High',
-        Importance.medium => 'Medium',
-        _ => 'Low',
-      };
-
-  /// Card/detail guidance line — never invents "No recommendation available."
-  String get actionGuidance {
-    if (actionRequired) {
-      return recommendation.trim().isNotEmpty
-          ? recommendation.trim()
-          : 'Action may be required.';
-    }
-    return 'No action required.';
-  }
 
   bool get showRecommendationSection =>
       actionRequired && recommendation.trim().isNotEmpty;
@@ -95,21 +86,6 @@ List<TimelineEvent> pinnedFirst(
   return pinned..addAll(rest);
 }
 
-String formatRelativeTime(int unixMs, String iso) {
-  if (unixMs > 0) {
-    final dt =
-        DateTime.fromMillisecondsSinceEpoch(unixMs, isUtc: true).toLocal();
-    final diff = DateTime.now().difference(dt);
-    if (diff.inSeconds < 45) return 'Just now';
-    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
-    if (diff.inHours < 24) return '${diff.inHours}h ago';
-    if (diff.inDays < 7) return '${diff.inDays}d ago';
-    return _formatLocalDateTime(dt);
-  }
-  if (iso.isNotEmpty) return iso;
-  return 'Unknown time';
-}
-
 String _formatLocalDateTime(DateTime dt) {
   String two(int n) => n.toString().padLeft(2, '0');
   return '${dt.year}-${two(dt.month)}-${two(dt.day)} '
@@ -129,17 +105,59 @@ int severityRank(int severity) => switch (severity) {
 bool isProblem(TimelineEvent event) =>
     event.severity == Severity.error || event.severity == Severity.critical;
 
+/// What Windows calls a level of severity.
+String severityName(PulseLocalizations texts, int severity) =>
+    switch (severity) {
+      Severity.critical => texts.levelCritical,
+      Severity.error => texts.levelError,
+      Severity.warning => texts.levelWarning,
+      Severity.info => texts.levelInfo,
+      Severity.verbose => texts.levelVerbose,
+      _ => texts.unknown,
+    };
+
+String importanceName(PulseLocalizations texts, int importance) =>
+    switch (importance) {
+      Importance.critical => texts.levelCritical,
+      Importance.high => texts.importanceHigh,
+      Importance.medium => texts.importanceMedium,
+      _ => texts.importanceLow,
+    };
+
+/// Source, log and category in one line. PulseService sends the same in English
+/// as the technical summary, which exports use.
+String technicalSummaryIn(PulseLocalizations texts, TimelineEvent event) => [
+      event.providerName.isEmpty
+          ? texts.chipEventId('${event.winEventId}')
+          : texts.hiddenSource(event.providerName, event.winEventId),
+      event.displayChannel,
+      if (event.category.isNotEmpty) categoryName(texts, event.category),
+    ].join(' · ');
+
+/// The name of a category PulseService puts events in. One this version does
+/// not know keeps its English name.
+String categoryName(PulseLocalizations texts, String category) =>
+    switch (category) {
+      'Crash' => texts.categoryCrash,
+      'Service' => texts.categoryService,
+      'Power' => texts.categoryPower,
+      'Update' => texts.categoryUpdate,
+      'Device' => texts.categoryDevice,
+      'Boot' => texts.categoryBoot,
+      'Security' => texts.categorySecurity,
+      'Storage' => texts.categoryStorage,
+      _ => category,
+    };
+
 class TimelineSeverityVisual {
   const TimelineSeverityVisual({
     required this.color,
     required this.soft,
-    required this.label,
     required this.tone,
   });
 
   final Color color;
   final Color soft;
-  final String label;
   final PulseBadgeTone tone;
 
   static TimelineSeverityVisual fromWire(int severity) {
@@ -147,37 +165,31 @@ class TimelineSeverityVisual {
       Severity.warning => TimelineSeverityVisual(
           color: PulseTokens.severityWarning,
           soft: PulseTokens.warningSoft,
-          label: 'Warning',
           tone: PulseBadgeTone.warning,
         ),
       Severity.error => TimelineSeverityVisual(
           color: PulseTokens.severityError,
           soft: PulseTokens.errorSoft,
-          label: 'Error',
           tone: PulseBadgeTone.error,
         ),
       Severity.critical => TimelineSeverityVisual(
           color: PulseTokens.severityCritical,
           soft: PulseTokens.errorSoft,
-          label: 'Critical',
           tone: PulseBadgeTone.error,
         ),
       Severity.verbose => TimelineSeverityVisual(
           color: PulseTokens.textTertiary,
           soft: PulseTokens.surface,
-          label: 'Verbose',
           tone: PulseBadgeTone.neutral,
         ),
       Severity.info => TimelineSeverityVisual(
           color: PulseTokens.severityInfo,
           soft: PulseTokens.infoSoft,
-          label: 'Info',
           tone: PulseBadgeTone.info,
         ),
       _ => TimelineSeverityVisual(
           color: PulseTokens.textSecondary,
           soft: PulseTokens.surface,
-          label: 'Unknown',
           tone: PulseBadgeTone.neutral,
         ),
     };

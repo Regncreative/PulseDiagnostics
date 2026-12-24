@@ -1,5 +1,6 @@
 import 'package:pulse_protocol/pulse_wire.dart';
 
+import '../../l10n/l10n.dart';
 import '../utils/pulse_formatters.dart';
 
 /// UI models for System Health — values come only from IPC samples.
@@ -8,13 +9,15 @@ import '../utils/pulse_formatters.dart';
 enum HealthPanelKind { cpu, memory, gpu, disk, network, hardware }
 
 extension HealthPanelKindX on HealthPanelKind {
-  String get title => switch (this) {
-        HealthPanelKind.cpu => 'CPU',
-        HealthPanelKind.memory => 'Memory',
-        HealthPanelKind.gpu => 'GPU',
-        HealthPanelKind.disk => 'Disk',
-        HealthPanelKind.network => 'Network',
-        HealthPanelKind.hardware => 'Hardware',
+  String get title => titleIn(englishTexts);
+
+  String titleIn(PulseLocalizations texts) => switch (this) {
+        HealthPanelKind.cpu => texts.panelCpu,
+        HealthPanelKind.memory => texts.panelMemory,
+        HealthPanelKind.gpu => texts.panelGpu,
+        HealthPanelKind.disk => texts.panelDisk,
+        HealthPanelKind.network => texts.panelNetwork,
+        HealthPanelKind.hardware => texts.panelHardware,
       };
 }
 

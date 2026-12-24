@@ -1,5 +1,6 @@
 import 'package:pulse_protocol/pulse_wire.dart';
 
+import '../../l10n/l10n.dart';
 import 'timeline_display.dart';
 
 /// Plain-language summary of what Windows reported in the time the Timeline
@@ -16,7 +17,7 @@ class TimelineActivitySummary {
     this.hasMore = false,
   });
 
-  /// [when] ends the sentence: `in the last 2 hours`.
+  /// [when] is the time in a sentence: `in the last 2 hours`.
   factory TimelineActivitySummary.of(
     Iterable<TimelineEvent> events, {
     required String when,
@@ -53,26 +54,20 @@ class TimelineActivitySummary {
   final bool hasMore;
 
   /// Level 1 sentence for the top of the page.
-  String get headline {
-    if (problems == 1) return 'Windows reported a problem $when.';
-    if (problems > 1) return 'Windows reported $problems problems $when.';
-    if (warnings > 0) return 'Windows was mostly quiet $when.';
-    if (count > 0) return 'Windows was quiet $when.';
-    return 'Windows reported nothing $when.';
+  String headline(PulseLocalizations texts) {
+    if (problems > 0) return texts.timelineProblems(problems, when);
+    if (warnings > 0) return texts.timelineMostlyQuiet(when);
+    if (count > 0) return texts.timelineQuiet(when);
+    return texts.timelineNothing(when);
   }
 
   /// Supporting sentence with the counts behind [headline].
-  String get detail {
-    if (count == 0) {
-      return 'New events appear here as Windows logs them.';
-    }
+  String detail(PulseLocalizations texts) {
+    if (count == 0) return texts.timelineNothingNote;
     return [
-      '${hasMore ? 'More than ' : ''}${_plural(count, 'event', 'events')}',
-      if (problems > 0) _plural(problems, 'error', 'errors'),
-      if (warnings > 0) _plural(warnings, 'warning', 'warnings'),
+      hasMore ? texts.countMoreThanEvents(count) : texts.countEvents(count),
+      if (problems > 0) texts.countErrors(problems),
+      if (warnings > 0) texts.countWarnings(warnings),
     ].join(' · ');
   }
-
-  static String _plural(int n, String one, String many) =>
-      '$n ${n == 1 ? one : many}';
 }
