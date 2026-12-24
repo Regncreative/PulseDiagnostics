@@ -169,12 +169,6 @@ ipc::HealthSnapshot MetricSampler::Snapshot() {
   return snapshot;
 }
 
-ipc::HealthStaticInfo MetricSampler::StaticInfo() {
-  std::lock_guard lock(collector_mu_);
-  if (!EnsureCollector()) return {};
-  return collector_.CollectStatic();
-}
-
 ipc::ProcessDetails MetricSampler::QueryProcessDetails(std::uint32_t pid) {
   std::lock_guard lock(collector_mu_);
   if (!EnsureCollector()) return {};

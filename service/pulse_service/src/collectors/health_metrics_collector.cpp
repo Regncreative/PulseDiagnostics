@@ -20,6 +20,7 @@
 #include <optional>
 #include <set>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 #define WIN32_LEAN_AND_MEAN
@@ -481,7 +482,7 @@ bool HealthMetricsCollector::Initialize() {
   }
 
   Logger::Instance().Info("HealthMetrics",
-                          "Collector initialized (Task Manager–aligned counters)");
+                          "Collector initialized (Task Manager-aligned counters)");
   return true;
 }
 
@@ -2387,24 +2388,32 @@ uint64_t HealthMetricsCollector::QueryPrimaryStorageBytes() {
   return total_bytes.QuadPart;
 }
 
-ipc::HealthStaticInfo HealthMetricsCollector::CollectStatic() {
-  std::lock_guard lock(mu_);
-
-  ipc::HealthStaticInfo info;
+WindowsRelease HealthMetricsCollector::ReadWindowsRelease() {
   const std::string product = ReadRegistryString(
       L"SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion", L"ProductName");
   const std::string display = ReadRegistryString(
       L"SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion", L"DisplayVersion");
   const std::string build = ReadRegistryString(
       L"SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion", L"CurrentBuild");
-  info.windows_edition = util::NormalizeWindowsEdition(product, build);
+  WindowsRelease release;
+  release.edition = util::NormalizeWindowsEdition(product, build);
   if (!display.empty() && !build.empty()) {
-    info.windows_version = display + " (Build " + build + ")";
+    release.version = display + " (Build " + build + ")";
   } else if (!display.empty()) {
-    info.windows_version = display;
+    release.version = display;
   } else {
-    info.windows_version = build;
+    release.version = build;
   }
+  return release;
+}
+
+ipc::HealthStaticInfo HealthMetricsCollector::CollectStatic() {
+  std::lock_guard lock(mu_);
+
+  ipc::HealthStaticInfo info;
+  WindowsRelease release = ReadWindowsRelease();
+  info.windows_edition = std::move(release.edition);
+  info.windows_version = std::move(release.version);
 
   info.cpu_model = ReadRegistryString(
       L"HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0",

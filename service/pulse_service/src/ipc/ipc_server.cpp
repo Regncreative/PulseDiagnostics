@@ -4,6 +4,7 @@
 #include "collectors/event_log_channel_catalog.hpp"
 #include "collectors/event_log_channels.hpp"
 #include "collectors/event_log_collector.hpp"
+#include "collectors/health_metrics_collector.hpp"
 #include "collectors/power_history_collector.hpp"
 #include "diagnostics/service_identity.hpp"
 #include "intelligence/event_intelligence.hpp"
@@ -21,6 +22,7 @@
 #include <algorithm>
 #include <chrono>
 #include <sstream>
+#include <utility>
 
 #define WIN32_LEAN_AND_MEAN
 #include <Windows.h>
@@ -1404,9 +1406,11 @@ ipc::DiagnosticsSnapshot IpcServer::BuildDiagnosticsSnapshot() {
   const bool recording = recorder_->recording();
   snap.health_sample_rate_hz = any_health ? 1.0 : (recording ? 0.1 : 0.0);
 
-  const ipc::HealthStaticInfo info = sampler_.StaticInfo();
-  snap.windows_edition = info.windows_edition;
-  snap.windows_version = info.windows_version;
+  // Not CollectStatic: it also asks for graphics card, memory and disks, and
+  // the Diagnostics page wants an answer every two seconds.
+  WindowsRelease release = HealthMetricsCollector::ReadWindowsRelease();
+  snap.windows_edition = std::move(release.edition);
+  snap.windows_version = std::move(release.version);
   snap.network_etw_running = sampler_.network_etw_running();
   snap.network_etw_last_error = sampler_.network_etw_last_error();
 

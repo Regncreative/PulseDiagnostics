@@ -15,6 +15,12 @@
 
 namespace pulse {
 
+/// The Windows of this PC, in the words people know.
+struct WindowsRelease {
+  std::string edition;  // "Windows 11 Pro"
+  std::string version;  // "25H2 (Build 26200)"
+};
+
 /// Read-only Windows telemetry for System Health (TASK-007 / 007.2).
 /// Flutter never calls Win32 for these metrics — service only.
 class HealthMetricsCollector {
@@ -29,7 +35,12 @@ class HealthMetricsCollector {
 
   void Shutdown();
 
+  /// All facts about the hardware. Costs about 0.1 s of processor time, so
+  /// never ask for it on a timer.
   [[nodiscard]] ipc::HealthStaticInfo CollectStatic();
+
+  /// The part of CollectStatic about Windows: three registry values.
+  [[nodiscard]] static WindowsRelease ReadWindowsRelease();
 
   /// Sample + Task Manager–style process inventory delta/full update. Rates
   /// are averages since the call before; the first call may lack them.
