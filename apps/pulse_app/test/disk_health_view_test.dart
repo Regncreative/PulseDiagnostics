@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pulse/app/theme/pulse_theme.dart';
 import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/presentation/health/health_view_models.dart';

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The Windows-sized switch of Pulse. [label] names it for screen readers,
 /// since the words beside it are not part of it.

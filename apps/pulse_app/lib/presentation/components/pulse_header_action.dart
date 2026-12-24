@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Declarative app-bar action used by [PulseAppBar] for overflow-safe layout.
 class PulseHeaderAction {

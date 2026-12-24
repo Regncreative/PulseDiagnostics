@@ -1,9 +1,9 @@
 // What a screen reader is told about the window as a whole: the top bar and the
 // page below it are separate things, whatever page is open.
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:pulse/app/pulse_app.dart';
 import 'package:pulse/application/assistant_controller.dart';

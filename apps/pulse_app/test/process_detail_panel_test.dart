@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pulse/application/process_details_loader.dart';
 import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/presentation/health/widgets/process_inventory/process_detail_panel.dart';

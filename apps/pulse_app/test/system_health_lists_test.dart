@@ -1,8 +1,8 @@
 import 'dart:ui' show PointerDeviceKind;
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pulse/app/theme/pulse_theme.dart';
 import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/presentation/health/health_view_models.dart';
@@ -14,6 +14,7 @@ import 'package:pulse/presentation/health/widgets/process_inventory/process_inve
 import 'package:pulse/presentation/health/widgets/resource_chart.dart';
 
 import 'screenshots/sample_data.dart';
+import 'support/tooltip_finder.dart';
 
 /// The two lists of System Health with the invented apps of the screenshots.
 void main() {
@@ -212,7 +213,7 @@ void main() {
     testWidgets('an app opens to its processes', (tester) async {
       final selected = <int>[];
       await pump(tester, table(onSelect: selected.add));
-      await tester.tap(find.byTooltip('Show its processes').first);
+      await tester.tap(findTooltip('Show its processes').first);
       await tester.pump();
       final process = 'Discord.exe (PID ${samplePid('Discord.exe') + 4})';
       expect(find.text(process), findsOneWidget);
@@ -222,7 +223,7 @@ void main() {
         samplePid('Discord.exe') + 4,
         samplePid('chrome.exe'),
       ]);
-      await tester.tap(find.byTooltip('Hide its processes'));
+      await tester.tap(findTooltip('Hide its processes'));
       await tester.pump();
       expect(find.text(process), findsNothing);
     });

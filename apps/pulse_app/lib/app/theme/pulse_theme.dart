@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Named accent presets for appearance settings.
 enum PulseAccentPreset { lime, blue, green, purple, orange, custom }

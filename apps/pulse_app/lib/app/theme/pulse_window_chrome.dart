@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_acrylic/flutter_acrylic.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Keeps the Win32 mica/acrylic window effect in sync with Flutter brightness.
 ///
