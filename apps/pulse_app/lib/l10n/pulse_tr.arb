@@ -1038,6 +1038,8 @@
   "processesCollapse": "Daralt",
   "processesShow": "İşlemlerini göster",
   "processesHide": "İşlemlerini gizle",
+  "processesShowOf": "{app} işlemlerini göster",
+  "processesHideOf": "{app} işlemlerini gizle",
   "processWithId": "{name} (PID {id})",
   "appsWaiting": "Uygulama listesi bekleniyor…",
   "appsNobody": "Şu anda hiçbir uygulama kullanmıyor.",

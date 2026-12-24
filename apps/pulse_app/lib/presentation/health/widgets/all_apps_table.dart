@@ -5,6 +5,7 @@ import '../../../app/theme/pulse_theme.dart';
 import '../../../l10n/l10n.dart';
 import '../health_view_models.dart';
 import '../resource_usage.dart';
+import 'app_row_button.dart';
 import 'process_app_icon.dart';
 import 'process_inventory/process_inventory_store.dart';
 import 'resource_chart.dart';
@@ -396,86 +397,76 @@ class _UsageRow extends StatelessWidget {
     );
     return Material(
       color: selected ? PulseTokens.surfacePressed : Colors.transparent,
-      child: Semantics(
-        button: true,
+      child: AppRowButton(
         selected: selected,
-        child: InkWell(
-          onTap: onPressed,
-          hoverColor: PulseTokens.surface,
-          focusColor: PulseTokens.surfaceHover,
-          child: Padding(
-            padding: EdgeInsets.only(
-              left: _Columns.padX -
-                  (isMember ? 0 : _Columns.expander) +
-                  (isMember ? _iconSize + 10 : 0),
-              right: _Columns.padX,
-            ),
-            child: Row(
-              children: [
-                if (!isMember)
-                  SizedBox(
-                    width: _Columns.expander,
-                    child: expanded == null ? null : _expander(texts),
-                  ),
-                ProcessAppIcon(
-                  path: iconPath,
-                  name: iconName,
-                  pid: iconPid,
-                  size: _iconSize,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Row(
-                    children: [
+        onPressed: onPressed,
+        hoverColor: PulseTokens.surface,
+        focusColor: PulseTokens.surfaceHover,
+        arrowLeft: _Columns.padX - _Columns.expander,
+        arrowWidth: _Columns.expander,
+        arrow: expanded == null ? null : _arrow(texts),
+        child: Padding(
+          padding: EdgeInsets.only(
+            left: _Columns.padX + (isMember ? _iconSize + 10 : 0),
+            right: _Columns.padX,
+          ),
+          child: Row(
+            children: [
+              ProcessAppIcon(
+                path: iconPath,
+                name: iconName,
+                pid: iconPid,
+                size: _iconSize,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Row(
+                  children: [
+                    Flexible(
+                      flex: 3,
+                      child: Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: nameStyle,
+                      ),
+                    ),
+                    if (count > 1) ...[
+                      const SizedBox(width: 8),
+                      _CountPill(count: count),
+                    ],
+                    if (fileName != null) ...[
+                      const SizedBox(width: 10),
                       Flexible(
-                        flex: 3,
+                        flex: 2,
                         child: Text(
-                          name,
+                          fileName!,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: nameStyle,
+                          style: textTheme.bodySmall,
                         ),
                       ),
-                      if (count > 1) ...[
-                        const SizedBox(width: 8),
-                        _CountPill(count: count),
-                      ],
-                      if (fileName != null) ...[
-                        const SizedBox(width: 10),
-                        Flexible(
-                          flex: 2,
-                          child: Text(
-                            fileName!,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.bodySmall,
-                          ),
-                        ),
-                      ],
                     ],
-                  ),
+                  ],
                 ),
-                for (final reading in readings)
-                  SizedBox(width: valueWidth, child: _cell(context, reading)),
-              ],
-            ),
+              ),
+              for (final reading in readings)
+                SizedBox(width: valueWidth, child: _cell(context, reading)),
+            ],
           ),
         ),
       ),
     );
   }
 
-  Widget _expander(PulseLocalizations texts) => IconButton(
-        tooltip: expanded! ? texts.processesHide : texts.processesShow,
-        padding: EdgeInsets.zero,
-        constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
-        visualDensity: VisualDensity.compact,
+  Widget _arrow(PulseLocalizations texts) => AppRowArrow(
+        icon: expanded! ? LucideIcons.chevronDown : LucideIcons.chevronRight,
         iconSize: PulseTokens.iconMd,
-        onPressed: onToggle,
-        icon: Icon(
-          expanded! ? LucideIcons.chevronDown : LucideIcons.chevronRight,
-          color: PulseTokens.textTertiary,
-        ),
+        tooltip: expanded! ? texts.processesHide : texts.processesShow,
+        semanticsLabel: expanded!
+            ? texts.processesHideOf(name)
+            : texts.processesShowOf(name),
+        onPressed: onToggle!,
       );
 
   Widget _cell(BuildContext context, ResourceReading reading) {

@@ -29,6 +29,7 @@ Sources:
 
 - `apps/pulse_app/lib/presentation/health/widgets/process_inventory/app_group_engine.dart`
 - `apps/pulse_app/lib/presentation/health/widgets/process_inventory/process_inventory_list.dart`
+- `apps/pulse_app/lib/presentation/health/widgets/app_row_button.dart` (the row and its chevron as two buttons for screen readers)
 
 ---
 

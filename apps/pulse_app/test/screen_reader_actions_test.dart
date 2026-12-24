@@ -1,5 +1,6 @@
 import 'dart:ui' show Tristate;
 
+import 'package:flutter/gestures.dart' show kDoubleTapMinTime;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -10,11 +11,20 @@ import 'package:pulse/features/inventory/widgets/inventory_table.dart';
 import 'package:pulse/features/timeline/timeline_incident_engine.dart';
 import 'package:pulse/features/timeline/widgets/timeline_event_row.dart';
 import 'package:pulse/features/timeline/widgets/timeline_missed_range_row.dart';
+import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/presentation/components/pulse_button.dart';
 import 'package:pulse/presentation/components/pulse_focus.dart';
 import 'package:pulse/presentation/components/pulse_segmented_control.dart';
 import 'package:pulse/presentation/design_system/pulse_section.dart';
+import 'package:pulse/presentation/health/health_view_models.dart';
+import 'package:pulse/presentation/health/resource_usage.dart';
+import 'package:pulse/presentation/health/widgets/all_apps_table.dart';
+import 'package:pulse/presentation/health/widgets/process_inventory/app_group_engine.dart';
+import 'package:pulse/presentation/health/widgets/process_inventory/process_inventory_list.dart';
+import 'package:pulse/presentation/health/widgets/process_inventory/process_inventory_store.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
+
+import 'screenshots/sample_data.dart';
 
 /// Narrator and other assistive tools press a control through Windows UI
 /// Automation. Flutter on Windows offers that only for a semantics node that
@@ -370,7 +380,7 @@ void main() {
       ),
     );
 
-    expect(buttons(tester), [startsWith('Processes'), 'chrome.exe']);
+    expect(buttons(tester), ['Processes', 'chrome.exe']);
     press(tester, find.text('Processes'));
     expect(done, ['expanded: false']);
     expect(
@@ -378,6 +388,168 @@ void main() {
       isSemantics(label: 'Name', isButton: false),
     );
     semantics.dispose();
+  });
+
+  group('in the lists of apps', () {
+    late ProcessInventoryStore store;
+    late List<ResourceReading> readings;
+    late List<RunningApp> apps;
+
+    setUp(() {
+      final view = HealthViewState()
+        ..applySample(sampleHealthSample(DateTime(2026, 5, 4, 9), 0));
+      store = ProcessInventoryStore()
+        ..applyUpdate(sampleProcesses(view.sample!, 0))
+        ..debugSetApplicationPids(sampleWindowPids());
+      readings = ResourceReading.all(englishTexts, view);
+      apps = (AppUsageAverager()..add(store.allEntries())).usageOf(
+        AppGroupEngine.build(englishTexts, store),
+        store.entry,
+      );
+    });
+
+    /// The columns need the width of a real window.
+    Future<void> pumpWide(WidgetTester tester, Widget child) {
+      tester.view.physicalSize = const Size(1200, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      return pump(tester, child);
+    }
+
+    Widget table(ValueChanged<int> onSelect) => AllAppsTable(
+          readings: readings,
+          apps: apps,
+          selectedPid: null,
+          onSelect: onSelect,
+        );
+
+    /// Windows reads out the label and then the tooltip.
+    String nameOf(SemanticsNode node) {
+      final data = node.getSemanticsData();
+      return '${data.label}\n${data.tooltip}'.trim();
+    }
+
+    /// The row with the text [app] and its arrow are two buttons side by side.
+    void expectRowAndArrow(
+      WidgetTester tester, {
+      required String app,
+      required String rowName,
+      required String arrowName,
+    }) {
+      expect(buttons(tester), containsAll([startsWith(rowName), arrowName]));
+      final row = tester.getSemantics(find.text(app));
+      final arrow = tester.getSemantics(find.bySemanticsLabel(arrowName));
+      expect(nameOf(row), startsWith(rowName));
+      expect(app.allMatches(nameOf(row)), hasLength(1));
+      expect(nameOf(arrow), arrowName);
+      // Windows takes the first control under the pointer, and the row is also
+      // under the arrow.
+      expect(
+        row.parent!.debugListChildrenInOrder(
+          DebugSemanticsDumpOrder.traversalOrder,
+        ),
+        [arrow, row],
+      );
+    }
+
+    testWidgets('an app and its arrow are two named buttons', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final selected = <int>[];
+      await pumpWide(tester, table(selected.add));
+
+      expectRowAndArrow(
+        tester,
+        app: 'Google Chrome',
+        rowName: 'Google Chrome\n14 processes\n',
+        arrowName: 'Show processes of Google Chrome',
+      );
+      press(tester, find.bySemanticsLabel('Show processes of Google Chrome'));
+      await tester.pump();
+      expect(selected, isEmpty);
+      expectRowAndArrow(
+        tester,
+        app: 'Google Chrome',
+        rowName: 'Google Chrome\n14 processes\n',
+        arrowName: 'Hide processes of Google Chrome',
+      );
+      press(tester, find.text('Google Chrome'));
+      press(tester, find.text('chrome.exe (PID ${samplePid('chrome.exe')})'));
+      expect(selected, List.filled(2, samplePid('chrome.exe')));
+      semantics.dispose();
+    });
+
+    testWidgets('a group and its arrow are two buttons named once',
+        (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pumpWide(tester, ProcessInventoryList(store: store));
+
+      expectRowAndArrow(
+        tester,
+        app: 'Google Chrome (14)',
+        rowName: 'Google Chrome (14)\n',
+        arrowName: 'Show processes of Google Chrome',
+      );
+      press(tester, find.bySemanticsLabel('Show processes of Google Chrome'));
+      await tester.pump();
+      expect(store.selectedPid, isNull);
+      expectRowAndArrow(
+        tester,
+        app: 'Google Chrome (14)',
+        rowName: 'Google Chrome (14)\n',
+        arrowName: 'Hide processes of Google Chrome',
+      );
+      final process = 'chrome.exe (PID ${samplePid('chrome.exe')})';
+      expect(
+        process.allMatches(nameOf(tester.getSemantics(find.text(process)))),
+        hasLength(1),
+      );
+      press(tester, find.text('Google Chrome (14)'));
+      expect(store.selectedPid, samplePid('chrome.exe'));
+      semantics.dispose();
+    });
+
+    testWidgets('Tab goes from the row to its arrow', (tester) async {
+      final selected = <int>[];
+      await pumpWide(tester, table(selected.add));
+      Future<void> pressKey(LogicalKeyboardKey key) async {
+        await tester.sendKeyEvent(key);
+        await tester.pumpAndSettle();
+      }
+
+      // The buttons of the header come first.
+      for (var i = 0; i <= readings.length; i++) {
+        await pressKey(LogicalKeyboardKey.tab);
+      }
+      await pressKey(LogicalKeyboardKey.tab);
+      await pressKey(LogicalKeyboardKey.enter);
+      expect(selected, [samplePid('Discord.exe')]);
+      expect(find.byTooltip('Hide its processes'), findsNothing);
+      await pressKey(LogicalKeyboardKey.tab);
+      await pressKey(LogicalKeyboardKey.space);
+      expect(selected, hasLength(1));
+      expect(find.byTooltip('Hide its processes'), findsOneWidget);
+    });
+
+    testWidgets('a double click opens a group once, also on its arrow',
+        (tester) async {
+      for (final target in [
+        find.text('Google Chrome (14)'),
+        find.byTooltip('Expand').at(1),
+      ]) {
+        await pumpWide(
+          tester,
+          ProcessInventoryList(key: UniqueKey(), store: store),
+        );
+        await tester.tap(target);
+        await tester.pump(kDoubleTapMinTime);
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+        expect(
+          find.text('chrome.exe (PID ${samplePid('chrome.exe')})'),
+          findsOneWidget,
+        );
+      }
+    });
   });
 
   testWidgets('a disabled button says so and has no action', (tester) async {

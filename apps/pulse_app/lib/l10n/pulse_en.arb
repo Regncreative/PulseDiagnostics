@@ -5323,6 +5323,24 @@
   "@processesHide": {
     "description": "Button."
   },
+  "processesShowOf": "Show processes of {app}",
+  "@processesShowOf": {
+    "description": "For screen readers: the arrow in the row of an app.",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "processesHideOf": "Hide processes of {app}",
+  "@processesHideOf": {
+    "description": "For screen readers: the arrow in the row of an app.",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
   "processWithId": "{name} (PID {id})",
   "@processWithId": {
     "description": "A process and its number.",
