@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../application/process_details_loader.dart';
+import '../../../../l10n/l10n.dart';
 import 'process_detail_panel.dart';
 import 'process_inventory_store.dart';
 
@@ -30,7 +31,7 @@ class SelectedProcessDetails extends StatefulWidget {
 class _SelectedProcessDetailsState extends State<SelectedProcessDetails> {
   LoadedProcessDetails? _details;
   bool _loading = false;
-  String? _error;
+  LocalText? _error;
   int? _loadedPid;
 
   @override
@@ -68,11 +69,11 @@ class _SelectedProcessDetailsState extends State<SelectedProcessDetails> {
 
   Future<void> _load(int pid) async {
     LoadedProcessDetails? details;
-    String? error;
+    LocalText? error;
     try {
       details = await context.read<ProcessDetailsLoader>().load(pid);
     } catch (_) {
-      error = 'Details unavailable';
+      error = (texts) => texts.processDetailsUnavailable;
     }
     if (!mounted || _loadedPid != pid) return;
     setState(() {

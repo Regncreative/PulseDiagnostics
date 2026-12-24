@@ -13,8 +13,11 @@ import 'package:pulse/features/history/moment_sentence.dart';
 import 'package:pulse/features/timeline/timeline_activity.dart';
 import 'package:pulse/l10n/dates.dart';
 import 'package:pulse/l10n/l10n.dart';
+import 'package:pulse/l10n/numbers.dart';
+import 'package:pulse/presentation/health/health_sentence.dart';
 import 'package:pulse/presentation/health/health_view_models.dart';
 import 'package:pulse/presentation/health/resource_usage.dart';
+import 'package:pulse/presentation/health/widgets/process_inventory/process_display_name.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 void main() {
@@ -30,6 +33,59 @@ void main() {
     expect(englishTexts.dateAndTime(time), '16 Dec 21:47');
     expect(englishTexts.shortDate(time), 'Wed 16 Dec');
     expect(englishTexts.longDate(time), 'Wednesday 16 December');
+  });
+
+  test('numbers and units', () {
+    const megabyte = 1024.0 * 1024;
+    expect(texts.asPercent(82.5, 1), '%82,5');
+    expect(englishTexts.asPercent(82.5, 1), '82.5%');
+    expect(texts.grouped(1234567), '1.234.567');
+    expect(englishTexts.grouped(1234567), '1,234,567');
+    expect(formatDiskRate(texts, 50 * megabyte), '50,0 MB/sn');
+    expect(
+      formatResource(texts, HealthPanelKind.network, 25e6 / 8),
+      '25,0 Mb/sn',
+    );
+    expect(
+      formatUptime(texts, const Duration(hours: 9, minutes: 2).inMilliseconds),
+      '9 sa 2 dk',
+    );
+  });
+
+  test('what the PC is doing', () {
+    HealthSentence said(double cpu, List<AppUsage> apps) =>
+        HealthSentence.of(
+          texts,
+          HealthViewState()
+            ..applySample(HealthSample(hasCpuPercent: true, cpuPercent: cpu)),
+          apps,
+        );
+    AppUsage app(String name, double share) => AppUsage(
+          id: name,
+          name: name,
+          shares: ResourceShares({HealthPanelKind.cpu: share}),
+        );
+
+    expect(said(90, [app('blender', 70)]).title, 'Bilgisayarınız yoğun.');
+    expect(
+      said(90, [app('blender', 70)]).detail,
+      'İşlemcinin çoğunu blender kullanıyor (toplam kullanım %90).',
+    );
+    expect(
+      said(90, [for (final name in 'abc'.split('')) app(name, 30)]).detail,
+      'İşlemciyi en çok a kullanıyor (toplam kullanım %90).',
+    );
+    expect(said(90, const []).detail, 'İşlemci kullanımı %90.');
+    expect(said(5, const []).title, 'Bilgisayarınız sakin.');
+  });
+
+  test('programs have the name Windows gives them', () {
+    String nameOf(String fileName) =>
+        ProcessDisplayNames.friendlySync(texts, fileName);
+    expect(nameOf('explorer.exe'), 'Windows Gezgini');
+    expect(nameOf('svchost.exe'), 'Hizmet Ana Bilgisayarı');
+    expect(nameOf('Taskmgr.exe'), 'Görev Yöneticisi');
+    expect(nameOf('chrome.exe'), 'Google Chrome');
   });
 
   test('what Windows reported', () {

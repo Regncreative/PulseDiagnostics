@@ -1,5 +1,6 @@
 import 'package:pulse_protocol/pulse_wire.dart';
 
+import '../../../../l10n/l10n.dart';
 import 'process_display_name.dart';
 import 'process_inventory_store.dart';
 
@@ -98,7 +99,10 @@ class ProcessAppGroup {
 class AppGroupEngine {
   /// Group processes that share an executable basename, then place each group
   /// into Apps / Background / Windows from member categories.
-  static List<ProcessAppGroup> build(ProcessInventoryStore store) {
+  static List<ProcessAppGroup> build(
+    PulseLocalizations texts,
+    ProcessInventoryStore store,
+  ) {
     final buckets = <String, List<HealthProcessEntry>>{};
     for (final e in store.allEntries()) {
       final key = _imageKey(e.name);
@@ -193,7 +197,7 @@ class AppGroupEngine {
       groups.add(
         ProcessAppGroup(
           id: entry.key,
-          displayName: displayNameOf(rep.name),
+          displayName: displayNameOf(texts, rep.name),
           memberPids: pids,
           category: category,
           representativePid: rep.pid,
@@ -294,8 +298,9 @@ class AppGroupEngine {
   }
 
   /// Name of an app as the lists show it, from the file name of its program.
-  static String displayNameOf(String imageName) {
-    final labels = ProcessDisplayNames.splitLabels(imageName: imageName);
+  static String displayNameOf(PulseLocalizations texts, String imageName) {
+    final labels =
+        ProcessDisplayNames.splitLabels(texts, imageName: imageName);
     var primary = labels.primary.trim();
     if (primary.isEmpty || primary == '—') {
       primary = _baseName(imageName);

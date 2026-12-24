@@ -8,9 +8,10 @@ Every text of the app that is translated lives here ([ADR-017](../../../../docs/
 | `pulse_tr.arb` | Turkish texts |
 | `l10n.dart` | `context.l10n`, small and capital letters by language, folding for search |
 | `dates.dart` | dates by language, such as `Wed 16 Dec` and `16 Ara Çar` |
+| `numbers.dart` | numbers and percentages by language, such as `82.5%` and `%82,5` |
 | `pulse_localizations*.dart` | Written by `flutter pub get`, not committed |
 
-Code without a `BuildContext` gets the texts from its caller, as `MomentSentence` does. Where a page is still English it passes `englishTexts`.
+Code without a `BuildContext` gets the texts from its caller, as `MomentSentence` does. `textsFor` gives them where there is no window, as for notifications, and `LocalText` keeps a message whose language is chosen when it is shown. Where a page is still English it passes `englishTexts`, and so do exports and logs.
 
 **Add a text:** add it to `pulse_en.arb` with an `@` entry that says where it appears, and to `pulse_tr.arb`. Run `flutter gen-l10n` and read it with `context.l10n.<key>`.
 

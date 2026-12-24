@@ -340,7 +340,7 @@ class PulseCondition {
           ),
         ],
         if (recording != null) ...[
-          ('History on this PC', formatBytesBinary(recording.fileBytes)),
+          ('History on this PC', formatBytesBinary(englishTexts, recording.fileBytes)),
           if (_historyProblem case final problem?) ...[
             (
               'Problem since ${_when(recording.problemSinceUnixMs)}',
@@ -382,7 +382,7 @@ class PulseCondition {
                 : 'Being measured',
           ),
         ),
-        ('Memory', _known(service, (s) => formatMemorySize(s.workingSetBytes))),
+        ('Memory', _known(service, (s) => formatMemorySize(englishTexts, s.workingSetBytes))),
         ('Version', _known(service, (s) => s.serviceVersion)),
         (
           'Starts',
@@ -465,8 +465,8 @@ class PulseCondition {
         if (measured.snapshotMs case final ms?)
           ('Answer with all of this', '${_milliseconds(ms)} ms'),
         if (service != null) ...[
-          ('Data to the service', formatBytesBinary(service.ipcBytesReceived)),
-          ('Data to this window', formatBytesBinary(service.ipcBytesSent)),
+          ('Data to the service', formatBytesBinary(englishTexts, service.ipcBytesReceived)),
+          ('Data to this window', formatBytesBinary(englishTexts, service.ipcBytesSent)),
           if (service.hasIpcMessagesPerSec)
             (
               'Messages a second',
@@ -475,7 +475,7 @@ class PulseCondition {
           if (service.hasIpcBytesPerSec)
             (
               'Data a second',
-              formatBytesBinary(service.ipcBytesPerSec.round()),
+              formatBytesBinary(englishTexts, service.ipcBytesPerSec.round()),
             ),
           (
             'Waiting for this window',
@@ -515,7 +515,7 @@ class PulseCondition {
           'Memory',
           window.rssBytes == null
               ? kUnavailableDash
-              : formatMemorySize(window.rssBytes!),
+              : formatMemorySize(englishTexts, window.rssBytes!),
         ),
         ('One picture takes', _tenths(window.frameMs)),
         if (window.eventsReceived case final received?)
@@ -541,9 +541,9 @@ class PulseCondition {
   late final List<PulseLimit> limits = [
     _limit(
       name: 'Window memory',
-      limit: 'Limit ${formatMemorySize(PulseLimits.windowBytes)}',
+      limit: 'Limit ${formatMemorySize(englishTexts, PulseLimits.windowBytes)}',
       measured: measured.window.rssBytes?.toDouble(),
-      text: (bytes) => formatMemorySize(bytes.round()),
+      text: (bytes) => formatMemorySize(englishTexts, bytes.round()),
       fraction: (bytes) => bytes / PulseLimits.windowBytes,
       isExceeded: (bytes) => bytes >= PulseLimits.windowBytes,
     ),
@@ -609,7 +609,11 @@ class PulseCondition {
   ) =>
       service == null ? kUnavailableDash : orDash(text(service));
 
-  static String _count(int value) => formatCount(true, math.max(0, value));
+  static String _count(int value) => formatCount(
+    englishTexts,
+    true,
+    math.max(0, value),
+  );
 
   static String _messages(int count) =>
       '${_count(count)} ${count == 1 ? 'message' : 'messages'}';

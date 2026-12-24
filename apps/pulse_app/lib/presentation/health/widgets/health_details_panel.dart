@@ -7,6 +7,8 @@ import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../../app/theme/pulse_theme.dart';
 import '../../../application/settings_controller.dart';
+import '../../../l10n/l10n.dart';
+import '../../../l10n/numbers.dart';
 import '../../design_system/design_system.dart';
 import '../health_view_models.dart';
 import '../resource_usage.dart';
@@ -63,6 +65,7 @@ class HealthDetailsPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     return Container(
       decoration: BoxDecoration(
         color: PulseTokens.sidebarSolid.withValues(alpha: 0.98),
@@ -81,8 +84,8 @@ class HealthDetailsPanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _DetailsHeader(
-            title: kind.title,
-            subtitle: _subtitle(),
+            title: kind.titleIn(texts),
+            subtitle: _subtitle(texts),
             onClose: onClose,
           ),
           Divider(height: 1, color: PulseTokens.strokeSubtle),
@@ -118,23 +121,27 @@ class HealthDetailsPanel extends StatelessWidget {
     };
   }
 
-  String? _subtitle() {
+  String? _subtitle(PulseLocalizations texts) {
     final i = view.info;
     return switch (kind) {
       HealthPanelKind.cpu => _orNull(i?.cpuModel),
       HealthPanelKind.memory => (i?.installedRamBytes ?? 0) > 0
-          ? formatMemorySize(i!.installedRamBytes)
+          ? formatMemorySize(texts, i!.installedRamBytes)
           : null,
       HealthPanelKind.gpu => _orNull(i?.gpuModel),
       HealthPanelKind.disk => switch (localStorageTotals(view.sample)) {
           final totals? =>
-            formatBytesBinary(totals.totalBytes, fractionDigits: 0),
+            formatBytesBinary(texts, totals.totalBytes, fractionDigits: 0),
           null => (i?.primaryStorageBytes ?? 0) > 0
-              ? formatBytesBinary(i!.primaryStorageBytes, fractionDigits: 0)
+              ? formatBytesBinary(
+                texts,
+                i!.primaryStorageBytes,
+                fractionDigits: 0,
+              )
               : null,
         },
       HealthPanelKind.network => _orNull(i?.activeNetworkAdapter),
-      HealthPanelKind.hardware => 'Sensors',
+      HealthPanelKind.hardware => texts.detailsSensors,
     };
   }
 
@@ -152,14 +159,15 @@ class _CpuPanelBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final s = view.sample;
     final i = view.info;
     final usagePct = s != null && s.hasCpuPercent ? s.cpuPercent : null;
     final currentMhz = s != null && s.hasCpuCurrentMhz
-        ? formatMhz(s.cpuCurrentMhz)
+        ? formatMhz(texts, s.cpuCurrentMhz)
         : kUnavailableDash;
     final baseMhz = (i?.cpuBaseMhz ?? 0) > 0
-        ? formatMhz(i!.cpuBaseMhz)
+        ? formatMhz(texts, i!.cpuBaseMhz)
         : kUnavailableDash;
     final cores = (i?.cpuCores ?? 0) > 0
         ? i!.cpuCores.toString()
@@ -169,7 +177,7 @@ class _CpuPanelBody extends StatelessWidget {
         : kUnavailableDash;
     final virt = i == null
         ? kUnavailableDash
-        : (i.cpuVirtualizationEnabled ? 'Enabled' : 'Disabled');
+        : formatEnabledOrDash(texts, true, i.cpuVirtualizationEnabled);
     final sockets = (i?.cpuSockets ?? 0) > 0
         ? i!.cpuSockets.toString()
         : kUnavailableDash;
@@ -178,23 +186,22 @@ class _CpuPanelBody extends StatelessWidget {
         : kUnavailableDash;
     final l1 = i == null
         ? kUnavailableDash
-        : formatBytesOrDash(i.hasCpuL1Cache, i.cpuL1CacheBytes);
+        : formatBytesOrDash(texts, i.hasCpuL1Cache, i.cpuL1CacheBytes);
     final l2 = i == null
         ? kUnavailableDash
-        : formatBytesOrDash(i.hasCpuL2Cache, i.cpuL2CacheBytes);
+        : formatBytesOrDash(texts, i.hasCpuL2Cache, i.cpuL2CacheBytes);
     final l3 = i == null
         ? kUnavailableDash
-        : formatBytesOrDash(i.hasCpuL3Cache, i.cpuL3CacheBytes);
+        : formatBytesOrDash(texts, i.hasCpuL3Cache, i.cpuL3CacheBytes);
     final architecture = orDash(i?.cpuArchitecture);
     final instructionSet = orDash(i?.cpuInstructionSet);
     final virtVendor = orDash(i?.cpuVirtualizationVendor);
     final smt = i == null
         ? kUnavailableDash
-        : formatBoolOrDash(
+        : formatEnabledOrDash(
+            texts,
             i.hasCpuSmt,
             i.cpuSmtEnabled,
-            yes: 'Enabled',
-            no: 'Disabled',
           );
     final store = inventory;
     final selected = store?.selectedPid;
@@ -210,7 +217,7 @@ class _CpuPanelBody extends StatelessWidget {
                 context: context,
                 kind: 'cpu',
                 sectionId: 'overview',
-                title: 'Overview',
+                title: texts.detailsOverview,
                 builder: (context) => Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -218,8 +225,8 @@ class _CpuPanelBody extends StatelessWidget {
                       kind: HealthPanelKind.cpu,
                       percent: usagePct,
                       label: usagePct != null
-                          ? '${usagePct.toStringAsFixed(0)}% Usage'
-                          : 'Usage',
+                          ? texts.detailsUsageAt(texts.asPercent(usagePct))
+                          : texts.detailsUsage,
                       compact: true,
                     ),
                     const SizedBox(width: 14),
@@ -228,11 +235,11 @@ class _CpuPanelBody extends StatelessWidget {
                         compact: true,
                         rows: [
                           HealthSpecRow(
-                            label: 'Model',
+                            label: texts.detailsModel,
                             value: orDash(i?.cpuModel),
                           ),
                           HealthSpecRow(
-                            label: 'Architecture',
+                            label: texts.detailsArchitecture,
                             value: architecture,
                           ),
                         ],
@@ -245,21 +252,25 @@ class _CpuPanelBody extends StatelessWidget {
                 context: context,
                 kind: 'cpu',
                 sectionId: 'performance',
-                title: 'Performance',
+                title: texts.detailsPerformance,
                 builder: (context) => HealthSpecSection(
                   compact: true,
                   rows: [
                     HealthSpecRow(
-                      label: 'Utilization',
+                      label: texts.detailsUtilization,
                       value: usagePct != null
-                          ? '${usagePct.toStringAsFixed(1)}%'
+                          ? texts.asPercent(usagePct, 1)
                           : kUnavailableDash,
                     ),
-                    HealthSpecRow(label: 'Speed', value: currentMhz),
-                    HealthSpecRow(label: 'Base Speed', value: baseMhz),
+                    HealthSpecRow(label: texts.detailsSpeed, value: currentMhz),
                     HealthSpecRow(
-                      label: 'Temperature',
+                      label: texts.detailsBaseSpeed,
+                      value: baseMhz,
+                    ),
+                    HealthSpecRow(
+                      label: texts.detailsTemperature,
                       value: formatTempC(
+                        texts,
                         s?.hasCpuTempC ?? false,
                         s?.cpuTempC ?? 0,
                       ),
@@ -271,17 +282,20 @@ class _CpuPanelBody extends StatelessWidget {
                 context: context,
                 kind: 'cpu',
                 sectionId: 'topology',
-                title: 'Topology',
+                title: texts.detailsTopology,
                 builder: (context) => HealthSpecSection(
                   compact: true,
                   rows: [
-                    HealthSpecRow(label: 'Sockets', value: sockets),
-                    HealthSpecRow(label: 'Cores', value: cores),
+                    HealthSpecRow(label: texts.detailsSockets, value: sockets),
+                    HealthSpecRow(label: texts.detailsCores, value: cores),
                     HealthSpecRow(
-                      label: 'Logical Processors',
+                      label: texts.detailsLogicalProcessors,
                       value: threads,
                     ),
-                    HealthSpecRow(label: 'NUMA Nodes', value: numaNodes),
+                    HealthSpecRow(
+                      label: texts.detailsNumaNodes,
+                      value: numaNodes,
+                    ),
                     HealthSpecRow(label: 'SMT', value: smt),
                   ],
                 ),
@@ -290,13 +304,13 @@ class _CpuPanelBody extends StatelessWidget {
                 context: context,
                 kind: 'cpu',
                 sectionId: 'cache',
-                title: 'Cache',
+                title: texts.detailsCache,
                 builder: (context) => HealthSpecSection(
                   compact: true,
                   rows: [
-                    HealthSpecRow(label: 'L1 Cache', value: l1),
-                    HealthSpecRow(label: 'L2 Cache', value: l2),
-                    HealthSpecRow(label: 'L3 Cache', value: l3),
+                    HealthSpecRow(label: texts.detailsCacheL1, value: l1),
+                    HealthSpecRow(label: texts.detailsCacheL2, value: l2),
+                    HealthSpecRow(label: texts.detailsCacheL3, value: l3),
                   ],
                 ),
               ),
@@ -304,17 +318,20 @@ class _CpuPanelBody extends StatelessWidget {
                 context: context,
                 kind: 'cpu',
                 sectionId: 'features',
-                title: 'Features',
+                title: texts.detailsFeatures,
                 builder: (context) => HealthSpecSection(
                   compact: true,
                   rows: [
                     HealthSpecRow(
-                      label: 'Instruction Set',
+                      label: texts.detailsInstructionSet,
                       value: instructionSet,
                     ),
-                    HealthSpecRow(label: 'Virtualization', value: virt),
                     HealthSpecRow(
-                      label: 'Virtualization Vendor',
+                      label: texts.detailsVirtualization,
+                      value: virt,
+                    ),
+                    HealthSpecRow(
+                      label: texts.detailsVirtualizationVendor,
                       value: virtVendor,
                     ),
                   ],
@@ -325,8 +342,8 @@ class _CpuPanelBody extends StatelessWidget {
                 kind: 'cpu',
                 sectionId: 'processes',
                 title: store == null
-                    ? 'Processes'
-                    : 'Processes (${store.totalCount})',
+                    ? texts.detailsProcesses
+                    : texts.detailsProcessCount(store.totalCount),
                 builder: (context) => SizedBox(
                   height: _kProcessInventoryHeight,
                   child: store == null
@@ -343,8 +360,8 @@ class _CpuPanelBody extends StatelessWidget {
                 kind: 'cpu',
                 sectionId: 'history',
                 title: view.coreHistories.isNotEmpty
-                    ? 'CPU History (Per Core)'
-                    : 'CPU History',
+                    ? texts.detailsCpuHistoryPerCore
+                    : texts.detailsCpuHistory,
                 defaultExpanded: false,
                 builder: (context) => SizedBox(
                   height: _kHistorySectionHeight,
@@ -413,10 +430,11 @@ class _MemoryPanelBodyState extends State<_MemoryPanelBody> {
   }
 
   ProcessAppGroup? _selectedGroup() {
+    final texts = context.l10n;
     final store = widget.inventory;
     final pid = store?.selectedPid;
     if (store == null || pid == null) return null;
-    final groups = AppGroupEngine.build(store);
+    final groups = AppGroupEngine.build(texts, store);
     for (final g in groups) {
       if (g.memberPids.contains(pid)) return g;
     }
@@ -425,6 +443,7 @@ class _MemoryPanelBodyState extends State<_MemoryPanelBody> {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final view = widget.view;
     final s = view.sample;
     final i = view.info;
@@ -432,50 +451,51 @@ class _MemoryPanelBodyState extends State<_MemoryPanelBody> {
     final total = s?.memoryTotalBytes ?? 0;
     final usagePct = total > 0 ? used * 100.0 / total : null;
     final usedLabel = total > 0
-        ? '${formatMemorySize(used)} / ${formatMemorySize(total)}'
+        ? '${formatMemorySize(texts, used)} / ${formatMemorySize(texts, total)}'
         : kUnavailableDash;
     final available = s != null && total > 0
-        ? formatMemorySize(s.memoryAvailableBytes)
+        ? formatMemorySize(texts, s.memoryAvailableBytes)
         : kUnavailableDash;
     final committed = s?.hasMemoryCommitted == true
-        ? '${formatMemorySize(s!.memoryCommittedBytes)} / ${formatMemorySize(s.memoryCommitLimitBytes)}'
+        ? '${formatMemorySize(texts, s!.memoryCommittedBytes)} / '
+            '${formatMemorySize(texts, s.memoryCommitLimitBytes)}'
         : kUnavailableDash;
     final cached = s?.hasMemoryCached == true
-        ? formatMemorySize(s!.memoryCachedBytes)
+        ? formatMemorySize(texts, s!.memoryCachedBytes)
         : kUnavailableDash;
     final compressed = s?.hasMemoryCompressed == true
-        ? formatMemorySize(s!.memoryCompressedBytes)
+        ? formatMemorySize(texts, s!.memoryCompressedBytes)
         : kUnavailableDash;
     final hardwareReserved = s?.hasMemoryHardwareReserved == true
-        ? formatMemorySize(s!.memoryHardwareReservedBytes)
+        ? formatMemorySize(texts, s!.memoryHardwareReservedBytes)
         : kUnavailableDash;
     final pagedPool = s?.hasMemoryPagedPool == true
-        ? formatMemorySize(s!.memoryPagedPoolBytes)
+        ? formatMemorySize(texts, s!.memoryPagedPoolBytes)
         : kUnavailableDash;
     final nonpagedPool = s?.hasMemoryNonpagedPool == true
-        ? formatMemorySize(s!.memoryNonpagedPoolBytes)
+        ? formatMemorySize(texts, s!.memoryNonpagedPoolBytes)
         : kUnavailableDash;
     final pageFaults = s?.hasMemoryPageFaultsPerSec == true
-        ? s!.memoryPageFaultsPerSec.toStringAsFixed(0)
+        ? texts.decimal(s!.memoryPageFaultsPerSec)
         : kUnavailableDash;
 
     final slotsUsed = i == null
         ? kUnavailableDash
-        : formatCount(i.hasMemSlotsUsed, i.memSlotsUsed);
+        : formatCount(texts, i.hasMemSlotsUsed, i.memSlotsUsed);
     final moduleCount = i == null
         ? kUnavailableDash
-        : formatCount(i.hasMemModuleCount, i.memModuleCount);
+        : formatCount(texts, i.hasMemModuleCount, i.memModuleCount);
     final channels = i == null
         ? kUnavailableDash
-        : formatCount(i.hasMemChannels, i.memChannels);
+        : formatCount(texts, i.hasMemChannels, i.memChannels);
     final ddrGeneration = orDash(i?.memDdrGeneration);
     final speedMhz = i == null || !i.hasMemSpeedMhz || i.memSpeedMhz <= 0
         ? kUnavailableDash
-        : '${i.memSpeedMhz} MHz';
+        : formatMhz(texts, i.memSpeedMhz);
     final formFactor = orDash(i?.memFormFactor);
     final ecc = i == null
         ? kUnavailableDash
-        : formatBoolOrDash(i.hasMemEcc, i.memEcc);
+        : formatBoolOrDash(texts, i.hasMemEcc, i.memEcc);
     final dimmVendor = orDash(i?.memDimmVendor);
     final dimmPart = orDash(i?.memDimmPartNumber);
     final dimmSerial = orDash(i?.memDimmSerial);
@@ -493,7 +513,7 @@ class _MemoryPanelBodyState extends State<_MemoryPanelBody> {
                 context: context,
                 kind: 'memory',
                 sectionId: 'overview',
-                title: 'Overview',
+                title: texts.detailsOverview,
                 builder: (context) => Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -501,8 +521,8 @@ class _MemoryPanelBodyState extends State<_MemoryPanelBody> {
                       kind: HealthPanelKind.memory,
                       percent: usagePct,
                       label: usagePct != null
-                          ? '${usagePct.toStringAsFixed(0)}% In use'
-                          : 'In use',
+                          ? texts.detailsInUseAt(texts.asPercent(usagePct))
+                          : texts.detailsInUse,
                       compact: true,
                     ),
                     const SizedBox(width: 14),
@@ -511,11 +531,11 @@ class _MemoryPanelBodyState extends State<_MemoryPanelBody> {
                         compact: true,
                         rows: [
                           HealthSpecRow(
-                            label: 'Used / Total',
+                            label: texts.detailsUsedOfTotal,
                             value: usedLabel,
                           ),
                           HealthSpecRow(
-                            label: 'Available',
+                            label: texts.detailsAvailable,
                             value: available,
                           ),
                         ],
@@ -528,11 +548,14 @@ class _MemoryPanelBodyState extends State<_MemoryPanelBody> {
                 context: context,
                 kind: 'memory',
                 sectionId: 'commit',
-                title: 'Commit',
+                title: texts.detailsCommit,
                 builder: (context) => HealthSpecSection(
                   compact: true,
                   rows: [
-                    HealthSpecRow(label: 'Committed', value: committed),
+                    HealthSpecRow(
+                      label: texts.detailsCommitted,
+                      value: committed,
+                    ),
                   ],
                 ),
               ),
@@ -540,13 +563,16 @@ class _MemoryPanelBodyState extends State<_MemoryPanelBody> {
                 context: context,
                 kind: 'memory',
                 sectionId: 'pools',
-                title: 'Pools',
+                title: texts.detailsPools,
                 builder: (context) => HealthSpecSection(
                   compact: true,
                   rows: [
-                    HealthSpecRow(label: 'Paged Pool', value: pagedPool),
                     HealthSpecRow(
-                      label: 'Non-paged Pool',
+                      label: texts.detailsPagedPool,
+                      value: pagedPool,
+                    ),
+                    HealthSpecRow(
+                      label: texts.detailsNonPagedPool,
                       value: nonpagedPool,
                     ),
                   ],
@@ -556,21 +582,21 @@ class _MemoryPanelBodyState extends State<_MemoryPanelBody> {
                 context: context,
                 kind: 'memory',
                 sectionId: 'compression',
-                title: 'Compression',
+                title: texts.detailsCompression,
                 builder: (context) => HealthSpecSection(
                   compact: true,
                   rows: [
                     HealthSpecRow(
-                      label: 'Memory Compression',
+                      label: texts.detailsMemoryCompression,
                       value: compressed,
                     ),
-                    HealthSpecRow(label: 'Cached', value: cached),
+                    HealthSpecRow(label: texts.detailsCached, value: cached),
                     HealthSpecRow(
-                      label: 'Hardware Reserved',
+                      label: texts.detailsHardwareReserved,
                       value: hardwareReserved,
                     ),
                     HealthSpecRow(
-                      label: 'Page Faults/sec',
+                      label: texts.detailsPageFaults,
                       value: pageFaults,
                     ),
                   ],
@@ -580,27 +606,45 @@ class _MemoryPanelBodyState extends State<_MemoryPanelBody> {
                 context: context,
                 kind: 'memory',
                 sectionId: 'modules',
-                title: 'Modules',
+                title: texts.detailsModules,
                 defaultExpanded: false,
                 builder: (context) => HealthSpecSection(
                   compact: true,
                   rows: [
-                    HealthSpecRow(label: 'Slots Used', value: slotsUsed),
-                    HealthSpecRow(label: 'Module Count', value: moduleCount),
-                    HealthSpecRow(label: 'Channels', value: channels),
                     HealthSpecRow(
-                      label: 'Generation',
+                      label: texts.detailsSlotsUsed,
+                      value: slotsUsed,
+                    ),
+                    HealthSpecRow(
+                      label: texts.detailsModuleCount,
+                      value: moduleCount,
+                    ),
+                    HealthSpecRow(
+                      label: texts.detailsChannels,
+                      value: channels,
+                    ),
+                    HealthSpecRow(
+                      label: texts.detailsGeneration,
                       value: ddrGeneration,
                     ),
-                    HealthSpecRow(label: 'Speed', value: speedMhz),
-                    HealthSpecRow(label: 'Form Factor', value: formFactor),
-                    HealthSpecRow(label: 'ECC', value: ecc),
-                    HealthSpecRow(label: 'DIMM Vendor', value: dimmVendor),
+                    HealthSpecRow(label: texts.detailsSpeed, value: speedMhz),
                     HealthSpecRow(
-                      label: 'DIMM Part Number',
+                      label: texts.detailsFormFactor,
+                      value: formFactor,
+                    ),
+                    HealthSpecRow(label: 'ECC', value: ecc),
+                    HealthSpecRow(
+                      label: texts.detailsModuleVendor,
+                      value: dimmVendor,
+                    ),
+                    HealthSpecRow(
+                      label: texts.detailsModulePartNumber,
                       value: dimmPart,
                     ),
-                    HealthSpecRow(label: 'DIMM Serial', value: dimmSerial),
+                    HealthSpecRow(
+                      label: texts.detailsModuleSerial,
+                      value: dimmSerial,
+                    ),
                   ],
                 ),
               ),
@@ -609,8 +653,8 @@ class _MemoryPanelBodyState extends State<_MemoryPanelBody> {
                 kind: 'memory',
                 sectionId: 'processes',
                 title: store == null
-                    ? 'Processes'
-                    : 'Processes (${store.totalCount})',
+                    ? texts.detailsProcesses
+                    : texts.detailsProcessCount(store.totalCount),
                 builder: (context) => SizedBox(
                   height: _kProcessInventoryHeight,
                   child: store == null
@@ -631,7 +675,7 @@ class _MemoryPanelBodyState extends State<_MemoryPanelBody> {
                 context: context,
                 kind: 'memory',
                 sectionId: 'history',
-                title: 'Memory History',
+                title: texts.detailsMemoryHistory,
                 defaultExpanded: false,
                 builder: (context) => SizedBox(
                   height: _kHistorySectionHeight,
@@ -671,6 +715,7 @@ class _GpuPanelBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final s = view.sample;
     final i = view.info;
     final usagePct = s != null && s.hasGpuPercent ? s.gpuPercent : null;
@@ -683,20 +728,24 @@ class _GpuPanelBody extends StatelessWidget {
     final sharedUsedBytes = s?.gpuSharedUsedBytes ?? 0;
     final hasDedicatedUsed = s?.hasGpuDedicatedUsed ?? false;
     final hasSharedUsed = s?.hasGpuSharedUsed ?? false;
-    final allGpus = gpuAdapterSummaries(s);
+    final allGpus = gpuAdapterSummaries(texts, s);
 
     final engineHistories = <(String, List<double>)>[
       if (view.gpu3dHistory.isNotEmpty) ('3D', view.gpu3dHistory),
-      if (view.gpuComputeHistory.isNotEmpty) ('Compute', view.gpuComputeHistory),
-      if (view.gpuCopyHistory.isNotEmpty) ('Copy', view.gpuCopyHistory),
-      if (view.gpuDecodeHistory.isNotEmpty) ('Decode', view.gpuDecodeHistory),
-      if (view.gpuEncodeHistory.isNotEmpty) ('Encode', view.gpuEncodeHistory),
+      if (view.gpuComputeHistory.isNotEmpty)
+        (texts.detailsEngineCompute, view.gpuComputeHistory),
+      if (view.gpuCopyHistory.isNotEmpty)
+        (texts.detailsEngineCopy, view.gpuCopyHistory),
+      if (view.gpuDecodeHistory.isNotEmpty)
+        (texts.detailsChartDecode, view.gpuDecodeHistory),
+      if (view.gpuEncodeHistory.isNotEmpty)
+        (texts.detailsChartEncode, view.gpuEncodeHistory),
       if (view.gpuVideoProcessingHistory.isNotEmpty)
-        ('Video Proc.', view.gpuVideoProcessingHistory),
+        (texts.detailsChartVideo, view.gpuVideoProcessingHistory),
       if (view.gpuDedicatedUsedHistory.isNotEmpty)
-        ('VRAM Ded.', view.gpuDedicatedUsedHistory),
+        (texts.detailsChartDedicated, view.gpuDedicatedUsedHistory),
       if (view.gpuSharedUsedHistory.isNotEmpty)
-        ('VRAM Shared', view.gpuSharedUsedHistory),
+        (texts.detailsChartShared, view.gpuSharedUsedHistory),
     ];
 
     return Column(
@@ -709,7 +758,7 @@ class _GpuPanelBody extends StatelessWidget {
                 context: context,
                 kind: 'gpu',
                 sectionId: 'overview',
-                title: 'Overview',
+                title: texts.detailsOverview,
                 builder: (context) => Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
@@ -717,8 +766,8 @@ class _GpuPanelBody extends StatelessWidget {
                       kind: HealthPanelKind.gpu,
                       percent: usagePct,
                       label: usagePct != null
-                          ? '${usagePct.toStringAsFixed(0)}% Usage'
-                          : 'Usage',
+                          ? texts.detailsUsageAt(texts.asPercent(usagePct))
+                          : texts.detailsUsage,
                       compact: true,
                     ),
                     const SizedBox(width: 14),
@@ -727,12 +776,13 @@ class _GpuPanelBody extends StatelessWidget {
                         compact: true,
                         rows: [
                           HealthSpecRow(
-                            label: 'GPU Name',
+                            label: texts.detailsGpuName,
                             value: orDash(i?.gpuModel),
                           ),
                           HealthSpecRow(
-                            label: 'Overall',
+                            label: texts.detailsOverall,
                             value: formatPercentOrDash(
+                              texts,
                               s?.hasGpuPercent ?? false,
                               s?.gpuPercent ?? 0,
                             ),
@@ -750,58 +800,59 @@ class _GpuPanelBody extends StatelessWidget {
                   context: context,
                   kind: 'gpu',
                   sectionId: 'all-gpus',
-                  title: 'All GPUs (${allGpus.length})',
+                  title: texts.detailsAllGpus(allGpus.length),
                   builder: (context) => _GpuAdapterList(gpus: allGpus),
                 ),
               _healthPulseSection(
                 context: context,
                 kind: 'gpu',
                 sectionId: 'adapter',
-                title: 'Adapter',
+                title: texts.detailsAdapter,
                 builder: (context) => HealthSpecSection(
                   compact: true,
                   rows: [
                     HealthSpecRow(
-                      label: 'Vendor',
+                      label: texts.detailsVendor,
                       value: orDash(i?.gpuVendor),
                     ),
                     HealthSpecRow(
-                      label: 'Adapter LUID',
+                      label: texts.detailsAdapterLuid,
                       value: i != null && i.hasGpuLuid
                           ? _formatGpuLuid(i.gpuLuidHigh, i.gpuLuidLow)
                           : kUnavailableDash,
                     ),
                     HealthSpecRow(
-                      label: 'Hardware Scheduling',
+                      label: texts.detailsHardwareScheduling,
                       value: i == null
                           ? kUnavailableDash
-                          : formatBoolOrDash(
+                          : formatEnabledOrDash(
+                              texts,
                               i.hasGpuHardwareScheduling,
                               i.gpuHardwareScheduling,
-                              yes: 'Enabled',
-                              no: 'Disabled',
                             ),
                     ),
                     HealthSpecRow(
+                      // Not translated: the name of the feature
                       label: 'Resizable BAR',
                       value: formatResizableBar(
+                        texts,
                         i?.hasGpuResizableBar ?? false,
                         i?.gpuResizableBar ?? false,
                       ),
                       description: (i?.hasGpuResizableBar ?? false)
                           ? null
-                          : kResizableBarHint,
+                          : texts.gpuResizableBarNote,
                     ),
                     HealthSpecRow(
-                      label: 'PCIe Speed',
+                      label: texts.detailsPcieSpeed,
                       value: orDash(i?.gpuPcieLinkSpeed),
                     ),
                     HealthSpecRow(
-                      label: 'PCIe Width',
+                      label: texts.detailsPcieWidth,
                       value: orDash(i?.gpuPcieLinkWidth),
                     ),
                     HealthSpecRow(
-                      label: 'PCI Location',
+                      label: texts.detailsPciLocation,
                       value: orDash(i?.gpuPciLocation),
                     ),
                   ],
@@ -811,16 +862,16 @@ class _GpuPanelBody extends StatelessWidget {
                 context: context,
                 kind: 'gpu',
                 sectionId: 'driver',
-                title: 'Driver',
+                title: texts.detailsDriver,
                 builder: (context) => HealthSpecSection(
                   compact: true,
                   rows: [
                     HealthSpecRow(
-                      label: 'Driver Version',
+                      label: texts.detailsDriverVersion,
                       value: orDash(i?.gpuDriverVersion),
                     ),
                     HealthSpecRow(
-                      label: 'Driver Date',
+                      label: texts.detailsDriverDate,
                       value: orDash(i?.gpuDriverDate),
                     ),
                     HealthSpecRow(
@@ -843,53 +894,60 @@ class _GpuPanelBody extends StatelessWidget {
                   compact: true,
                   rows: [
                     HealthSpecRow(
-                      label: 'Dedicated VRAM',
+                      label: texts.detailsDedicatedVram,
                       value: dedicatedCapacity > 0
                           ? formatBytesBinary(
+                              texts,
                               dedicatedCapacity,
                               fractionDigits: 0,
                             )
                           : kUnavailableDash,
                     ),
                     HealthSpecRow(
-                      label: 'Shared Memory',
+                      label: texts.detailsSharedMemory,
                       value: sharedCapacity > 0
                           ? formatBytesBinary(
+                              texts,
                               sharedCapacity,
                               fractionDigits: 0,
                             )
                           : kUnavailableDash,
                     ),
                     HealthSpecRow(
-                      label: 'Total graphics memory',
+                      label: texts.detailsGraphicsMemory,
                       value: totalCapacity > 0
                           ? formatBytesBinary(
+                              texts,
                               totalCapacity,
                               fractionDigits: 0,
                             )
                           : kUnavailableDash,
                     ),
                     HealthSpecRow(
-                      label: 'Dedicated Used',
+                      label: texts.detailsDedicatedUsed,
                       value: formatBytesOrDash(
+                        texts,
                         hasDedicatedUsed,
                         dedicatedUsedBytes,
                       ),
                       description: hasDedicatedUsed
                           ? _vramUsagePercent(
+                              texts,
                               dedicatedUsedBytes,
                               dedicatedCapacity,
                             )
                           : null,
                     ),
                     HealthSpecRow(
-                      label: 'Shared Used',
+                      label: texts.detailsSharedUsed,
                       value: formatBytesOrDash(
+                        texts,
                         hasSharedUsed,
                         sharedUsedBytes,
                       ),
                       description: hasSharedUsed
                           ? _vramUsagePercent(
+                              texts,
                               sharedUsedBytes,
                               sharedCapacity,
                             )
@@ -902,48 +960,54 @@ class _GpuPanelBody extends StatelessWidget {
                 context: context,
                 kind: 'gpu',
                 sectionId: 'engines',
-                title: 'Engines',
+                title: texts.detailsEngines,
                 builder: (context) => HealthSpecSection(
                   compact: true,
                   rows: [
                     HealthSpecRow(
                       label: '3D',
                       value: formatPercentOrNotSupported(
+                        texts,
                         s?.hasGpuUtil3d ?? false,
                         s?.gpuUtil3d ?? 0,
                       ),
                     ),
                     HealthSpecRow(
-                      label: 'Compute',
+                      label: texts.detailsEngineCompute,
                       value: formatPercentOrNotSupported(
+                        texts,
                         s?.hasGpuUtilCompute ?? false,
                         s?.gpuUtilCompute ?? 0,
                       ),
                     ),
                     HealthSpecRow(
-                      label: 'Copy',
+                      label: texts.detailsEngineCopy,
                       value: formatPercentOrNotSupported(
+                        texts,
                         s?.hasGpuUtilCopy ?? false,
                         s?.gpuUtilCopy ?? 0,
                       ),
                     ),
                     HealthSpecRow(
-                      label: 'Video Decode',
+                      label: texts.detailsEngineDecode,
                       value: formatPercentOrNotSupported(
+                        texts,
                         s?.hasGpuUtilVideoDecode ?? false,
                         s?.gpuUtilVideoDecode ?? 0,
                       ),
                     ),
                     HealthSpecRow(
-                      label: 'Video Encode',
+                      label: texts.detailsEngineEncode,
                       value: formatPercentOrNotSupported(
+                        texts,
                         s?.hasGpuUtilVideoEncode ?? false,
                         s?.gpuUtilVideoEncode ?? 0,
                       ),
                     ),
                     HealthSpecRow(
-                      label: 'Video Processing',
+                      label: texts.detailsEngineVideo,
                       value: formatPercentOrNotSupported(
+                        texts,
                         s?.hasGpuUtilVideoProcessing ?? false,
                         s?.gpuUtilVideoProcessing ?? 0,
                       ),
@@ -955,46 +1019,51 @@ class _GpuPanelBody extends StatelessWidget {
                 context: context,
                 kind: 'gpu',
                 sectionId: 'sensors',
-                title: 'Clocks & Sensors',
+                title: texts.detailsClocksAndSensors,
                 defaultExpanded: false,
                 builder: (context) => HealthSpecSection(
                   compact: true,
                   rows: [
                     HealthSpecRow(
-                      label: 'Core Clock',
+                      label: texts.detailsCoreClock,
                       value: formatMhzOrNotSupported(
+                        texts,
                         s?.hasGpuClockMhz ?? false,
                         s?.gpuClockMhz ?? 0,
                       ),
                     ),
                     HealthSpecRow(
-                      label: 'Memory Clock',
+                      label: texts.detailsMemoryClock,
                       value: formatMhzOrNotSupported(
+                        texts,
                         s?.hasGpuMemoryClockMhz ?? false,
                         s?.gpuMemoryClockMhz ?? 0,
                       ),
                     ),
                     HealthSpecRow(
-                      label: 'Fan Speed',
+                      label: texts.detailsFanSpeed,
                       value: formatRpm(
+                        texts,
                         s?.hasGpuFanRpm ?? false,
                         s?.gpuFanRpm ?? 0,
                       ),
                     ),
                     HealthSpecRow(
-                      label: 'Power',
+                      label: texts.detailsPower,
                       value: formatPercentOrNotSupported(
+                        texts,
                         s?.hasGpuPowerPercent ?? false,
                         s?.gpuPowerPercent ?? 0,
                       ),
                     ),
-                    const HealthSpecRow(
-                      label: 'Power Usage (W)',
-                      value: kNotSupported,
+                    HealthSpecRow(
+                      label: texts.detailsPowerUsage,
+                      value: texts.notSupported,
                     ),
                     HealthSpecRow(
-                      label: 'Temperature',
+                      label: texts.detailsTemperature,
                       value: formatTempC(
+                        texts,
                         s?.hasGpuTempC ?? false,
                         s?.gpuTempC ?? 0,
                       ),
@@ -1007,8 +1076,8 @@ class _GpuPanelBody extends StatelessWidget {
                 kind: 'gpu',
                 sectionId: 'processes',
                 title: store == null
-                    ? 'Processes'
-                    : 'Processes (${store.totalCount})',
+                    ? texts.detailsProcesses
+                    : texts.detailsProcessCount(store.totalCount),
                 builder: (context) => Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1041,8 +1110,8 @@ class _GpuPanelBody extends StatelessWidget {
                 kind: 'gpu',
                 sectionId: 'history',
                 title: engineHistories.isNotEmpty
-                    ? 'GPU History (By Engine)'
-                    : 'GPU History',
+                    ? texts.detailsGpuHistoryByEngine
+                    : texts.detailsGpuHistory,
                 defaultExpanded: false,
                 builder: (context) => SizedBox(
                   height: _kHistorySectionHeight,
@@ -1073,14 +1142,15 @@ class _GpuPanelBody extends StatelessWidget {
   }
 }
 
-/// [kGpuProcessMemoryNote] above the GPU process list.
+/// The note above the GPU process list.
 class _GpuProcessMemoryNote extends StatelessWidget {
   const _GpuProcessMemoryNote();
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     return Text(
-      kGpuProcessMemoryNote,
+      texts.gpuMemoryNote,
       style: Theme.of(context).textTheme.bodySmall?.copyWith(
             color: PulseTokens.textTertiary,
             fontSize: 11,
@@ -1099,6 +1169,7 @@ class _GpuAdapterList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final theme = Theme.of(context);
     final strong = theme.textTheme.bodyMedium?.copyWith(
       color: PulseTokens.textPrimary,
@@ -1141,7 +1212,7 @@ class _GpuAdapterList extends StatelessWidget {
           ],
           if (gpus[i].isPrimary) ...[
             const SizedBox(height: 2),
-            Text(kPrimaryGpuNote, style: detail),
+            Text(texts.gpuMainNote, style: detail),
           ],
         ],
       ],
@@ -1157,10 +1228,14 @@ String _formatGpuLuid(int high, int low) {
   return '${hex(high)}:${hex(low)}';
 }
 
-String? _vramUsagePercent(int usedBytes, int capacityBytes) {
+String? _vramUsagePercent(
+  PulseLocalizations texts,
+  int usedBytes,
+  int capacityBytes,
+) {
   if (capacityBytes <= 0) return null;
   final pct = usedBytes * 100.0 / capacityBytes;
-  return '${pct.toStringAsFixed(0)}% of capacity';
+  return texts.detailsOfCapacity(texts.asPercent(pct));
 }
 
 class _DiskPanelBody extends StatelessWidget {
@@ -1169,6 +1244,7 @@ class _DiskPanelBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final s = view.sample;
     final i = view.info;
     final volumes = s?.volumes ?? const <HealthVolume>[];
@@ -1183,103 +1259,125 @@ class _DiskPanelBody extends StatelessWidget {
     final free = total > used ? total - used : 0;
     final usagePct = total > 0 ? used * 100.0 / total : null;
     final capacity = total > 0
-        ? formatBytesBinary(total, fractionDigits: 0)
+        ? formatBytesBinary(texts, total, fractionDigits: 0)
         : kUnavailableDash;
     final freeLabel =
-        total > 0 ? formatBytesBinary(free) : kUnavailableDash;
+        total > 0 ? formatBytesBinary(texts, free) : kUnavailableDash;
     final capacityLabel = (totals?.driveCount ?? 1) > 1
-        ? 'Total (${totals!.driveCount} drives)'
-        : 'Primary';
+        ? texts.detailsDrives(totals!.driveCount)
+        : texts.detailsPrimaryDrive;
     final read = s?.hasDiskReadBps == true
-        ? formatDiskRate(s!.diskReadBps)
-        : kNotSupported;
+        ? formatDiskRate(texts, s!.diskReadBps)
+        : texts.notSupported;
     final write = s?.hasDiskWriteBps == true
-        ? formatDiskRate(s!.diskWriteBps)
-        : kNotSupported;
+        ? formatDiskRate(texts, s!.diskWriteBps)
+        : texts.notSupported;
 
     final volumeSpec = <(String, String)>[
       for (final v in volumes)
         if (v.hasCapacity && v.totalBytes > 0)
           (
             _diskPanelVolumeTitle(v),
-            '${formatBytesBinary(v.usedBytes)} / ${formatBytesBinary(v.totalBytes, fractionDigits: 0)}',
+            '${formatBytesBinary(texts, v.usedBytes)} / ${formatBytesBinary(texts, v.totalBytes, fractionDigits: 0)}',
           )
         else
-          (_diskPanelVolumeTitle(v), _diskPanelVolumeUnavailable(v)),
+          (
+            _diskPanelVolumeTitle(v),
+            _diskPanelVolumeUnavailable(texts, v),
+          ),
     ];
     final diskSpec = <(String, String)>[
       for (final d in disks)
         (
           d.name.trim().isEmpty ? d.id : d.name,
           [
-            if (d.hasReadBps) 'R ${formatDiskRate(d.readBps)}',
-            if (d.hasWriteBps) 'W ${formatDiskRate(d.writeBps)}',
+            if (d.hasReadBps) texts.detailsReadShort(
+              formatDiskRate(texts, d.readBps),
+            ),
+            if (d.hasWriteBps) texts.detailsWriteShort(
+              formatDiskRate(texts, d.writeBps),
+            ),
           ].join(' · ').ifEmpty(kUnavailableDash),
         ),
     ];
 
     final driveIdentityRows = [
-      HealthSpecRow(label: 'Interface', value: orDash(i?.diskInterface)),
-      HealthSpecRow(label: 'Bus', value: orDash(i?.diskBus)),
-      HealthSpecRow(label: 'Model', value: orDash(i?.diskModel)),
-      HealthSpecRow(label: 'Serial Number', value: orDash(i?.diskSerial)),
-      HealthSpecRow(label: 'Firmware', value: orDash(i?.diskFirmware)),
       HealthSpecRow(
-        label: 'Partition Style',
+        label: texts.detailsInterface,
+        value: orDash(i?.diskInterface),
+      ),
+      HealthSpecRow(label: texts.detailsBus, value: orDash(i?.diskBus)),
+      HealthSpecRow(label: texts.detailsModel, value: orDash(i?.diskModel)),
+      HealthSpecRow(
+        label: texts.detailsSerialNumber,
+        value: orDash(i?.diskSerial),
+      ),
+      HealthSpecRow(
+        label: texts.detailsFirmware,
+        value: orDash(i?.diskFirmware),
+      ),
+      HealthSpecRow(
+        label: texts.detailsPartitionStyle,
         value: orDash(i?.diskPartitionStyle),
       ),
       HealthSpecRow(
-        label: 'Sector Size',
+        label: texts.detailsSectorSize,
         value: i == null
             ? kUnavailableDash
             : (i.hasDiskSectorSize
-                ? formatBytesBinary(i.diskSectorSize, fractionDigits: 0)
+                ? formatBytesBinary(texts, i.diskSectorSize, fractionDigits: 0)
                 : kUnavailableDash),
       ),
       HealthSpecRow(
-        label: 'Rotation',
+        label: texts.detailsRotation,
         value: i == null
             ? kUnavailableDash
-            : formatRotationRate(i.hasDiskRotationRate, i.diskRotationRate),
+            : formatRotationRate(
+              texts,
+              i.hasDiskRotationRate,
+              i.diskRotationRate,
+            ),
       ),
       HealthSpecRow(
         label: 'TRIM',
         value: i == null
             ? kUnavailableDash
-            : formatSupportOrDash(i.hasDiskTrim, i.diskTrimSupported),
+            : formatSupportOrDash(texts, i.hasDiskTrim, i.diskTrimSupported),
       ),
     ];
 
     final smartRows = [
       HealthSpecRow(
-        label: 'Temperature',
-        value: formatTempC(s?.hasSsdTempC ?? false, s?.ssdTempC ?? 0),
+        label: texts.detailsTemperature,
+        value: formatTempC(texts, s?.hasSsdTempC ?? false, s?.ssdTempC ?? 0),
       ),
       HealthSpecRow(
-        label: 'SMART Health',
+        label: texts.detailsSmartHealth,
         value: formatSmartHealth(
+          texts,
           s?.hasDiskSmartOk ?? false,
           s?.diskSmartOk ?? false,
         ),
       ),
       HealthSpecRow(
-        label: 'Power-on time',
+        label: texts.detailsPowerOnTime,
         value: formatPowerOnHours(
+          texts,
           s?.hasDiskPowerOnHours ?? false,
           s?.diskPowerOnHours ?? 0,
         ),
       ),
       HealthSpecRow(
-        label: 'Total Data Read',
+        label: texts.detailsDataRead,
         value: s?.hasDiskTotalBytesRead == true
-            ? formatBytesBinary(s!.diskTotalBytesRead)
-            : kNotSupported,
+            ? formatBytesBinary(texts, s!.diskTotalBytesRead)
+            : texts.notSupported,
       ),
       HealthSpecRow(
-        label: 'Total Data Written',
+        label: texts.detailsDataWritten,
         value: s?.hasDiskTotalBytesWritten == true
-            ? formatBytesBinary(s!.diskTotalBytesWritten)
-            : kNotSupported,
+            ? formatBytesBinary(texts, s!.diskTotalBytesWritten)
+            : texts.notSupported,
       ),
     ];
 
@@ -1293,7 +1391,7 @@ class _DiskPanelBody extends StatelessWidget {
                 context: context,
                 kind: 'disk',
                 sectionId: 'overview',
-                title: 'Overview',
+                title: texts.detailsOverview,
                 builder: (context) => Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -1304,8 +1402,8 @@ class _DiskPanelBody extends StatelessWidget {
                           kind: HealthPanelKind.disk,
                           percent: usagePct,
                           label: usagePct != null
-                              ? '${usagePct.toStringAsFixed(0)}% Used'
-                              : 'Usage',
+                              ? texts.detailsUsed(texts.asPercent(usagePct))
+                              : texts.detailsUsage,
                           compact: true,
                         ),
                         const SizedBox(width: 14),
@@ -1314,7 +1412,7 @@ class _DiskPanelBody extends StatelessWidget {
                             compact: true,
                             rows: [
                               (capacityLabel, capacity),
-                              ('Free', freeLabel),
+                              (texts.detailsFree, freeLabel),
                             ],
                           ),
                         ),
@@ -1322,7 +1420,7 @@ class _DiskPanelBody extends StatelessWidget {
                     ),
                     const SizedBox(height: 12),
                     HealthSpecSection(
-                      title: 'System disk',
+                      title: texts.detailsSystemDisk,
                       compact: true,
                       rows: driveIdentityRows,
                     ),
@@ -1334,7 +1432,7 @@ class _DiskPanelBody extends StatelessWidget {
                   context: context,
                   kind: 'disk',
                   sectionId: 'volumes',
-                  title: 'Volumes',
+                  title: texts.detailsVolumes,
                   builder: (context) => _SpecList(compact: true, rows: volumeSpec),
                 ),
               _healthPulseSection(
@@ -1350,11 +1448,11 @@ class _DiskPanelBody extends StatelessWidget {
                           for (final (index, disk) in diskHealth.indexed) ...[
                             if (index > 0) const SizedBox(height: 12),
                             HealthSpecSection(
-                              title: diskHealthTitle(disk),
+                              title: diskHealthTitle(texts, disk),
                               compact: true,
                               rows: [
                                 for (final (label, value)
-                                    in diskHealthRows(disk))
+                                    in diskHealthRows(texts, disk))
                                   HealthSpecRow(label: label, value: value),
                               ],
                             ),
@@ -1366,21 +1464,21 @@ class _DiskPanelBody extends StatelessWidget {
                 context: context,
                 kind: 'disk',
                 sectionId: 'performance',
-                title: 'Performance',
+                title: texts.detailsPerformance,
                 builder: (context) => Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _SpecList(
                       compact: true,
                       rows: [
-                        ('Read (total)', read),
-                        ('Write (total)', write),
+                        (texts.detailsReadTotal, read),
+                        (texts.detailsWriteTotal, write),
                       ],
                     ),
                     if (diskSpec.isNotEmpty) ...[
                       const SizedBox(height: 12),
                       HealthSpecSection(
-                        title: 'Physical disks',
+                        title: texts.detailsPhysicalDisks,
                         compact: true,
                         rows: [
                           for (final row in diskSpec)
@@ -1395,7 +1493,7 @@ class _DiskPanelBody extends StatelessWidget {
                 context: context,
                 kind: 'disk',
                 sectionId: 'processes',
-                title: 'Top Processes',
+                title: texts.detailsTopProcesses,
                 builder: (context) => SizedBox(
                   height: _kProcessInventoryHeight,
                   child: _ProcessList(
@@ -1419,10 +1517,10 @@ String _diskPanelVolumeTitle(HealthVolume v) {
   return label.isEmpty ? id : '$id · $label';
 }
 
-String _diskPanelVolumeUnavailable(HealthVolume v) {
+String _diskPanelVolumeUnavailable(PulseLocalizations texts, HealthVolume v) {
   return switch (v.kind) {
-    HealthDriveKind.remote => 'Network',
-    HealthDriveKind.removable || HealthDriveKind.cdrom => 'No media',
+    HealthDriveKind.remote => texts.panelNetwork,
+    HealthDriveKind.removable || HealthDriveKind.cdrom => texts.detailsNoMedia,
     _ => kUnavailableDash,
   };
 }
@@ -1438,6 +1536,7 @@ class _HardwarePanelBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final s = view.sample;
 
     return Column(
@@ -1450,71 +1549,77 @@ class _HardwarePanelBody extends StatelessWidget {
                 context: context,
                 kind: 'hardware',
                 sectionId: 'sensors',
-                title: 'Sensors',
+                title: texts.detailsSensors,
                 builder: (context) => HealthSpecSection(
                   compact: true,
                   rows: [
                     HealthSpecRow(
-                      label: 'CPU Package Temp',
+                      label: texts.detailsCpuPackageTemperature,
                       value: formatTempC(
+                        texts,
                         s?.hasCpuTempC ?? false,
                         s?.cpuTempC ?? 0,
                       ),
                     ),
                     HealthSpecRow(
-                      label: 'CPU Frequency',
+                      label: texts.detailsCpuFrequency,
                       value: formatMhzOrNotSupported(
+                        texts,
                         s?.hasCpuCurrentMhz ?? false,
                         s?.cpuCurrentMhz ?? 0,
                       ),
                     ),
                     HealthSpecRow(
-                      label: 'GPU Temperature',
+                      label: texts.detailsGpuTemperature,
                       value: formatTempC(
+                        texts,
                         s?.hasGpuTempC ?? false,
                         s?.gpuTempC ?? 0,
                       ),
                     ),
                     HealthSpecRow(
-                      label: 'SSD / NVMe Temp',
+                      label: texts.detailsSsdTemperature,
                       value: formatTempC(
+                        texts,
                         s?.hasSsdTempC ?? false,
                         s?.ssdTempC ?? 0,
                       ),
                     ),
-                    const HealthSpecRow(
-                      label: 'GPU Hotspot Temp',
-                      value: kNotSupported,
-                    ),
-                    const HealthSpecRow(
-                      label: 'VRAM Junction Temp',
-                      value: kNotSupported,
+                    HealthSpecRow(
+                      label: texts.detailsGpuHotspot,
+                      value: texts.notSupported,
                     ),
                     HealthSpecRow(
-                      label: 'SMART Health',
+                      label: texts.detailsVramTemperature,
+                      value: texts.notSupported,
+                    ),
+                    HealthSpecRow(
+                      label: texts.detailsSmartHealth,
                       value: formatSmartHealth(
+                        texts,
                         s?.hasDiskSmartOk ?? false,
                         s?.diskSmartOk ?? false,
                       ),
                     ),
                     HealthSpecRow(
-                      label: 'Power-on time',
+                      label: texts.detailsPowerOnTime,
                       value: formatPowerOnHours(
+                        texts,
                         s?.hasDiskPowerOnHours ?? false,
                         s?.diskPowerOnHours ?? 0,
                       ),
                     ),
                     HealthSpecRow(
-                      label: 'Total Data Read',
+                      label: texts.detailsDataRead,
                       value: s?.hasDiskTotalBytesRead == true
-                          ? formatBytesBinary(s!.diskTotalBytesRead)
-                          : kNotSupported,
+                          ? formatBytesBinary(texts, s!.diskTotalBytesRead)
+                          : texts.notSupported,
                     ),
                     HealthSpecRow(
-                      label: 'Total Data Written',
+                      label: texts.detailsDataWritten,
                       value: s?.hasDiskTotalBytesWritten == true
-                          ? formatBytesBinary(s!.diskTotalBytesWritten)
-                          : kNotSupported,
+                          ? formatBytesBinary(texts, s!.diskTotalBytesWritten)
+                          : texts.notSupported,
                     ),
                   ],
                 ),
@@ -1523,21 +1628,21 @@ class _HardwarePanelBody extends StatelessWidget {
                 context: context,
                 kind: 'hardware',
                 sectionId: 'motherboard',
-                title: 'Motherboard',
-                builder: (context) => const HealthSpecSection(
+                title: texts.detailsMotherboard,
+                builder: (context) => HealthSpecSection(
                   compact: true,
                   rows: [
                     HealthSpecRow(
-                      label: 'Motherboard Temp',
-                      value: kNotSupported,
+                      label: texts.detailsMotherboardTemperature,
+                      value: texts.notSupported,
                     ),
                     HealthSpecRow(
-                      label: 'VRM Temp',
-                      value: kNotSupported,
+                      label: texts.detailsVrmTemperature,
+                      value: texts.notSupported,
                     ),
                     HealthSpecRow(
-                      label: 'CPU Voltage',
-                      value: kNotSupported,
+                      label: texts.detailsCpuVoltage,
+                      value: texts.notSupported,
                     ),
                   ],
                 ),
@@ -1546,17 +1651,18 @@ class _HardwarePanelBody extends StatelessWidget {
                 context: context,
                 kind: 'hardware',
                 sectionId: 'cooling',
-                title: 'Cooling',
+                title: texts.detailsCooling,
                 builder: (context) => HealthSpecSection(
                   compact: true,
                   rows: [
-                    const HealthSpecRow(
-                      label: 'Chassis Fans',
-                      value: kNotSupported,
+                    HealthSpecRow(
+                      label: texts.detailsChassisFans,
+                      value: texts.notSupported,
                     ),
                     HealthSpecRow(
-                      label: 'GPU Fan',
+                      label: texts.detailsGpuFan,
                       value: formatRpm(
+                        texts,
                         s?.hasGpuFanRpm ?? false,
                         s?.gpuFanRpm ?? 0,
                       ),
@@ -1568,24 +1674,25 @@ class _HardwarePanelBody extends StatelessWidget {
                 context: context,
                 kind: 'hardware',
                 sectionId: 'power',
-                title: 'Power',
+                title: texts.detailsPower,
                 builder: (context) => HealthSpecSection(
                   compact: true,
                   rows: [
-                    const HealthSpecRow(
-                      label: 'CPU Package Power',
-                      value: kNotSupported,
+                    HealthSpecRow(
+                      label: texts.detailsCpuPower,
+                      value: texts.notSupported,
                     ),
                     HealthSpecRow(
-                      label: 'GPU Power',
+                      label: texts.detailsGpuPower,
                       value: formatPercentOrNotSupported(
+                        texts,
                         s?.hasGpuPowerPercent ?? false,
                         s?.gpuPowerPercent ?? 0,
                       ),
                     ),
-                    const HealthSpecRow(
-                      label: 'GPU Power (W)',
-                      value: kNotSupported,
+                    HealthSpecRow(
+                      label: texts.detailsGpuPowerWatts,
+                      value: texts.notSupported,
                     ),
                   ],
                 ),
@@ -1605,15 +1712,16 @@ class _NetworkPanelBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final s = view.sample;
     final i = view.info;
     final store = inventory;
     final adapter = i?.activeNetworkAdapter.trim() ?? '';
     final downloadValue = s?.hasNetDownloadBps == true
-        ? formatThroughputBps(s!.netDownloadBps)
+        ? formatThroughputBps(texts, s!.netDownloadBps)
         : kUnavailableDash;
     final uploadValue = s?.hasNetUploadBps == true
-        ? formatThroughputBps(s!.netUploadBps)
+        ? formatThroughputBps(texts, s!.netUploadBps)
         : kUnavailableDash;
 
     final hasWifi = (s?.netSsid.trim().isNotEmpty ?? false) ||
@@ -1630,7 +1738,7 @@ class _NetworkPanelBody extends StatelessWidget {
                 context: context,
                 kind: 'network',
                 sectionId: 'overview',
-                title: 'Overview',
+                title: texts.detailsOverview,
                 builder: (context) => Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -1638,7 +1746,7 @@ class _NetworkPanelBody extends StatelessWidget {
                       compact: true,
                       rows: [
                         HealthSpecRow(
-                          label: 'Adapter',
+                          label: texts.detailsAdapter,
                           value: adapter.isEmpty ? kUnavailableDash : adapter,
                         ),
                       ],
@@ -1655,86 +1763,94 @@ class _NetworkPanelBody extends StatelessWidget {
                 context: context,
                 kind: 'network',
                 sectionId: 'live_traffic',
-                title: 'Live Traffic',
+                title: texts.detailsLiveTraffic,
                 builder: (context) => HealthSpecSection(
                   compact: true,
                   rows: [
                     HealthSpecRow(
-                      label: 'Peak Download',
+                      label: texts.detailsPeakDownload,
                       value: s?.hasNetPeakDownloadBps == true
-                          ? formatThroughputBps(s!.netPeakDownloadBps)
+                          ? formatThroughputBps(texts, s!.netPeakDownloadBps)
                           : kUnavailableDash,
                     ),
                     HealthSpecRow(
-                      label: 'Peak Upload',
+                      label: texts.detailsPeakUpload,
                       value: s?.hasNetPeakUploadBps == true
-                          ? formatThroughputBps(s!.netPeakUploadBps)
+                          ? formatThroughputBps(texts, s!.netPeakUploadBps)
                           : kUnavailableDash,
                     ),
                     HealthSpecRow(
-                      label: 'Average Download',
+                      label: texts.detailsAverageDownload,
                       value: s?.hasNetAvgDownloadBps == true
-                          ? formatThroughputBps(s!.netAvgDownloadBps)
+                          ? formatThroughputBps(texts, s!.netAvgDownloadBps)
                           : kUnavailableDash,
                     ),
                     HealthSpecRow(
-                      label: 'Average Upload',
+                      label: texts.detailsAverageUpload,
                       value: s?.hasNetAvgUploadBps == true
-                          ? formatThroughputBps(s!.netAvgUploadBps)
+                          ? formatThroughputBps(texts, s!.netAvgUploadBps)
                           : kUnavailableDash,
                     ),
                     HealthSpecRow(
-                      label: 'Utilization',
+                      label: texts.detailsUtilization,
                       value: formatPercentOrDash(
+                        texts,
                         s?.hasNetUtilizationPercent ?? false,
                         s?.netUtilizationPercent ?? 0,
                       ),
                     ),
                     HealthSpecRow(
-                      label: 'Connection Time',
+                      label: texts.detailsConnectionTime,
                       value: formatConnectionDuration(
+                        texts,
                         s?.hasNetConnectionMs ?? false,
                         s?.netConnectionMs ?? 0,
                       ),
                     ),
                     HealthSpecRow(
-                      label: 'Bytes Sent',
+                      label: texts.detailsBytesSent,
                       value: formatBytesOrDash(
+                        texts,
                         s?.hasNetBytesSent ?? false,
                         s?.netBytesSent ?? 0,
                       ),
                     ),
                     HealthSpecRow(
-                      label: 'Bytes Received',
+                      label: texts.detailsBytesReceived,
                       value: formatBytesOrDash(
+                        texts,
                         s?.hasNetBytesReceived ?? false,
                         s?.netBytesReceived ?? 0,
                       ),
                     ),
                     HealthSpecRow(
-                      label: 'Packets Sent',
+                      label: texts.detailsPacketsSent,
                       value: formatCount(
+                        texts,
                         s?.hasNetPacketsSent ?? false,
                         s?.netPacketsSent ?? 0,
                       ),
                     ),
                     HealthSpecRow(
-                      label: 'Packets Received',
+                      label: texts.detailsPacketsReceived,
                       value: formatCount(
+                        texts,
                         s?.hasNetPacketsReceived ?? false,
                         s?.netPacketsReceived ?? 0,
                       ),
                     ),
                     HealthSpecRow(
-                      label: 'Errors',
+                      label: texts.detailsErrors,
                       value: formatCount(
+                        texts,
                         s?.hasNetErrors ?? false,
                         s?.netErrors ?? 0,
                       ),
                     ),
                     HealthSpecRow(
-                      label: 'Drops',
+                      label: texts.detailsDrops,
                       value: formatCount(
+                        texts,
                         s?.hasNetDrops ?? false,
                         s?.netDrops ?? 0,
                       ),
@@ -1746,7 +1862,7 @@ class _NetworkPanelBody extends StatelessWidget {
                 context: context,
                 kind: 'network',
                 sectionId: 'connection',
-                title: 'Connection',
+                title: texts.detailsConnection,
                 builder: (context) => Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -1762,7 +1878,7 @@ class _NetworkPanelBody extends StatelessWidget {
                           value: orDash(s?.ipv6),
                         ),
                         HealthSpecRow(
-                          label: 'Gateway',
+                          label: texts.detailsGateway,
                           value: orDash(s?.gateway),
                         ),
                         HealthSpecRow(
@@ -1773,19 +1889,18 @@ class _NetworkPanelBody extends StatelessWidget {
                           label: 'DHCP',
                           value: i == null
                               ? kUnavailableDash
-                              : formatBoolOrDash(
+                              : formatEnabledOrDash(
+                                  texts,
                                   i.hasNetDhcp,
                                   i.netDhcpEnabled,
-                                  yes: 'Enabled',
-                                  no: 'Disabled',
                                 ),
                         ),
                         HealthSpecRow(
-                          label: 'DHCP Server',
+                          label: texts.detailsDhcpServer,
                           value: orDash(i?.netDhcpServer),
                         ),
                         HealthSpecRow(
-                          label: 'Lease Obtained',
+                          label: texts.detailsLeaseObtained,
                           value: i == null
                               ? kUnavailableDash
                               : formatUnixMsDateTime(
@@ -1794,7 +1909,7 @@ class _NetworkPanelBody extends StatelessWidget {
                                 ),
                         ),
                         HealthSpecRow(
-                          label: 'Lease Expires',
+                          label: texts.detailsLeaseExpires,
                           value: i == null
                               ? kUnavailableDash
                               : formatUnixMsDateTime(
@@ -1807,7 +1922,7 @@ class _NetworkPanelBody extends StatelessWidget {
                     if (hasWifi) ...[
                       const SizedBox(height: 12),
                       HealthSpecSection(
-                        title: 'Wireless',
+                        title: texts.detailsWireless,
                         compact: true,
                         rows: [
                           HealthSpecRow(
@@ -1815,21 +1930,21 @@ class _NetworkPanelBody extends StatelessWidget {
                             value: orDash(s?.netSsid),
                           ),
                           HealthSpecRow(
-                            label: 'Signal',
+                            label: texts.detailsSignal,
                             value: s?.hasNetSignalPercent == true
-                                ? '${s!.netSignalPercent.toStringAsFixed(0)}%'
+                                ? texts.asPercent(s!.netSignalPercent)
                                 : kUnavailableDash,
                           ),
                           HealthSpecRow(
-                            label: 'Channel',
+                            label: texts.detailsWifiChannel,
                             value: orDash(s?.netWifiChannel),
                           ),
                           HealthSpecRow(
-                            label: 'Frequency',
+                            label: texts.detailsFrequency,
                             value: orDash(s?.netWifiFrequency),
                           ),
                           HealthSpecRow(
-                            label: 'Security',
+                            label: texts.detailsSecurity,
                             value: orDash(s?.netWifiSecurity),
                           ),
                         ],
@@ -1842,50 +1957,51 @@ class _NetworkPanelBody extends StatelessWidget {
                 context: context,
                 kind: 'network',
                 sectionId: 'adapter',
-                title: 'Adapter',
+                title: texts.detailsAdapter,
                 builder: (context) => HealthSpecSection(
                   compact: true,
                   rows: [
                     HealthSpecRow(
-                      label: 'Manufacturer',
+                      label: texts.detailsManufacturer,
                       value: orDash(i?.netManufacturer),
                     ),
                     HealthSpecRow(
-                      label: 'Description',
+                      label: texts.detailsDescription,
                       value: orDash(i?.netDescription),
                     ),
                     HealthSpecRow(
-                      label: 'MAC Address',
+                      label: texts.detailsMacAddress,
                       value: orDash(i?.netMacAddress),
                     ),
                     HealthSpecRow(
                       label: 'MTU',
                       value: i == null
                           ? kUnavailableDash
-                          : formatCount(i.hasNetMtu, i.netMtu),
+                          : formatCount(texts, i.hasNetMtu, i.netMtu),
                     ),
                     HealthSpecRow(
-                      label: 'Connection Type',
+                      label: texts.detailsConnectionType,
                       value: orDash(i?.netConnectionType),
                     ),
                     HealthSpecRow(
-                      label: 'Link Speed',
+                      label: texts.detailsLinkSpeed,
                       value: i == null
                           ? kUnavailableDash
                           : formatLinkSpeedBps(
+                              texts,
                               i.hasNetLinkSpeedBps,
                               i.netLinkSpeedBps,
                             ),
                     ),
                     HealthSpecRow(
-                      label: 'Duplex',
+                      label: texts.detailsDuplex,
                       value: orDash(i?.netDuplex),
                     ),
                     HealthSpecRow(
-                      label: 'Interface Index',
+                      label: texts.detailsInterfaceIndex,
                       value: i == null
                           ? kUnavailableDash
-                          : formatCount(i.hasNetIfIndex, i.netIfIndex),
+                          : formatCount(texts, i.hasNetIfIndex, i.netIfIndex),
                     ),
                   ],
                 ),
@@ -1894,16 +2010,16 @@ class _NetworkPanelBody extends StatelessWidget {
                 context: context,
                 kind: 'network',
                 sectionId: 'driver',
-                title: 'Driver',
+                title: texts.detailsDriver,
                 builder: (context) => HealthSpecSection(
                   compact: true,
                   rows: [
                     HealthSpecRow(
-                      label: 'Driver Version',
+                      label: texts.detailsDriverVersion,
                       value: orDash(i?.netDriverVersion),
                     ),
                     HealthSpecRow(
-                      label: 'Driver Date',
+                      label: texts.detailsDriverDate,
                       value: orDash(i?.netDriverDate),
                     ),
                   ],
@@ -1914,8 +2030,8 @@ class _NetworkPanelBody extends StatelessWidget {
                 kind: 'network',
                 sectionId: 'processes',
                 title: store == null
-                    ? 'Processes'
-                    : 'Processes (${store.totalCount})',
+                    ? texts.detailsProcesses
+                    : texts.detailsProcessCount(store.totalCount),
                 builder: (context) => SizedBox(
                   height: _kProcessInventoryHeight,
                   child: store == null
@@ -1936,7 +2052,7 @@ class _NetworkPanelBody extends StatelessWidget {
                 context: context,
                 kind: 'network',
                 sectionId: 'activity',
-                title: 'Activity',
+                title: texts.detailsActivity,
                 defaultExpanded: false,
                 builder: (context) => SizedBox(
                   height: 100,
@@ -1944,7 +2060,7 @@ class _NetworkPanelBody extends StatelessWidget {
                     children: [
                       Expanded(
                         child: _MiniCoreSparkline(
-                          label: 'Download',
+                          label: texts.detailsDownload,
                           values: view.downloadHistory,
                           color: resourceColor(HealthPanelKind.network),
                           maximum: ChartMaximum.network(
@@ -1956,7 +2072,7 @@ class _NetworkPanelBody extends StatelessWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: _MiniCoreSparkline(
-                          label: 'Upload',
+                          label: texts.detailsUpload,
                           values: view.uploadHistory,
                           color: resourceColor(HealthPanelKind.network),
                           maximum: ChartMaximum.network(
@@ -1990,6 +2106,7 @@ class _DetailsHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 6, 10),
       child: Row(
@@ -2022,13 +2139,13 @@ class _DetailsHeader extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: 'Close',
+            tooltip: texts.actionClose,
             onPressed: onClose,
             constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-            icon: const Icon(
+            icon: Icon(
               LucideIcons.x,
               size: 17,
-              semanticLabel: 'Close details panel',
+              semanticLabel: texts.detailsClose,
             ),
           ),
         ],
@@ -2052,13 +2169,14 @@ class _UsageGauge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final pct = percent?.clamp(0.0, 100.0);
     final size = compact ? 96.0 : 148.0;
     final valueText =
-        pct != null ? '${pct.toStringAsFixed(0)}%' : kUnavailableDash;
+        pct != null ? texts.asPercent(pct) : kUnavailableDash;
     final semanticsLabel = pct != null
-        ? '$label, ${pct.toStringAsFixed(0)} percent'
-        : '$label, unavailable';
+        ? texts.detailsRingPercent(label, texts.decimal(pct))
+        : texts.detailsRingUnavailable(label);
     return Semantics(
       label: semanticsLabel,
       value: valueText,
@@ -2173,11 +2291,12 @@ class _NetworkHeroValues extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     return Row(
       children: [
         Expanded(
           child: _ThroughputHero(
-            label: 'Download',
+            label: texts.detailsDownload,
             value: download,
             icon: LucideIcons.download,
           ),
@@ -2185,7 +2304,7 @@ class _NetworkHeroValues extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(
           child: _ThroughputHero(
-            label: 'Upload',
+            label: texts.detailsUpload,
             value: upload,
             icon: LucideIcons.upload,
           ),
@@ -2266,10 +2385,11 @@ class _SpecList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     if (rows.isEmpty) {
       return Center(
         child: Text(
-          'No details available yet.',
+          texts.detailsEmpty,
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: PulseTokens.textTertiary,
               ),
@@ -2287,7 +2407,7 @@ class _SpecList extends StatelessWidget {
               final label = rows[i].$1;
               final value = rows[i].$2;
               final isPlaceholder =
-                  value == kNotSupported || value == kUnavailableDash;
+                  value == texts.notSupported || value == kUnavailableDash;
               final valueText = Text(
                 value,
                 textAlign: TextAlign.right,
@@ -2348,12 +2468,13 @@ class _ProcessList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     if (processes.isEmpty) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Text(
-            'No top processes yet.\nMetrics appear as Windows activity is sampled.',
+            texts.detailsNoTopProcesses,
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: PulseTokens.textTertiary,
@@ -2364,8 +2485,8 @@ class _ProcessList extends StatelessWidget {
       );
     }
 
-    final primaryLabel = processMetricColumnLabel(kind);
-    final secondaryLabel = processSecondaryColumnLabel(kind);
+    final primaryLabel = kind.titleIn(texts);
+    final secondaryLabel = processSecondaryColumn(kind)?.titleIn(texts);
     final shown = processes.take(5).toList();
 
     final rows = Column(
@@ -2411,6 +2532,7 @@ class _ProcessColumnHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final style = Theme.of(context).textTheme.labelSmall?.copyWith(
           color: PulseTokens.textDisabled,
           fontWeight: FontWeight.w600,
@@ -2419,7 +2541,7 @@ class _ProcessColumnHeader extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: Text('Process', style: style),
+          child: Text(texts.columnProcess, style: style),
         ),
         SizedBox(
           width: 72,
@@ -2456,10 +2578,11 @@ class _ProcessRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final name = entry.name.trim().isEmpty ? kUnavailableDash : entry.name;
-    final metric = formatProcessPrimaryMetric(entry, kind);
-    final secondary = formatProcessSecondaryMetric(entry, kind);
-    final showSecondary = processSecondaryColumnLabel(kind) != null;
+    final metric = formatProcessPrimaryMetric(texts, entry, kind);
+    final secondary = formatProcessSecondaryMetric(texts, entry, kind);
+    final showSecondary = processSecondaryColumn(kind) != null;
     // Match ProcessInventoryList row icons (20 logical px).
     const iconSize = 20.0;
     final secondaryValue = secondary ?? kUnavailableDash;
@@ -2475,7 +2598,7 @@ class _ProcessRow extends StatelessWidget {
               fontSize: compact ? 12 : null,
             ),
       );
-      if (text == kUnavailableDash || text == kNotSupported) return child;
+      if (text == kUnavailableDash || text == texts.notSupported) return child;
       return Tooltip(
         message: text,
         waitDuration: const Duration(milliseconds: 450),
@@ -2540,13 +2663,14 @@ class _CoreHistoryGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     return LayoutBuilder(
       builder: (context, constraints) {
         final count = histories.length;
         if (count == 0) {
           return Center(
             child: Text(
-              'Collecting history…',
+              texts.detailsCollectingHistory,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: PulseTokens.textTertiary,
                   ),
@@ -2595,7 +2719,7 @@ class _CoreHistoryGrid extends StatelessWidget {
                 child: _MiniCoreSparkline(
                   label: labels != null && i < labels!.length
                       ? labels![i]
-                      : 'Core ${i + 1}',
+                      : texts.detailsCore('${i + 1}'),
                   values: histories[i],
                   color: color,
                   maximum: ChartMaximum.percent,
@@ -2632,6 +2756,7 @@ class _MiniCoreSparkline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     return Container(
       padding: EdgeInsets.fromLTRB(
         compact ? 8 : 10,
@@ -2648,7 +2773,7 @@ class _MiniCoreSparkline extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '$label, max ${maximum.label}',
+            texts.chartMaximum(label, maximum.labelIn(texts)),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
@@ -2700,10 +2825,11 @@ class _HistorySparkline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     if (values.length < 2) {
       return Center(
         child: Text(
-          'Collecting history…',
+          texts.detailsCollectingHistory,
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: PulseTokens.textTertiary,
               ),

@@ -171,7 +171,7 @@ class EvidenceFacts {
               ('Processor', _percent(data['cpuPercent'])),
               ('Processor temperature', _temperature(data['cpuTempC'])),
               if (data['cpuCurrentMhz'] case final num mhz)
-                ('Processor speed', formatMhz(mhz)),
+                ('Processor speed', formatMhz(englishTexts, mhz)),
             ],
           'memory' => [
               (
@@ -301,7 +301,7 @@ class EvidenceFacts {
             (
               'Running for',
               switch (data['serviceUptimeMs']) {
-                final num ms => formatUptime(ms.toInt()),
+                final num ms => formatUptime(englishTexts, ms.toInt()),
                 _ => '',
               },
             ),
@@ -309,7 +309,10 @@ class EvidenceFacts {
             (
               'Memory',
               switch (data['workingSetBytes']) {
-                final num bytes => formatMemorySize(bytes.toInt()),
+                final num bytes => formatMemorySize(
+                  englishTexts,
+                  bytes.toInt(),
+                ),
                 _ => '',
               },
             ),
@@ -325,27 +328,27 @@ class EvidenceFacts {
   static String _text(Object? value) => value == null ? '' : '$value'.trim();
 
   static String _appName(_Json process) =>
-      AppGroupEngine.displayNameOf(_text(process['name']));
+      AppGroupEngine.displayNameOf(englishTexts, _text(process['name']));
 
   static String _memoryOf(_Json process) =>
       switch (process['workingSetBytes'] ?? process['memoryBytes']) {
-        final num bytes => formatMemorySize(bytes.toInt()),
+        final num bytes => formatMemorySize(englishTexts, bytes.toInt()),
         _ => '',
       };
 
   static String _percent(Object? value) =>
-      value is num ? formatCpuPercent(value.toDouble()) : '';
+      value is num ? formatCpuPercent(englishTexts, value.toDouble()) : '';
 
   static String _temperature(Object? value) =>
-      value is num ? formatTempC(true, value.toDouble()) : '';
+      value is num ? formatTempC(englishTexts, true, value.toDouble()) : '';
 
   static String _rate(Object? value) =>
-      value is num ? formatTransferRate(value.toDouble()) : '';
+      value is num ? formatTransferRate(englishTexts, value.toDouble()) : '';
 
   static String _share(Object? used, Object? total) =>
       used is num && total is num && total > 0
-          ? '${formatMemorySize(used.toInt())} of '
-              '${formatMemorySize(total.toInt())}'
+          ? '${formatMemorySize(englishTexts, used.toInt())} of '
+              '${formatMemorySize(englishTexts, total.toInt())}'
           : '';
 
   static String _when(Object? iso) {

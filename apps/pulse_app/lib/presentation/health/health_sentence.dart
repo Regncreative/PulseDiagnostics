@@ -1,5 +1,7 @@
 import 'package:pulse_protocol/pulse_wire.dart';
 
+import '../../l10n/l10n.dart';
+import '../../l10n/numbers.dart';
 import 'health_view_models.dart';
 import 'resource_usage.dart';
 
@@ -32,13 +34,14 @@ class HealthSentence {
   /// not change with every spike.
   static const int _smoothingSeconds = 10;
 
-  factory HealthSentence.of(HealthViewState view, List<AppUsage> apps) {
+  factory HealthSentence.of(
+    PulseLocalizations texts,
+    HealthViewState view,
+    List<AppUsage> apps,
+  ) {
     final sample = view.sample;
     if (sample == null) {
-      return const HealthSentence(
-        'Reading your PC…',
-        'The first live values are on their way.',
-      );
+      return HealthSentence(texts.healthReadingTitle, texts.healthReadingNote);
     }
 
     final disk = _percent(sample.diskUsedBytes, sample.diskTotalBytes);
@@ -48,16 +51,16 @@ class HealthSentence {
 
     if (disk >= _almostFull) {
       return HealthSentence(
-        'Your disk is almost full.',
-        _diskSpace(sample),
+        texts.healthDiskFull,
+        _diskSpace(texts, sample),
         level: SystemStatusLevel.critical,
         resource: HealthPanelKind.disk,
       );
     }
     if (memory >= _almostFull) {
       return HealthSentence(
-        'Memory is almost full.',
-        topUser(HealthPanelKind.memory, memory, apps),
+        texts.healthMemoryFull,
+        topUser(texts, HealthPanelKind.memory, memory, apps),
         level: SystemStatusLevel.critical,
         resource: HealthPanelKind.memory,
       );
@@ -67,66 +70,66 @@ class HealthSentence {
         : (HealthPanelKind.cpu, cpu);
     if (load >= busyPercent) {
       return HealthSentence(
-        'Your PC is busy.',
-        topUser(busiest, load, apps),
+        texts.healthBusy,
+        topUser(texts, busiest, load, apps),
         resource: busiest,
       );
     }
     if (memory >= busyPercent) {
       return HealthSentence(
-        'Memory is getting full.',
-        topUser(HealthPanelKind.memory, memory, apps),
+        texts.healthMemoryFilling,
+        topUser(texts, HealthPanelKind.memory, memory, apps),
         level: SystemStatusLevel.attention,
         resource: HealthPanelKind.memory,
       );
     }
     if (disk >= _diskLow) {
       return HealthSentence(
-        'Disk space is running low.',
-        _diskSpace(sample),
+        texts.healthDiskLow,
+        _diskSpace(texts, sample),
         level: SystemStatusLevel.attention,
         resource: HealthPanelKind.disk,
       );
     }
     if (load >= workingPercent) {
       return HealthSentence(
-        'Your PC is working.',
-        topUser(busiest, load, apps),
+        texts.healthWorking,
+        topUser(texts, busiest, load, apps),
         resource: busiest,
       );
     }
-    final uptime = formatUptime(sample.uptimeMs);
+    final uptime = formatUptime(texts, sample.uptimeMs);
     return HealthSentence(
-      'Your PC is quiet.',
+      texts.healthQuiet,
       uptime == kUnavailableDash
-          ? 'Nothing is using much of it right now.'
-          : 'Nothing is using much of it right now. On for $uptime.',
+          ? texts.healthQuietNote
+          : texts.healthQuietNoteSince(uptime),
     );
   }
 
   /// Who uses most of [kind]. Says "most" only when that is true.
   static String topUser(
+    PulseLocalizations texts,
     HealthPanelKind kind,
     double percent,
     List<AppUsage> apps,
   ) {
-    final resource = resourceInWords(kind);
-    final inUse = '${percent.toStringAsFixed(0)}% in use';
+    final inUse = texts.asPercent(percent);
     return switch (AppUsage.topUserOf(apps, kind)) {
-      null => '${resource[0].toUpperCase()}${resource.substring(1)} is at '
-          '${percent.toStringAsFixed(0)}%.',
-      (:final name, isMost: true) =>
-        '$name is using most of $resource ($inUse).',
-      (:final name, isMost: false) =>
-        '$name is using more of $resource than any other app ($inUse).',
+      null => texts.healthUsageAt(kind.name, inUse),
+      (:final app, isMost: true) =>
+        texts.healthUsageMost(app.nameIn(texts), kind.name, inUse),
+      (:final app, isMost: false) =>
+        texts.healthUsageMore(app.nameIn(texts), kind.name, inUse),
     };
   }
 
-  static String _diskSpace(HealthSample sample) {
+  static String _diskSpace(PulseLocalizations texts, HealthSample sample) {
     final free = sample.diskTotalBytes - sample.diskUsedBytes;
-    return '${formatBytesBinary(free, fractionDigits: 0)} of '
-        '${formatBytesBinary(sample.diskTotalBytes, fractionDigits: 0)} '
-        'are free.';
+    return texts.healthDiskFree(
+      formatBytesBinary(texts, free, fractionDigits: 0),
+      formatBytesBinary(texts, sample.diskTotalBytes, fractionDigits: 0),
+    );
   }
 
   static double _percent(int used, int total) =>

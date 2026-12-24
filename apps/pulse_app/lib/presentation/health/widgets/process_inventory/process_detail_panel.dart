@@ -3,17 +3,10 @@ import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../../../app/theme/pulse_theme.dart';
 import '../../../../application/process_details_loader.dart';
+import '../../../../l10n/l10n.dart';
 import '../../health_view_models.dart';
 import '../process_app_icon.dart';
 import 'process_display_name.dart';
-
-const String kNotAvailable = 'Not available';
-
-/// Why some of the details below are empty.
-const String kProcessProtectedNote =
-    'Windows protects this process, so Pulse can read only some of its details.';
-const String kProcessReadFailedNote =
-    'Some details could not be read. Close them and select the process again to retry.';
 
 /// Detail sheet for a selected process (lazy enrichment from service).
 class ProcessDetailPanel extends StatelessWidget {
@@ -32,12 +25,13 @@ class ProcessDetailPanel extends StatelessWidget {
   final ProcessDetails? details;
   final ProcessDetailsAccess access;
   final bool loading;
-  final String? error;
+  final LocalText? error;
   final VoidCallback onClose;
   final bool compact;
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final imageName = entry.name.trim().isEmpty ? kUnavailableDash : entry.name;
     final d = details;
     final product = (d?.hasProductName == true &&
@@ -45,21 +39,25 @@ class ProcessDetailPanel extends StatelessWidget {
         ? d!.productName
         : null;
     final labels = ProcessDisplayNames.splitLabels(
+      texts,
       imageName: imageName,
       productName: product,
     );
     final primaryTitle = labels.primary;
     final secondaryTitle = labels.secondary;
     final path = _field(
+      texts,
       available: d?.hasPath == true && (d?.path.isNotEmpty ?? false),
       value: d?.path,
       fallback: entry.path.isNotEmpty ? entry.path : null,
     );
     final publisher = _field(
+      texts,
       available: d?.hasCompany == true && (d?.company.isNotEmpty ?? false),
       value: d?.company,
     );
     final cmdline = _field(
+      texts,
       available:
           d?.hasCommandLine == true && (d?.commandLine.isNotEmpty ?? false),
       value: d?.commandLine,
@@ -69,27 +67,36 @@ class ProcessDetailPanel extends StatelessWidget {
         : (entry.hasCreateTime ? entry.createTimeUnixMs : 0);
     final createLabel = createMs > 0
         ? DateTime.fromMillisecondsSinceEpoch(createMs).toLocal().toString()
-        : kNotAvailable;
+        : texts.processNotAvailable;
     final threads = d?.threadCount ?? entry.threadCount;
     final handles = d?.handleCount ?? entry.handleCount;
-    final parentPid = d?.hasParentPid == true ? '${d!.parentPid}' : kNotAvailable;
+    final parentPid = d?.hasParentPid == true
+        ? '${d!.parentPid}'
+        : texts.processNotAvailable;
     final parentName = _field(
+      texts,
       available: d?.hasParentName == true && (d?.parentName.isNotEmpty ?? false),
       value: d?.parentName,
     );
     final user = _field(
+      texts,
       available: d?.hasUser == true && (d?.user.isNotEmpty ?? false),
       value: d?.user,
     );
     final integrity = _field(
+      texts,
       available: d?.hasIntegrityLevel == true &&
           (d?.integrityLevel.isNotEmpty ?? false),
-      value: d?.integrityLevel,
+      // The language files know the levels without a space.
+      value: d == null
+          ? null
+          : texts.integrityLevel(d.integrityLevel.replaceAll(' ', '')),
     );
     final elevated = d?.hasElevated == true
-        ? (d!.elevated ? 'Yes' : 'No')
-        : kNotAvailable;
+        ? (d!.elevated ? texts.valueYes : texts.valueNo)
+        : texts.processNotAvailable;
     final arch = _field(
+      texts,
       available:
           d?.hasArchitecture == true && (d?.architecture.isNotEmpty ?? false),
       value: d?.architecture,
@@ -97,8 +104,8 @@ class ProcessDetailPanel extends StatelessWidget {
 
     final note = switch (access) {
       ProcessDetailsAccess.open => null,
-      ProcessDetailsAccess.protected => kProcessProtectedNote,
-      ProcessDetailsAccess.failed => kProcessReadFailedNote,
+      ProcessDetailsAccess.protected => texts.processProtected,
+      ProcessDetailsAccess.failed => texts.processReadFailed,
     };
 
     return Container(
@@ -151,7 +158,7 @@ class ProcessDetailPanel extends StatelessWidget {
                 ),
               ),
               IconButton(
-                tooltip: 'Close',
+                tooltip: texts.actionClose,
                 onPressed: onClose,
                 icon: const Icon(Icons.close, size: 18),
               ),
@@ -164,7 +171,7 @@ class ProcessDetailPanel extends StatelessWidget {
           if (error != null) ...[
             const SizedBox(height: 6),
             Text(
-              error!,
+              error!(texts),
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: PulseTokens.error,
                   ),
@@ -185,27 +192,27 @@ class ProcessDetailPanel extends StatelessWidget {
                     ),
                   ),
                 _kv(context, 'PID', '${entry.pid}'),
-                _kv(context, 'Parent PID', parentPid),
-                _kv(context, 'Parent Process', parentName),
+                _kv(context, texts.processParentId, parentPid),
+                _kv(context, texts.processParent, parentName),
                 _kv(
                   context,
-                  'Threads',
-                  threads > 0 ? '$threads' : kNotAvailable,
+                  texts.processThreads,
+                  threads > 0 ? '$threads' : texts.processNotAvailable,
                 ),
                 _kv(
                   context,
-                  'Handles',
-                  handles > 0 ? '$handles' : kNotAvailable,
+                  texts.processHandles,
+                  handles > 0 ? '$handles' : texts.processNotAvailable,
                 ),
-                _kv(context, 'Executable', imageName),
-                _kv(context, 'Executable path', path),
-                _kv(context, 'Publisher', publisher),
-                _kv(context, 'User', user),
-                _kv(context, 'Integrity Level', integrity),
-                _kv(context, 'Elevated', elevated),
-                _kv(context, 'Architecture', arch),
-                _kv(context, 'Start time', createLabel),
-                _kv(context, 'Command line', cmdline),
+                _kv(context, texts.processExecutable, imageName),
+                _kv(context, texts.processExecutablePath, path),
+                _kv(context, texts.processPublisher, publisher),
+                _kv(context, texts.processUser, user),
+                _kv(context, texts.processIntegrity, integrity),
+                _kv(context, texts.processElevated, elevated),
+                _kv(context, texts.detailsArchitecture, arch),
+                _kv(context, texts.processStartTime, createLabel),
+                _kv(context, texts.processCommandLine, cmdline),
               ],
             ),
           ),
@@ -214,7 +221,8 @@ class ProcessDetailPanel extends StatelessWidget {
     );
   }
 
-  static String _field({
+  static String _field(
+    PulseLocalizations texts, {
     required bool available,
     String? value,
     String? fallback,
@@ -225,11 +233,13 @@ class ProcessDetailPanel extends StatelessWidget {
     if (fallback != null && fallback.trim().isNotEmpty) {
       return fallback.trim();
     }
-    return kNotAvailable;
+    return texts.processNotAvailable;
   }
 
   Widget _kv(BuildContext context, String label, String value) {
-    final missing = value == kNotAvailable || value == kUnavailableDash;
+    final texts = context.l10n;
+    final missing =
+        value == texts.processNotAvailable || value == kUnavailableDash;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Column(

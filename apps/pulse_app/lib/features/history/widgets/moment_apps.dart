@@ -14,7 +14,6 @@ import '../../../presentation/health/widgets/resource_chart.dart';
 import '../../../presentation/settings/settings_category.dart';
 import '../../../presentation/utils/pulse_formatters.dart';
 import '../metric_history_view.dart';
-import '../recorded_apps.dart';
 
 /// The apps behind the picked moment and the picked resource (ADR-018 B3).
 /// At *now* it is the last minute PulseService has recorded.
@@ -41,9 +40,9 @@ class MomentApps extends StatelessWidget {
                     DateTime.fromMillisecondsSinceEpoch(time),
                   ),
                 ),
-          detail: maximum.label.isEmpty
-              ? ''
-              : texts.momentFullBar(maximum.label),
+          detail: maximum.isKnown
+              ? texts.momentFullBar(maximum.labelIn(texts))
+              : '',
         ),
         Expanded(
           child: switch (moment.apps) {
@@ -77,8 +76,8 @@ class MomentApps extends StatelessWidget {
       itemCount: users.length,
       itemBuilder: (context, i) => _AppRow(
         app: users[i],
-        name: recordedAppName(texts, users[i]),
-        value: formatResource(kind, users[i].shares[kind]!),
+        name: users[i].nameIn(texts),
+        value: formatResource(texts, kind, users[i].shares[kind]!),
         share: users[i].shares[kind]! / maximum.value,
         color: resourceColor(kind),
       ),

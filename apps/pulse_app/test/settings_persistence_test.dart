@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:pulse/app/theme/pulse_theme.dart';
 import 'package:pulse/application/settings_controller.dart';
+import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/logging/app_logger.dart';
 import 'package:pulse/presentation/health/health_view_models.dart';
 import 'package:pulse/presentation/utils/pulse_formatters.dart';
@@ -255,14 +256,14 @@ void main() {
 
   test('PulseFormatters drive byte and temperature labels', () {
     PulseFormatters.binaryUnits = true;
-    expect(formatBytesBinary(2048, fractionDigits: 0), '2 KiB');
+    expect(formatBytesBinary(englishTexts, 2048, fractionDigits: 0), '2 KiB');
     PulseFormatters.binaryUnits = false;
-    expect(formatBytesBinary(2000, fractionDigits: 0), '2 KB');
+    expect(formatBytesBinary(englishTexts, 2000, fractionDigits: 0), '2 KB');
 
     PulseFormatters.temperatureCelsius = true;
-    expect(formatTempC(true, 40), '40 °C');
+    expect(formatTempC(englishTexts, true, 40), '40 °C');
     PulseFormatters.temperatureCelsius = false;
-    expect(formatTempC(true, 40), '104 °F');
+    expect(formatTempC(englishTexts, true, 40), '104 °F');
 
     PulseFormatters.binaryUnits = true;
     PulseFormatters.temperatureCelsius = true;

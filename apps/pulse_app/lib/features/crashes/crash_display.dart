@@ -147,7 +147,7 @@ class CrashWords {
   static String _appName(PulseLocalizations texts, String executable) =>
       executable.isEmpty
           ? texts.crashUnknownApp
-          : AppGroupEngine.displayNameOf(executable);
+          : AppGroupEngine.displayNameOf(texts, executable);
 
   /// What it happened to, for example `Discord` or `Windows`.
   final String name;

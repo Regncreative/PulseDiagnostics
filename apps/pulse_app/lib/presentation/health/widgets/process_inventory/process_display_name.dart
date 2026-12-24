@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../../l10n/l10n.dart';
 import '../../../../platform/file_version_strings.dart';
 
 /// Resolves a Task Manager–style friendly process title.
@@ -13,8 +14,8 @@ class ProcessDisplayNames {
   static final Map<String, Future<String?>> _inflight = {};
 
   /// Synchronous best-effort label (heuristics only).
-  static String friendlySync(String imageName) {
-    final heuristic = _heuristicFriendly(imageName);
+  static String friendlySync(PulseLocalizations texts, String imageName) {
+    final heuristic = _heuristicFriendly(texts, imageName);
     if (heuristic != null) return heuristic;
     final trimmed = imageName.trim();
     if (trimmed.isEmpty) return '—';
@@ -22,7 +23,8 @@ class ProcessDisplayNames {
   }
 
   /// Primary label + optional secondary executable name for list rows.
-  static ({String primary, String? secondary}) splitLabels({
+  static ({String primary, String? secondary}) splitLabels(
+    PulseLocalizations texts, {
     required String imageName,
     String? productName,
   }) {
@@ -33,7 +35,7 @@ class ProcessDisplayNames {
           exe.isNotEmpty && !_sameIgnoreCase(product, exe) ? exe : null;
       return (primary: product, secondary: secondary);
     }
-    final heuristic = _heuristicFriendly(exe);
+    final heuristic = _heuristicFriendly(texts, exe);
     if (heuristic != null) {
       final secondary =
           exe.isNotEmpty && !_sameIgnoreCase(heuristic, exe) ? exe : null;
@@ -60,48 +62,60 @@ class ProcessDisplayNames {
     return future;
   }
 
-  static String? _heuristicFriendly(String imageName) {
-    final base = _baseName(imageName).toLowerCase();
-    if (base.isEmpty) return null;
-    const map = <String, String>{
-      'explorer.exe': 'Windows Explorer',
-      'chrome.exe': 'Google Chrome',
-      'msedge.exe': 'Microsoft Edge',
-      'firefox.exe': 'Mozilla Firefox',
-      'discord.exe': 'Discord',
-      'cursor.exe': 'Cursor',
-      'code.exe': 'Visual Studio Code',
-      'devenv.exe': 'Visual Studio',
-      'slack.exe': 'Slack',
-      'spotify.exe': 'Spotify',
-      'teams.exe': 'Microsoft Teams',
-      'ms-teams.exe': 'Microsoft Teams',
-      'system': 'System',
-      'registry': 'Registry',
-      'memory compression': 'Memory Compression',
-      'secure system': 'Secure System',
-      'csrss.exe': 'Client Server Runtime Process',
-      'smss.exe': 'Windows Session Manager',
-      'wininit.exe': 'Windows Start-Up Application',
-      'services.exe': 'Service Control Manager',
-      'lsass.exe': 'Local Security Authority Process',
-      'winlogon.exe': 'Windows Logon Application',
-      'svchost.exe': 'Service Host',
-      'dwm.exe': 'Desktop Window Manager',
-      'taskhostw.exe': 'Windows Task Host',
-      'conhost.exe': 'Console Window Host',
-      'fontdrvhost.exe': 'Usermode Font Driver Host',
-      'sihost.exe': 'Shell Infrastructure Host',
-      'runtimebroker.exe': 'Runtime Broker',
-      'searchhost.exe': 'Windows Search',
-      'startmenuexperiencehost.exe': 'Start',
-      'shellexperiencehost.exe': 'Windows Shell Experience Host',
-      'applicationframehost.exe': 'Application Frame Host',
-      'systemsettings.exe': 'Settings',
-      'taskmgr.exe': 'Task Manager',
-    };
-    return map[base];
-  }
+  /// What Windows calls one of its own programs. [fileName] is its file name
+  /// or path; null for every other program.
+  static String? windowsProgram(PulseLocalizations texts, String fileName) =>
+      switch (_baseName(fileName).toLowerCase()) {
+        'explorer.exe' => texts.programExplorer,
+        'system' => texts.programSystem,
+        'registry' => texts.programRegistry,
+        // Not translated: as Windows calls it
+        'memory compression' => texts.programMemoryCompression,
+        // Not translated: as Windows calls it
+        'secure system' => texts.programSecureSystem,
+        'csrss.exe' => texts.programClientServerRuntime,
+        'smss.exe' => texts.programSessionManager,
+        'wininit.exe' => texts.programStartUp,
+        'services.exe' => texts.programServiceControl,
+        'lsass.exe' => texts.programLocalSecurity,
+        'winlogon.exe' => texts.programLogon,
+        'svchost.exe' => texts.programServiceHost,
+        'dwm.exe' => texts.programDesktopWindows,
+        'taskhostw.exe' => texts.programTaskHost,
+        'conhost.exe' => texts.programConsoleHost,
+        'fontdrvhost.exe' => texts.programFontDriver,
+        'sihost.exe' => texts.programShellInfrastructure,
+        'runtimebroker.exe' => texts.programRuntimeBroker,
+        'searchhost.exe' => texts.programSearch,
+        'startmenuexperiencehost.exe' => texts.programStart,
+        'shellexperiencehost.exe' => texts.programShellExperience,
+        'applicationframehost.exe' => texts.programApplicationFrame,
+        'systemsettings.exe' => texts.programSettings,
+        'taskmgr.exe' => texts.programTaskManager,
+        _ => null,
+      };
+
+  static String? _heuristicFriendly(
+    PulseLocalizations texts,
+    String imageName,
+  ) =>
+      windowsProgram(texts, imageName) ??
+      _products[_baseName(imageName).toLowerCase()];
+
+  // Not translated: names of products
+  static const _products = {
+    'chrome.exe': 'Google Chrome',
+    'msedge.exe': 'Microsoft Edge',
+    'firefox.exe': 'Mozilla Firefox',
+    'discord.exe': 'Discord',
+    'cursor.exe': 'Cursor',
+    'code.exe': 'Visual Studio Code',
+    'devenv.exe': 'Visual Studio',
+    'slack.exe': 'Slack',
+    'spotify.exe': 'Spotify',
+    'teams.exe': 'Microsoft Teams',
+    'ms-teams.exe': 'Microsoft Teams',
+  };
 
   static String _baseName(String pathOrName) {
     final t = pathOrName.trim();

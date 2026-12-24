@@ -411,14 +411,14 @@ class BackgroundModeController extends ChangeNotifier
         ? sample.memoryUsedBytes * 100.0 / sample.memoryTotalBytes
         : null;
     final cpuPct = sample.hasCpuPercent ? sample.cpuPercent : null;
-    final status = deriveSystemStatus(sample);
     // Avoid duplicate toasts: CPU/memory have dedicated kinds; systemHealth
     // covers other critical posture (e.g. disk ≥95%) from the same sample.
     final cpuCritical =
         cpuPct != null && cpuPct >= _alerts.thresholds.criticalPercent;
     final memCritical =
         memPct != null && memPct >= _alerts.thresholds.criticalPercent;
-    final systemHealthCritical = status.level == SystemStatusLevel.critical &&
+    final systemHealthCritical = 
+        deriveSystemStatus(sample) == SystemStatusLevel.critical &&
         !cpuCritical &&
         !memCritical;
 

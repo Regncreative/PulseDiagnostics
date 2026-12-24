@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../l10n/l10n.dart';
 import '../health_view_models.dart';
 import '../resource_usage.dart';
 import 'resource_chart.dart';
@@ -18,12 +19,6 @@ class LiveRows extends StatelessWidget {
     required this.onOpenApp,
   });
 
-  static const List<RowTick> _ticks = [
-    RowTick(0, '${ResourceReading.historySeconds} seconds ago'),
-    RowTick(0.5, '${ResourceReading.historySeconds ~/ 2} seconds ago'),
-    RowTick(1, 'Now', isMarked: true),
-  ];
-
   /// Keeps a full load clear of the line above, as in the charts of a past
   /// moment.
   static const double _chartTop = 14;
@@ -38,19 +33,26 @@ class LiveRows extends StatelessWidget {
   final ValueChanged<RunningApp> onOpenApp;
 
   @override
-  Widget build(BuildContext context) => ResourceRows(
-        readings: readings,
-        ticks: _ticks,
-        chart: (reading, isOpen) => Padding(
-          padding: const EdgeInsets.only(top: _chartTop),
-          child: ResourceChart(reading: reading),
-        ),
-        apps: apps,
-        waitingNote: 'Waiting for the list of apps…',
-        nobodyNote: 'No app is using it right now.',
-        open: open,
-        onOpen: onOpen,
-        onOpenDetails: onOpenDetails,
-        onOpenApp: (app) => onOpenApp(app as RunningApp),
-      );
+  Widget build(BuildContext context) {
+    final texts = context.l10n;
+    return ResourceRows(
+      readings: readings,
+      ticks: [
+        RowTick(0, texts.secondsAgo(ResourceReading.historySeconds)),
+        RowTick(0.5, texts.secondsAgo(ResourceReading.historySeconds ~/ 2)),
+        RowTick(1, texts.chartNow, isMarked: true),
+      ],
+      chart: (reading, isOpen) => Padding(
+        padding: const EdgeInsets.only(top: _chartTop),
+        child: ResourceChart(reading: reading),
+      ),
+      apps: apps,
+      waitingNote: texts.appsWaiting,
+      nobodyNote: texts.appsNobody,
+      open: open,
+      onOpen: onOpen,
+      onOpenDetails: onOpenDetails,
+      onOpenApp: (app) => onOpenApp(app as RunningApp),
+    );
+  }
 }

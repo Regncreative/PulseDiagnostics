@@ -37,7 +37,7 @@ class ResourceChips extends StatelessWidget {
             color: resourceColor(kind),
             label: kind.titleIn(texts),
             selected: kind == selected,
-            value: showValues ? _value(kind) : '',
+            value: showValues ? _value(texts, kind) : '',
             detail: showValues ? _maximum(texts, kind) : '',
             onPressed: () => onSelected(kind),
           ),
@@ -45,9 +45,13 @@ class ResourceChips extends StatelessWidget {
     );
   }
 
-  String _value(HealthPanelKind kind) {
+  String _value(PulseLocalizations texts, HealthPanelKind kind) {
     final value = point?.average(kind);
-    return value == null ? kUnavailableDash : formatResource(kind, value);
+    return value == null ? kUnavailableDash : formatResource(
+      texts,
+      kind,
+      value,
+    );
   }
 
   /// What the value is measured against; percentages speak for themselves.
@@ -57,7 +61,7 @@ class ResourceChips extends StatelessWidget {
         kind == HealthPanelKind.gpu) {
       return '';
     }
-    final maximum = historyMaximum(kind, history).label;
-    return maximum.isEmpty ? '' : texts.valueOf(maximum);
+    final maximum = historyMaximum(kind, history);
+    return maximum.isKnown ? texts.valueOf(maximum.labelIn(texts)) : '';
   }
 }

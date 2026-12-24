@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse/application/process_details_loader.dart';
+import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/presentation/health/widgets/process_inventory/process_detail_panel.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
@@ -20,17 +21,17 @@ Widget _panel(ProcessDetailsAccess access) => MaterialApp(
 void main() {
   testWidgets('says why details of a process are empty', (tester) async {
     await tester.pumpWidget(_panel(ProcessDetailsAccess.protected));
-    expect(find.text(kProcessProtectedNote), findsOneWidget);
+    expect(find.text(englishTexts.processProtected), findsOneWidget);
 
     // A failed read is not blamed on Windows.
     await tester.pumpWidget(_panel(ProcessDetailsAccess.failed));
-    expect(find.text(kProcessProtectedNote), findsNothing);
-    expect(find.text(kProcessReadFailedNote), findsOneWidget);
+    expect(find.text(englishTexts.processProtected), findsNothing);
+    expect(find.text(englishTexts.processReadFailed), findsOneWidget);
   });
 
   testWidgets('says nothing when the process could be read', (tester) async {
     await tester.pumpWidget(_panel(ProcessDetailsAccess.open));
-    expect(find.text(kProcessProtectedNote), findsNothing);
-    expect(find.text(kProcessReadFailedNote), findsNothing);
+    expect(find.text(englishTexts.processProtected), findsNothing);
+    expect(find.text(englishTexts.processReadFailed), findsNothing);
   });
 }

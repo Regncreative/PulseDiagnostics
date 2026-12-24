@@ -303,6 +303,7 @@ String? _integrityLevel(Pointer<Void> sid) {
 
 /// Name of a mandatory integrity level (SECURITY_MANDATORY_*_RID), as
 /// PulseService names it.
+// Not translated: the page has a text for each
 String integrityLevelName(int level) => switch (level) {
       >= 0x5000 => 'Protected',
       >= 0x4000 => 'System',

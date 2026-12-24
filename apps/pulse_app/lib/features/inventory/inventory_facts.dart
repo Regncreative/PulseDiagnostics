@@ -1,5 +1,6 @@
 import 'package:pulse_protocol/pulse_wire.dart';
 
+import '../../l10n/l10n.dart';
 import '../../presentation/health/health_view_models.dart'
     show formatBytesBinary;
 import 'inventory_words.dart';
@@ -30,7 +31,7 @@ InventoryFacts softwareFacts(InventorySoftwareEntry e) => _known([
       ('Made by', e.publisher),
       ('Installed', installDateText(e.installDate)),
       ('Folder', e.installLocation),
-      if (e.hasEstimatedSize) ('Size', formatBytesBinary(e.estimatedSizeBytes)),
+      if (e.hasEstimatedSize) ('Size', formatBytesBinary(englishTexts, e.estimatedSizeBytes)),
       ('Built for', architectureWords(e.architecture)),
       if (e.systemComponent) ('Hidden in Windows Settings', 'Yes'),
       ('Name in the registry', e.id),
@@ -133,7 +134,7 @@ InventoryFacts biosFacts(InventoryBiosEntry e) => _known([
       if (e.hasMajorRelease && e.hasMinorRelease)
         ('Release number', '${e.majorRelease}.${e.minorRelease}'),
       if (e.hasRomSizeBytes)
-        ('Memory chip', formatBytesBinary(e.romSizeBytes, fractionDigits: 0)),
+        ('Memory chip', formatBytesBinary(englishTexts, e.romSizeBytes, fractionDigits: 0)),
       if (e.hasUefiCapable) ('UEFI', _yesNo(e.uefiCapable)),
     ]);
 
@@ -146,11 +147,11 @@ InventoryFacts cpuFacts(InventoryCpuEntry e) => _known([
       if (e.hasSockets) ('Sockets', '${e.sockets}'),
       if (e.hasNumaNodes) ('NUMA nodes', '${e.numaNodes}'),
       if (e.hasL1CacheBytes)
-        ('L1 cache', formatBytesBinary(e.l1CacheBytes, fractionDigits: 0)),
+        ('L1 cache', formatBytesBinary(englishTexts, e.l1CacheBytes, fractionDigits: 0)),
       if (e.hasL2CacheBytes)
-        ('L2 cache', formatBytesBinary(e.l2CacheBytes, fractionDigits: 0)),
+        ('L2 cache', formatBytesBinary(englishTexts, e.l2CacheBytes, fractionDigits: 0)),
       if (e.hasL3CacheBytes)
-        ('L3 cache', formatBytesBinary(e.l3CacheBytes, fractionDigits: 0)),
+        ('L3 cache', formatBytesBinary(englishTexts, e.l3CacheBytes, fractionDigits: 0)),
       ('Architecture', e.architecture),
       ('Instruction sets', e.instructionSet),
       if (e.hasSmtEnabled)
@@ -185,7 +186,7 @@ InventoryFacts storageFacts(InventoryStorageEntry e) => _known([
       ('Kind', driveKind(e)),
       if (e.hasSizeBytes)
         // The size on the box, and the one Windows shows.
-        ('Size', '${driveSize(e.sizeBytes)}, ${formatBytesBinary(e.sizeBytes)}'),
+        ('Size', '${driveSize(e.sizeBytes)}, ${formatBytesBinary(englishTexts, e.sizeBytes)}'),
       ('Connected by', e.busType),
       ('Partition table', e.partitionStyle),
       if (e.hasSectorSizeBytes) ('Sector size', '${e.sectorSizeBytes} B'),

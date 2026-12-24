@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:pulse/application/health_navigation.dart';
 import 'package:pulse/application/moment_controller.dart';
 import 'package:pulse/application/service_lifecycle_controller.dart';
 import 'package:pulse/application/settings_controller.dart';
@@ -13,6 +14,7 @@ import 'package:pulse/ipc/pulse_ipc_client.dart';
 import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/platform/pulse_service_scm.dart';
 import 'package:pulse/presentation/components/pulse_top_bar.dart';
+import 'package:pulse/presentation/health/health_view_models.dart';
 import 'package:pulse/presentation/history/history_day_row.dart';
 import 'package:pulse/presentation/settings/settings_category.dart';
 import 'package:pulse_protocol/pulse_constants.dart';
@@ -22,22 +24,25 @@ import 'support/app_fonts.dart';
 
 /// Names, units, and words that Turkish writes like English.
 final _names = RegExp(
-  r'\b(?:Pulse Diagnostics|PulseService|Windows|English|Türkçe|Disk|Normal|CPU|GPU|PID|'
+  r'\b(?:\w+\.exe|Pulse Diagnostics|PulseService|Windows|English|Türkçe|'
+  'Disk|Model|Normal|CPU|GPU|PID|'
+  // Hardware and networks
+  'DHCP|DNS|DirectX|IPv4|IPv6|MTU|Resizable BAR|SMART|SMT|TRIM|VRAM|WDDM|'
   // Units
-  'MiB|GB|MB/s|Mbps|'
-  // Apps of the sample data
-  'Discord|Google Chrome|MsMpEng|OneDrive|Photoshop|Spotify|'
-  r'Visual Studio Code|blender|explorer\.exe)\b',
+  'MiB|GiB|TiB|MB|GB|MHz|'
+  // The sample PC
+  r'AMD Ryzen 7 7700X 8-Core Processor|NVIDIA(?: GeForce RTX 4070)?|Ethernet|'
+  r'Intel(?:\(R\) Ethernet Controller I225-V)?|Games|'
+  // Its apps; Windows has no Turkish name for the last one
+  r'Discord|Google Chrome|MsMpEng|Notepad|OneDrive|Photoshop|SearchIndexer|'
+  r'Spotify|Visual Studio Code|blender|steam|'
+  r'Local Security Authority Process)(?!\w)',
 );
 
 /// Texts of the pages below that come from parts of the app that are still
 /// English. Whoever translates one takes it out of here.
 const _notTranslatedYet = {
   'Ollama answers and has 1 model.',
-  // Apps of Windows, which have a Turkish name there
-  'Desktop Window Manager',
-  'Task Manager',
-  'Windows Explorer',
 };
 
 /// Words that only an English text has.
@@ -52,7 +57,11 @@ bool _hasWords(String text) =>
 typedef _ShownText = ({String page, String text});
 
 /// Fewer texts than this mean that the pages did not open.
-const _leastTexts = 200;
+const _leastTexts = 400;
+
+/// Seconds of live values System Health gets.
+const _healthSeconds = 5;
+const double _tallWindow = 4000;
 
 /// Every text on screen or read aloud, with the page it is on. Texts drawn
 /// on a chart are not among them.
@@ -135,6 +144,32 @@ Future<Set<_ShownText>> _textsOfPages(
   await openPage(tester, texts.pageHistory);
   collect('History');
   await press(find.byType(HistoryDayRow).first, 'History, a day');
+
+  await openPage(tester, texts.pageHealth);
+  for (var second = 0; second < _healthSeconds; second++) {
+    ipc.emitHealth(second);
+    await tester.pump();
+  }
+  await settle(tester, seconds: 1);
+  collect('System Health');
+  controller<MomentController>().goToPreviousProblem();
+  await settle(tester, seconds: 1);
+  collect('System Health, a past moment');
+  controller<MomentController>().backToNow();
+  await settle(tester);
+  // The details are long lists; a tall window builds all of them.
+  final size = tester.view.physicalSize;
+  tester.view.physicalSize = Size(size.width, _tallWindow);
+  for (final kind in HealthPanelKind.values) {
+    controller<HealthNavigation>().openPanel(kind);
+    await settle(tester, seconds: 1);
+    collect('System Health, details of ${kind.name}');
+  }
+  controller<HealthNavigation>().clearPanel();
+  await press(find.text(texts.healthAllApps), 'System Health, all apps');
+  await press(find.text('OneDrive.exe').first, 'System Health, a process');
+  tester.view.physicalSize = size;
+  await settle(tester);
 
   await openPage(tester, texts.pageCrashes);
   collect('Crashes');

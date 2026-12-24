@@ -5,8 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../app/theme/pulse_theme.dart';
+import '../../l10n/l10n.dart';
+import '../../l10n/numbers.dart';
 import 'health_view_models.dart';
 import 'widgets/process_inventory/app_group_engine.dart';
+import 'widgets/process_inventory/process_display_name.dart';
 
 /// The five resources with a chart, in the order they appear everywhere.
 const List<HealthPanelKind> kChartedResources = [
@@ -34,57 +37,71 @@ Color resourceColor(HealthPanelKind kind) => switch (kind) {
     };
 
 /// Writes a value of a chart or of an app with its unit.
-String formatResource(HealthPanelKind kind, double value) => switch (kind) {
-      HealthPanelKind.memory => formatMemorySize(value.round()),
-      HealthPanelKind.disk => formatDiskRate(value),
-      HealthPanelKind.network => formatThroughputBps(value),
-      _ => formatCpuPercent(value),
+String formatResource(
+  PulseLocalizations texts,
+  HealthPanelKind kind,
+  double value,
+) =>
+    switch (kind) {
+      HealthPanelKind.memory => formatMemorySize(texts, value.round()),
+      HealthPanelKind.disk => formatDiskRate(texts, value),
+      HealthPanelKind.network => formatThroughputBps(texts, value),
+      _ => formatCpuPercent(texts, value),
     };
 
-/// The resource in a sentence, for example `the graphics card`.
-String resourceInWords(HealthPanelKind kind) => switch (kind) {
-      HealthPanelKind.cpu => 'the processor',
-      HealthPanelKind.memory => 'the memory',
-      HealthPanelKind.disk => 'the disk',
-      HealthPanelKind.network => 'the network',
-      HealthPanelKind.gpu => 'the graphics card',
-      HealthPanelKind.hardware => 'the hardware',
-    };
+/// The units of the charts.
+enum ChartUnit {
+  percent,
+  gigabytes,
+  megabytesPerSecond,
+  gigabytesPerSecond,
+  megabitsPerSecond,
+  gigabitsPerSecond;
+
+  /// How the unit is written behind a number.
+  String nameIn(PulseLocalizations texts) => switch (this) {
+        ChartUnit.percent => '%',
+        ChartUnit.gigabytes => 'GB',
+        ChartUnit.megabytesPerSecond => texts.bytesPerSecond('MB'),
+        ChartUnit.gigabytesPerSecond => texts.bytesPerSecond('GB'),
+        ChartUnit.megabitsPerSecond => texts.bitsPerSecond('M'),
+        ChartUnit.gigabitsPerSecond => texts.bitsPerSecond('G'),
+      };
+}
 
 /// The value at the top edge of a chart, always written beside it.
 class ChartMaximum {
-  const ChartMaximum(this.value, this.label);
+  const ChartMaximum(this.value, this.amount, this.unit);
 
-  static const percent = ChartMaximum(100, '100%');
+  static const percent = ChartMaximum(100, 100, ChartUnit.percent);
 
   /// Disk and network have no natural maximum that keeps everyday use visible,
   /// so their charts use the lowest of these steps that covers the highest
   /// value of the last minutes ([HealthViewState.historyLimit]).
   static const List<ChartMaximum> _diskSteps = [
-    ChartMaximum(10 * _bytesPerMegabyte, '10 MB/s'),
-    ChartMaximum(50 * _bytesPerMegabyte, '50 MB/s'),
-    ChartMaximum(200 * _bytesPerMegabyte, '200 MB/s'),
-    ChartMaximum(500 * _bytesPerMegabyte, '500 MB/s'),
-    ChartMaximum(1 * _bytesPerGigabyte, '1 GB/s'),
-    ChartMaximum(2 * _bytesPerGigabyte, '2 GB/s'),
-    ChartMaximum(5 * _bytesPerGigabyte, '5 GB/s'),
-    ChartMaximum(10 * _bytesPerGigabyte, '10 GB/s'),
+    ChartMaximum(10 * _bytesPerMegabyte, 10, ChartUnit.megabytesPerSecond),
+    ChartMaximum(50 * _bytesPerMegabyte, 50, ChartUnit.megabytesPerSecond),
+    ChartMaximum(200 * _bytesPerMegabyte, 200, ChartUnit.megabytesPerSecond),
+    ChartMaximum(500 * _bytesPerMegabyte, 500, ChartUnit.megabytesPerSecond),
+    ChartMaximum(1 * _bytesPerGigabyte, 1, ChartUnit.gigabytesPerSecond),
+    ChartMaximum(2 * _bytesPerGigabyte, 2, ChartUnit.gigabytesPerSecond),
+    ChartMaximum(5 * _bytesPerGigabyte, 5, ChartUnit.gigabytesPerSecond),
+    ChartMaximum(10 * _bytesPerGigabyte, 10, ChartUnit.gigabytesPerSecond),
   ];
 
   static const List<ChartMaximum> _networkSteps = [
-    ChartMaximum(10 * _bytesPerMegabit, '10 Mbps'),
-    ChartMaximum(100 * _bytesPerMegabit, '100 Mbps'),
-    ChartMaximum(1000 * _bytesPerMegabit, '1 Gbps'),
-    ChartMaximum(2500 * _bytesPerMegabit, '2.5 Gbps'),
-    ChartMaximum(10000 * _bytesPerMegabit, '10 Gbps'),
+    ChartMaximum(10 * _bytesPerMegabit, 10, ChartUnit.megabitsPerSecond),
+    ChartMaximum(100 * _bytesPerMegabit, 100, ChartUnit.megabitsPerSecond),
+    ChartMaximum(1000 * _bytesPerMegabit, 1, ChartUnit.gigabitsPerSecond),
+    ChartMaximum(2500 * _bytesPerMegabit, 2.5, ChartUnit.gigabitsPerSecond),
+    ChartMaximum(10000 * _bytesPerMegabit, 10, ChartUnit.gigabitsPerSecond),
   ];
 
   /// Installed memory; without it a chart cannot say what is much.
   factory ChartMaximum.memory(double installed) => ChartMaximum(
         math.max(installed, 1),
-        installed > 0
-            ? '${(installed / _bytesPerGigabyte).toStringAsFixed(0)} GB'
-            : '',
+        (installed / _bytesPerGigabyte).roundToDouble(),
+        ChartUnit.gigabytes,
       );
 
   static ChartMaximum disk(double highest) => _step(_diskSteps, highest);
@@ -94,14 +111,31 @@ class ChartMaximum {
   static ChartMaximum _step(List<ChartMaximum> steps, double highest) =>
       steps.firstWhere((s) => s.value >= highest, orElse: () => steps.last);
 
+  /// In the unit of the values the chart shows.
   final double value;
-  final String label;
+
+  /// [value] in [unit]; 0 when it is not known.
+  final double amount;
+  final ChartUnit unit;
+
+  bool get isKnown => amount > 0;
+
+  /// For example `32 GB`; empty when it is not known.
+  String labelIn(PulseLocalizations texts) => switch (unit) {
+        _ when !isKnown => '',
+        ChartUnit.percent => texts.asPercent(amount),
+        _ => '${amountIn(texts)} ${unit.nameIn(texts)}',
+      };
+
+  String amountIn(PulseLocalizations texts) =>
+      texts.decimal(amount, amount == amount.roundToDouble() ? 0 : 1);
 }
 
 /// What System Health shows for a resource: its value now with the last
 /// seconds, or the value of a recorded minute.
 class ResourceReading {
-  const ResourceReading({
+  const ResourceReading._({
+    required this.texts,
     required this.kind,
     required this.number,
     required this.unit,
@@ -112,46 +146,56 @@ class ResourceReading {
 
   /// A minute PulseService recorded. [value] is null when it did not, or when
   /// Windows reported none.
-  factory ResourceReading.recorded({
+  factory ResourceReading.recorded(
+    PulseLocalizations texts, {
     required HealthPanelKind kind,
     required double? value,
     required double? highest,
     required ChartMaximum maximum,
   }) {
-    final (number, unit) = value == null
-        ? (kUnavailableDash, '')
-        : switch (kind) {
-            HealthPanelKind.memory => (
-                (value / _bytesPerGigabyte).toStringAsFixed(1),
-                'GB',
-              ),
-            HealthPanelKind.disk => (_short(value / _bytesPerMegabyte), 'MB/s'),
-            HealthPanelKind.network => (
-                _short(value / _bytesPerMegabit),
-                'Mbps',
-              ),
-            _ => (_whole(value), '%'),
-          };
-    return ResourceReading(
+    final (number, unit) = switch (kind) {
+      _ when value == null => (kUnavailableDash, null),
+      HealthPanelKind.memory => (
+          texts.decimal(value / _bytesPerGigabyte, 1),
+          ChartUnit.gigabytes,
+        ),
+      HealthPanelKind.disk => (
+          _short(texts, value / _bytesPerMegabyte),
+          ChartUnit.megabytesPerSecond,
+        ),
+      HealthPanelKind.network => (
+          _short(texts, value / _bytesPerMegabit),
+          ChartUnit.megabitsPerSecond,
+        ),
+      _ => (texts.decimal(value), ChartUnit.percent),
+    };
+    return ResourceReading._(
+      texts: texts,
       kind: kind,
       number: number,
       unit: unit,
       detail: switch (kind) {
         _ when value == null => '',
-        HealthPanelKind.memory => maximum.label.isEmpty
+        HealthPanelKind.memory => maximum.isKnown
+            ? texts.valueInUse(texts.asPercent(value * 100 / maximum.value))
+            : '',
+        _ => highest == null
             ? ''
-            : '${_whole(value * 100 / maximum.value)}% in use',
-        _ => highest == null ? '' : 'Highest ${formatResource(kind, highest)}',
+            : texts.valueHighest(formatResource(texts, kind, highest)),
       },
       maximum: maximum,
     );
   }
 
+  /// The language of what the reading says.
+  final PulseLocalizations texts;
   final HealthPanelKind kind;
 
   /// Current value without its unit, or a dash when Windows reports none.
   final String number;
-  final String unit;
+
+  /// Null when Windows reports no value.
+  final ChartUnit? unit;
 
   /// One short addition, for example the clock speed.
   final String detail;
@@ -161,17 +205,32 @@ class ResourceReading {
   final List<double> history;
   final ChartMaximum maximum;
 
-  /// What [number] is measured against, such as `GB of 32`.
+  /// What stands before [number]: some languages write the percent sign there.
+  String get sign =>
+      unit == ChartUnit.percent && texts.startsWithPercentSign ? '%' : '';
+
+  /// What stands behind [number]: its unit and what it is measured against,
+  /// such as `GB of 32`.
   String get unitAndMaximum {
-    // A percentage says that by itself.
-    final speaksForItself =
-        kind == HealthPanelKind.cpu || kind == HealthPanelKind.gpu;
-    if (unit.isEmpty || speaksForItself || maximum.label.isEmpty) return unit;
-    return '$unit of ${maximum.label.replaceFirst(' $unit', '')}';
+    final unit = this.unit;
+    if (unit == null || sign.isNotEmpty) return '';
+    final name = unit.nameIn(texts);
+    // A percentage says by itself what it is measured against.
+    if (unit == ChartUnit.percent || !maximum.isKnown) return name;
+    return maximum.unit == unit
+        ? texts.unitOfMaximum(name, maximum.amountIn(texts))
+        : texts.unitOfOtherMaximum(name, maximum.labelIn(texts));
   }
 
+  /// [number] with its unit, without what it is measured against.
+  String get value => switch (unit) {
+        null => number,
+        ChartUnit.percent => texts.percentValue(number),
+        final unit => '$number ${unit.nameIn(texts)}',
+      };
+
   /// Writes a value of [history] or of an app with its unit.
-  String format(double value) => formatResource(kind, value);
+  String format(double value) => formatResource(texts, kind, value);
 
   static const int historySeconds = 60;
 
@@ -179,6 +238,7 @@ class ResourceReading {
   /// highest recorded values, so that a chart keeps its scale when a past
   /// moment is picked.
   static List<ResourceReading> all(
+    PulseLocalizations texts,
     HealthViewState view, {
     double highestDisk = 0,
     double highestNetwork = 0,
@@ -186,6 +246,7 @@ class ResourceReading {
       [
         for (final kind in kChartedResources)
           ResourceReading.of(
+            texts,
             kind,
             view,
             recordedHighest: switch (kind) {
@@ -197,6 +258,7 @@ class ResourceReading {
       ];
 
   factory ResourceReading.of(
+    PulseLocalizations texts,
     HealthPanelKind kind,
     HealthViewState view, {
     double recordedHighest = 0,
@@ -206,15 +268,16 @@ class ResourceReading {
       required bool available,
       required double value,
       required String Function(double) number,
-      required String unit,
+      required ChartUnit unit,
       required String detail,
       required List<double> history,
       required ChartMaximum maximum,
     }) =>
-        ResourceReading(
+        ResourceReading._(
+          texts: texts,
           kind: kind,
           number: available ? number(value) : kUnavailableDash,
-          unit: available ? unit : '',
+          unit: available ? unit : null,
           detail: available ? detail : '',
           history: available
               ? recentHistory(history, max: historySeconds)
@@ -227,10 +290,10 @@ class ResourceReading {
         return reading(
           available: s != null && s.hasCpuPercent,
           value: s?.cpuPercent ?? 0,
-          number: _whole,
-          unit: '%',
+          number: texts.decimal,
+          unit: ChartUnit.percent,
           detail: s != null && s.hasCpuCurrentMhz
-              ? formatMhz(s.cpuCurrentMhz)
+              ? formatMhz(texts, s.cpuCurrentMhz)
               : '',
           history: view.cpuHistory,
           maximum: ChartMaximum.percent,
@@ -239,10 +302,10 @@ class ResourceReading {
         return reading(
           available: s != null && s.hasGpuPercent,
           value: s?.gpuPercent ?? 0,
-          number: _whole,
-          unit: '%',
+          number: texts.decimal,
+          unit: ChartUnit.percent,
           detail: s != null && s.hasGpuTempC
-              ? formatTempC(true, s.gpuTempC)
+              ? formatTempC(texts, true, s.gpuTempC)
               : '',
           history: view.gpuHistory,
           maximum: ChartMaximum.percent,
@@ -253,9 +316,11 @@ class ResourceReading {
         return reading(
           available: total > 0,
           value: used / _bytesPerGigabyte,
-          number: (gb) => gb.toStringAsFixed(1),
-          unit: 'GB',
-          detail: total > 0 ? '${_whole(used * 100 / total)}% in use' : '',
+          number: (gb) => texts.decimal(gb, 1),
+          unit: ChartUnit.gigabytes,
+          detail: total > 0
+              ? texts.valueInUse(texts.asPercent(used * 100 / total))
+              : '',
           history: [
             for (final gb in recentHistory(view.memoryHistory,
                 max: historySeconds))
@@ -272,10 +337,12 @@ class ResourceReading {
         return reading(
           available: s != null && (s.hasDiskReadBps || s.hasDiskWriteBps),
           value: (read + write) / _bytesPerMegabyte,
-          number: _short,
-          unit: 'MB/s',
-          detail: 'Read ${_short(read / _bytesPerMegabyte)}'
-              ' · Write ${_short(write / _bytesPerMegabyte)}',
+          number: (value) => _short(texts, value),
+          unit: ChartUnit.megabytesPerSecond,
+          detail: [
+            texts.valueRead(_short(texts, read / _bytesPerMegabyte)),
+            texts.valueWritten(_short(texts, write / _bytesPerMegabyte)),
+          ].join(' · '),
           history: history,
           maximum: ChartMaximum.disk(
             math.max(_highest(history), recordedHighest),
@@ -291,10 +358,12 @@ class ResourceReading {
         return reading(
           available: s != null && (s.hasNetDownloadBps || s.hasNetUploadBps),
           value: (down + up) / _bytesPerMegabit,
-          number: _short,
-          unit: 'Mbps',
-          detail: 'Down ${_short(down / _bytesPerMegabit)}'
-              ' · Up ${_short(up / _bytesPerMegabit)}',
+          number: (value) => _short(texts, value),
+          unit: ChartUnit.megabitsPerSecond,
+          detail: [
+            texts.valueDown(_short(texts, down / _bytesPerMegabit)),
+            texts.valueUp(_short(texts, up / _bytesPerMegabit)),
+          ].join(' · '),
           history: history,
           maximum: ChartMaximum.network(
             math.max(_highest(history), recordedHighest),
@@ -305,10 +374,8 @@ class ResourceReading {
     }
   }
 
-  static String _whole(double value) => value.toStringAsFixed(0);
-
-  static String _short(double value) =>
-      value.toStringAsFixed(value >= 100 ? 0 : 1);
+  static String _short(PulseLocalizations texts, double value) =>
+      texts.decimal(value, value >= 100 ? 0 : 1);
 
   static double _highest(List<double> values) => values.fold(0.0, math.max);
 }
@@ -358,9 +425,23 @@ class AppUsage {
   /// Not an app but the sum of all that are not listed by name.
   final bool isRest;
 
+  /// What a page calls the app: the programs of Windows and the sums have a
+  /// name in every language.
+  String nameIn(PulseLocalizations texts) => switch (id) {
+        otherUsersId => texts.appsOfOtherUsers,
+        everythingElseId => texts.appsEverythingElse,
+        _ => ProcessDisplayNames.windowsProgram(texts, id) ?? name,
+      };
+
+  /// [id] of what other people signed in to this PC use.
+  static const String otherUsersId = 'other-users';
+
+  /// [id] of what is left of a total.
+  static const String everythingElseId = 'everything-else';
+
   /// The app that uses the most of [kind], and whether that is most of what
   /// is in use. Null when no app is known by name.
-  static ({String name, bool isMost})? topUserOf(
+  static ({AppUsage app, bool isMost})? topUserOf(
     List<AppUsage> apps,
     HealthPanelKind kind,
   ) {
@@ -368,7 +449,7 @@ class AppUsage {
     if (users.isEmpty || users.first.isRest) return null;
     final all = users.fold(0.0, (sum, app) => sum + app.shares[kind]!);
     return (
-      name: users.first.name,
+      app: users.first,
       isMost: users.first.shares[kind]! * 2 > all,
     );
   }

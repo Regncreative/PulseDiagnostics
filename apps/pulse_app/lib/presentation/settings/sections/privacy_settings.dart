@@ -124,7 +124,7 @@ class _PrivacySettingsState extends State<PrivacySettings> {
       name: texts.keptHistory,
       detail: _historyWords(texts, controller),
       amount: hasHistory
-          ? formatBytesBinary(state.fileBytes)
+          ? formatBytesBinary(texts, state.fileBytes)
           : texts.keptNothing,
       fromUnixMs: hasHistory ? state.oldestUnixMs : null,
       isQuiet: !(state?.enabled ?? false),

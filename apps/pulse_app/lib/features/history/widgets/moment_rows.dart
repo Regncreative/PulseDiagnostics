@@ -45,7 +45,7 @@ class MomentRows extends StatelessWidget {
     // The line is in the middle of the minute, and that in the middle.
     final middle = pickedUnixMs + kMsPerMinute ~/ 2;
     return ResourceRows(
-      readings: recordedReadings(history, pickedUnixMs),
+      readings: recordedReadings(context.l10n, history, pickedUnixMs),
       ticks: [
         for (var m = -sideMinutes; m <= sideMinutes; m += _tickMinutes)
           RowTick(

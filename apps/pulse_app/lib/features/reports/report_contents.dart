@@ -252,7 +252,7 @@ _Contents _health(HealthSnapshot? health, DateTime now) {
       : (100 * sample.memoryUsedBytes / sample.memoryTotalBytes).round();
   final drives = localStorageTotals(sample);
   String rate(bool known, double bytesPerSecond) =>
-      known ? formatTransferRate(bytesPerSecond) : '';
+      known ? formatTransferRate(englishTexts, bytesPerSecond) : '';
   return (
     _moment(time),
     [
@@ -272,11 +272,11 @@ _Contents _health(HealthSnapshot? health, DateTime now) {
             'Memory',
             memoryPercent == null
                 ? ''
-                : '${formatMemorySize(sample.memoryUsedBytes)} of '
-                    '${formatMemorySize(sample.memoryTotalBytes)}, '
+                : '${formatMemorySize(englishTexts, sample.memoryUsedBytes)} of '
+                    '${formatMemorySize(englishTexts, sample.memoryTotalBytes)}, '
                     '$memoryPercent%',
           ),
-          for (final gpu in gpuAdapterSummaries(sample))
+          for (final gpu in gpuAdapterSummaries(englishTexts, sample))
             (
               'Graphics',
               [
@@ -291,12 +291,12 @@ _Contents _health(HealthSnapshot? health, DateTime now) {
             'Drives hold',
             drives == null
                 ? ''
-                : '${formatBytesBinary(drives.usedBytes)} of '
-                    '${formatBytesBinary(drives.totalBytes)}',
+                : '${formatBytesBinary(englishTexts, drives.usedBytes)} of '
+                    '${formatBytesBinary(englishTexts, drives.totalBytes)}',
           ),
           ('Download', rate(sample.hasNetDownloadBps, sample.netDownloadBps)),
           ('Upload', rate(sample.hasNetUploadBps, sample.netUploadBps)),
-          ('Running for', formatUptime(sample.uptimeMs)),
+          ('Running for', formatUptime(englishTexts, sample.uptimeMs)),
         ]),
       ),
       const ReportHeading('This PC'),
@@ -308,7 +308,7 @@ _Contents _health(HealthSnapshot? health, DateTime now) {
           (
             'Memory',
             info.installedRamBytes > 0
-                ? formatMemorySize(info.installedRamBytes)
+                ? formatMemorySize(englishTexts, info.installedRamBytes)
                 : '',
           ),
           ('Network adapter', info.activeNetworkAdapter),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../../../app/theme/pulse_theme.dart';
+import '../../../../l10n/l10n.dart';
 import '../../health_view_models.dart';
 import '../process_app_icon.dart';
 import 'app_group_engine.dart';
@@ -24,6 +25,7 @@ class MemoryAppDetailPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final children = <HealthProcessEntry>[];
     for (final pid in group.memberPids) {
       final e = store.entry(pid);
@@ -31,22 +33,22 @@ class MemoryAppDetailPanel extends StatelessWidget {
     }
 
     final privateLabel = group.hasMemory
-        ? formatMemorySize(group.privateWorkingSetSum)
+        ? formatMemorySize(texts, group.privateWorkingSetSum)
         : kUnavailableDash;
     final commitLabel = group.commitBytesSum > 0
-        ? formatMemorySize(group.commitBytesSum)
+        ? formatMemorySize(texts, group.commitBytesSum)
         : kUnavailableDash;
     final sharedLabel = group.workingSetBytesSum > 0
-        ? formatMemorySize(group.sharedWorkingSetSum)
+        ? formatMemorySize(texts, group.sharedWorkingSetSum)
         : kUnavailableDash;
     final wsLabel = group.workingSetBytesSum > 0
-        ? formatMemorySize(group.workingSetBytesSum)
+        ? formatMemorySize(texts, group.workingSetBytesSum)
         : kUnavailableDash;
     final pagedLabel = group.pagedPoolBytesSum > 0
-        ? formatMemorySize(group.pagedPoolBytesSum)
+        ? formatMemorySize(texts, group.pagedPoolBytesSum)
         : kUnavailableDash;
     final nonpagedLabel = group.nonpagedPoolBytesSum > 0
-        ? formatMemorySize(group.nonpagedPoolBytesSum)
+        ? formatMemorySize(texts, group.nonpagedPoolBytesSum)
         : kUnavailableDash;
 
     return Container(
@@ -85,7 +87,7 @@ class MemoryAppDetailPanel extends StatelessWidget {
                 ),
               ),
               IconButton(
-                tooltip: 'Close',
+                tooltip: texts.actionClose,
                 onPressed: onClose,
                 icon: const Icon(Icons.close, size: 18),
               ),
@@ -95,19 +97,19 @@ class MemoryAppDetailPanel extends StatelessWidget {
           Expanded(
             child: ListView(
               children: [
-                _kv(context, 'Application', group.displayName),
-                _kv(context, 'Total Private Working Set', privateLabel),
-                _kv(context, 'Process count', '${group.memberCount}'),
-                _kv(context, 'Commit', commitLabel),
-                _kv(context, 'Shared Working Set', sharedLabel),
-                _kv(context, 'Working Set', wsLabel),
-                _kv(context, 'Private Working Set', privateLabel),
-                _kv(context, 'Paged', pagedLabel),
-                _kv(context, 'Non-paged', nonpagedLabel),
+                _kv(context, texts.processApplication, group.displayName),
+                _kv(context, texts.processPrivateTotal, privateLabel),
+                _kv(context, texts.processCount, '${group.memberCount}'),
+                _kv(context, texts.processCommit, commitLabel),
+                _kv(context, texts.processSharedSet, sharedLabel),
+                _kv(context, texts.processWorkingSet, wsLabel),
+                _kv(context, texts.processPrivateSet, privateLabel),
+                _kv(context, texts.processPaged, pagedLabel),
+                _kv(context, texts.processNonPaged, nonpagedLabel),
                 if (children.isNotEmpty) ...[
                   const SizedBox(height: 10),
                   Text(
-                    'Processes',
+                    texts.detailsProcesses,
                     style: Theme.of(context).textTheme.labelMedium?.copyWith(
                           color: PulseTokens.textSecondary,
                           fontWeight: FontWeight.w600,
@@ -126,12 +128,13 @@ class MemoryAppDetailPanel extends StatelessWidget {
   }
 
   Widget _childRow(BuildContext context, HealthProcessEntry e) {
+    final texts = context.l10n;
     final name = e.name.trim().isEmpty ? kUnavailableDash : e.name;
     final mem = e.hasMemoryBytes
-        ? formatMemorySize(e.memoryBytes)
+        ? formatMemorySize(texts, e.memoryBytes)
         : kUnavailableDash;
     final commit = e.hasCommitBytes
-        ? formatMemorySize(e.commitBytes)
+        ? formatMemorySize(texts, e.commitBytes)
         : kUnavailableDash;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
@@ -146,7 +149,7 @@ class MemoryAppDetailPanel extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              '$name (PID ${e.pid})',
+              texts.processWithId(name, '${e.pid}'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(

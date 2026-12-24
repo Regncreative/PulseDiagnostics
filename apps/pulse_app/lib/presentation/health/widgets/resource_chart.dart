@@ -147,7 +147,9 @@ class _ResourceChartPainter extends CustomPainter {
     final value = reading.format(values[values.length - 1 - ago]);
     final label = TextPainter(
       text: TextSpan(
-        text: ago == 0 ? '$value now' : '$value, $ago s ago',
+        text: ago == 0
+            ? reading.texts.chartValueNow(value)
+            : reading.texts.chartValueAgo(value, ago),
         style: textStyle.copyWith(color: labelColor),
       ),
       textDirection: TextDirection.ltr,

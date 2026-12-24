@@ -3939,5 +3939,1634 @@
   "actionGetStarted": "Get started",
   "@actionGetStarted": {
     "description": "Last button of the introduction."
+  },
+  "percentValue": "{number}%",
+  "@percentValue": {
+    "description": "A percentage; the sign stands where the language puts it.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "percentValueInDetails": "{number} %",
+  "@percentValueInDetails": {
+    "description": "A percentage in the details of System Health.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "bytesPerSecond": "{unit}/s",
+  "@bytesPerSecond": {
+    "description": "{unit} is a size unit such as MB. Turkish as in the Task Manager.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "bitsPerSecond": "{scale}bps",
+  "@bitsPerSecond": {
+    "description": "{scale} is empty, K, M or G. Turkish as in the Task Manager.",
+    "placeholders": {
+      "scale": {
+        "type": "String"
+      }
+    }
+  },
+  "revolutionsPerMinute": "{speed} RPM",
+  "@revolutionsPerMinute": {
+    "description": "Speed of a fan or a hard disk.",
+    "placeholders": {
+      "speed": {
+        "type": "String"
+      }
+    }
+  },
+  "unitOfMaximum": "{unit} of {maximum}",
+  "@unitOfMaximum": {
+    "description": "Stands behind a value: 16.0 GB of 32. {maximum} has the same unit and is only a number.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      },
+      "maximum": {
+        "type": "String"
+      }
+    }
+  },
+  "unitOfOtherMaximum": "{unit} of {maximum}",
+  "@unitOfOtherMaximum": {
+    "description": "Stands behind a value: 850.0 MB/s of 1 GB/s. {maximum} has its own unit.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      },
+      "maximum": {
+        "type": "String"
+      }
+    }
+  },
+  "uptimeDays": "{days}d {hours}h {minutes}m",
+  "@uptimeDays": {
+    "description": "How long something has been on.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "uptimeHours": "{hours}h {minutes}m",
+  "@uptimeHours": {
+    "description": "How long something has been on.",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "uptimeMinutes": "{minutes}m",
+  "@uptimeMinutes": {
+    "description": "How long something has been on.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "powerOnDays": "{days} d",
+  "@powerOnDays": {
+    "description": "Hours a drive has run, in days.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "powerOnDaysAndHours": "{days} d {hours} h",
+  "@powerOnDaysAndHours": {
+    "description": "Hours a drive has run, in days.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "notSupported": "Not supported",
+  "@notSupported": {
+    "description": "Instead of a value that this PC does not report."
+  },
+  "valueUnknown": "Unknown",
+  "@valueUnknown": {
+    "description": "Instead of a value Windows does not tell."
+  },
+  "valueEnabled": "Enabled",
+  "@valueEnabled": {
+    "description": "State of a hardware feature."
+  },
+  "valueDisabled": "Disabled",
+  "@valueDisabled": {
+    "description": "State of a hardware feature."
+  },
+  "valueYes": "Yes",
+  "@valueYes": {
+    "description": "Answer in a row of details."
+  },
+  "valueNo": "No",
+  "@valueNo": {
+    "description": "Answer in a row of details."
+  },
+  "valueSupported": "Supported",
+  "@valueSupported": {
+    "description": "A drive knows a command such as TRIM."
+  },
+  "valueRead": "Read {value}",
+  "@valueRead": {
+    "description": "{value} is a speed.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "valueWritten": "Write {value}",
+  "@valueWritten": {
+    "description": "{value} is a speed.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "valueDown": "Down {value}",
+  "@valueDown": {
+    "description": "Network; {value} is a speed.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "valueUp": "Up {value}",
+  "@valueUp": {
+    "description": "Network; {value} is a speed.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "valueInUse": "{percent} in use",
+  "@valueInUse": {
+    "description": "{percent} is written with its sign.",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "valueHighest": "Highest {value}",
+  "@valueHighest": {
+    "description": "Highest value within the minute.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "driveHealthy": "OK",
+  "@driveHealthy": {
+    "description": "The drive reports no problem."
+  },
+  "driveWarning": "Warning",
+  "@driveWarning": {
+    "description": "The drive reports a problem."
+  },
+  "driveWarningPredicted": "Warning: the drive predicts a failure",
+  "@driveWarningPredicted": {
+    "description": "The drive says so itself."
+  },
+  "driveWarningReasons": "Warning: {reasons}",
+  "@driveWarningReasons": {
+    "description": "{reasons} is one or more of the driveReason texts.",
+    "placeholders": {
+      "reasons": {
+        "type": "String"
+      }
+    }
+  },
+  "driveReasonSpare": "spare capacity is below its threshold",
+  "@driveReasonSpare": {
+    "description": "Reason after driveWarningReasons."
+  },
+  "driveReasonTemperature": "temperature is outside the safe range",
+  "@driveReasonTemperature": {
+    "description": "Reason after driveWarningReasons."
+  },
+  "driveReasonReliability": "reliability is degraded by media or internal errors",
+  "@driveReasonReliability": {
+    "description": "Reason after driveWarningReasons."
+  },
+  "driveReasonReadOnly": "the drive has switched to read-only",
+  "@driveReasonReadOnly": {
+    "description": "Reason after driveWarningReasons."
+  },
+  "driveReasonBackup": "the backup for its volatile memory failed",
+  "@driveReasonBackup": {
+    "description": "Reason after driveWarningReasons."
+  },
+  "driveTitle": "Disk {number}",
+  "@driveTitle": {
+    "description": "{number} is the number Windows gives the disk.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "driveHealth": "Health",
+  "@driveHealth": {
+    "description": "Row of a drive."
+  },
+  "driveWear": "Wear",
+  "@driveWear": {
+    "description": "Row of a drive: how much of its life is used up."
+  },
+  "driveWearUsed": "{percent} used",
+  "@driveWearUsed": {
+    "description": "{percent} is written with its sign.",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "driveSpare": "Spare capacity",
+  "@driveSpare": {
+    "description": "Row of a drive."
+  },
+  "driveSpareLeft": "{percent} (warns below {threshold})",
+  "@driveSpareLeft": {
+    "description": "Both are written with the sign.",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "threshold": {
+        "type": "String"
+      }
+    }
+  },
+  "driveUnsafeShutdowns": "Unsafe shutdowns",
+  "@driveUnsafeShutdowns": {
+    "description": "Row of a drive: it lost power without warning."
+  },
+  "driveMediaErrors": "Media errors",
+  "@driveMediaErrors": {
+    "description": "Row of a drive."
+  },
+  "driveNoRotation": "Solid state (no rotation)",
+  "@driveNoRotation": {
+    "description": "Rotation of a drive."
+  },
+  "gpuMainNote": "The details on this page are for this GPU.",
+  "@gpuMainNote": {
+    "description": "Below the GPU the details describe."
+  },
+  "gpuMemoryNote": "Like Task Manager, memory that processes share, for example with dwm.exe, is counted in each of them. These values can add up to more than the GPU uses; Dedicated Used under VRAM is the total.",
+  "@gpuMemoryNote": {
+    "description": "Above the GPU processes. \"Dedicated Used\" is detailsDedicatedUsed."
+  },
+  "gpuDedicated": "Dedicated",
+  "@gpuDedicated": {
+    "description": "Kind of graphics memory, before gpuMemoryOf."
+  },
+  "gpuShared": "Shared",
+  "@gpuShared": {
+    "description": "Kind of graphics memory, before gpuMemoryOf."
+  },
+  "gpuMemoryOf": "{kind} {used} of {total}",
+  "@gpuMemoryOf": {
+    "description": "{kind} is gpuDedicated or gpuShared.",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "used": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "gpuMemoryUsed": "{kind} {used} used",
+  "@gpuMemoryUsed": {
+    "description": "{kind} is gpuDedicated or gpuShared.",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "used": {
+        "type": "String"
+      }
+    }
+  },
+  "gpuNumbered": "GPU {number}",
+  "@gpuNumbered": {
+    "description": "A graphics card without a name.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "gpuOfVendor": "{vendor} GPU",
+  "@gpuOfVendor": {
+    "description": "A graphics card without a name.",
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "gpuResizableBarNote": "Windows has no documented way to read this. The GPU maker’s control panel shows it (NVIDIA Control Panel → System Information).",
+  "@gpuResizableBarNote": {
+    "description": "Below Resizable BAR."
+  },
+  "healthReadingTitle": "Reading your PC…",
+  "@healthReadingTitle": {
+    "description": "System Health before the first values."
+  },
+  "healthReadingNote": "The first live values are on their way.",
+  "@healthReadingNote": {
+    "description": "System Health before the first values."
+  },
+  "healthDiskFull": "Your disk is almost full.",
+  "@healthDiskFull": {
+    "description": "Sentence of System Health."
+  },
+  "healthMemoryFull": "Memory is almost full.",
+  "@healthMemoryFull": {
+    "description": "Sentence of System Health."
+  },
+  "healthBusy": "Your PC is busy.",
+  "@healthBusy": {
+    "description": "Sentence of System Health."
+  },
+  "healthMemoryFilling": "Memory is getting full.",
+  "@healthMemoryFilling": {
+    "description": "Sentence of System Health."
+  },
+  "healthDiskLow": "Disk space is running low.",
+  "@healthDiskLow": {
+    "description": "Sentence of System Health."
+  },
+  "healthWorking": "Your PC is working.",
+  "@healthWorking": {
+    "description": "Sentence of System Health: some load, not much."
+  },
+  "healthQuiet": "Your PC is quiet.",
+  "@healthQuiet": {
+    "description": "Sentence of System Health."
+  },
+  "healthQuietNote": "Nothing is using much of it right now.",
+  "@healthQuietNote": {
+    "description": "Below healthQuiet."
+  },
+  "healthQuietNoteSince": "Nothing is using much of it right now. On for {uptime}.",
+  "@healthQuietNoteSince": {
+    "description": "Below healthQuiet. {uptime} is one of the uptime texts.",
+    "placeholders": {
+      "uptime": {
+        "type": "String"
+      }
+    }
+  },
+  "healthDiskFree": "{free} of {total} are free.",
+  "@healthDiskFree": {
+    "description": "Below healthDiskFull and healthDiskLow.",
+    "placeholders": {
+      "free": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "healthUsageMost": "{app} is using most of {resource, select, cpu{the processor} memory{the memory} disk{the disk} network{the network} gpu{the graphics card} other{}} ({percent} in use).",
+  "@healthUsageMost": {
+    "description": "Who uses the resource now. {percent} is written with its sign.",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      },
+      "resource": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "healthUsageMore": "{app} is using more of {resource, select, cpu{the processor} memory{the memory} disk{the disk} network{the network} gpu{the graphics card} other{}} than any other app ({percent} in use).",
+  "@healthUsageMore": {
+    "description": "Who uses the resource now. {percent} is written with its sign.",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      },
+      "resource": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "healthUsageAt": "{resource, select, cpu{The processor} memory{The memory} disk{The disk} network{The network} gpu{The graphics card} other{}} is at {percent}.",
+  "@healthUsageAt": {
+    "description": "Load of the resource now, no app known. {percent} is written with its sign.",
+    "placeholders": {
+      "resource": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "programExplorer": "Windows Explorer",
+  "@programExplorer": {
+    "description": "Name of explorer.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "programSystem": "System",
+  "@programSystem": {
+    "description": "Name of system, a program of Windows, as the Task Manager shows it."
+  },
+  "programRegistry": "Registry",
+  "@programRegistry": {
+    "description": "Name of registry, a program of Windows, as the Task Manager shows it."
+  },
+  "programMemoryCompression": "Memory Compression",
+  "@programMemoryCompression": {
+    "description": "Name of memory compression, a program of Windows, as the Task Manager shows it."
+  },
+  "programSecureSystem": "Secure System",
+  "@programSecureSystem": {
+    "description": "Name of secure system, a program of Windows, as the Task Manager shows it."
+  },
+  "programClientServerRuntime": "Client Server Runtime Process",
+  "@programClientServerRuntime": {
+    "description": "Name of csrss.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "programSessionManager": "Windows Session Manager",
+  "@programSessionManager": {
+    "description": "Name of smss.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "programStartUp": "Windows Start-Up Application",
+  "@programStartUp": {
+    "description": "Name of wininit.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "programServiceControl": "Service Control Manager",
+  "@programServiceControl": {
+    "description": "Name of services.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "programLocalSecurity": "Local Security Authority Process",
+  "@programLocalSecurity": {
+    "description": "Name of lsass.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "programLogon": "Windows Logon Application",
+  "@programLogon": {
+    "description": "Name of winlogon.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "programServiceHost": "Service Host",
+  "@programServiceHost": {
+    "description": "Name of svchost.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "programDesktopWindows": "Desktop Window Manager",
+  "@programDesktopWindows": {
+    "description": "Name of dwm.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "programTaskHost": "Windows Task Host",
+  "@programTaskHost": {
+    "description": "Name of taskhostw.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "programConsoleHost": "Console Window Host",
+  "@programConsoleHost": {
+    "description": "Name of conhost.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "programFontDriver": "Usermode Font Driver Host",
+  "@programFontDriver": {
+    "description": "Name of fontdrvhost.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "programShellInfrastructure": "Shell Infrastructure Host",
+  "@programShellInfrastructure": {
+    "description": "Name of sihost.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "programRuntimeBroker": "Runtime Broker",
+  "@programRuntimeBroker": {
+    "description": "Name of runtimebroker.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "programSearch": "Windows Search",
+  "@programSearch": {
+    "description": "Name of searchhost.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "programStart": "Start",
+  "@programStart": {
+    "description": "Name of startmenuexperiencehost.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "programShellExperience": "Windows Shell Experience Host",
+  "@programShellExperience": {
+    "description": "Name of shellexperiencehost.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "programApplicationFrame": "Application Frame Host",
+  "@programApplicationFrame": {
+    "description": "Name of applicationframehost.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "programSettings": "Settings",
+  "@programSettings": {
+    "description": "Name of systemsettings.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "programTaskManager": "Task Manager",
+  "@programTaskManager": {
+    "description": "Name of taskmgr.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "detailsOverview": "Overview",
+  "@detailsOverview": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsModel": "Model",
+  "@detailsModel": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsArchitecture": "Architecture",
+  "@detailsArchitecture": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsPerformance": "Performance",
+  "@detailsPerformance": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsUtilization": "Utilization",
+  "@detailsUtilization": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsSpeed": "Speed",
+  "@detailsSpeed": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsBaseSpeed": "Base Speed",
+  "@detailsBaseSpeed": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsTemperature": "Temperature",
+  "@detailsTemperature": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsTopology": "Topology",
+  "@detailsTopology": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsSockets": "Sockets",
+  "@detailsSockets": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsCores": "Cores",
+  "@detailsCores": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsLogicalProcessors": "Logical Processors",
+  "@detailsLogicalProcessors": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsNumaNodes": "NUMA Nodes",
+  "@detailsNumaNodes": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsCache": "Cache",
+  "@detailsCache": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsCacheL1": "L1 Cache",
+  "@detailsCacheL1": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsCacheL2": "L2 Cache",
+  "@detailsCacheL2": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsCacheL3": "L3 Cache",
+  "@detailsCacheL3": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsFeatures": "Features",
+  "@detailsFeatures": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsInstructionSet": "Instruction Set",
+  "@detailsInstructionSet": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsVirtualization": "Virtualization",
+  "@detailsVirtualization": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsVirtualizationVendor": "Virtualization Vendor",
+  "@detailsVirtualizationVendor": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsProcesses": "Processes",
+  "@detailsProcesses": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsCpuHistory": "CPU History",
+  "@detailsCpuHistory": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsCpuHistoryPerCore": "CPU History (Per Core)",
+  "@detailsCpuHistoryPerCore": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsUsedOfTotal": "Used / Total",
+  "@detailsUsedOfTotal": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsAvailable": "Available",
+  "@detailsAvailable": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsCommit": "Commit",
+  "@detailsCommit": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsCommitted": "Committed",
+  "@detailsCommitted": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsPools": "Pools",
+  "@detailsPools": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsPagedPool": "Paged Pool",
+  "@detailsPagedPool": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsNonPagedPool": "Non-paged Pool",
+  "@detailsNonPagedPool": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsCompression": "Compression",
+  "@detailsCompression": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsMemoryCompression": "Memory Compression",
+  "@detailsMemoryCompression": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsCached": "Cached",
+  "@detailsCached": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsHardwareReserved": "Hardware Reserved",
+  "@detailsHardwareReserved": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsPageFaults": "Page Faults/sec",
+  "@detailsPageFaults": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsModules": "Modules",
+  "@detailsModules": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsSlotsUsed": "Slots Used",
+  "@detailsSlotsUsed": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsModuleCount": "Module Count",
+  "@detailsModuleCount": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsChannels": "Channels",
+  "@detailsChannels": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsGeneration": "Generation",
+  "@detailsGeneration": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsFormFactor": "Form Factor",
+  "@detailsFormFactor": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsModuleVendor": "DIMM Vendor",
+  "@detailsModuleVendor": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsModulePartNumber": "DIMM Part Number",
+  "@detailsModulePartNumber": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsModuleSerial": "DIMM Serial",
+  "@detailsModuleSerial": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsMemoryHistory": "Memory History",
+  "@detailsMemoryHistory": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsGpuName": "GPU Name",
+  "@detailsGpuName": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsOverall": "Overall",
+  "@detailsOverall": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsAdapter": "Adapter",
+  "@detailsAdapter": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsVendor": "Vendor",
+  "@detailsVendor": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsAdapterLuid": "Adapter LUID",
+  "@detailsAdapterLuid": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsHardwareScheduling": "Hardware Scheduling",
+  "@detailsHardwareScheduling": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsPcieSpeed": "PCIe Speed",
+  "@detailsPcieSpeed": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsPcieWidth": "PCIe Width",
+  "@detailsPcieWidth": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsPciLocation": "PCI Location",
+  "@detailsPciLocation": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsDriver": "Driver",
+  "@detailsDriver": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsDriverVersion": "Driver Version",
+  "@detailsDriverVersion": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsDriverDate": "Driver Date",
+  "@detailsDriverDate": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsDedicatedVram": "Dedicated VRAM",
+  "@detailsDedicatedVram": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsSharedMemory": "Shared Memory",
+  "@detailsSharedMemory": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsGraphicsMemory": "Total graphics memory",
+  "@detailsGraphicsMemory": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsDedicatedUsed": "Dedicated Used",
+  "@detailsDedicatedUsed": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsSharedUsed": "Shared Used",
+  "@detailsSharedUsed": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsEngines": "Engines",
+  "@detailsEngines": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsEngineCompute": "Compute",
+  "@detailsEngineCompute": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsEngineCopy": "Copy",
+  "@detailsEngineCopy": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsEngineDecode": "Video Decode",
+  "@detailsEngineDecode": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsEngineEncode": "Video Encode",
+  "@detailsEngineEncode": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsEngineVideo": "Video Processing",
+  "@detailsEngineVideo": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsChartDecode": "Decode",
+  "@detailsChartDecode": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsChartEncode": "Encode",
+  "@detailsChartEncode": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsChartVideo": "Video Proc.",
+  "@detailsChartVideo": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsChartDedicated": "VRAM Ded.",
+  "@detailsChartDedicated": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsChartShared": "VRAM Shared",
+  "@detailsChartShared": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsClocksAndSensors": "Clocks & Sensors",
+  "@detailsClocksAndSensors": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsCoreClock": "Core Clock",
+  "@detailsCoreClock": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsMemoryClock": "Memory Clock",
+  "@detailsMemoryClock": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsFanSpeed": "Fan Speed",
+  "@detailsFanSpeed": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsPower": "Power",
+  "@detailsPower": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsPowerUsage": "Power Usage (W)",
+  "@detailsPowerUsage": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsGpuHistory": "GPU History",
+  "@detailsGpuHistory": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsGpuHistoryByEngine": "GPU History (By Engine)",
+  "@detailsGpuHistoryByEngine": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsInterface": "Interface",
+  "@detailsInterface": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsBus": "Bus",
+  "@detailsBus": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsSerialNumber": "Serial Number",
+  "@detailsSerialNumber": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsFirmware": "Firmware",
+  "@detailsFirmware": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsPartitionStyle": "Partition Style",
+  "@detailsPartitionStyle": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsSectorSize": "Sector Size",
+  "@detailsSectorSize": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsRotation": "Rotation",
+  "@detailsRotation": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsSmartHealth": "SMART Health",
+  "@detailsSmartHealth": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsPowerOnTime": "Power-on time",
+  "@detailsPowerOnTime": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsDataRead": "Total Data Read",
+  "@detailsDataRead": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsDataWritten": "Total Data Written",
+  "@detailsDataWritten": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsPrimaryDrive": "Primary",
+  "@detailsPrimaryDrive": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsFree": "Free",
+  "@detailsFree": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsSystemDisk": "System disk",
+  "@detailsSystemDisk": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsVolumes": "Volumes",
+  "@detailsVolumes": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsReadTotal": "Read (total)",
+  "@detailsReadTotal": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsWriteTotal": "Write (total)",
+  "@detailsWriteTotal": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsPhysicalDisks": "Physical disks",
+  "@detailsPhysicalDisks": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsTopProcesses": "Top Processes",
+  "@detailsTopProcesses": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsNoMedia": "No media",
+  "@detailsNoMedia": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsSensors": "Sensors",
+  "@detailsSensors": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsCpuPackageTemperature": "CPU Package Temp",
+  "@detailsCpuPackageTemperature": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsCpuFrequency": "CPU Frequency",
+  "@detailsCpuFrequency": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsGpuTemperature": "GPU Temperature",
+  "@detailsGpuTemperature": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsSsdTemperature": "SSD / NVMe Temp",
+  "@detailsSsdTemperature": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsGpuHotspot": "GPU Hotspot Temp",
+  "@detailsGpuHotspot": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsVramTemperature": "VRAM Junction Temp",
+  "@detailsVramTemperature": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsMotherboard": "Motherboard",
+  "@detailsMotherboard": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsMotherboardTemperature": "Motherboard Temp",
+  "@detailsMotherboardTemperature": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsVrmTemperature": "VRM Temp",
+  "@detailsVrmTemperature": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsCpuVoltage": "CPU Voltage",
+  "@detailsCpuVoltage": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsCooling": "Cooling",
+  "@detailsCooling": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsChassisFans": "Chassis Fans",
+  "@detailsChassisFans": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsGpuFan": "GPU Fan",
+  "@detailsGpuFan": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsCpuPower": "CPU Package Power",
+  "@detailsCpuPower": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsGpuPower": "GPU Power",
+  "@detailsGpuPower": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsGpuPowerWatts": "GPU Power (W)",
+  "@detailsGpuPowerWatts": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsLiveTraffic": "Live Traffic",
+  "@detailsLiveTraffic": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsPeakDownload": "Peak Download",
+  "@detailsPeakDownload": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsPeakUpload": "Peak Upload",
+  "@detailsPeakUpload": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsAverageDownload": "Average Download",
+  "@detailsAverageDownload": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsAverageUpload": "Average Upload",
+  "@detailsAverageUpload": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsConnectionTime": "Connection Time",
+  "@detailsConnectionTime": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsBytesSent": "Bytes Sent",
+  "@detailsBytesSent": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsBytesReceived": "Bytes Received",
+  "@detailsBytesReceived": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsPacketsSent": "Packets Sent",
+  "@detailsPacketsSent": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsPacketsReceived": "Packets Received",
+  "@detailsPacketsReceived": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsErrors": "Errors",
+  "@detailsErrors": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsDrops": "Drops",
+  "@detailsDrops": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsConnection": "Connection",
+  "@detailsConnection": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsGateway": "Gateway",
+  "@detailsGateway": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsDhcpServer": "DHCP Server",
+  "@detailsDhcpServer": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsLeaseObtained": "Lease Obtained",
+  "@detailsLeaseObtained": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsLeaseExpires": "Lease Expires",
+  "@detailsLeaseExpires": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsWireless": "Wireless",
+  "@detailsWireless": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsSignal": "Signal",
+  "@detailsSignal": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsWifiChannel": "Channel",
+  "@detailsWifiChannel": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsFrequency": "Frequency",
+  "@detailsFrequency": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsSecurity": "Security",
+  "@detailsSecurity": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsManufacturer": "Manufacturer",
+  "@detailsManufacturer": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsDescription": "Description",
+  "@detailsDescription": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsMacAddress": "MAC Address",
+  "@detailsMacAddress": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsConnectionType": "Connection Type",
+  "@detailsConnectionType": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsLinkSpeed": "Link Speed",
+  "@detailsLinkSpeed": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsDuplex": "Duplex",
+  "@detailsDuplex": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsInterfaceIndex": "Interface Index",
+  "@detailsInterfaceIndex": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsActivity": "Activity",
+  "@detailsActivity": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsDownload": "Download",
+  "@detailsDownload": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsUpload": "Upload",
+  "@detailsUpload": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsEmpty": "No details available yet.",
+  "@detailsEmpty": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsCollectingHistory": "Collecting history…",
+  "@detailsCollectingHistory": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsUsed": "{percent} Used",
+  "@detailsUsed": {
+    "description": "Below the ring of the disk. {percent} is written with its sign.",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "detailsUsage": "Usage",
+  "@detailsUsage": {
+    "description": "Below a ring without a value."
+  },
+  "detailsUsageAt": "{percent} Usage",
+  "@detailsUsageAt": {
+    "description": "Below the ring. {percent} is written with its sign.",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "detailsInUse": "In use",
+  "@detailsInUse": {
+    "description": "Below the ring of the memory without a value."
+  },
+  "detailsInUseAt": "{percent} In use",
+  "@detailsInUseAt": {
+    "description": "Below the ring of the memory. {percent} is written with its sign.",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "detailsProcessCount": "Processes ({count})",
+  "@detailsProcessCount": {
+    "description": "Heading above the list of processes.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "detailsAllGpus": "All GPUs ({count})",
+  "@detailsAllGpus": {
+    "description": "Heading.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "detailsOfCapacity": "{percent} of capacity",
+  "@detailsOfCapacity": {
+    "description": "{percent} is written with its sign.",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "detailsDrives": "Total ({count} drives)",
+  "@detailsDrives": {
+    "description": "Label of the capacity.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "detailsReadShort": "R {speed}",
+  "@detailsReadShort": {
+    "description": "Read speed of a disk, in a narrow column.",
+    "placeholders": {
+      "speed": {
+        "type": "String"
+      }
+    }
+  },
+  "detailsWriteShort": "W {speed}",
+  "@detailsWriteShort": {
+    "description": "Write speed of a disk, in a narrow column.",
+    "placeholders": {
+      "speed": {
+        "type": "String"
+      }
+    }
+  },
+  "detailsCore": "Core {number}",
+  "@detailsCore": {
+    "description": "Name of a small chart.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "detailsClose": "Close details panel",
+  "@detailsClose": {
+    "description": "For screen readers."
+  },
+  "detailsRingPercent": "{label}, {percent} percent",
+  "@detailsRingPercent": {
+    "description": "For screen readers.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "detailsRingUnavailable": "{label}, unavailable",
+  "@detailsRingUnavailable": {
+    "description": "For screen readers.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "detailsNoTopProcesses": "No top processes yet.\nMetrics appear as Windows activity is sampled.",
+  "@detailsNoTopProcesses": {
+    "description": "Empty list."
+  },
+  "columnProcess": "Process",
+  "@columnProcess": {
+    "description": "Column heading."
+  },
+  "columnName": "Name",
+  "@columnName": {
+    "description": "Column heading."
+  },
+  "columnDedicated": "Ded.",
+  "@columnDedicated": {
+    "description": "Narrow column heading: dedicated graphics memory."
+  },
+  "columnShared": "Shared",
+  "@columnShared": {
+    "description": "Narrow column heading: shared graphics memory."
+  },
+  "columnDown": "Down",
+  "@columnDown": {
+    "description": "Narrow column heading: network."
+  },
+  "columnUp": "Up",
+  "@columnUp": {
+    "description": "Narrow column heading: network."
+  },
+  "columnTotal": "Total",
+  "@columnTotal": {
+    "description": "Narrow column heading: network."
+  },
+  "processesApps": "Apps",
+  "@processesApps": {
+    "description": "Group of processes, as in the Task Manager."
+  },
+  "processesBackground": "Background processes",
+  "@processesBackground": {
+    "description": "Group of processes, as in the Task Manager."
+  },
+  "processesWindows": "Windows processes",
+  "@processesWindows": {
+    "description": "Group of processes, as in the Task Manager."
+  },
+  "processesBackgroundShort": "Background",
+  "@processesBackgroundShort": {
+    "description": "Group in the list of all apps."
+  },
+  "processesWindowsShort": "Windows",
+  "@processesWindowsShort": {
+    "description": "Group in the list of all apps."
+  },
+  "processesWaiting": "Waiting for process inventory…\nLive process metrics appear once PulseService reports them.",
+  "@processesWaiting": {
+    "description": "Empty list."
+  },
+  "processesCount": "{count} processes",
+  "@processesCount": {
+    "description": "For screen readers: how many processes an app has.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "processesExpand": "Expand",
+  "@processesExpand": {
+    "description": "Button."
+  },
+  "processesCollapse": "Collapse",
+  "@processesCollapse": {
+    "description": "Button."
+  },
+  "processesShow": "Show its processes",
+  "@processesShow": {
+    "description": "Button."
+  },
+  "processesHide": "Hide its processes",
+  "@processesHide": {
+    "description": "Button."
+  },
+  "processWithId": "{name} (PID {id})",
+  "@processWithId": {
+    "description": "A process and its number.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "appsWaiting": "Waiting for the list of apps…",
+  "@appsWaiting": {
+    "description": "Before the first list of processes."
+  },
+  "appsNobody": "No app is using it right now.",
+  "@appsNobody": {
+    "description": "Below a resource nobody uses."
+  },
+  "appsNoValues": "Windows reports no values for this.",
+  "@appsNoValues": {
+    "description": "Below a resource without values."
+  },
+  "appsAllDetails": "All details",
+  "@appsAllDetails": {
+    "description": "Opens the details of a resource."
+  },
+  "listOrderedByThis": "{column}, list is ordered by this",
+  "@listOrderedByThis": {
+    "description": "For screen readers.",
+    "placeholders": {
+      "column": {
+        "type": "String"
+      }
+    }
+  },
+  "listOrderByThis": "{column}, order the list by this",
+  "@listOrderByThis": {
+    "description": "For screen readers.",
+    "placeholders": {
+      "column": {
+        "type": "String"
+      }
+    }
+  },
+  "secondsAgo": "{seconds} seconds ago",
+  "@secondsAgo": {
+    "description": "Time axis of the live charts.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "chartNow": "Now",
+  "@chartNow": {
+    "description": "Right end of the live charts."
+  },
+  "chartValueNow": "{value} now",
+  "@chartValueNow": {
+    "description": "Beside the pointer in a chart.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "chartValueAgo": "{value}, {seconds} s ago",
+  "@chartValueAgo": {
+    "description": "Beside the pointer in a chart.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "processNotAvailable": "Not available",
+  "@processNotAvailable": {
+    "description": "A detail of a process Windows does not give."
+  },
+  "processProtected": "Windows protects this process, so Pulse can read only some of its details.",
+  "@processProtected": {
+    "description": "Above the details of a process."
+  },
+  "processReadFailed": "Some details could not be read. Close them and select the process again to retry.",
+  "@processReadFailed": {
+    "description": "Above the details of a process."
+  },
+  "processDetailsUnavailable": "Details unavailable",
+  "@processDetailsUnavailable": {
+    "description": "Reading the details failed."
+  },
+  "processParentId": "Parent PID",
+  "@processParentId": {
+    "description": "Detail of a process."
+  },
+  "processParent": "Parent Process",
+  "@processParent": {
+    "description": "Detail of a process."
+  },
+  "processThreads": "Threads",
+  "@processThreads": {
+    "description": "Detail of a process."
+  },
+  "processHandles": "Handles",
+  "@processHandles": {
+    "description": "Detail of a process."
+  },
+  "processExecutable": "Executable",
+  "@processExecutable": {
+    "description": "Detail of a process."
+  },
+  "processExecutablePath": "Executable path",
+  "@processExecutablePath": {
+    "description": "Detail of a process."
+  },
+  "processPublisher": "Publisher",
+  "@processPublisher": {
+    "description": "Detail of a process."
+  },
+  "processUser": "User",
+  "@processUser": {
+    "description": "Detail of a process."
+  },
+  "processIntegrity": "Integrity Level",
+  "@processIntegrity": {
+    "description": "Detail of a process."
+  },
+  "processElevated": "Elevated",
+  "@processElevated": {
+    "description": "Detail of a process; yes or no."
+  },
+  "processStartTime": "Start time",
+  "@processStartTime": {
+    "description": "Detail of a process."
+  },
+  "processCommandLine": "Command line",
+  "@processCommandLine": {
+    "description": "Detail of a process."
+  },
+  "processApplication": "Application",
+  "@processApplication": {
+    "description": "Detail of an app."
+  },
+  "processCount": "Process count",
+  "@processCount": {
+    "description": "Detail of an app."
+  },
+  "processPrivateTotal": "Total Private Working Set",
+  "@processPrivateTotal": {
+    "description": "Memory of an app."
+  },
+  "processCommit": "Commit",
+  "@processCommit": {
+    "description": "Memory of an app, as in the Task Manager."
+  },
+  "processSharedSet": "Shared Working Set",
+  "@processSharedSet": {
+    "description": "Memory of an app."
+  },
+  "processWorkingSet": "Working Set",
+  "@processWorkingSet": {
+    "description": "Memory of an app."
+  },
+  "processPrivateSet": "Private Working Set",
+  "@processPrivateSet": {
+    "description": "Memory of an app."
+  },
+  "processPaged": "Paged",
+  "@processPaged": {
+    "description": "Memory of an app."
+  },
+  "processNonPaged": "Non-paged",
+  "@processNonPaged": {
+    "description": "Memory of an app."
+  },
+  "integrityLevel": "{level, select, Protected{Protected} System{System} High{High} MediumPlus{Medium Plus} Medium{Medium} Low{Low} Untrusted{Untrusted} other{{level}}}",
+  "@integrityLevel": {
+    "description": "Security level Windows gives a process.",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "healthOffline": "Ready when Windows is",
+  "@healthOffline": {
+    "description": "System Health while PulseService is not running."
+  },
+  "healthLoadFailed": "Could not load system health",
+  "@healthLoadFailed": {
+    "description": "Title of an error."
+  },
+  "healthMomentLoading": "Loading that moment…",
+  "@healthMomentLoading": {
+    "description": "A past moment was picked."
+  },
+  "healthMomentFailed": "Could not load that moment.",
+  "@healthMomentFailed": {
+    "description": "A past moment was picked."
+  },
+  "healthMomentSides": "{minutes} minutes before and after",
+  "@healthMomentSides": {
+    "description": "Beside a past moment: how much the charts show on each side.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "healthMomentNothing": "Nothing was recorded at this moment.",
+  "@healthMomentNothing": {
+    "description": "A past moment without apps."
+  },
+  "healthMomentApps": "Loading the apps of that minute…",
+  "@healthMomentApps": {
+    "description": "A past moment."
+  },
+  "healthWhoUsesWhat": "Who uses what",
+  "@healthWhoUsesWhat": {
+    "description": "Choice of the list."
+  },
+  "healthAllApps": "All apps and services",
+  "@healthAllApps": {
+    "description": "Choice of the list."
+  },
+  "healthHardwareHint": "Temperatures, fans and drive health",
+  "@healthHardwareHint": {
+    "description": "Tooltip of the Hardware button."
+  },
+  "healthCloseDetails": "Close details",
+  "@healthCloseDetails": {
+    "description": "For screen readers."
+  },
+  "healthConnecting": "Connecting…",
+  "@healthConnecting": {
+    "description": "System Health while the connection starts."
+  },
+  "healthConnectingNote": "Waiting for PulseService before live metrics appear.",
+  "@healthConnectingNote": {
+    "description": "Below healthConnecting."
   }
 }

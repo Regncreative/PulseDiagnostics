@@ -61,7 +61,7 @@ String? _aboutApp(Map<String, Object?>? data) {
   for (final list in lists) {
     if (list is List && list.isNotEmpty) {
       if (list.first case {'name': final String name}) {
-        return 'What is ${AppGroupEngine.displayNameOf(name)} doing?';
+        return 'What is ${AppGroupEngine.displayNameOf(englishTexts, name)} doing?';
       }
     }
   }
