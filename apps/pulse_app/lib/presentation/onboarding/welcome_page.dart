@@ -66,7 +66,7 @@ class _WelcomePageState extends State<WelcomePage> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const PulseBrandMark(size: 88),
+                  const PulseBrandMark(),
                   const SizedBox(height: PulseTokens.spaceLg),
                   Text(
                     texts.introTitle,
