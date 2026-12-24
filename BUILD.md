@@ -4,7 +4,7 @@
 
 - Windows 10 1809+ / Windows 11
 - Visual Studio 2022+ or Build Tools with MSVC + CMake + Windows SDK
-- Flutter stable (3.x) on `PATH` or `C:\Users\<you>\flutter\bin`
+- Flutter 3.50.4 or a newer stable version on `PATH` or `C:\Users\<you>\flutter\bin`
 - Git
 
 ## Build PulseService

@@ -128,7 +128,7 @@ Windows features are called what Turkish Windows calls them (*Olay Görüntüley
 
 ### 7. Missing and unused texts
 
-A missing translation falls back to English at build time: `gen_l10n` copies the template text into the class (checked with Flutter 3.44.8). It only warns about missing texts, and says nothing about a leftover one. A test in `apps/pulse_app/test` therefore reads the ARB files and fails on:
+A missing translation falls back to English at build time: `gen_l10n` copies the template text into the class (checked with Flutter 3.50.4). It only warns about missing texts, and says nothing about a leftover one. A test in `apps/pulse_app/test` therefore reads the ARB files and fails on:
 
 - a text in a translation that English does not have;
 - different placeholders or plural arguments than in English, or an empty text;

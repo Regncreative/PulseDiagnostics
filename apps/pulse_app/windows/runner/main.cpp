@@ -46,6 +46,11 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   flutter::DartProject project(L"data");
 
+  // Draw with Skia, as before Flutter 3.47. Impeller, the default on Windows
+  // since then, takes about 15 MB more while Pulse is idle and goes past the
+  // limit of 150 MB (AGENTS.md). Measure again before removing this line.
+  project.set_impeller_switch(flutter::ImpellerSwitch::Disabled);
+
   project.set_dart_entrypoint_arguments(std::move(command_line_arguments));
 
   FlutterWindow window(project);

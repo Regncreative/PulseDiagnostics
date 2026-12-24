@@ -5,6 +5,9 @@ version: 1.6.3+28
 
 environment:
   sdk: ^3.12.2
+  # The oldest version Pulse is tested with. Before 3.50.3, Flutter can corrupt
+  # the accessibility tree (flutter/flutter#190431 and #193372).
+  flutter: ">=3.50.4"
 
 dependencies:
   flutter:
@@ -13,6 +16,8 @@ dependencies:
     sdk: flutter
   # The Flutter SDK pins the version (flutter_localizations depends on it).
   intl: any
+  # Material widgets. Flutter 3.50 deprecates package:flutter/material.dart.
+  material_ui: ^1.14.0
   provider: ^6.1.2
   win32: ^5.10.0
   ffi: ^2.1.3

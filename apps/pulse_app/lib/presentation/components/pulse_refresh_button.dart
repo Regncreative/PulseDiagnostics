@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Reads a page's data again; beside the other actions of its headline.
 class PulseRefreshButton extends StatelessWidget {

@@ -3,10 +3,10 @@
 
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:pulse/app/pulse_app.dart';
 import 'package:pulse/app/theme/pulse_theme.dart';
@@ -38,6 +38,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/history_providers.dart';
 import 'support/report_providers.dart';
+import 'support/tooltip_finder.dart';
 
 const _minimumWindow = Size(
   PulseTokens.windowMinWidth,
@@ -190,7 +191,7 @@ Future<void> _openSettings(
   WidgetTester tester,
   PulseLocalizations texts,
 ) async {
-  await tester.tap(find.byTooltip('${texts.pageSettings} (Ctrl+7)'));
+  await tester.tap(findTooltip('${texts.pageSettings} (Ctrl+7)'));
   await _settle(tester);
 }
 

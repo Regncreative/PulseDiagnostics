@@ -1,10 +1,10 @@
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/gestures.dart' show kDoubleTapMinTime;
-import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pulse/features/crashes/widgets/crash_lanes.dart';
 import 'package:pulse/features/inventory/inventory_items.dart';
 import 'package:pulse/features/inventory/widgets/inventory_table.dart';
@@ -25,6 +25,7 @@ import 'package:pulse/presentation/health/widgets/process_inventory/process_inve
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import 'screenshots/sample_data.dart';
+import 'support/tooltip_finder.dart';
 
 /// Narrator and other assistive tools press a control through Windows UI
 /// Automation. Flutter on Windows offers that only for a semantics node that
@@ -523,18 +524,18 @@ void main() {
       await pressKey(LogicalKeyboardKey.tab);
       await pressKey(LogicalKeyboardKey.enter);
       expect(selected, [samplePid('Discord.exe')]);
-      expect(find.byTooltip('Hide its processes'), findsNothing);
+      expect(findTooltip('Hide its processes'), findsNothing);
       await pressKey(LogicalKeyboardKey.tab);
       await pressKey(LogicalKeyboardKey.space);
       expect(selected, hasLength(1));
-      expect(find.byTooltip('Hide its processes'), findsOneWidget);
+      expect(findTooltip('Hide its processes'), findsOneWidget);
     });
 
     testWidgets('a double click opens a group once, also on its arrow',
         (tester) async {
       for (final target in [
         find.text('Google Chrome (14)'),
-        find.byTooltip('Expand').at(1),
+        findTooltip('Expand').at(1),
       ]) {
         await pumpWide(
           tester,
