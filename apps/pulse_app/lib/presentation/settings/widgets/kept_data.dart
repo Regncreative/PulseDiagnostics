@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../app/theme/pulse_theme.dart';
 import '../../../features/history/time_axis.dart';
-import '../../utils/pulse_formatters.dart';
+import '../../../l10n/l10n.dart';
 
 /// Something Pulse keeps, and from when until when.
 class KeptData {
@@ -88,6 +88,7 @@ class KeptDataChart extends StatelessWidget {
                 letterSpacing: 0,
                 color: PulseTokens.textTertiary,
               );
+          final texts = context.l10n;
           final ticks = timeTicks(
             fromUnixMs: fromUnixMs,
             toUnixMs: nowUnixMs,
@@ -107,6 +108,7 @@ class KeptDataChart extends StatelessWidget {
                         // Not below the mark for now.
                         if (nowX - xOf(tick.unixMs) >= _tickSpacing)
                           _dayLabel(
+                            texts,
                             axisLeft + xOf(tick.unixMs),
                             tick.unixMs,
                             small,
@@ -114,7 +116,7 @@ class KeptDataChart extends StatelessWidget {
                       Positioned(
                         left: axisLeft + nowX + _laterGap,
                         top: _labelTop,
-                        child: Text('Later', style: small),
+                        child: Text(texts.keptLater, style: small),
                       ),
                     ],
                   ),
@@ -159,7 +161,7 @@ class KeptDataChart extends StatelessWidget {
                       borderRadius: BorderRadius.circular(5),
                     ),
                     child: Text(
-                      'Now',
+                      texts.keptNow,
                       style: small?.copyWith(
                         color: PulseTokens.onAccent,
                         fontWeight: FontWeight.w600,
@@ -173,15 +175,19 @@ class KeptDataChart extends StatelessWidget {
         },
       );
 
-  Widget _dayLabel(double x, int unixMs, TextStyle? style) => Positioned(
+  Widget _dayLabel(
+    PulseLocalizations texts,
+    double x,
+    int unixMs,
+    TextStyle? style,
+  ) =>
+      Positioned(
         left: x,
         top: _labelTop,
         child: FractionalTranslation(
           translation: const Offset(-0.5, 0),
           child: Text(
-            PulseFormatters.dayAndMonth(
-              DateTime.fromMillisecondsSinceEpoch(unixMs),
-            ),
+            texts.dayAndMonth(DateTime.fromMillisecondsSinceEpoch(unixMs)),
             style: style,
           ),
         ),

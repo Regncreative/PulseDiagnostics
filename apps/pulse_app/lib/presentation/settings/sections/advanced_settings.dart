@@ -6,6 +6,7 @@ import '../../../app/theme/pulse_theme.dart';
 import '../../../application/diagnostics_controller.dart';
 import '../../../application/settings_controller.dart';
 import '../../../application/timeline_session_controller.dart';
+import '../../../l10n/l10n.dart';
 import '../../../platform/export_writer.dart';
 import '../../components/pulse_button.dart';
 import '../../components/pulse_link.dart';
@@ -21,66 +22,68 @@ import '../widgets/settings_frame.dart';
 class AdvancedSettings extends StatelessWidget {
   const AdvancedSettings({super.key, required this.choices});
 
-  static const _settingsFile = XTypeGroup(
-    label: 'Settings of Pulse',
-    extensions: ['json'],
-  );
-
   final Widget choices;
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final settings = context.watch<SettingsController>();
     final folder = settings.exportDirectory.trim();
     return SettingsFrame(
       title: folder.isEmpty
-          ? 'Files you save go to Downloads.'
-          : 'Files you save go to your own folder.',
+          ? texts.advancedTitle
+          : texts.advancedTitleOwn,
       detail: folder.isEmpty
-          ? 'Into a folder named Pulse. You can choose another one.'
+          ? texts.advancedDetail
           : folder,
       choices: choices,
       body: PulseTwoColumns(
         main: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const PulseHeading('Files'),
+            PulseHeading(texts.filesGroup),
             const SizedBox(height: 14),
             SettingRow(
-              name: 'Folder for reports and other files',
-              detail: folder.isEmpty ? 'Downloads, Pulse' : folder,
+              name: texts.folderTitle,
+              detail: folder.isEmpty ? texts.folderDefault : folder,
               control: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (folder.isNotEmpty) ...[
                     PulseLink(
-                      label: 'Use Downloads',
+                      label: texts.folderUseDownloads,
                       onPressed: () => settings.setExportDirectory(''),
                     ),
                     const SizedBox(width: 16),
                   ],
-                  _button('Change', () => _chooseFolder(settings)),
+                  _button(
+                    texts.actionChange,
+                    () => _chooseFolder(context, settings),
+                  ),
                 ],
               ),
             ),
             SettingRow(
-              name: 'Save your settings to a file',
-              detail: 'To have them on another PC, or to come back to them.',
+              name: texts.saveSettingsTitle,
+              detail: texts.saveSettingsNote,
               control: _button(
-                'Save',
+                texts.actionSave,
                 () => _saveFile(context, settings.exportSettingsJson),
               ),
             ),
             SettingRow(
-              name: 'Load settings from a file',
-              detail: 'Replaces what is set now.',
-              control: _button('Choose file', () => _load(context, settings)),
+              name: texts.loadSettingsTitle,
+              detail: texts.loadSettingsNote,
+              control: _button(
+                texts.loadSettingsAction,
+                () => _load(context, settings),
+              ),
             ),
             SettingRow(
-              name: 'Start over',
-              detail: 'Every setting goes back to how it was at first.',
+              name: texts.startOverTitle,
+              detail: texts.startOverNote,
               control: _button(
-                'Reset all settings',
+                texts.resetAllAction,
                 () => resetAllSettings(context),
               ),
             ),
@@ -88,31 +91,31 @@ class AdvancedSettings extends StatelessWidget {
           ],
         ),
         side: [
-          const PulseHeading('When Pulse itself has a fault'),
+          PulseHeading(texts.faultGroup),
           const SizedBox(height: 14),
           SettingRow(
-            name: 'Write more into its log',
-            detail: 'Helps to find a fault. Stays on this PC.',
+            name: texts.logMoreTitle,
+            detail: texts.logMoreNote,
             control: PulseSwitch(
-              label: 'Write more into its log',
+              label: texts.logMoreTitle,
               value: settings.debugLogging,
               onChanged: settings.setDebugLogging,
             ),
           ),
           SettingRow(
-            name: 'Every detail in Diagnostics',
-            detail: 'Shows the technical part without a click.',
+            name: texts.everyDetailTitle,
+            detail: texts.everyDetailNote,
             control: PulseSwitch(
-              label: 'Every detail in Diagnostics',
+              label: texts.everyDetailTitle,
               value: settings.showAdvancedDiagnostics,
               onChanged: settings.setShowAdvancedDiagnostics,
             ),
           ),
           SettingRow(
-            name: 'Save the log to a file',
-            detail: 'What Pulse did since it started.',
+            name: texts.saveLogTitle,
+            detail: texts.saveLogNote,
             control: _button(
-              'Save',
+              texts.actionSave,
               () => _saveFile(
                 context,
                 context.read<DiagnosticsController>().exportLogsOnly,
@@ -120,11 +123,11 @@ class AdvancedSettings extends StatelessWidget {
             ),
           ),
           SettingRow(
-            name: 'Counters in Diagnostics',
-            detail: 'Counts messages from now on again.',
-            control: _button('Set to zero', () {
+            name: texts.countersTitle,
+            detail: texts.countersNote,
+            control: _button(texts.countersAction, () {
               context.read<DiagnosticsController>().resetClientCounters();
-              PulseSnack.success(context, 'The counters are at zero.');
+              PulseSnack.success(context, texts.countersDone);
             }),
           ),
           Divider(height: 1, color: PulseTokens.stroke),
@@ -139,11 +142,14 @@ class AdvancedSettings extends StatelessWidget {
         onPressed: onPressed,
       );
 
-  Future<void> _chooseFolder(SettingsController settings) async {
+  Future<void> _chooseFolder(
+    BuildContext context,
+    SettingsController settings,
+  ) async {
     final current = settings.exportDirectory.trim();
     final folder = await getDirectoryPath(
       initialDirectory: current.isEmpty ? null : current,
-      confirmButtonText: 'Save files here',
+      confirmButtonText: context.l10n.folderChoose,
     );
     if (folder != null) await settings.setExportDirectory(folder);
   }
@@ -152,9 +158,12 @@ class AdvancedSettings extends StatelessWidget {
     BuildContext context,
     Future<ExportResult> Function() save,
   ) async {
+    final texts = context.l10n;
     try {
       final saved = await save();
-      if (context.mounted) PulseSnack.success(context, saved.summary);
+      if (context.mounted) {
+        PulseSnack.success(context, texts.messageSavedTo(saved.path));
+      }
     } catch (e) {
       if (context.mounted) {
         PulseSnack.error(context, PulseUserErrors.fromObject(e));
@@ -163,25 +172,33 @@ class AdvancedSettings extends StatelessWidget {
   }
 
   Future<void> _load(BuildContext context, SettingsController settings) async {
+    final texts = context.l10n;
     final timeline = context.read<TimelineSessionController>();
-    final file = await openFile(acceptedTypeGroups: const [_settingsFile]);
+    final file = await openFile(
+      acceptedTypeGroups: [
+        XTypeGroup(
+          label: texts.loadSettingsFileType,
+          extensions: const ['json'],
+        ),
+      ],
+    );
     if (file == null || !context.mounted) return;
     final isSure = await showPulseConfirmDialog(
       context: context,
-      title: 'Load these settings?',
-      message: '${file.name} replaces what is set now.',
-      confirmLabel: 'Load',
+      title: texts.loadSettingsAskTitle,
+      message: texts.loadSettingsAskBody(file.name),
+      confirmLabel: texts.actionLoad,
     );
     if (!isSure) return;
     try {
       await settings.importSettingsJson(file.path);
       await timeline.applyLiveMonitoringPreference();
-      if (context.mounted) PulseSnack.success(context, 'Settings loaded.');
+      if (context.mounted) PulseSnack.success(context, texts.loadSettingsDone);
     } on FormatException {
       if (context.mounted) {
         PulseSnack.error(
           context,
-          '${file.name} is not a settings file of Pulse. Nothing changed.',
+          texts.loadSettingsWrongFile(file.name),
         );
       }
     } catch (e) {

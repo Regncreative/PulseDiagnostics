@@ -1,5 +1,6 @@
 #include "pulse_wire.hpp"
 
+#include <algorithm>
 #include <cassert>
 #include <iostream>
 
@@ -123,6 +124,46 @@ int main() {
       detail_out.event.raw_xml != rich.raw_xml) {
     std::cerr << "TimelineEventDetail fields mismatch\n";
     return 12;
+  }
+
+  // Explanation texts (ADR-017); wire_test.dart checks the same bytes.
+  TimelineEvent explained;
+  explained.title_texts.push_back({"t", {{"a", "b"}}});
+  explained.summary_texts.push_back({"s1", {}});
+  explained.summary_texts.push_back({"s2", {}});
+  explained.recommendation_texts.push_back({"r", {}});
+  const std::vector<uint8_t> explained_tail = {
+      0x92, 0x02, 0x0B, 0x0A, 0x01, 't',  0x12, 0x06,  // title_texts
+      0x0A, 0x01, 'a',  0x12, 0x01, 'b',               //   its value
+      0x9A, 0x02, 0x04, 0x0A, 0x02, 's',  '1',         // summary_texts
+      0x9A, 0x02, 0x04, 0x0A, 0x02, 's',  '2',         //
+      0xA2, 0x02, 0x03, 0x0A, 0x01, 'r'};              // recommendation_texts
+  Envelope explained_env;
+  explained_env.body = explained;
+  std::vector<uint8_t> explained_payload;
+  Envelope explained_decoded;
+  if (!EncodeEnvelope(explained_env, &explained_payload) ||
+      explained_payload.size() < explained_tail.size() ||
+      !std::equal(explained_tail.rbegin(), explained_tail.rend(),
+                  explained_payload.rbegin()) ||
+      !DecodeEnvelope(explained_payload.data(), explained_payload.size(),
+                      &explained_decoded) ||
+      !std::holds_alternative<TimelineEvent>(explained_decoded.body)) {
+    std::cerr << "Explanation texts encode or decode failed\n";
+    return 14;
+  }
+  const auto& explained_out = std::get<TimelineEvent>(explained_decoded.body);
+  if (explained_out.title_texts.size() != 1 ||
+      explained_out.title_texts[0].id != "t" ||
+      explained_out.title_texts[0].values.size() != 1 ||
+      explained_out.title_texts[0].values[0].name != "a" ||
+      explained_out.title_texts[0].values[0].value != "b" ||
+      explained_out.summary_texts.size() != 2 ||
+      explained_out.summary_texts[1].id != "s2" ||
+      explained_out.recommendation_texts.size() != 1 ||
+      explained_out.recommendation_texts[0].id != "r") {
+    std::cerr << "Explanation texts mismatch\n";
+    return 14;
   }
 
   GetTimelineEventDetail tl_detail_req;
@@ -930,6 +971,10 @@ int main() {
   crash_group.versions.push_back(CrashVersion{"1.0.9168", 1, 1760000000000});
   crash_group.recent.push_back(
       CrashOccurrence{1760100000000, "Application", 9876543210ull, "1.0.9170"});
+  crash_group.title_texts.push_back({"app_crash.title", {{"app", "Discord"}}});
+  crash_group.summary_texts.push_back({"app_crash.file.unknown", {}});
+  crash_group.recommendation_texts.push_back(
+      {"app_crash.recommendation.driver", {}});
   CrashHistory crash_history;
   crash_history.days = 30;
   crash_history.collected_unix_ms = 1760200000000;
@@ -968,7 +1013,16 @@ int main() {
       group_out.versions[0].version != "1.0.9170" ||
       group_out.versions[0].count != 2 || group_out.recent.size() != 1 ||
       group_out.recent[0].record_id != 9876543210ull ||
-      group_out.recent[0].channel != "Application") {
+      group_out.recent[0].channel != "Application" ||
+      group_out.title_texts.size() != 1 ||
+      group_out.title_texts[0].id != "app_crash.title" ||
+      group_out.title_texts[0].values.size() != 1 ||
+      group_out.title_texts[0].values[0].value != "Discord" ||
+      group_out.summary_texts.size() != 1 ||
+      group_out.summary_texts[0].id != "app_crash.file.unknown" ||
+      group_out.recommendation_texts.size() != 1 ||
+      group_out.recommendation_texts[0].id !=
+          "app_crash.recommendation.driver") {
     std::cerr << "CrashGroup payload mismatch\n";
     return 46;
   }

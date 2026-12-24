@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/theme/pulse_theme.dart';
+import '../../l10n/l10n.dart';
 
 /// A single actionable entry in the command palette.
 class PulseCommand {
@@ -23,14 +24,10 @@ class PulseCommand {
   final VoidCallback onInvoke;
 
   bool matches(String query) {
-    final q = query.trim().toLowerCase();
+    final q = foldForSearch(query.trim());
     if (q.isEmpty) return true;
-    if (title.toLowerCase().contains(q)) return true;
-    if (subtitle != null && subtitle!.toLowerCase().contains(q)) return true;
-    for (final keyword in keywords) {
-      if (keyword.toLowerCase().contains(q)) return true;
-    }
-    return false;
+    return [title, ?subtitle, ...keywords]
+        .any((text) => foldForSearch(text).contains(q));
   }
 }
 
@@ -43,7 +40,7 @@ Future<void> showCommandPalette(
   return showGeneralDialog<void>(
     context: context,
     barrierDismissible: true,
-    barrierLabel: 'Dismiss command palette',
+    barrierLabel: context.l10n.paletteDismiss,
     barrierColor: Colors.black.withValues(alpha: 0.45),
     transitionDuration: MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
@@ -197,7 +194,7 @@ class _CommandPaletteDialogState extends State<_CommandPaletteDialog> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: Semantics(
-                            label: 'Command palette search',
+                            label: context.l10n.paletteSearchLabel,
                             textField: true,
                             child: TextField(
                               controller: _controller,
@@ -213,7 +210,7 @@ class _CommandPaletteDialogState extends State<_CommandPaletteDialog> {
                               decoration: InputDecoration(
                                 isDense: true,
                                 border: InputBorder.none,
-                                hintText: 'Type a command…',
+                                hintText: context.l10n.paletteHint,
                                 hintStyle: Theme.of(context)
                                     .textTheme
                                     .bodyLarge
@@ -249,7 +246,7 @@ class _CommandPaletteDialogState extends State<_CommandPaletteDialog> {
                         ? Padding(
                             padding: const EdgeInsets.all(28),
                             child: Text(
-                              'No matching commands',
+                              context.l10n.paletteEmpty,
                               style: Theme.of(context)
                                   .textTheme
                                   .bodyMedium

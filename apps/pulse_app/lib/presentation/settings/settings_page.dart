@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../application/diagnostics_controller.dart';
 import '../../application/shell_navigation.dart';
+import '../../l10n/l10n.dart';
 import '../components/pulse_dot_chips.dart';
 import 'sections/advanced_settings.dart';
 import 'sections/assistant_settings.dart';
@@ -62,7 +63,7 @@ class _SettingsPageState extends State<SettingsPage> {
       children: [
         for (final category in SettingsCategoryId.values)
           PulseDotChip(
-            label: category.label,
+            label: category.label(context.l10n),
             selected: category == _category,
             onPressed: () => setState(() => _category = category),
           ),

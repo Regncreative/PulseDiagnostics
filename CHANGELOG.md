@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The **Timeline** shows the events next to what the PC was doing: a chart of processor, memory, disk, network and graphics card, and the apps that used the most at that moment. The time bar at the bottom covers the last 24 hours. A click on it, on the chart or on an event shows that moment, with the time the PC was asleep or off marked.
 - **System Health** shows a picked moment of the last 24 hours as five charts around it, half an hour before and after, with the apps that used the most.
 - **History** page (Ctrl+8): the last seven days, one row each, with a sentence, the day's chart and its problems. An event or a whole day opens on the Timeline.
+- Pulse in Turkish, first part: *Settings > Look > App language* offers *Same as Windows*, *English* and *Türkçe* and applies at once. The navigation, the command palette and the Settings page are translated; the other pages and the explanations of events and crashes are still in English. English stays the default until they are translated too.
 
 ### Changed
 
@@ -44,6 +45,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Pulse no longer waits for an answer that PulseService cannot send. It gets an error at once.
 - PDF reports show letters such as ş, ğ and ı, and long lists no longer fail: a table over 20 pages could not be saved.
 - PulseService deletes its own log files in `%ProgramData%\Pulse\logs` when they are older than 14 days. It kept every one of them before, while the app already deleted its own.
+- Wireless events say what happened. Pulse had the two the wrong way round: it called a connection to a wireless network a disconnection, and a disconnection a connection (WLAN-AutoConfig 8001 and 8003).
+- Schannel event 36874 says that a client and this PC share no cipher suite. Pulse said that credentials could not be created, which is a different event.
+- Ntfs event 7 says that NTFS found an incomplete write. Pulse reported a bad cluster.
+- Time-Service event 158 says that one time provider stopped, which is normal for the Hyper-V provider on a PC that is not a virtual machine. Pulse said that time synchronization had stopped, while Windows went on synchronizing the time.
+- Diagnostics-Performance event 100 says that Windows recorded how long it took to start. Pulse always called the start degraded, also when the event itself says that it was not.
+- Event 7 of Windows Disk Diagnostics says that the diagnostics could not be turned off. Pulse reported a bad block on a disk.
+- Pulse explains the event that the audit log was cleared (1102). The rule looked for another provider than the one that writes the event, so it never applied.
+- A long message of an event Pulse cannot explain yet is no longer cut inside a letter. A letter such as "ş" at the cut showed as a replacement character.
 
 ## [1.6.3] — 2026-12-23
 

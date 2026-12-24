@@ -6,7 +6,6 @@ import '../logging/app_logger.dart';
 class ConnectionController extends ChangeNotifier {
   ConnectionController({required this.ipc, required this.logger}) {
     _lastState = ipc.status.state;
-    _lastLabel = statusLabel;
     ipc.addListener(_onIpc);
   }
 
@@ -14,19 +13,6 @@ class ConnectionController extends ChangeNotifier {
   final AppLogger logger;
 
   IpcConnectionState? _lastState;
-  String? _lastLabel;
-
-  String get statusLabel {
-    switch (ipc.status.state) {
-      case IpcConnectionState.connected:
-        return 'Connected';
-      case IpcConnectionState.connecting:
-        return 'Connecting…';
-      case IpcConnectionState.error:
-      case IpcConnectionState.disconnected:
-        return 'Offline';
-    }
-  }
 
   Future<String> ping() async {
     try {
@@ -45,10 +31,8 @@ class ConnectionController extends ChangeNotifier {
 
   void _onIpc() {
     final state = ipc.status.state;
-    final label = statusLabel;
-    if (state == _lastState && label == _lastLabel) return;
+    if (state == _lastState) return;
     _lastState = state;
-    _lastLabel = label;
     notifyListeners();
   }
 

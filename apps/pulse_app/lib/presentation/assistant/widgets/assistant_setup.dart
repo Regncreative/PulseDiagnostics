@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../app/theme/pulse_theme.dart';
 import '../../../application/assistant_controller.dart';
 import '../../../application/shell_navigation.dart';
+import '../../../l10n/l10n.dart';
 import '../../components/pulse_button.dart';
 import '../../components/pulse_link.dart';
 import '../../components/pulse_page_headline.dart';
@@ -23,7 +24,7 @@ class AssistantSetup extends StatelessWidget {
   Widget build(BuildContext context) {
     final assistant = context.watch<AssistantController>();
     final isReady = assistant.showReadyState;
-    final (title, detail) = assistantStateWords(assistant);
+    final (title, detail) = assistantStateWords(assistant, context.l10n);
     final step = isReady
         ? 3
         : assistant.showNoModelsState

@@ -9,6 +9,7 @@ import '../../../application/metric_recording_controller.dart';
 import '../../../application/reports_controller.dart';
 import '../../../application/settings_controller.dart';
 import '../../../application/timeline_session_controller.dart';
+import '../../../l10n/l10n.dart';
 import '../../../logging/app_log_file.dart';
 import '../../../platform/pulse_deployment.dart';
 import '../../../platform/saved_files.dart';
@@ -66,12 +67,12 @@ class _PrivacySettingsState extends State<PrivacySettings> {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final recording = context.watch<MetricRecordingController>();
     final days = recording.recording?.retentionDays ?? 0;
     return SettingsFrame(
-      title: 'Nothing leaves this PC.',
-      detail: 'No account, no tracking. This is everything Pulse keeps, and '
-          'for how long.',
+      title: texts.privacyTitle,
+      detail: texts.privacyDetail,
       choices: widget.choices,
       body: DecoratedBox(
         decoration: BoxDecoration(
@@ -115,23 +116,26 @@ class _PrivacySettingsState extends State<PrivacySettings> {
   }
 
   KeptData _history(MetricRecordingController controller) {
+    final texts = context.l10n;
     final state = controller.recording;
     final isReady = state != null && !controller.changing;
     final hasHistory = state != null && state.oldestUnixMs != 0;
     return KeptData(
-      name: 'Recorded history',
-      detail: _historyWords(controller),
-      amount: hasHistory ? formatBytesBinary(state.fileBytes) : 'Nothing yet',
+      name: texts.keptHistory,
+      detail: _historyWords(texts, controller),
+      amount: hasHistory
+          ? formatBytesBinary(state.fileBytes)
+          : texts.keptNothing,
       fromUnixMs: hasHistory ? state.oldestUnixMs : null,
       isQuiet: !(state?.enabled ?? false),
       actions: [
         PulseSwitch(
-          label: 'Record how busy this PC is',
+          label: texts.keptHistorySwitch,
           value: state?.enabled ?? false,
           onChanged: isReady ? (on) => _setRecording(controller, on) : null,
         ),
         PulseButton(
-          label: 'Delete',
+          label: texts.actionDelete,
           icon: LucideIcons.trash2,
           variant: PulseButtonVariant.secondary,
           onPressed:
@@ -141,18 +145,19 @@ class _PrivacySettingsState extends State<PrivacySettings> {
     );
   }
 
-  static String _historyWords(MetricRecordingController controller) {
+  static String _historyWords(
+    PulseLocalizations texts,
+    MetricRecordingController controller,
+  ) {
     if (controller.serviceTooOld) {
-      return 'PulseService is older than this version of Pulse. Update or '
-          'reinstall Pulse so both match.';
+      return texts.keptServiceTooOld;
     }
     final state = controller.recording;
-    if (state == null) return 'PulseService is not connected.';
+    if (state == null) return texts.keptNotConnected;
     final problem = recordingProblemText(state);
     if (problem != null) return problem;
-    if (!state.enabled) return 'Off for everyone who uses this PC.';
-    return 'How busy this PC is and which apps use the most, once a minute '
-        'for ${state.retentionDays} days';
+    if (!state.enabled) return texts.keptHistoryOff;
+    return texts.keptHistoryNote(state.retentionDays);
   }
 
   Future<void> _setRecording(
@@ -168,13 +173,12 @@ class _PrivacySettingsState extends State<PrivacySettings> {
   }
 
   Future<void> _deleteHistory(MetricRecordingController controller) async {
+    final texts = context.l10n;
     final isSure = await showPulseConfirmDialog(
       context: context,
-      title: 'Delete the history?',
-      message: 'The recorded values and apps of the last days are deleted for '
-          'everyone who uses this PC. This cannot be undone. Windows keeps '
-          'its own Event Logs.',
-      confirmLabel: 'Delete',
+      title: texts.deleteHistoryTitle,
+      message: texts.deleteHistoryBody,
+      confirmLabel: texts.actionDelete,
     );
     if (!isSure) return;
     final error = await controller.change(
@@ -183,25 +187,26 @@ class _PrivacySettingsState extends State<PrivacySettings> {
     );
     if (!mounted) return;
     if (error == null) {
-      PulseSnack.success(context, 'History deleted.');
+      PulseSnack.success(context, texts.deleteHistoryDone);
     } else {
       PulseSnack.error(context, error);
     }
   }
 
   KeptData _timeline() {
+    final texts = context.l10n;
     // The newest event is the first.
     final oldest = context.select<TimelineSessionController, int?>(
       (timeline) => timeline.events.lastOrNull?.timestampUnixMs,
     );
     return KeptData(
-      name: 'Timeline',
-      detail: 'Copies of Windows events, until you close Pulse',
-      amount: 'In memory',
+      name: texts.pageTimeline,
+      detail: texts.keptTimelineNote,
+      amount: texts.keptInMemory,
       fromUnixMs: oldest,
       actions: [
         PulseButton(
-          label: 'Clear',
+          label: texts.actionClear,
           icon: LucideIcons.trash2,
           variant: PulseButtonVariant.secondary,
           onPressed: oldest == null ? null : _clearTimeline,
@@ -211,30 +216,27 @@ class _PrivacySettingsState extends State<PrivacySettings> {
   }
 
   Future<void> _clearTimeline() async {
+    final texts = context.l10n;
     final timeline = context.read<TimelineSessionController>();
     final isSure = await showPulseConfirmDialog(
       context: context,
-      title: 'Clear the Timeline?',
-      message: 'Pulse forgets the events it has loaded. Windows keeps its own '
-          'Event Logs.',
-      confirmLabel: 'Clear',
+      title: texts.clearTimelineTitle,
+      message: texts.clearTimelineBody,
+      confirmLabel: texts.actionClear,
     );
     if (isSure) await timeline.clearTimeline();
   }
 
   KeptData _reports() {
+    final texts = context.l10n;
     final saved = _saved;
     final count = saved?.count ?? 0;
     return KeptData(
-      name: 'Reports you saved',
+      name: texts.keptReports,
       detail: _countedFolder?.isEmpty ?? true
-          ? 'In your Downloads folder, until you delete them'
-          : 'In the folder you chose, until you delete them',
-      amount: switch (count) {
-        0 => 'None yet',
-        1 => '1 file',
-        _ => '$count files',
-      },
+          ? texts.keptReportsDownloads
+          : texts.keptReportsFolder,
+      amount: texts.keptFiles(count),
       fromUnixMs: saved?.oldest?.millisecondsSinceEpoch,
       isKeptOn: true,
       actions: [
@@ -244,13 +246,13 @@ class _PrivacySettingsState extends State<PrivacySettings> {
   }
 
   KeptData _log() {
+    final texts = context.l10n;
     final folder = AppLogFile.defaultDirectory();
     return KeptData(
-      name: 'The log of Pulse',
+      name: texts.keptLog,
       // PulseService keeps its part for the same time (kServiceLogRetention).
-      detail: 'What Pulse did, to find faults. Deleted after '
-          '$kAppLogRetentionDays days',
-      amount: 'Log files',
+      detail: texts.keptLogNote(kAppLogRetentionDays),
+      amount: texts.keptLogFiles,
       fromUnixMs: 0,
       actions: [
         _folderButton(folder?.existsSync() ?? false ? folder?.path : null),
@@ -259,15 +261,14 @@ class _PrivacySettingsState extends State<PrivacySettings> {
   }
 
   KeptData _settings() => KeptData(
-        name: 'Settings',
-        detail: 'Your choices on these pages, and what you marked or hid in '
-            'the Timeline',
-        amount: '1 file',
+        name: context.l10n.pageSettings,
+        detail: context.l10n.keptSettingsNote,
+        amount: context.l10n.keptFiles(1),
         fromUnixMs: 0,
         isKeptOn: true,
         actions: [
           PulseButton(
-            label: 'Reset',
+            label: context.l10n.actionReset,
             icon: LucideIcons.rotateCcw,
             variant: PulseButtonVariant.secondary,
             onPressed: () => resetAllSettings(context),
@@ -276,18 +277,19 @@ class _PrivacySettingsState extends State<PrivacySettings> {
       );
 
   Widget _folderButton(String? path) => PulseButton(
-        label: 'Open folder',
+        label: context.l10n.openFolder,
         icon: LucideIcons.folder,
         variant: PulseButtonVariant.secondary,
         onPressed: path == null
             ? null
             : () {
                 if (openFolder(path)) return;
-                PulseSnack.error(context, 'Windows could not open $path.');
+                PulseSnack.error(context, context.l10n.openFolderFailed(path));
               },
       );
 
   Widget _neverHolds() {
+    final texts = context.l10n;
     final textTheme = Theme.of(context).textTheme;
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -299,12 +301,12 @@ class _PrivacySettingsState extends State<PrivacySettings> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const PulseHeading('The history never holds'),
+          PulseHeading(texts.neverGroup),
           const SizedBox(height: 8),
-          for (final text in const [
-            'Titles of your windows',
-            'Names of your files',
-            'Websites you visit',
+          for (final text in [
+            texts.neverWindows,
+            texts.neverFiles,
+            texts.neverWebsites,
           ])
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
@@ -333,9 +335,7 @@ class _PrivacySettingsState extends State<PrivacySettings> {
             ),
           const SizedBox(height: 10),
           Text(
-            'It is one for everyone who uses this PC. Others see only the sum '
-            'of your apps, not their names. An administrator can read every '
-            'file on a PC.',
+            texts.neverNote,
             style: textTheme.bodySmall?.copyWith(
               fontSize: 13,
               height: 1.45,
@@ -349,6 +349,7 @@ class _PrivacySettingsState extends State<PrivacySettings> {
   }
 
   Widget _couldGoOut() {
+    final texts = context.l10n;
     final settings = context.watch<SettingsController>();
     final small = Theme.of(context).textTheme.bodyMedium?.copyWith(
           letterSpacing: 0,
@@ -359,24 +360,23 @@ class _PrivacySettingsState extends State<PrivacySettings> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const PulseHeading('What could go out, and only if you want it'),
+          PulseHeading(texts.outGroup),
           const SizedBox(height: 12),
           // The Store edition is updated by the Store.
           if (!const WindowsPulseDeployment().isPackagedMsix)
             const AutomaticUpdateRow(),
           SettingRow(
-            name: 'Hide personal details in reports',
-            detail: 'Names of people and PCs, addresses and serial numbers. '
-                'Some can remain, so look through a file before you share it.',
+            name: texts.maskTitle,
+            detail: texts.maskNote,
             control: PulseSwitch(
-              label: 'Hide personal details in reports',
+              label: texts.maskTitle,
               value: settings.maskPersonalDataInExports,
               onChanged: settings.setMaskPersonalDataInExports,
             ),
           ),
           SettingRow(
-            name: 'Assistant',
-            detail: 'Talks only to an AI on this PC, at 127.0.0.1.',
+            name: texts.pageAssistant,
+            detail: texts.outAssistantNote,
             control: Row(
               children: [
                 Icon(
@@ -385,7 +385,7 @@ class _PrivacySettingsState extends State<PrivacySettings> {
                   color: PulseTokens.textSecondary,
                 ),
                 const SizedBox(width: 9),
-                Text('Always', style: small),
+                Text(texts.outAlways, style: small),
               ],
             ),
           ),

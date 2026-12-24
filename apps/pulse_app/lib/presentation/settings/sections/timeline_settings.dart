@@ -5,11 +5,11 @@ import '../../../app/theme/pulse_theme.dart';
 import '../../../application/settings_controller.dart';
 import '../../../application/timeline_library_controller.dart';
 import '../../../application/timeline_session_controller.dart';
+import '../../../l10n/l10n.dart';
 import '../../components/pulse_button.dart';
 import '../../components/pulse_segmented_control.dart';
 import '../../components/pulse_switch.dart';
 import '../../components/pulse_two_columns.dart';
-import '../../utils/pulse_formatters.dart';
 import '../../utils/pulse_snack.dart';
 import '../../utils/pulse_user_errors.dart';
 import '../widgets/settings_frame.dart';
@@ -28,48 +28,46 @@ class TimelineSettings extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsController>();
-    final amount = PulseFormatters.grouped(settings.maxStoredEvents);
+    final texts = context.l10n;
     return SettingsFrame(
       title: settings.liveMonitoringEnabled
-          ? 'The Timeline holds the newest $amount events.'
-          : 'New events do not come in by themselves.',
-      detail: 'They are copies. Windows keeps its own, so nothing is lost '
-          'when they go.',
+          ? texts.timelineTitle(settings.maxStoredEvents)
+          : texts.timelineTitleOff,
+      detail: texts.timelineDetail,
       choices: choices,
       body: PulseTwoColumns(
         main: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const PulseHeading('Events'),
+            PulseHeading(texts.eventsGroup),
             const SizedBox(height: 14),
             SettingRow(
-              name: 'Show new events as they happen',
-              detail: 'Without this, they come with Refresh in the Timeline, and '
-                  'no alert tells you about a critical one.',
+              name: texts.liveTitle,
+              detail: texts.liveNote,
               control: PulseSwitch(
-                label: 'Show new events as they happen',
+                label: texts.liveTitle,
                 value: settings.liveMonitoringEnabled,
                 onChanged: (on) => _setLive(context, settings, on),
               ),
             ),
             SettingRow(
-              name: 'Follow the newest',
-              detail: 'The list moves up by itself when an event comes in.',
+              name: texts.followTitle,
+              detail: texts.followNote,
               control: PulseSwitch(
-                label: 'Follow the newest',
+                label: texts.followTitle,
                 value: settings.autoScroll,
                 onChanged: settings.setAutoScroll,
               ),
             ),
             SettingRow(
-              name: 'How many events',
-              detail: 'More of them need more memory.',
+              name: texts.amountTitle,
+              detail: texts.amountNote,
               control: PulseSegmentedControl<int>(
                 segments: [
                   for (final amount in _amounts)
                     PulseSegment(
                       value: amount,
-                      label: PulseFormatters.grouped(amount),
+                      label: texts.eventCount(amount),
                     ),
                 ],
                 selected: nearestChoice(settings.maxStoredEvents, _amounts),
@@ -77,10 +75,10 @@ class TimelineSettings extends StatelessWidget {
               ),
             ),
             SettingRow(
-              name: 'Loaded at the start',
-              detail: 'The newest ${settings.startupSnapshotSize} events',
+              name: texts.atStartTitle,
+              detail: texts.atStartNote(settings.startupSnapshotSize),
               control: SettingSlider(
-                name: 'Events loaded at the start',
+                name: texts.atStartSlider,
                 value: settings.startupSnapshotSize.toDouble(),
                 min: _startMin,
                 max: _startMax,
@@ -118,25 +116,25 @@ class TimelineSettings extends StatelessWidget {
   }
 
   List<Widget> _hidden(BuildContext context) {
+    final texts = context.l10n;
     final library = context.watch<TimelineLibraryController>();
     final hidden = library.hiddenEventTypes;
     return [
-      const PulseHeading('Events you hid'),
+      PulseHeading(texts.hiddenGroup),
       const SizedBox(height: 14),
       if (hidden.isEmpty)
-        const SettingNote(
-          name: 'None',
-          detail: 'To hide events you expect, open one in the Timeline and '
-              'choose “Hide events like this”. They stay in reports.',
+        SettingNote(
+          name: texts.hiddenNone,
+          detail: texts.hiddenNoneNote,
         ),
       for (final type in hidden)
         SettingRow(
           name: type.title.isEmpty
               ? '${type.provider} ${type.eventId}'
               : type.title,
-          detail: '${type.provider}, event ${type.eventId}',
+          detail: texts.hiddenSource(type.provider, type.eventId),
           control: PulseButton(
-            label: 'Show again',
+            label: texts.hiddenShowAgain,
             variant: PulseButtonVariant.secondary,
             dense: true,
             onPressed: () => library.showEventType(type.key),

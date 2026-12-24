@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/theme/pulse_theme.dart';
+import '../../l10n/l10n.dart';
 
 /// A search field for the right side of a page's headline.
 class PulseSearchField extends StatefulWidget {
@@ -84,7 +85,7 @@ class _PulseSearchFieldState extends State<PulseSearchField> {
           suffixIcon: widget.query.isEmpty
               ? null
               : IconButton(
-                  tooltip: 'Clear search',
+                  tooltip: context.l10n.headerClearSearch,
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints.tightFor(
                     width: 28,

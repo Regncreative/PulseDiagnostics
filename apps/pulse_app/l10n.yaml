@@ -1,0 +1,9 @@
+# App texts (ADR-017). English is the template; the other files translate it.
+# `flutter pub get` writes the Dart files next to the ARB files; they are not
+# committed.
+arb-dir: lib/l10n
+template-arb-file: pulse_en.arb
+output-localization-file: pulse_localizations.dart
+output-class: PulseLocalizations
+preferred-supported-locales: [en]
+required-resource-attributes: true

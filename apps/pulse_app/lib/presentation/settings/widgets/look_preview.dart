@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/theme/pulse_theme.dart';
+import '../../../l10n/l10n.dart';
 import '../../components/pulse_button.dart';
 import '../../utils/pulse_formatters.dart';
 
@@ -20,10 +21,11 @@ class LookPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final textTheme = Theme.of(context).textTheme;
     final crash = _clock(21, 24);
     return Semantics(
-      label: 'An example of the Timeline in this look',
+      label: texts.previewLabel,
       child: ExcludeSemantics(
         child: ExcludeFocus(
           child: IgnorePointer(
@@ -32,7 +34,7 @@ class LookPreview extends StatelessWidget {
               children: [
                 _padded(
                   Text(
-                    'Changes show here at once',
+                    texts.previewNote,
                     style: textTheme.bodySmall?.copyWith(
                       color: PulseTokens.textTertiary,
                       letterSpacing: 0,
@@ -42,7 +44,7 @@ class LookPreview extends StatelessWidget {
                 const SizedBox(height: 14),
                 _padded(
                   Text(
-                    'Discord crashed at $crash.',
+                    texts.previewTitle(crash),
                     style: textTheme.headlineMedium?.copyWith(
                       fontSize: 30,
                       height: 1.15,
@@ -53,7 +55,7 @@ class LookPreview extends StatelessWidget {
                 const SizedBox(height: 4),
                 _padded(
                   Text(
-                    'blender was using most of the graphics card.',
+                    texts.previewDetail,
                     style: textTheme.bodyLarge?.copyWith(
                       color: PulseTokens.textSecondary,
                       letterSpacing: 0,
@@ -82,25 +84,25 @@ class LookPreview extends StatelessWidget {
                     _clock(22, 3),
                     LucideIcons.check,
                     PulseTokens.success,
-                    'Windows Update installed',
+                    texts.previewUpdate,
                   ),
                   (
                     _clock(21, 40),
                     LucideIcons.triangleAlert,
                     PulseTokens.warning,
-                    'A website name could not be found in time',
+                    texts.previewDns,
                   ),
                   (
                     crash,
                     LucideIcons.octagonX,
                     PulseTokens.error,
-                    'Discord crashed',
+                    texts.previewCrash,
                   ),
                   (
                     _clock(21, 23),
                     LucideIcons.triangleAlert,
                     PulseTokens.warning,
-                    'The display driver recovered',
+                    texts.previewDriver,
                   ),
                 ])
                   _event(context, time, icon, color, title, time == crash),
@@ -108,7 +110,10 @@ class LookPreview extends StatelessWidget {
                 _padded(
                   Align(
                     alignment: Alignment.centerLeft,
-                    child: PulseButton(label: 'Back to now', onPressed: () {}),
+                    child: PulseButton(
+                      label: texts.previewBack,
+                      onPressed: () {},
+                    ),
                   ),
                 ),
               ],

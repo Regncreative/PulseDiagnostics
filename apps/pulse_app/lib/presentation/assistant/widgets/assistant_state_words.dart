@@ -2,29 +2,32 @@ import 'package:flutter/material.dart';
 
 import '../../../app/theme/pulse_theme.dart';
 import '../../../application/assistant_controller.dart';
+import '../../../l10n/l10n.dart';
 
 /// How far the way to an AI on this PC is, for a headline.
 (String title, String detail) assistantStateWords(
   AssistantController assistant,
+  PulseLocalizations texts,
 ) =>
     switch (assistant) {
       AssistantController(showCheckingState: true) => (
-          'Looking for an AI on this PC.',
-          'Pulse asks Ollama and LM Studio, nowhere else.',
+          texts.assistantLookingTitle,
+          texts.assistantLookingDetail,
         ),
       AssistantController(showReadyState: true) => (
-          'Which model should answer?',
-          'These were found on this PC. You can change it at any time.',
+          texts.assistantChooseTitle,
+          texts.assistantChooseDetail,
         ),
       AssistantController(showNoModelsState: true) => (
-          '${assistant.providerWithoutModels?.displayName ?? 'The AI program'} '
-              'has no model yet.',
-          'It runs on this PC, but needs a model to answer.',
+          texts.assistantNoModelTitle(
+            assistant.providerWithoutModels?.displayName ??
+                texts.assistantAnyProgram,
+          ),
+          texts.assistantNoModelDetail,
         ),
       _ => (
-          'No AI was found on this PC.',
-          'With one, you can ask about this PC in your own words. It runs '
-              'here, so nothing leaves the PC.',
+          texts.assistantNoneTitle,
+          texts.assistantNoneDetail,
         ),
     };
 

@@ -9,6 +9,7 @@ import '../../../app/theme/pulse_theme.dart';
 import '../../../application/assistant_controller.dart';
 import '../../../application/settings_controller.dart';
 import '../../../assistant/local_ai_http.dart';
+import '../../../l10n/l10n.dart';
 import '../../assistant/widgets/assistant_state_words.dart';
 import '../../components/pulse_button.dart';
 import '../../components/pulse_two_columns.dart';
@@ -22,27 +23,33 @@ import '../widgets/settings_frame.dart';
 class AssistantSettings extends StatelessWidget {
   const AssistantSettings({super.key, required this.choices});
 
+  static const String _ollama = 'Ollama';
+  static const String _lmStudio = 'LM Studio';
+
   final Widget choices;
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final assistant = context.watch<AssistantController>();
     final settings = context.watch<SettingsController>();
     final model = assistant.selectedModel;
     final (title, detail) = assistant.showReadyState && model != null
         ? (
-            '${model.displayName} answers your questions.',
-            'It runs in ${assistant.selectedProvider?.displayName} on this '
-                'PC, so nothing leaves it.',
+            texts.assistantAnswersTitle(model.displayName),
+            texts.assistantAnswersDetail(
+              assistant.selectedProvider?.displayName ??
+                  texts.assistantAnyProgram,
+            ),
           )
-        : assistantStateWords(assistant);
+        : assistantStateWords(assistant, texts);
     return SettingsFrame(
       title: title,
       detail: detail,
       choices: choices,
       actions: [
         PulseButton(
-          label: 'Look again',
+          label: texts.assistantLookAgain,
           icon: LucideIcons.refreshCw,
           variant: PulseButtonVariant.secondary,
           loading: assistant.busy,
@@ -53,22 +60,24 @@ class AssistantSettings extends StatelessWidget {
         main: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const PulseHeading('Where Pulse finds it'),
+            PulseHeading(texts.assistantWhereGroup),
             const SizedBox(height: 14),
             SettingRow(
-              name: 'Ollama port',
-              detail: 'Usually ${LocalAiLoopback.ollamaDefaultPort}',
+              name: texts.assistantPortTitle(_ollama),
+              detail: texts.assistantPortNote(LocalAiLoopback.ollamaDefaultPort),
               control: _PortField(
-                name: 'Ollama port',
+                name: texts.assistantPortTitle(_ollama),
                 port: settings.assistantOllamaPort,
                 onSave: settings.setAssistantOllamaPort,
               ),
             ),
             SettingRow(
-              name: 'LM Studio port',
-              detail: 'Usually ${LocalAiLoopback.lmStudioDefaultPort}',
+              name: texts.assistantPortTitle(_lmStudio),
+              detail: texts.assistantPortNote(
+                LocalAiLoopback.lmStudioDefaultPort,
+              ),
               control: _PortField(
-                name: 'LM Studio port',
+                name: texts.assistantPortTitle(_lmStudio),
                 port: settings.assistantLmStudioPort,
                 onSave: settings.setAssistantLmStudioPort,
               ),
@@ -78,15 +87,14 @@ class AssistantSettings extends StatelessWidget {
           ],
         ),
         side: [
-          const PulseHeading('Where Pulse looked'),
+          PulseHeading(texts.assistantLookedGroup),
           const SizedBox(height: 14),
           for (final line in assistant.providerStatusLines)
             AssistantStatusLine(line),
           Divider(height: 1, color: PulseTokens.stroke),
           const SizedBox(height: 16),
           Text(
-            'Always 127.0.0.1, which is this PC. Other computers and cloud '
-            'services cannot be set.',
+            texts.assistantLocalNote,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: PulseTokens.textTertiary,
                   height: 1.45,
@@ -136,6 +144,7 @@ class _PortFieldState extends State<_PortField> {
   }
 
   Future<void> _save() async {
+    final texts = context.l10n;
     final port = int.tryParse(_text.text.trim());
     if (port == widget.port) return;
     final isSaved = port != null && await widget.onSave(port);
@@ -144,12 +153,14 @@ class _PortFieldState extends State<_PortField> {
       _text.text = '${widget.port}';
       PulseSnack.error(
         context,
-        'Enter a port from ${LocalAiLoopback.minPort} to '
-        '${LocalAiLoopback.maxPort}.',
+        texts.assistantPortInvalid(
+          LocalAiLoopback.minPort,
+          LocalAiLoopback.maxPort,
+        ),
       );
       return;
     }
-    PulseSnack.success(context, '${widget.name} saved.');
+    PulseSnack.success(context, texts.messageSavedName(widget.name));
     context.read<AssistantController>().unawaitedRefresh();
   }
 
@@ -193,6 +204,7 @@ class _KeyRowState extends State<_KeyRow> {
       context.read<AssistantController>().tokenStore.read() != null;
 
   Future<void> _add() async {
+    final texts = context.l10n;
     final assistant = context.read<AssistantController>();
     final key = await showDialog<String>(
       context: context,
@@ -202,39 +214,40 @@ class _KeyRowState extends State<_KeyRow> {
     if (!assistant.tokenStore.write(key)) {
       PulseSnack.error(
         context,
-        'Windows could not save the key. Details are in the log of Pulse.',
+        texts.assistantKeySaveFailed,
       );
       return;
     }
     setState(() => _hasKey = true);
-    PulseSnack.success(context, 'Key saved.');
+    PulseSnack.success(context, texts.assistantKeySaved);
     assistant.unawaitedRefresh();
   }
 
   void _remove() {
+    final texts = context.l10n;
     final assistant = context.read<AssistantController>();
     if (!assistant.tokenStore.delete()) {
       PulseSnack.error(
         context,
-        'Windows could not remove the key. Details are in the log of Pulse.',
+        texts.assistantKeyRemoveFailed,
       );
       return;
     }
     setState(() => _hasKey = false);
-    PulseSnack.success(context, 'Key removed.');
+    PulseSnack.success(context, texts.assistantKeyRemoved);
     assistant.unawaitedRefresh();
   }
 
   @override
   Widget build(BuildContext context) => SettingRow(
-        name: 'LM Studio API key',
+        name: context.l10n.assistantKeyTitle,
         detail: _hasKey
-            ? 'Saved in Windows Credential Manager. Never written to '
-                'settings, logs or reports.'
-            : 'Only needed when “Require API key” is on in LM Studio. '
-                'Windows Credential Manager keeps it.',
+            ? context.l10n.assistantKeySavedNote
+            : context.l10n.assistantKeyMissingNote,
         control: PulseButton(
-          label: _hasKey ? 'Remove' : 'Add key',
+          label: _hasKey
+              ? context.l10n.actionRemove
+              : context.l10n.assistantKeyAdd,
           variant: PulseButtonVariant.secondary,
           onPressed: _hasKey ? _remove : _add,
         ),
@@ -262,7 +275,7 @@ class _KeyDialogState extends State<_KeyDialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
         backgroundColor: PulseTokens.surfaceElevated,
-        title: const Text('LM Studio API key'),
+        title: Text(context.l10n.assistantKeyTitle),
         content: TextField(
           controller: _text,
           obscureText: true,
@@ -270,16 +283,16 @@ class _KeyDialogState extends State<_KeyDialog> {
           autocorrect: false,
           autofocus: true,
           onSubmitted: (_) => _save(),
-          decoration: const InputDecoration(
-            hintText: 'Paste the key from LM Studio, Developer',
+          decoration: InputDecoration(
+            hintText: context.l10n.assistantKeyHint,
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.actionCancel),
           ),
-          TextButton(onPressed: _save, child: const Text('Save')),
+          TextButton(onPressed: _save, child: Text(context.l10n.actionSave)),
         ],
       );
 }

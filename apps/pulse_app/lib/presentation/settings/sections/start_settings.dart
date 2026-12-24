@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../app/theme/pulse_theme.dart';
 import '../../../application/alert_state_engine.dart';
 import '../../../application/settings_controller.dart';
+import '../../../l10n/l10n.dart';
 import '../../components/pulse_button.dart';
 import '../../components/pulse_link.dart';
 import '../../components/pulse_segmented_control.dart';
@@ -22,78 +23,78 @@ class StartSettings extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final settings = context.watch<SettingsController>();
     final isPaused =
         settings.systemNotifications && settings.notificationsPaused;
     return SettingsFrame(
       title: settings.backgroundMode
-          ? 'Pulse stays when you close its window.'
-          : 'Pulse ends when you close its window.',
+          ? texts.startStaysTitle
+          : texts.startEndsTitle,
       detail: settings.backgroundMode
-          ? 'You find it beside the clock of Windows.'
-          : 'Its service goes on watching Windows either way.',
+          ? texts.startStaysDetail
+          : texts.startEndsDetail,
       choices: choices,
       body: PulseTwoColumns(
         main: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const PulseHeading('Start'),
+            PulseHeading(texts.startGroup),
             const SizedBox(height: 14),
             SettingRow(
-              name: 'Stay when the window is closed',
-              detail: 'Pulse keeps an icon beside the clock and can still '
-                  'tell you when something is wrong.',
+              name: texts.stayTitle,
+              detail: texts.stayNote,
               control: PulseSwitch(
-                label: 'Stay when the window is closed',
+                label: texts.stayTitle,
                 value: settings.backgroundMode,
                 onChanged: settings.setBackgroundMode,
               ),
             ),
             SettingRow(
-              name: 'Start with Windows',
-              detail: 'When you sign in, without opening its window.',
+              name: texts.startWithWindowsTitle,
+              detail: texts.startWithWindowsNote,
               control: PulseSwitch(
-                label: 'Start with Windows',
+                label: texts.startWithWindowsTitle,
                 value: settings.startWithWindows,
                 onChanged: settings.setStartWithWindows,
               ),
             ),
             SettingRow(
-              name: 'Welcome screen',
-              detail: 'What Pulse shows when it starts for the first time.',
+              name: texts.welcomeTitle,
+              detail: texts.welcomeNote,
               control: PulseButton(
-                label: 'Show it again',
+                label: texts.welcomeAction,
                 variant: PulseButtonVariant.secondary,
                 onPressed: settings.resetOnboarding,
               ),
             ),
             Divider(height: 1, color: PulseTokens.stroke),
             const SizedBox(height: 30),
-            const PulseHeading('Alerts'),
+            PulseHeading(texts.alertsGroup),
             const SizedBox(height: 14),
             SettingRow(
-              name: 'Tell me when something is wrong',
-              detail: 'As a notification of Windows. Nothing is sent anywhere.',
+              name: texts.alertsTitle,
+              detail: texts.alertsNote,
               control: PulseSwitch(
-                label: 'Tell me when something is wrong',
+                label: texts.alertsTitle,
                 value: settings.systemNotifications,
                 onChanged: settings.setSystemNotifications,
               ),
             ),
             if (isPaused)
               SettingRow(
-                name: 'Alerts are paused',
-                detail: 'You paused them from the icon beside the clock.',
+                name: texts.alertsPausedTitle,
+                detail: texts.alertsPausedNote,
                 control: PulseButton(
-                  label: 'Go on',
+                  label: texts.alertsPausedAction,
                   variant: PulseButtonVariant.secondary,
                   onPressed: () => settings.setNotificationsPaused(false),
                 ),
               ),
             if (settings.systemNotifications)
               SettingRow(
-                name: 'Wait before telling the same again',
-                detail: 'Minutes between two alerts about one thing.',
+                name: texts.alertsWaitTitle,
+                detail: texts.alertsWaitNote,
                 control: PulseSegmentedControl<int>(
                   segments: [
                     for (final minutes in _waitMinutes)
@@ -110,18 +111,17 @@ class StartSettings extends StatelessWidget {
           ],
         ),
         side: [
-          const PulseHeading('What Pulse tells you about'),
+          PulseHeading(texts.alertsAboutGroup),
           const SizedBox(height: 14),
           for (final (name, detail) in [
-            ('Processor', _limitWords),
-            ('Memory', _limitWords),
-            ('Disk', _limitWords),
+            (texts.alertsProcessor, _limitWords(texts)),
+            (texts.panelMemory, _limitWords(texts)),
+            (texts.panelDisk, _limitWords(texts)),
             (
-              'Critical events',
+              texts.alertsCritical,
               settings.liveMonitoringEnabled
-                  ? 'What Windows itself calls critical, except events you hid'
-                  : 'Not now, because new events do not come in by themselves. '
-                      'You turned that off for the Timeline.',
+                  ? texts.alertsCriticalNote
+                  : texts.alertsCriticalOffNote,
             ),
           ])
             SettingNote(name: name, detail: detail),
@@ -131,7 +131,7 @@ class StartSettings extends StatelessWidget {
             Align(
               alignment: Alignment.centerLeft,
               child: PulseLink(
-                label: 'Turn alerts on',
+                label: texts.alertsTurnOn,
                 onPressed: () => settings.setSystemNotifications(true),
               ),
             ),
@@ -141,7 +141,9 @@ class StartSettings extends StatelessWidget {
     );
   }
 
-  static String get _limitWords =>
-      'At ${_limits.criticalPercent.round()}% or more for '
-      '${_limits.sustainDuration.inSeconds} seconds';
+  static String _limitWords(PulseLocalizations texts) =>
+      texts.alertsLimitNote(
+        _limits.criticalPercent.round(),
+        _limits.sustainDuration.inSeconds,
+      );
 }

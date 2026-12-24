@@ -211,6 +211,12 @@ void TestExplainCrashGroup() {
   CHECK(groups[0].module_origin == ipc::FaultingModuleOrigin::Driver);
   CHECK(groups[0].module_company == "NVIDIA Corporation");
   CHECK(groups[0].summary.find("NVIDIA Corporation") != std::string::npos);
+  CHECK(groups[0].title_texts.size() == 1);
+  CHECK(groups[0].title_texts[0].id == "app_crash.title");
+  CHECK(groups[0].title_texts[0].values.at(0).value == "Game");
+  CHECK(groups[0].summary_texts.size() == 2);
+  CHECK(groups[0].summary_texts[1].id == "app_crash.file.driver_of_company");
+  CHECK(groups[0].recommendation_texts.size() == 1);
 
   const ipc::TimelineEvent bsod = Event(
       "Microsoft-Windows-WER-SystemErrorReporting", 1001, kBugcheck9fXml, kStart);

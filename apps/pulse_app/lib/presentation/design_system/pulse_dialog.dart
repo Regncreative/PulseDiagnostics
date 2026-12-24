@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme/pulse_theme.dart';
+import '../../l10n/l10n.dart';
 
 /// Themed [AlertDialog] helper for Pulse confirmations and notices.
 Future<T?> showPulseDialog<T>({
@@ -70,15 +71,14 @@ Future<bool> showPulseConfirmDialog({
   required BuildContext context,
   required String title,
   required String message,
-  String confirmLabel = 'Confirm',
-  String cancelLabel = 'Cancel',
+  required String confirmLabel,
 }) async {
   final result = await showPulseDialog<bool>(
     context: context,
     title: title,
     message: message,
     confirmLabel: confirmLabel,
-    cancelLabel: cancelLabel,
+    cancelLabel: context.l10n.actionCancel,
   );
   return result == true;
 }

@@ -8,6 +8,9 @@
 .flutter-plugins-dependencies
 **/doc/api/
 
+# App texts generated from the ARB files by `flutter pub get` (ADR-017)
+apps/pulse_app/lib/l10n/pulse_localizations*.dart
+
 # Build outputs
 build/
 **/build/

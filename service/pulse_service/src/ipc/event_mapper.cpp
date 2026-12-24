@@ -25,6 +25,9 @@ void ApplyInsight(ipc::TimelineEvent* out, const EventInsight& insight) {
   out->title = insight.title;
   out->summary = insight.summary;
   out->recommendation = insight.recommendation;
+  out->title_texts = insight.title_texts;
+  out->summary_texts = insight.summary_texts;
+  out->recommendation_texts = insight.recommendation_texts;
   out->action_required = insight.action_required;
   out->importance =
       static_cast<ipc::Importance>(static_cast<std::int32_t>(insight.importance));

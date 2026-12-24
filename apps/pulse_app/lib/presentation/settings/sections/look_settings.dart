@@ -5,10 +5,12 @@ import 'package:provider/provider.dart';
 
 import '../../../app/theme/pulse_theme.dart';
 import '../../../application/settings_controller.dart';
+import '../../../l10n/l10n.dart';
 import '../../components/pulse_button.dart';
 import '../../components/pulse_segmented_control.dart';
 import '../../components/pulse_switch.dart';
 import '../../components/pulse_two_columns.dart';
+import '../../utils/pulse_formatters.dart';
 import '../widgets/look_preview.dart';
 import '../widgets/settings_frame.dart';
 import '../widgets/theme_picture.dart';
@@ -22,53 +24,63 @@ class LookSettings extends StatelessWidget {
   static const double _previewMax = 640;
   static const double _tileGap = 26;
   static const double _tileMax = 212;
+  static final DateTime _clockExample = DateTime(2026, 1, 1, 21, 24);
 
-  static const List<(String mode, String name)> _themes = [
-    ('system', 'Same as Windows'),
-    ('light', 'Light'),
-    ('dark', 'Dark'),
-  ];
-  static const List<(String preset, String name)> _colors = [
-    ('lime', 'Lime'),
-    ('blue', 'Blue'),
-    ('green', 'Green'),
-    ('purple', 'Purple'),
-    ('orange', 'Orange'),
-    ('custom', 'Your own'),
-  ];
+  static List<(String mode, String name)> _themes(PulseLocalizations texts) => [
+        ('system', texts.themeSystem),
+        ('light', texts.themeLight),
+        ('dark', texts.themeDark),
+      ];
+  static List<(String preset, String name)> _colors(PulseLocalizations texts) =>
+      [
+        ('lime', texts.accentLime),
+        ('blue', texts.accentBlue),
+        ('green', texts.accentGreen),
+        ('purple', texts.accentPurple),
+        ('orange', texts.accentOrange),
+        ('custom', texts.accentCustom),
+      ];
 
   final Widget choices;
 
   static String _nameOf(List<(String, String)> choices, String value) =>
       choices.firstWhere((choice) => choice.$1 == value).$2;
 
-  static String textSizeWord(double scale) => switch (scale) {
-        < 0.99 => 'Small',
-        < 1.01 => 'Normal',
-        < 1.16 => 'Large',
-        _ => 'Very large',
+  static String _textSizeWord(PulseLocalizations texts, double scale) =>
+      switch (scale) {
+        < 0.99 => texts.textSmall,
+        < 1.01 => texts.textNormal,
+        < 1.16 => texts.textLarge,
+        _ => texts.textVeryLarge,
       };
 
-  static String _speedWord(double speed) => switch (speed) {
-        < 0.99 => 'Slower',
-        < 1.01 => 'Normal',
-        _ => 'Faster',
+  static String _speedWord(PulseLocalizations texts, double speed) =>
+      switch (speed) {
+        < 0.99 => texts.speedSlower,
+        < 1.01 => texts.speedNormal,
+        _ => texts.speedFaster,
       };
 
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsController>();
+    final texts = context.l10n;
+    final themes = _themes(texts);
+    final colors = _colors(texts);
     final color = settings.accentPreset == 'custom'
-        ? 'your own color'
-        : _nameOf(_colors, settings.accentPreset).toLowerCase();
+        ? texts.accentCustomInSentence
+        : texts.lowerCase(_nameOf(colors, settings.accentPreset));
     return SettingsFrame(
-      title: '${_nameOf(_themes, settings.themeMode)}, $color, '
-          '${textSizeWord(settings.textScale).toLowerCase()} text.',
-      detail: 'How Pulse looks on this PC.',
+      title: texts.lookTitle(
+        _nameOf(themes, settings.themeMode),
+        color,
+        texts.lowerCase(_textSizeWord(texts, settings.textScale)),
+      ),
+      detail: texts.lookDetail,
       choices: choices,
       actions: [
         PulseButton(
-          label: 'Reset the look',
+          label: texts.lookReset,
           variant: PulseButtonVariant.secondary,
           onPressed: settings.resetLook,
         ),
@@ -82,17 +94,23 @@ class LookSettings extends StatelessWidget {
         main: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const PulseHeading('Theme'),
+            // First, because who cannot read the app must find it (ADR-017).
+            PulseHeading(texts.languageGroup),
             const SizedBox(height: 14),
-            _themeTiles(settings),
+            _languageRow(texts, settings),
+            Divider(height: 1, color: PulseTokens.stroke),
             const SizedBox(height: 28),
-            const PulseHeading('Color'),
+            PulseHeading(texts.themeGroup),
+            const SizedBox(height: 14),
+            _themeTiles(themes, settings),
+            const SizedBox(height: 28),
+            PulseHeading(texts.colorGroup),
             const SizedBox(height: 10),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
-                for (final (preset, name) in _colors)
+                for (final (preset, name) in colors)
                   _ColorChoice(
                     name: name,
                     color: preset == 'custom'
@@ -117,68 +135,72 @@ class LookSettings extends StatelessWidget {
             ],
             const SizedBox(height: 24),
             SettingRow(
-              name: 'Text size',
-              detail: textSizeWord(settings.textScale),
+              name: texts.textSizeTitle,
+              detail: _textSizeWord(texts, settings.textScale),
               control: SettingSlider(
-                name: 'Text size',
+                name: texts.textSizeTitle,
                 value: settings.textScale,
                 min: 0.9,
                 max: 1.3,
                 divisions: 8,
-                words: (value) => '${(value * 100).round()}%',
+                words: (value) => texts.percent((value * 100).round()),
                 onChanged: settings.setTextScale,
               ),
             ),
             SettingRow(
-              name: 'Closer rows',
-              detail: 'Shows more lines at once',
+              name: texts.closerRowsTitle,
+              detail: texts.closerRowsNote,
               control: PulseSwitch(
-                label: 'Closer rows',
+                label: texts.closerRowsTitle,
                 value: settings.compactMode,
                 onChanged: settings.setCompactMode,
               ),
             ),
             SettingRow(
-              name: 'Movement',
-              detail: 'Panels slide and charts glide',
+              name: texts.movementTitle,
+              detail: texts.movementNote,
               control: PulseSwitch(
-                label: 'Movement',
+                label: texts.movementTitle,
                 value: settings.animationsEnabled,
                 onChanged: settings.setAnimationsEnabled,
               ),
             ),
             if (settings.animationsEnabled)
               SettingRow(
-                name: 'Speed of movement',
-                detail: _speedWord(settings.animationSpeed),
+                name: texts.speedTitle,
+                detail: _speedWord(texts, settings.animationSpeed),
                 control: SettingSlider(
-                  name: 'Speed of movement',
+                  name: texts.speedTitle,
                   value: settings.animationSpeed,
                   min: 0.5,
                   max: 1.5,
                   divisions: 10,
-                  words: (value) => '${(value * 100).round()}%',
+                  words: (value) => texts.percent((value * 100).round()),
                   onChanged: settings.setAnimationSpeed,
                 ),
               ),
             const SizedBox(height: 28),
-            const PulseHeading('Times and sizes'),
+            PulseHeading(texts.unitsGroup),
             const SizedBox(height: 14),
             SettingRow(
-              name: 'Clock',
-              detail: settings.clock24h ? 'Such as 21:24' : 'Such as 9:24 PM',
+              name: texts.clockTitle,
+              detail: texts.clockExample(
+                PulseFormatters.clockTime(_clockExample),
+              ),
               control: PulseSegmentedControl<bool>(
-                segments: const [
-                  PulseSegment(value: true, label: '24 hours'),
-                  PulseSegment(value: false, label: '12 hours'),
+                segments: [
+                  PulseSegment(value: true, label: texts.clock24),
+                  PulseSegment(value: false, label: texts.clock12),
                 ],
                 selected: settings.clock24h,
                 onChanged: settings.setClock24h,
               ),
             ),
             SettingRow(
-              name: 'Temperature',
-              detail: settings.temperatureCelsius ? 'Celsius' : 'Fahrenheit',
+              name: texts.temperatureTitle,
+              detail: settings.temperatureCelsius
+                  ? texts.temperatureCelsius
+                  : texts.temperatureFahrenheit,
               control: PulseSegmentedControl<bool>(
                 segments: const [
                   PulseSegment(value: true, label: '°C'),
@@ -189,14 +211,14 @@ class LookSettings extends StatelessWidget {
               ),
             ),
             SettingRow(
-              name: 'Sizes',
+              name: texts.sizesTitle,
               detail: settings.byteUnitBinary
-                  ? '1 KiB is 1,024 bytes, as Windows counts'
-                  : '1 KB is 1,000 bytes, as drives are sold',
+                  ? texts.sizesBinaryNote
+                  : texts.sizesDecimalNote,
               control: PulseSegmentedControl<bool>(
-                segments: const [
-                  PulseSegment(value: true, label: 'By 1,024'),
-                  PulseSegment(value: false, label: 'By 1,000'),
+                segments: [
+                  PulseSegment(value: true, label: texts.sizesBinary),
+                  PulseSegment(value: false, label: texts.sizesDecimal),
                 ],
                 selected: settings.byteUnitBinary,
                 onChanged: settings.setByteUnitBinary,
@@ -209,17 +231,42 @@ class LookSettings extends StatelessWidget {
     );
   }
 
-  Widget _themeTiles(SettingsController settings) {
+  Widget _languageRow(PulseLocalizations texts, SettingsController settings) =>
+      SettingRow(
+        name: texts.languageTitle,
+        detail: texts.languageNote,
+        control: PulseSegmentedControl<String>(
+          segments: [
+            PulseSegment(
+              value: SettingsController.systemLanguage,
+              label: texts.languageSystem,
+            ),
+            // Each by its own name, to be found whatever language is shown.
+            for (final locale in PulseLocalizations.supportedLocales)
+              PulseSegment(
+                value: locale.languageCode,
+                label: lookupPulseLocalizations(locale).languageName,
+              ),
+          ],
+          selected: settings.language,
+          onChanged: settings.setLanguage,
+        ),
+      );
+
+  Widget _themeTiles(
+    List<(String mode, String name)> themes,
+    SettingsController settings,
+  ) {
     final dark = PulseThemeData.dark(accent: settings.resolvedAccent);
     final light = PulseThemeData.light(accent: settings.resolvedAccent);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final room = constraints.maxWidth - (_themes.length - 1) * _tileGap;
-        final width = (room / _themes.length).clamp(0.0, _tileMax);
+        final room = constraints.maxWidth - (themes.length - 1) * _tileGap;
+        final width = (room / themes.length).clamp(0.0, _tileMax);
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            for (final (index, (mode, name)) in _themes.indexed) ...[
+            for (final (index, (mode, name)) in themes.indexed) ...[
               if (index > 0) const SizedBox(width: _tileGap),
               SizedBox(
                 width: width,
@@ -455,7 +502,7 @@ class _OwnColorState extends State<_OwnColor> {
           const SizedBox(width: 16),
           Expanded(
             child: Text(
-              'Six digits, as other programs write colors.',
+              context.l10n.accentDigits,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: PulseTokens.textTertiary,
                     letterSpacing: 0,

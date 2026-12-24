@@ -1,5 +1,7 @@
 #pragma once
 
+#include "intelligence/explanation_texts.hpp"
+
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -29,8 +31,8 @@ struct ExceptionInfo {
   /// Symbolic name from ntstatus.h, or the name Microsoft documents the code
   /// under when it has no symbol.
   std::string_view name;
-  /// Plain-language phrase that completes "closed after ...".
-  std::string_view meaning;
+  /// "{app} closed unexpectedly after ...", in plain language.
+  ExplanationTemplate crash_summary;
   ExceptionCause cause = ExceptionCause::ProgramError;
 };
 
@@ -39,7 +41,7 @@ struct ExceptionInfo {
 [[nodiscard]] const ExceptionInfo* FindException(std::uint32_t code);
 
 /// What the user can check next for a cause.
-[[nodiscard]] std::string_view ExceptionCauseRecommendation(
+[[nodiscard]] ExplanationTemplate ExceptionCauseRecommendation(
     ExceptionCause cause);
 
 /// "0xC0000005" — the eight-digit form Windows shows exception codes in.

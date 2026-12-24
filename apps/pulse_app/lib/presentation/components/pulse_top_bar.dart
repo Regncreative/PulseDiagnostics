@@ -5,6 +5,7 @@ import 'package:pulse_protocol/pulse_constants.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../../app/theme/pulse_theme.dart';
+import '../../l10n/l10n.dart';
 import 'safe_hover.dart';
 
 /// One page in the top bar.
@@ -123,6 +124,7 @@ class _PulseTopBarState extends State<PulseTopBar> with WindowListener {
   @override
   Widget build(BuildContext context) {
     Theme.of(context);
+    final texts = context.l10n;
     final captionColor =
         _focused ? PulseTokens.textPrimary : PulseTokens.textTertiary;
 
@@ -151,12 +153,12 @@ class _PulseTopBarState extends State<PulseTopBar> with WindowListener {
               const SizedBox(width: 10),
               _IconAction(
                 icon: LucideIcons.search,
-                tooltip: 'Search or jump to… (Ctrl+K)',
+                tooltip: texts.topSearchTooltip,
                 onPressed: widget.onOpenSearch,
               ),
               _IconAction(
                 icon: LucideIcons.contrast,
-                tooltip: 'Switch theme (now: ${widget.themeLabel})',
+                tooltip: texts.topThemeTooltip(widget.themeLabel),
                 onPressed: widget.onCycleTheme,
               ),
               _IconAction(
@@ -169,20 +171,20 @@ class _PulseTopBarState extends State<PulseTopBar> with WindowListener {
               ),
               const SizedBox(width: 8),
               _CaptionButton(
-                tooltip: 'Minimize',
+                tooltip: texts.windowMinimize,
                 onPressed: windowManager.minimize,
                 icon: Icons.remove,
                 color: captionColor,
               ),
               _CaptionButton(
-                tooltip: _maximized ? 'Restore' : 'Maximize',
+                tooltip: _maximized ? texts.windowRestore : texts.windowMaximize,
                 onPressed: _toggleMaximized,
                 icon: _maximized ? Icons.filter_none : Icons.crop_square,
                 iconSize: _maximized ? 13 : 14,
                 color: captionColor,
               ),
               _CaptionButton(
-                tooltip: 'Close',
+                tooltip: texts.windowClose,
                 isClose: true,
                 onPressed: windowManager.close,
                 icon: Icons.close,
@@ -225,7 +227,6 @@ class _PageNames extends StatelessWidget {
     required this.onSelected,
   });
 
-  static const String _moreLabel = 'More';
   static const double _gap = 2;
 
   final List<PulseNavItem> pages;
@@ -253,13 +254,17 @@ class _PageNames extends StatelessWidget {
 
   /// How many of [pages] fit into [available], keeping room for *More* when
   /// not all of them do.
-  static int _visibleCount(BuildContext context, List<PulseNavItem> pages, double available) {
+  static int _visibleCount(
+    BuildContext context,
+    List<PulseNavItem> pages,
+    double available,
+  ) {
     final widths = [
       for (final page in pages) _buttonWidth(context, page.label) + _gap,
     ];
     if (widths.fold(0.0, (sum, w) => sum + w) <= available) return pages.length;
     var left = available -
-        _buttonWidth(context, _moreLabel) -
+        _buttonWidth(context, context.l10n.topMore) -
         _TextAction.menuIconWidth;
     var count = 0;
     for (final width in widths) {
@@ -292,7 +297,7 @@ class _PageNames extends StatelessWidget {
             if (hidden.isNotEmpty)
               Flexible(
                 child: _MorePages(
-                  label: _moreLabel,
+                  label: context.l10n.topMore,
                   style: _style(context),
                   pages: hidden,
                   selectedIndex: selectedIndex,
@@ -359,7 +364,7 @@ class _MorePages extends StatelessWidget {
       ],
       builder: (context, menu, _) => _TextAction(
         label: label,
-        tooltip: 'More pages',
+        tooltip: context.l10n.topMoreTooltip,
         style: style,
         opensMenu: true,
         selected: pages.any((page) => page.pageIndex == selectedIndex),

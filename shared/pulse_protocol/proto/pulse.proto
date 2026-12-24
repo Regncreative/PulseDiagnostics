@@ -66,6 +66,22 @@ enum Importance {
 }
 
 // Wire form of a collected Event Log record for Timeline rows.
+// One value of an ExplanationText: a name, a path or a code, never a piece of
+// a sentence.
+message ExplanationValue {
+  string name = 1;                  // "service"
+  string value = 2;                 // "Windows Update"
+}
+
+// Which text of shared/explanation_texts/en.json a title, summary or
+// recommendation was made from (ADR-017). The English text stays in its own
+// field. An app without a translation, or that does not know the ID, shows
+// that one.
+message ExplanationText {
+  string id = 1;                    // "service_crash.summary"
+  repeated ExplanationValue values = 2;
+}
+
 message TimelineEvent {
   string event_id = 1;           // stable id for UI keys / future dedup
   int64 timestamp_unix_ms = 2;   // UTC epoch ms (0 if unknown)
@@ -102,6 +118,12 @@ message TimelineEvent {
   string related_activity_id = 31;  // correlation / related activity GUID
   string level_name = 32;           // Windows level name when known
   string raw_xml = 33;              // Level 3; empty on list rows; set on detail fetch
+
+  // What title, summary and recommendation were made from, in order; joined
+  // with a space they give that field. Empty for a text Windows wrote.
+  repeated ExplanationText title_texts = 34;
+  repeated ExplanationText summary_texts = 35;
+  repeated ExplanationText recommendation_texts = 36;
 }
 
 // Client → Service: lazy Level 3 / full re-render by channel + record id.
@@ -1022,6 +1044,9 @@ message CrashGroup {
   repeated int64 occurrence_unix_ms = 16;  // newest first, capped
   repeated CrashVersion versions = 17;     // most crashes first
   repeated CrashOccurrence recent = 18;    // newest first, capped
+  repeated ExplanationText title_texts = 19;  // as in TimelineEvent
+  repeated ExplanationText summary_texts = 20;
+  repeated ExplanationText recommendation_texts = 21;
 }
 
 // Client -> Service.

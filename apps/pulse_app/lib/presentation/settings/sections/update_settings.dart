@@ -9,6 +9,7 @@ import '../../../application/diagnostics_controller.dart';
 import '../../../application/settings_controller.dart';
 import '../../../application/update_check_controller.dart';
 import '../../../ipc/pulse_ipc_client.dart';
+import '../../../l10n/l10n.dart';
 import '../../../platform/browser.dart';
 import '../../../platform/pulse_deployment.dart';
 import '../../components/pulse_button.dart';
@@ -29,34 +30,34 @@ class UpdateSettings extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final isFromStore = const WindowsPulseDeployment().isPackagedMsix;
     final updates = context.watch<UpdateCheckController>();
     final (title, detail) = isFromStore
         ? (
-            'You have Pulse $kAppVersion.',
-            'The Microsoft Store keeps it up to date.',
+            texts.updateYouHaveTitle(kAppVersion),
+            texts.updateStoreDetail,
           )
         : switch (updates.status) {
             UpdateCheckStatus.idle => (
-                'You have Pulse $kAppVersion.',
-                'Pulse does not know yet whether there is a newer one.',
+                texts.updateYouHaveTitle(kAppVersion),
+                texts.updateUnknownDetail,
               ),
             UpdateCheckStatus.checking => (
-                'Looking for a newer Pulse.',
-                'You have $kAppVersion.',
+                texts.updateCheckingTitle,
+                texts.updateCheckingDetail(kAppVersion),
               ),
             UpdateCheckStatus.upToDate => (
-                'Pulse $kAppVersion is the newest.',
-                'There is nothing to update.',
+                texts.updateNewestTitle(kAppVersion),
+                texts.updateNewestDetail,
               ),
             UpdateCheckStatus.available => (
-                'Pulse ${updates.latest?.version} is out.',
-                'You have $kAppVersion. Its page says what is new and has the '
-                    'download.',
+                texts.updateAvailableTitle(updates.latest?.version ?? ''),
+                texts.updateAvailableDetail(kAppVersion),
               ),
             UpdateCheckStatus.failed => (
-                'You have Pulse $kAppVersion.',
-                updates.error ?? 'Pulse could not ask for the newest version.',
+                texts.updateYouHaveTitle(kAppVersion),
+                updates.error ?? texts.updateFailedDetail,
               ),
           };
     return SettingsFrame(
@@ -70,19 +71,20 @@ class UpdateSettings extends StatelessWidget {
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const PulseHeading('Newer versions'),
+                  PulseHeading(texts.updateGroup),
                   const SizedBox(height: 14),
                   const AutomaticUpdateRow(),
-                  const SettingNote(
-                    name: 'What is asked',
-                    detail: 'GitHub, where Pulse is published, for the number '
-                        'of the newest version. Nothing about this PC is '
-                        'sent, and nothing is downloaded or installed.',
+                  SettingNote(
+                    name: texts.updateAskedTitle,
+                    detail: texts.updateAskedNote,
                   ),
                   if (updates.lastCheckedAt case final checked?)
                     PulseFactRow(
-                      'Asked last',
-                      PulseFormatters.dateAndTime(checked.toLocal()),
+                      texts.updateAskedLast,
+                      texts.dayAndTime(
+                        checked.toLocal(),
+                        PulseFormatters.clockTime(checked.toLocal()),
+                      ),
                     ),
                   Divider(height: 1, color: PulseTokens.stroke),
                 ],
@@ -93,23 +95,23 @@ class UpdateSettings extends StatelessWidget {
   }
 
   Widget _action(BuildContext context, UpdateCheckController updates) {
+    final texts = context.l10n;
     final latest = updates.latest;
     if (updates.status == UpdateCheckStatus.available && latest != null) {
       return PulseButton(
-        label: 'Open its page',
+        label: texts.updateOpenPage,
         icon: LucideIcons.externalLink,
         onPressed: () {
           if (openPulseGitHubPage(latest.pageUrl)) return;
           PulseSnack.error(
             context,
-            'Windows could not open the browser. The page is '
-            '${latest.pageUrl}',
+            texts.updateBrowserFailed('${latest.pageUrl}'),
           );
         },
       );
     }
     return PulseButton(
-      label: 'Look now',
+      label: texts.updateLookNow,
       icon: LucideIcons.refreshCw,
       variant: PulseButtonVariant.secondary,
       loading: updates.status == UpdateCheckStatus.checking,
@@ -118,6 +120,7 @@ class UpdateSettings extends StatelessWidget {
   }
 
   List<Widget> _about(BuildContext context) {
+    final texts = context.l10n;
     final service = context.select<PulseIpcClient, String>(
       (ipc) => ipc.status.serviceVersion,
     );
@@ -127,31 +130,31 @@ class UpdateSettings extends StatelessWidget {
       snapshot?.windowsVersion ?? '',
     ].where((part) => part.trim().isNotEmpty).join(' ');
     return [
-      const PulseHeading('This Pulse'),
+      PulseHeading(texts.aboutGroup),
       const SizedBox(height: 14),
-      const PulseFactRow('Version', kAppVersion),
-      const PulseFactRow('Built on', SettingsController.buildDate),
+      PulseFactRow(texts.aboutVersion, kAppVersion),
+      PulseFactRow(texts.aboutBuilt, SettingsController.buildDate),
       PulseFactRow(
-        'Its service',
-        service.isEmpty ? 'Not connected' : service,
+        texts.aboutService,
+        service.isEmpty ? texts.aboutServiceOffline : service,
       ),
-      const PulseFactRow('Protocol between them', '$kProtocolVersion'),
+      PulseFactRow(texts.aboutProtocol, '$kProtocolVersion'),
       PulseFactRow(
         'Windows',
-        windows.isEmpty ? 'Known when the service answers' : windows,
+        windows.isEmpty ? texts.aboutWindowsUnknown : windows,
       ),
       Divider(height: 1, color: PulseTokens.stroke),
       const SizedBox(height: 12),
       Align(
         alignment: Alignment.centerLeft,
         child: PulseLink(
-          label: 'Copy the address of all versions',
+          label: texts.aboutCopyAddress,
           onPressed: () async {
             await Clipboard.setData(
               const ClipboardData(text: SettingsController.releasesUrl),
             );
             if (context.mounted) {
-              PulseSnack.success(context, 'Address copied.');
+              PulseSnack.success(context, texts.aboutAddressCopied);
             }
           },
         ),
@@ -166,11 +169,10 @@ class AutomaticUpdateRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SettingRow(
-        name: 'Look for updates',
-        detail: 'Once a week, asks GitHub for the newest version. Off by '
-            'default.',
+        name: context.l10n.updateAutomaticTitle,
+        detail: context.l10n.updateAutomaticNote,
         control: PulseSwitch(
-          label: 'Look for updates',
+          label: context.l10n.updateAutomaticTitle,
           value: context.select<SettingsController, bool>(
             (settings) => settings.checkUpdatesAutomatically,
           ),

@@ -268,6 +268,9 @@ void ExplainCrashGroup(const ipc::TimelineEvent& newest,
   group->title = std::move(insight.title);
   group->summary = std::move(insight.summary);
   group->recommendation = std::move(insight.recommendation);
+  group->title_texts = std::move(insight.title_texts);
+  group->summary_texts = std::move(insight.summary_texts);
+  group->recommendation_texts = std::move(insight.recommendation_texts);
 }
 
 }  // namespace pulse

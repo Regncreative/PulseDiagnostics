@@ -2,6 +2,7 @@
 
 #include "intelligence/crash_explainer.hpp"
 #include "util/text_match.hpp"
+#include "util/utf8.hpp"
 
 #include <cctype>
 #include <string>
@@ -43,17 +44,15 @@ std::string ShortenForTitle(const std::string& text) {
   // are single bytes.
   std::size_t cut = text.rfind(' ', kMaxTitleSourceLength);
   if (cut == std::string::npos || cut == 0) {
-    cut = kMaxTitleSourceLength;
-    while (cut > 0 && (static_cast<unsigned char>(text[cut]) & 0xC0) == 0x80) {
-      --cut;  // Do not split a multi-byte UTF-8 character.
-    }
+    cut = Utf8Prefix(text, kMaxTitleSourceLength).size();
   }
   return text.substr(0, cut) + kEllipsis;
 }
 
-std::string WithFullStop(std::string text) {
-  if (!text.empty() && text.back() != '.') {
-    text.push_back('.');
+/// The texts end in a full stop of their own.
+std::string WithoutFullStop(std::string text) {
+  if (!text.empty() && text.back() == '.') {
+    text.pop_back();
   }
   return text;
 }
@@ -87,26 +86,25 @@ std::optional<EventInsight> ExplainWakeEvent(const ipc::TimelineEvent& event) {
   out.action_required = false;
 
   if (!timer_context.empty() || !timer_owner.empty()) {
-    out.title = "PC Woke Up for a Scheduled Task";
-    out.summary = "A wake timer woke the PC from sleep.";
+    out.AddTitle(ExplanationById("wake.timer.title"));
+    out.AddSummary(ExplanationById("wake.timer.summary"));
     if (!timer_context.empty()) {
-      out.summary += " " + WithFullStop(timer_context);
+      out.AddSummary(ExplanationById("wake.timer.reason"),
+                     {{"reason", WithoutFullStop(timer_context)}});
     }
     if (!timer_owner.empty()) {
-      out.summary += " Requested by: " + WithFullStop(timer_owner);
+      out.AddSummary(ExplanationById("wake.timer.requested_by"),
+                     {{"program", WithoutFullStop(timer_owner)}});
     }
-    out.recommendation =
-        "If you do not want this, look up the task in Task Scheduler, or turn "
-        "off \"Allow wake timers\" in Power Options.";
+    out.AddRecommendation(ExplanationById("wake.timer.recommendation"));
     return out;
   }
 
-  out.title = "PC Woke Up: " + ShortenForTitle(source);
-  out.summary = "Windows reports the wake source as: " + WithFullStop(source);
-  out.recommendation =
-      "If the PC wakes up on its own and this is a device such as a network "
-      "adapter, mouse or keyboard, open it in Device Manager and clear "
-      "\"Allow this device to wake the computer\" under Power Management.";
+  out.AddTitle(ExplanationById("wake.device.title"),
+               {{"source", ShortenForTitle(source)}});
+  out.AddSummary(ExplanationById("wake.device.summary"),
+                 {{"source", WithoutFullStop(source)}});
+  out.AddRecommendation(ExplanationById("wake.device.recommendation"));
   return out;
 }
 

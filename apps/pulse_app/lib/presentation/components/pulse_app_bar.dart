@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/theme/pulse_theme.dart';
+import '../../l10n/l10n.dart';
 import 'pulse_button.dart';
 import 'pulse_header_action.dart';
 import 'pulse_page_headline.dart';
@@ -201,7 +202,7 @@ class _OverflowActionsButton extends StatelessWidget {
     return Semantics(
       button: true,
       child: PopupMenuButton<int>(
-        tooltip: 'More actions',
+        tooltip: context.l10n.headerMoreActions,
         padding: EdgeInsets.zero,
         offset: const Offset(0, 40),
         shape: RoundedRectangleBorder(
@@ -233,7 +234,7 @@ class _OverflowActionsButton extends StatelessWidget {
           ];
         },
         child: Tooltip(
-          message: 'More actions',
+          message: context.l10n.headerMoreActions,
           child: Material(
             color: PulseTokens.surfaceElevated,
             shape: RoundedRectangleBorder(

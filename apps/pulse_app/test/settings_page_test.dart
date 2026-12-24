@@ -17,6 +17,7 @@ import 'package:pulse/application/update_check_controller.dart';
 import 'package:pulse/assistant/local_ai_provider.dart';
 import 'package:pulse/ipc/pulse_ipc_client.dart';
 import 'package:pulse/logging/app_log_file.dart';
+import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/logging/app_logger.dart';
 import 'package:pulse/platform/export_writer.dart';
 import 'package:pulse/platform/github_release_client.dart';
@@ -156,6 +157,8 @@ Future<_Page> _open(
         ),
       ],
       child: MaterialApp(
+        localizationsDelegates: PulseLocalizations.localizationsDelegates,
+        supportedLocales: PulseLocalizations.supportedLocales,
         theme: PulseTheme.dark(),
         builder: (context, child) {
           PulseThemeScope.current = context.pulseTheme;
@@ -181,7 +184,10 @@ Future<_Page> _open(
 }
 
 Future<void> _choose(WidgetTester tester, SettingsCategoryId category) async {
-  final chip = find.widgetWithText(PulseDotChip, category.label);
+  final chip = find.widgetWithText(
+    PulseDotChip,
+    category.label(englishTexts),
+  );
   await tester.ensureVisible(chip);
   await tester.tap(chip);
   await tester.pumpAndSettle();
@@ -235,7 +241,7 @@ void main() {
       );
       for (final category in SettingsCategoryId.values) {
         await _choose(tester, category);
-        expect(tester.takeException(), isNull, reason: category.label);
+        expect(tester.takeException(), isNull, reason: category.name);
       }
     });
   }
