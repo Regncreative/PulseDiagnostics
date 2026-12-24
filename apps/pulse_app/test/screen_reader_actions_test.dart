@@ -5,12 +5,15 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse/features/crashes/widgets/crash_lanes.dart';
+import 'package:pulse/features/inventory/inventory_items.dart';
+import 'package:pulse/features/inventory/widgets/inventory_table.dart';
 import 'package:pulse/features/timeline/timeline_incident_engine.dart';
 import 'package:pulse/features/timeline/widgets/timeline_event_row.dart';
 import 'package:pulse/features/timeline/widgets/timeline_missed_range_row.dart';
 import 'package:pulse/presentation/components/pulse_button.dart';
 import 'package:pulse/presentation/components/pulse_focus.dart';
 import 'package:pulse/presentation/components/pulse_segmented_control.dart';
+import 'package:pulse/presentation/design_system/pulse_section.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 /// Narrator and other assistive tools press a control through Windows UI
@@ -240,6 +243,140 @@ void main() {
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     expect(taps, 3);
+    semantics.dispose();
+  });
+
+  testWidgets('a button does not take over the texts beside it',
+      (tester) async {
+    final semantics = tester.ensureSemantics();
+    for (final variant in PulseButtonVariant.values) {
+      for (final onPressed in [() {}, null]) {
+        await pump(
+          tester,
+          Semantics(
+            container: true,
+            child: Column(
+              children: [
+                const Text('Save the log to a file'),
+                PulseButton(
+                  label: 'Save',
+                  tooltip: 'Choose a folder',
+                  variant: variant,
+                  onPressed: onPressed,
+                ),
+              ],
+            ),
+          ),
+        );
+        final reason = '$variant, enabled: ${onPressed != null}';
+        final button = tester.getSemantics(find.text('Save'));
+        expect(
+          button,
+          isSemantics(
+            label: 'Save',
+            tooltip: 'Choose a folder',
+            isButton: true,
+            hasTapAction: onPressed != null,
+          ),
+          reason: reason,
+        );
+        expect(
+          button.rect.size,
+          tester.getSize(find.byType(PulseButton)),
+          reason: reason,
+        );
+        expect(
+          tester.getSemantics(find.text('Save the log to a file')),
+          isSemantics(
+            label: 'Save the log to a file',
+            tooltip: '',
+            isButton: false,
+          ),
+          reason: reason,
+        );
+      }
+    }
+    semantics.dispose();
+  });
+
+  testWidgets('an opened part of the Inventory and its Copy are two buttons',
+      (tester) async {
+    final semantics = tester.ensureSemantics();
+    final done = <String>[];
+    await pump(
+      tester,
+      InventoryTable(
+        columns: const ['Maker', 'Version', 'Kind'],
+        items: [
+          InventoryItem(
+            domain: InventoryDomainId.motherboard,
+            id: 'board',
+            name: 'B650M GAMING X AX',
+            cells: const [
+              InventoryCell('Gigabyte'),
+              InventoryCell('x.x'),
+              InventoryCell('Motherboard'),
+            ],
+            facts: const [('Serial number', 'Not set')],
+          ),
+        ],
+        openId: 'board',
+        onOpen: (item) => done.add('open ${item.id}'),
+        onCopy: (item) => done.add('copy ${item.id}'),
+      ),
+    );
+
+    expect(
+      buttons(tester),
+      containsAllInOrder([startsWith('B650M GAMING X AX'), 'Copy']),
+    );
+    expect(
+      tester.getSemantics(find.text('Copy')).rect.size,
+      tester.getSize(find.byType(PulseButton)),
+    );
+    press(tester, find.text('B650M GAMING X AX'));
+    press(tester, find.text('Copy'));
+    expect(done, ['open board', 'copy board']);
+    semantics.dispose();
+  });
+
+  testWidgets('the heading of a section is not a button around its content',
+      (tester) async {
+    final semantics = tester.ensureSemantics();
+    final done = <String>[];
+    await pump(
+      tester,
+      ListView(
+        children: [
+          PulseSection(
+            title: 'Processes',
+            expanded: true,
+            onExpandedChanged: (expanded) => done.add('expanded: $expanded'),
+            builder: (context) => Column(
+              children: [
+                const Text('Name'),
+                SizedBox(
+                  height: 100,
+                  child: ListView(
+                    children: [
+                      PulseButton(label: 'chrome.exe', onPressed: () {}),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+
+    expect(buttons(tester), [startsWith('Processes'), 'chrome.exe']);
+    press(tester, find.text('Processes'));
+    expect(done, ['expanded: false']);
+    expect(
+      tester.getSemantics(find.text('Name')),
+      isSemantics(label: 'Name', isButton: false),
+    );
     semantics.dispose();
   });
 
