@@ -117,6 +117,7 @@ class ExplanationTranslationsDelegate
     } catch (error) {
       // The window stays empty until every text is loaded, so a damaged file
       // must not end in an error here.
+      // Not translated: for the log
       onError?.call('could not read $asset: $error');
       return ExplanationTranslations.english;
     }

@@ -17,6 +17,7 @@ class ConnectionController extends ChangeNotifier {
   Future<String> ping() async {
     try {
       final pong = await ipc.ping();
+      // Not translated: for the log
       final msg =
           'Pong nonce=${pong.nonce} service=${pong.serviceVersion} unixMs=${pong.unixMs}';
       logger.info('ConnectionController', msg);

@@ -15,7 +15,18 @@ Every text of the app that is translated lives here ([ADR-017](../../../../docs/
 
 **Write texts** that explain things simply instead of translating word for word. Keep product names and identifiers, and name Windows features as Windows does in that language. Do not attach endings to a placeholder: `{page} sayfasını aç`, not `{page}'i aç`.
 
-`test/localization_test.dart` finds missing, unused, leftover and empty texts and wrong placeholders. `test/language_setting_test.dart` finds texts that do not fit in the smallest window.
+## Checks
+
+CI runs them with every change, so a text cannot be forgotten in one language:
+
+| Test | Finds |
+|------|-------|
+| `localization_test.dart` | missing, unused, leftover and empty texts, wrong placeholders |
+| `untranslated_texts_test.dart` | English written into the code instead of here, with file and line |
+| `untranslated_screens_test.dart` | texts that do not change when the translated pages are opened in Turkish, wherever they come from |
+| `language_setting_test.dart` | texts that do not fit in the smallest window |
+
+A text nobody reads in the app, such as one for the log, gets a comment behind it or on the line above: `// Not translated: for the log`. Pages that are still English are listed in `untranslated_texts_test.dart`. The list only gets shorter: whoever translates a page takes it out and adds the page to `untranslated_screens_test.dart`.
 
 The explanations of events and crashes come from PulseService. Their translations are in [`assets/explanation_texts`](../../assets/explanation_texts), and [`shared/explanation_texts`](../../../../shared/explanation_texts/README.md) says how to change them.
 

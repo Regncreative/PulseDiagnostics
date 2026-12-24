@@ -142,4 +142,5 @@ Future<ExportResult> saveReport(
     );
 
 /// Below Downloads.
+// Not translated: the name of a folder
 const List<String> reportsSubfolder = [pulseSubfolder, 'Reports'];

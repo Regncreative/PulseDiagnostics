@@ -105,9 +105,13 @@ final _typeTitles = {
   _serviceCrash: englishTexts.hiddenServiceCrashes,
 };
 
+// Not translated: provider and Event ID
 const _appCrash = 'application error#1000';
+// Not translated: provider and Event ID
 const _appHang = 'application hang#1002';
+// Not translated: provider and Event ID
 const _serviceCrashWithRecovery = 'service control manager#7031';
+// Not translated: provider and Event ID
 const _serviceCrash = 'service control manager#7034';
 
 /// The English name of [event]'s type, stored when it is hidden.
