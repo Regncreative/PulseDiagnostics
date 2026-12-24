@@ -9,6 +9,7 @@ import '../../../application/diagnostics_controller.dart';
 import '../../../application/settings_controller.dart';
 import '../../../application/update_check_controller.dart';
 import '../../../ipc/pulse_ipc_client.dart';
+import '../../../l10n/dates.dart';
 import '../../../l10n/l10n.dart';
 import '../../../platform/browser.dart';
 import '../../../platform/pulse_deployment.dart';
@@ -17,7 +18,6 @@ import '../../components/pulse_facts.dart';
 import '../../components/pulse_link.dart';
 import '../../components/pulse_switch.dart';
 import '../../components/pulse_two_columns.dart';
-import '../../utils/pulse_formatters.dart';
 import '../../utils/pulse_snack.dart';
 import '../widgets/settings_frame.dart';
 
@@ -81,10 +81,7 @@ class UpdateSettings extends StatelessWidget {
                   if (updates.lastCheckedAt case final checked?)
                     PulseFactRow(
                       texts.updateAskedLast,
-                      texts.dayAndTime(
-                        checked.toLocal(),
-                        PulseFormatters.clockTime(checked.toLocal()),
-                      ),
+                      texts.dateAndTime(checked.toLocal()),
                     ),
                   Divider(height: 1, color: PulseTokens.stroke),
                 ],

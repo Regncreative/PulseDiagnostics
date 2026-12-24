@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pulse/features/explanations/explanation_translations.dart';
 import 'package:pulse/features/history/metric_history_view.dart';
 import 'package:pulse/features/history/moment_sentence.dart';
 import 'package:pulse/features/history/recorded_apps.dart';
-import 'package:pulse/features/history/time_axis.dart';
+import 'package:pulse/features/history/time_axis.dart';
+import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/presentation/health/health_view_models.dart';
 import 'package:pulse/presentation/health/resource_usage.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
@@ -99,6 +101,7 @@ void main() {
   test('axis labels are round local times', () {
     List<String> labels(int from, int to, double width) => [
           for (final tick in timeTicks(
+            englishTexts,
             fromUnixMs: from,
             toUnixMs: to,
             width: width,
@@ -153,6 +156,8 @@ void main() {
       List<AppUsage> apps = const [],
     }) async =>
         MomentSentence.of(
+          englishTexts,
+          ExplanationTranslations.english,
           unixMs: unixMs,
           now: kRecordedNow,
           history: await load(),

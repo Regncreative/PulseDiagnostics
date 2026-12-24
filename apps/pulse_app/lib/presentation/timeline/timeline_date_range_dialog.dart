@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme/pulse_theme.dart';
+import '../../l10n/dates.dart';
+import '../../l10n/l10n.dart';
 import '../utils/pulse_formatters.dart';
 
 /// Local-time bounds picked in [showTimelineDateRangeDialog].
@@ -12,8 +14,12 @@ class TimelineCustomRange {
 }
 
 /// "18 Oct 14:00 – 18 Oct 15:30" for the date filter button and chip.
-String formatTimelineCustomRange(DateTime from, DateTime to) =>
-    '${PulseFormatters.dateAndTime(from)} – ${PulseFormatters.dateAndTime(to)}';
+String formatTimelineCustomRange(
+  PulseLocalizations texts,
+  DateTime from,
+  DateTime to,
+) =>
+    '${texts.dateAndTime(from)} – ${texts.dateAndTime(to)}';
 
 /// Asks for a from / to range in local time. Returns null when cancelled.
 Future<TimelineCustomRange?> showTimelineDateRangeDialog(
@@ -41,6 +47,8 @@ class _DateRangeDialog extends StatefulWidget {
 }
 
 class _DateRangeDialogState extends State<_DateRangeDialog> {
+  static const double _labelWidth = 72;
+
   /// Earliest selectable date; older events are rare in a live session.
   static final _firstDate = DateTime(2000);
 
@@ -74,7 +82,7 @@ class _DateRangeDialogState extends State<_DateRangeDialog> {
     return Row(
       children: [
         SizedBox(
-          width: 48,
+          width: _labelWidth,
           child: Text(
             label,
             style: TextStyle(color: PulseTokens.textSecondary),
@@ -86,7 +94,7 @@ class _DateRangeDialogState extends State<_DateRangeDialog> {
               final picked = await _pick(value);
               if (picked != null) setState(() => onPicked(picked));
             },
-            child: Text(PulseFormatters.dateAndTime(value)),
+            child: Text(context.l10n.dateAndTime(value)),
           ),
         ),
       ],
@@ -95,22 +103,23 @@ class _DateRangeDialogState extends State<_DateRangeDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     return AlertDialog(
       backgroundColor: PulseTokens.surfaceElevated,
-      title: const Text('Custom date range'),
+      title: Text(texts.dateRangeTitle),
       content: SizedBox(
         width: 340,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _row('From', _from, (v) => _from = v),
+            _row(texts.dateRangeFrom, _from, (v) => _from = v),
             const SizedBox(height: 10),
-            _row('To', _to, (v) => _to = v),
+            _row(texts.dateRangeTo, _to, (v) => _to = v),
             if (!_valid) ...[
               const SizedBox(height: 10),
               Text(
-                '"From" must be before "To".',
+                texts.dateRangeInvalid,
                 style: TextStyle(color: PulseTokens.error),
               ),
             ],
@@ -120,13 +129,13 @@ class _DateRangeDialogState extends State<_DateRangeDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(texts.actionCancel),
         ),
         TextButton(
           onPressed: _valid
               ? () => Navigator.pop(context, TimelineCustomRange(_from, _to))
               : null,
-          child: const Text('Apply'),
+          child: Text(texts.actionApply),
         ),
       ],
     );

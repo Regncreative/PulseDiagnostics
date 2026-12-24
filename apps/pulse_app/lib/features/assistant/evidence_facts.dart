@@ -2,6 +2,8 @@ import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../application/shell_navigation.dart';
 import '../../assistant/assistant_evidence.dart';
+import '../../l10n/dates.dart';
+import '../../l10n/l10n.dart';
 import '../../presentation/health/health_view_models.dart';
 import '../../presentation/health/widgets/process_inventory/app_group_engine.dart';
 import '../../presentation/utils/pulse_formatters.dart';
@@ -362,7 +364,7 @@ String momentWords(DateTime time) {
       time.year == now.year && time.month == now.month && time.day == now.day;
   return isToday
       ? PulseFormatters.clockTime(time)
-      : PulseFormatters.dateAndTime(time);
+      : englishTexts.dateAndTime(time);
 }
 
 /// What the tool [toolName] reads.

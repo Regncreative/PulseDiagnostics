@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../app/theme/pulse_theme.dart';
 import '../../application/metric_recording_controller.dart';
 import '../../application/settings_controller.dart';
+import '../../l10n/l10n.dart';
 import '../components/pulse_button.dart';
 import 'turn_off_recording.dart';
 
@@ -22,6 +23,7 @@ class HistoryNotice extends StatelessWidget {
       return const SizedBox.shrink();
     }
     final text = Theme.of(context).textTheme;
+    final texts = context.l10n;
     return Semantics(
       container: true,
       liveRegion: true,
@@ -47,15 +49,12 @@ class HistoryNotice extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Pulse now remembers the last ${state.retentionDays} days.',
+                    texts.historyNoticeTitle(state.retentionDays),
                     style: text.titleSmall,
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Once a minute it notes how busy this PC is and which '
-                    'apps use the most, so you can see what was going on when '
-                    'something went wrong. No window titles, files or '
-                    'websites. It never leaves this PC.',
+                    texts.historyNoticeBody,
                     style: text.bodySmall?.copyWith(
                       color: PulseTokens.textSecondary,
                       height: 1.45,
@@ -66,7 +65,7 @@ class HistoryNotice extends StatelessWidget {
             ),
             const SizedBox(width: 16),
             PulseButton(
-              label: 'Turn off',
+              label: texts.actionTurnOff,
               variant: PulseButtonVariant.secondary,
               onPressed: recording.changing
                   ? null
@@ -78,7 +77,7 @@ class HistoryNotice extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             PulseButton(
-              label: 'OK',
+              label: texts.actionOk,
               onPressed: settings.markHistoryNoticeSeen,
             ),
           ],

@@ -8,6 +8,7 @@ import '../../features/timeline/timeline_incident_texts.dart';
 import '../../features/timeline/widgets/timeline_event_details.dart';
 import '../../features/timeline/widgets/timeline_event_row.dart';
 import '../../features/timeline/widgets/timeline_missed_range_row.dart';
+import '../../l10n/dates.dart';
 import '../../l10n/l10n.dart';
 import '../utils/pulse_formatters.dart';
 
@@ -242,7 +243,7 @@ class _DayHeading extends StatelessWidget {
         child: Semantics(
           header: true,
           child: Text(
-            PulseFormatters.longDate(day),
+            context.l10n.longDate(day),
             style: Theme.of(context)
                 .textTheme
                 .bodyMedium
@@ -268,7 +269,7 @@ class _IncidentHeading extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final name = incidentTexts(context.l10n, incident.ruleId).title;
-    final count = '${incident.memberCount} related events';
+    final count = context.l10n.relatedEvents(incident.memberCount);
     final time = PulseFormatters.clockTime(
       DateTime.fromMillisecondsSinceEpoch(incident.events.first.timestampUnixMs),
     );

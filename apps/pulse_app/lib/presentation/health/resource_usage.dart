@@ -358,6 +358,21 @@ class AppUsage {
   /// Not an app but the sum of all that are not listed by name.
   final bool isRest;
 
+  /// The app that uses the most of [kind], and whether that is most of what
+  /// is in use. Null when no app is known by name.
+  static ({String name, bool isMost})? topUserOf(
+    List<AppUsage> apps,
+    HealthPanelKind kind,
+  ) {
+    final users = ranked(apps, kind);
+    if (users.isEmpty || users.first.isRest) return null;
+    final all = users.fold(0.0, (sum, app) => sum + app.shares[kind]!);
+    return (
+      name: users.first.name,
+      isMost: users.first.shares[kind]! * 2 > all,
+    );
+  }
+
   /// [apps] that use [kind], the heaviest first and sums last.
   static List<T> ranked<T extends AppUsage>(
     List<T> apps,

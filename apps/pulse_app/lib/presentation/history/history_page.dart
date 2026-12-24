@@ -6,9 +6,11 @@ import '../../application/moment_controller.dart';
 import '../../application/shell_navigation.dart';
 import '../../application/timeline_window_controller.dart';
 import '../../application/week_history_controller.dart';
+import '../../features/explanations/explanation_translations.dart';
 import '../../features/history/history_week.dart';
 import '../../features/history/widgets/resource_chips.dart';
 import '../../ipc/pulse_ipc_client.dart';
+import '../../l10n/l10n.dart';
 import '../components/pulse_app_bar.dart';
 import '../components/pulse_button.dart';
 import '../components/pulse_empty_state.dart';
@@ -39,26 +41,24 @@ class HistoryPage extends StatelessWidget {
     final offline = state == IpcConnectionState.disconnected ||
         state == IpcConnectionState.error;
 
+    final texts = context.l10n;
     final Widget instead;
     if (offline) {
-      instead =
-          const ServiceOfflineRecovery(titleFallback: 'Ready when Windows is');
+      instead = ServiceOfflineRecovery(titleFallback: texts.pulseWaiting);
     } else if (recording.serviceTooOld) {
-      instead = const PulseEmptyState(
+      instead = PulseEmptyState(
         useBrandIllustration: true,
-        title: 'PulseService must be updated',
-        message: 'The PulseService on this PC is older than this Pulse and '
-            'records no history. Install the current version of Pulse again '
-            'to update it.',
+        title: texts.historyServiceOld,
+        message: texts.historyServiceOldNote,
       );
     } else if (week != null) {
       return _Week(week: week);
     } else if (controller.error case final error?) {
       instead = PulseEmptyState(
         useBrandIllustration: true,
-        title: 'Could not load the history',
+        title: texts.historyLoadFailed,
         message: error,
-        actionLabel: 'Retry',
+        actionLabel: texts.actionRetry,
         onAction: controller.load,
       );
     } else {
@@ -84,6 +84,7 @@ class _Week extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final controller = context.read<WeekHistoryController>();
     final moment = context.watch<MomentController>();
     final recording = context.watch<MetricRecordingController>().recording;
@@ -92,14 +93,17 @@ class _Week extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         PulsePageHeadline(
-          title: week.title,
+          title: week.titleIn(texts),
           detail: isOff
-              ? 'Recording is off, so only events are added to this page.'
-              : [week.detail, ?_startNote].join(' '),
+              ? texts.historyRecordingOff
+              : [
+                  week.detailIn(texts, context.explanations),
+                  ?_startNote(texts),
+                ].join(' '),
           actions: [
             if (isOff)
               PulseButton(
-                label: 'Open Settings',
+                label: texts.momentOpenSettings,
                 variant: PulseButtonVariant.secondary,
                 onPressed: () => context
                     .read<ShellNavigation>()
@@ -148,15 +152,11 @@ class _Week extends StatelessWidget {
   }
 
   /// Says that a mostly empty page is a matter of time.
-  String? get _startNote {
+  String? _startNote(PulseLocalizations texts) {
     final oldestUnixMs = week.days.first.history.oldestUnixMs;
-    if (oldestUnixMs == 0) {
-      return 'Pulse has just started recording. The history fills up from '
-          'here.';
-    }
+    if (oldestUnixMs == 0) return texts.historyJustStarted;
     final started = DateTime.fromMillisecondsSinceEpoch(oldestUnixMs);
     if (started.isBefore(week.days.first.date)) return null;
-    return 'Pulse started recording at ${PulseFormatters.clockTime(started)}. '
-        'The history fills up from here.';
+    return texts.historyStarted(PulseFormatters.clockTime(started));
   }
 }

@@ -3,6 +3,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../../app/theme/pulse_theme.dart';
+import '../../../l10n/dates.dart';
+import '../../../l10n/l10n.dart';
 import '../../../presentation/components/pulse_button.dart';
 import '../../../presentation/components/pulse_facts.dart';
 import '../../../presentation/components/pulse_link.dart';
@@ -44,10 +46,11 @@ class CrashExplanation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final time = DateTime.fromMillisecondsSinceEpoch(pickedUnixMs);
     final when = DateUtils.isSameDay(time, DateTime.now())
         ? PulseFormatters.clockTime(time)
-        : PulseFormatters.dateAndTime(time);
+        : texts.dateAndTime(time);
     final explanations = context.explanations;
     final recommendation = explanations.crashRecommendation(group);
     final textTheme = Theme.of(context).textTheme;
@@ -92,7 +95,7 @@ class CrashExplanation extends StatelessWidget {
                           FittedBox(
                             fit: BoxFit.scaleDown,
                             child: PulseButton(
-                              label: 'Go to $when',
+                              label: texts.crashGoTo(when),
                               icon: LucideIcons.play,
                               variant: PulseButtonVariant.secondary,
                               onPressed: onGoToMoment,
@@ -116,14 +119,14 @@ class CrashExplanation extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    title('What happened'),
+                    title(texts.crashWhatHappened),
                     SelectableText(
                       explanations.crashSummary(group),
                       style: body?.copyWith(color: PulseTokens.textSecondary),
                     ),
                     if (recommendation.isNotEmpty) ...[
                       const SizedBox(height: 14),
-                      title('What you can do', color: PulseTokens.warning),
+                      title(texts.adviceTitle, color: PulseTokens.warning),
                       SelectableText(
                         recommendation,
                         style: body?.copyWith(color: PulseTokens.textPrimary),
@@ -138,18 +141,18 @@ class CrashExplanation extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  title('Details'),
-                  PulseFacts(crashFacts(group)),
+                  title(texts.crashDetails),
+                  PulseFacts(crashFacts(texts, group)),
                   const SizedBox(height: 4),
                   Wrap(
                     spacing: 20,
                     children: [
-                      PulseLink(label: 'Copy all details', onPressed: onCopy),
+                      PulseLink(label: texts.crashCopy, onPressed: onCopy),
                       if (onOpenEvent != null || openingEvent)
                         PulseLink(
                           label: openingEvent
-                              ? 'Opening…'
-                              : 'Show the Windows event',
+                              ? texts.crashOpening
+                              : texts.crashShowEvent,
                           onPressed: openingEvent ? null : onOpenEvent,
                         ),
                     ],

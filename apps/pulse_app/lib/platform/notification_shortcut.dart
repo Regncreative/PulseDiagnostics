@@ -152,6 +152,7 @@ bool prepareNotificationShortcut({
     _deleteShortcut(
       duplicate,
       logger: logger,
+      // Not translated: for the log
       reason: 'Removed the per-user shortcut; the Setup shortcut carries the '
           'app id',
     );
@@ -182,6 +183,7 @@ bool removeStaleNotificationShortcut({
   return _deleteShortcut(
     shortcut,
     logger: logger,
+    // Not translated: for the log
     reason: 'Removed stale shortcut (target: ${target ?? 'unreadable'}); it '
         'is recreated for $current',
   );

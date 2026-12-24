@@ -113,10 +113,11 @@ List<TimelineEvent> sampleTimelineEvents(DateTime now) => [
         provider: 'Display',
         id: 4101,
         severity: Severity.warning,
-        title: 'Display Driver Recovered',
-        summary:
-            'The graphics driver stopped responding and Windows restarted it.',
-        recommendation: 'Update the graphics driver if this keeps happening.',
+        title: 'Display Driver Reset',
+        summary: 'The display driver stopped responding and Windows recovered '
+            'it (TDR).',
+        recommendation: 'Note the driver name in the message. Update GPU '
+            'drivers and check thermals if this repeats.',
         actionRequired: true,
         category: 'Device',
         importance: Importance.medium,

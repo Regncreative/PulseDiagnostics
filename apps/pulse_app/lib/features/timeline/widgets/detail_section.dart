@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/theme/pulse_theme.dart';
+import '../../../l10n/l10n.dart';
 
 /// Labeled content block used inside the Event Details panel.
 class DetailSection extends StatelessWidget {
@@ -25,7 +26,7 @@ class DetailSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            title.toUpperCase(),
+            context.l10n.upperCase(title),
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
                   color: PulseTokens.textTertiary,
                   letterSpacing: 0.9,

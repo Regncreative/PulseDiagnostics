@@ -187,8 +187,9 @@ List<TimelineEvent> sampleEarlierEvents(DateTime now) {
     event(
       const Duration(days: 4, hours: 5, minutes: 20),
       Severity.critical,
-      'Unexpected Shutdown',
-      'Windows restarted without shutting down first.',
+      'Windows Restarted Unexpectedly',
+      'Windows rebooted without cleanly shutting down first. This can happen '
+          'after a crash, hang, or sudden power loss.',
     ),
   ];
 }

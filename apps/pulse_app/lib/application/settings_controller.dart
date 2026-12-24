@@ -63,9 +63,8 @@ class SettingsController extends ChangeNotifier {
   /// [language] that follows the display language of Windows.
   static const String systemLanguage = 'system';
 
-  /// English until the Timeline and Crashes pages are translated: a page that
-  /// mixes two languages must be a choice, not a surprise (ADR-017).
-  static const String defaultLanguage = 'en';
+  /// For people who never chose (ADR-017).
+  static const String defaultLanguage = systemLanguage;
 
   static const String releasesUrl =
       'https://github.com/Regncreative/PulseDiagnostics/releases';

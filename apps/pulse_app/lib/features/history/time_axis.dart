@@ -1,3 +1,5 @@
+import '../../l10n/dates.dart';
+import '../../l10n/l10n.dart';
 import '../../presentation/utils/pulse_formatters.dart';
 
 /// One label below a chart.
@@ -13,7 +15,8 @@ const int _minutesPerDay = 24 * 60;
 /// Round local times between [fromUnixMs] and [toUnixMs] that are at least
 /// [minSpacing] logical pixels apart on a chart of [width]. With [wholeDays]
 /// only midnights, for a caller that names days.
-List<TimeTick> timeTicks({
+List<TimeTick> timeTicks(
+  PulseLocalizations texts, {
   required int fromUnixMs,
   required int toUnixMs,
   required double width,
@@ -44,7 +47,7 @@ List<TimeTick> timeTicks({
     ticks.add((
       unixMs: unixMs,
       label: severalDays && midnight
-          ? PulseFormatters.shortDate(time)
+          ? texts.shortDate(time)
           : PulseFormatters.clockTime(time),
     ));
   }

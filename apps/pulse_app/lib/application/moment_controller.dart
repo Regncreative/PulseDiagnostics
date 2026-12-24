@@ -4,10 +4,12 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
+import '../features/explanations/explanation_translations.dart';
 import '../features/history/metric_history_view.dart';
 import '../features/history/moment_sentence.dart';
 import '../features/history/recorded_apps.dart';
 import '../ipc/pulse_ipc_client.dart';
+import '../l10n/l10n.dart';
 import '../logging/app_logger.dart';
 import '../presentation/health/health_view_models.dart';
 import '../presentation/health/resource_usage.dart';
@@ -126,8 +128,14 @@ class MomentController extends ChangeNotifier {
   String? get error => _error;
 
   /// The picked moment in a sentence, or null for now or before loading.
-  MomentSentence? get sentence => switch ((_history, _pickedUnixMs)) {
+  MomentSentence? sentence(
+    PulseLocalizations texts,
+    ExplanationTranslations explanations,
+  ) =>
+      switch ((_history, _pickedUnixMs)) {
         (final history?, final picked?) => MomentSentence.of(
+            texts,
+            explanations,
             unixMs: picked,
             now: clock(),
             history: history,

@@ -5,11 +5,13 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../../app/theme/pulse_theme.dart';
+import '../../../l10n/l10n.dart';
 import '../../../presentation/components/safe_hover.dart';
 import '../../../presentation/health/health_view_models.dart';
 import '../../../presentation/health/resource_usage.dart';
 import '../../../presentation/utils/pulse_formatters.dart';
 import '../../timeline/timeline_display.dart';
+import '../../explanations/explanation_translations.dart';
 import '../metric_history_view.dart';
 import '../time_axis.dart';
 
@@ -220,6 +222,8 @@ class _HistoryChartState extends State<HistoryChart> {
               gaps: _gaps,
               marks: marks,
               pointerX: _pointerX,
+              texts: context.l10n,
+              explanations: context.explanations,
               colors: _ChartColors.of(
                 widget.resource,
                 background: widget.background ?? PulseTokens.canvas,
@@ -353,6 +357,8 @@ class _HistoryChartPainter extends CustomPainter {
     required this.gaps,
     required this.marks,
     required this.pointerX,
+    required this.texts,
+    required this.explanations,
     required this.colors,
     required this.textStyle,
     required this.textScaler,
@@ -373,6 +379,8 @@ class _HistoryChartPainter extends CustomPainter {
   final List<HistoryGap> gaps;
   final List<({double x, TimelineEvent event})> marks;
   final ValueNotifier<double?> pointerX;
+  final PulseLocalizations texts;
+  final ExplanationTranslations explanations;
   final _ChartColors colors;
   final TextStyle textStyle;
   final TextScaler textScaler;
@@ -450,6 +458,7 @@ class _HistoryChartPainter extends CustomPainter {
     }
     if (!style.axis) return;
     for (final tick in timeTicks(
+      texts,
       fromUnixMs: widget.fromUnixMs,
       toUnixMs: widget.toUnixMs,
       width: size.width,
@@ -582,7 +591,7 @@ class _HistoryChartPainter extends CustomPainter {
   void _paintGapNames(Canvas canvas, Size size, Rect plot) {
     for (final gap in gaps) {
       final rect = _gapRect(gap, size, plot);
-      final text = _text(gapName(gap.reason), colors.text);
+      final text = _text(gapName(texts, gap.reason), colors.text);
       if (text.width + 4 * _labelPadX <= rect.width) {
         final box = Rect.fromCenter(
           center: rect.center,
@@ -660,11 +669,10 @@ class _HistoryChartPainter extends CustomPainter {
   }
 
   void _paintMaximum(Canvas canvas, Rect plot) {
-    final label = historyMaximum(widget.resource, widget.history).label;
+    final resource = widget.resource.titleIn(texts);
+    final maximum = historyMaximum(widget.resource, widget.history).label;
     final text = _text(
-      label.isEmpty
-          ? widget.resource.title
-          : '${widget.resource.title}, max $label',
+      maximum.isEmpty ? resource : texts.chartMaximum(resource, maximum),
       colors.text,
     );
     // On the big chart the text is in line with the page's text; there the
@@ -756,7 +764,7 @@ class _HistoryChartPainter extends CustomPainter {
   String _readout(MetricHistory history, double x, Size size) {
     final event = _markAt(x, marks);
     if (event != null) {
-      return '${event.clockLabel}  ${event.displayTitle}';
+      return '${event.clockLabel}  ${explanations.eventTitle(event)}';
     }
     final unixMs = _timeAt(x, size);
     final time = PulseFormatters.clockTime(
@@ -765,11 +773,12 @@ class _HistoryChartPainter extends CustomPainter {
     final value =
         recordedPointAt(history, unixMs)?.average(widget.resource);
     if (value != null) {
-      return '$time  ${widget.resource.title} '
+      return '$time  ${widget.resource.titleIn(texts)} '
           '${formatResource(widget.resource, value)}';
     }
     final gap = gaps.where((gap) => gap.contains(unixMs)).firstOrNull;
-    return '$time  ${gapName(gap?.reason ?? HistoryGapReason.notRecorded)}';
+    return '$time  '
+        '${gapName(texts, gap?.reason ?? HistoryGapReason.notRecorded)}';
   }
 
   TextPainter _text(String text, Color color, {FontWeight? weight}) =>
@@ -797,15 +806,18 @@ class _HistoryChartPainter extends CustomPainter {
       old.widget.pickedUnixMs != widget.pickedUnixMs ||
       old.widget.window != widget.window ||
       old.widget.events != widget.events ||
+      old.texts != texts ||
+      old.explanations != explanations ||
       old.colors != colors ||
       old.textScaler != textScaler;
 }
 
 /// The reason for an empty stretch, as written on the chart.
-String gapName(HistoryGapReason reason) => switch (reason) {
-      HistoryGapReason.off => 'Off',
-      HistoryGapReason.asleep => 'Asleep or off',
+String gapName(PulseLocalizations texts, HistoryGapReason reason) =>
+    switch (reason) {
+      HistoryGapReason.off => texts.gapOff,
+      HistoryGapReason.asleep => texts.gapAsleepOrOff,
       HistoryGapReason.beforeRecording ||
       HistoryGapReason.notRecorded =>
-        'Not recorded',
+        texts.gapNotRecorded,
     };

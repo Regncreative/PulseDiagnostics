@@ -211,6 +211,10 @@
   "@actionSave": {
     "description": "Button."
   },
+  "actionApply": "Apply",
+  "@actionApply": {
+    "description": "Button that uses what was chosen in a dialog."
+  },
   "actionClear": "Clear",
   "@actionClear": {
     "description": "Button."
@@ -288,31 +292,6 @@
     "placeholders": {
       "value": {
         "type": "int"
-      }
-    }
-  },
-  "dayAndMonth": "{date}",
-  "@dayAndMonth": {
-    "description": "A day in short, such as 18 Dec.",
-    "placeholders": {
-      "date": {
-        "type": "DateTime",
-        "format": "d MMM",
-        "isCustomDateFormat": "true"
-      }
-    }
-  },
-  "dayAndTime": "{date} {time}",
-  "@dayAndTime": {
-    "description": "A day and a time, such as 18 Dec 14:00. {time} follows the clock setting.",
-    "placeholders": {
-      "date": {
-        "type": "DateTime",
-        "format": "d MMM",
-        "isCustomDateFormat": "true"
-      },
-      "time": {
-        "type": "String"
       }
     }
   },
@@ -1480,5 +1459,2034 @@
   "incidentDisplayResetNextStep": "Note the driver name in the 4101 message; update or clean-install the GPU driver; check thermals / overclock.",
   "@incidentDisplayResetNextStep": {
     "description": "Suggested next step for these related events."
+  },
+  "spanHours": "{hours, plural, =1{1 hour} other{{hours} hours}}",
+  "@spanHours": {
+    "description": "Length of time the Timeline shows, on a button.",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "windowLastHours": "{hours, plural, =1{in the last hour} other{in the last {hours} hours}}",
+  "@windowLastHours": {
+    "description": "Phrase that fills {when} of the headlines below. Turkish puts it first, so it starts with a capital letter there.",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "windowBetween": "between {from} and {to}",
+  "@windowBetween": {
+    "description": "Phrase that fills {when} of the headlines below; also alone above the list. Clock times or dates with times.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineDates": "Dates…",
+  "@timelineDates": {
+    "description": "Button that opens the date range dialog."
+  },
+  "timelineChartLabel": "{resource} between {from} and {to}. Use the time bar to pick a moment with the keyboard.",
+  "@timelineChartLabel": {
+    "description": "Read by screen readers for the chart. {resource} is CPU, Memory, ...",
+    "placeholders": {
+      "resource": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineProblems": "{count, plural, =1{Windows reported a problem {when}.} other{Windows reported {count} problems {when}.}}",
+  "@timelineProblems": {
+    "description": "Headline of the Timeline.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineMostlyQuiet": "Windows was mostly quiet {when}.",
+  "@timelineMostlyQuiet": {
+    "description": "Headline: warnings, but no errors.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineQuiet": "Windows was quiet {when}.",
+  "@timelineQuiet": {
+    "description": "Headline: only information events.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineNothing": "Windows reported nothing {when}.",
+  "@timelineNothing": {
+    "description": "Headline, and text of the empty list.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineNothingNote": "New events appear here as Windows logs them.",
+  "@timelineNothingNote": {
+    "description": "Below the headline when there are no events."
+  },
+  "countEvents": "{count, plural, =1{1 event} other{{count} events}}",
+  "@countEvents": {
+    "description": "Part of a line of counts.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "countMoreThanEvents": "{count, plural, =1{More than 1 event} other{More than {count} events}}",
+  "@countMoreThanEvents": {
+    "description": "Part of a line of counts: Windows logged more than Pulse loaded.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "countErrors": "{count, plural, =1{1 error} other{{count} errors}}",
+  "@countErrors": {
+    "description": "Part of a line of counts.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "countWarnings": "{count, plural, =1{1 warning} other{{count} warnings}}",
+  "@countWarnings": {
+    "description": "Part of a line of counts.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "momentOnDate": "{time} on {date}",
+  "@momentOnDate": {
+    "description": "Fills {moment} below when it was not today: 21:47 on Wed 16 Dec.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "momentOff": "Your PC was off at {moment}.",
+  "@momentOff": {
+    "description": "Headline for a picked moment.",
+    "placeholders": {
+      "moment": {
+        "type": "String"
+      }
+    }
+  },
+  "momentAsleepOrOff": "Your PC was asleep or off at {moment}.",
+  "@momentAsleepOrOff": {
+    "description": "Headline for a picked moment.",
+    "placeholders": {
+      "moment": {
+        "type": "String"
+      }
+    }
+  },
+  "momentFromTo": "From {from} to {to}.",
+  "@momentFromTo": {
+    "description": "How long the PC was off.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "momentEvent": "{event} at {moment}.",
+  "@momentEvent": {
+    "description": "{event} is the title of an event without its full stop, for example Discord Crashed.",
+    "placeholders": {
+      "event": {
+        "type": "String"
+      },
+      "moment": {
+        "type": "String"
+      }
+    }
+  },
+  "momentMeanwhile": "Meanwhile: {usage}",
+  "@momentMeanwhile": {
+    "description": "{usage} is one of the momentUsage sentences. It must not claim a cause.",
+    "placeholders": {
+      "usage": {
+        "type": "String"
+      }
+    }
+  },
+  "momentNoRecord": "Nothing was recorded at {moment}.",
+  "@momentNoRecord": {
+    "description": "Headline for a picked moment.",
+    "placeholders": {
+      "moment": {
+        "type": "String"
+      }
+    }
+  },
+  "momentBeforeHistory": "The history starts later. Events are here as far back as Windows keeps them.",
+  "@momentBeforeHistory": {
+    "description": "Below momentNoRecord."
+  },
+  "momentServiceStopped": "PulseService was not running, or this PC lost power.",
+  "@momentServiceStopped": {
+    "description": "Below momentNoRecord."
+  },
+  "momentBusy": "Your PC was busy at {moment}.",
+  "@momentBusy": {
+    "description": "Headline for a picked moment: high load.",
+    "placeholders": {
+      "moment": {
+        "type": "String"
+      }
+    }
+  },
+  "momentWorking": "Your PC was working at {moment}.",
+  "@momentWorking": {
+    "description": "Headline for a picked moment: medium load.",
+    "placeholders": {
+      "moment": {
+        "type": "String"
+      }
+    }
+  },
+  "momentQuiet": "All was quiet at {moment}.",
+  "@momentQuiet": {
+    "description": "Headline for a picked moment.",
+    "placeholders": {
+      "moment": {
+        "type": "String"
+      }
+    }
+  },
+  "momentQuietNote": "Nothing was using much of your PC, and Windows reported no problem.",
+  "@momentQuietNote": {
+    "description": "Below momentQuiet."
+  },
+  "momentUsageMost": "{app} was using most of {resource, select, cpu{the processor} memory{the memory} disk{the disk} network{the network} gpu{the graphics card} other{}} ({percent}% in use).",
+  "@momentUsageMost": {
+    "description": "Who used more than half of what was in use.",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      },
+      "resource": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "momentUsageMore": "{app} was using more of {resource, select, cpu{the processor} memory{the memory} disk{the disk} network{the network} gpu{the graphics card} other{}} than any other app ({percent}% in use).",
+  "@momentUsageMore": {
+    "description": "Who used most, but less than half.",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      },
+      "resource": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "momentUsageAt": "{resource, select, cpu{The processor} memory{The memory} disk{The disk} network{The network} gpu{The graphics card} other{}} was at {percent}%.",
+  "@momentUsageAt": {
+    "description": "When it is not known who used it.",
+    "placeholders": {
+      "resource": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "momentAppsTitle": "What was using {resource, select, cpu{the processor} memory{the memory} disk{the disk} network{the network} gpu{the graphics card} other{}}",
+  "@momentAppsTitle": {
+    "description": "Above the list of apps.",
+    "placeholders": {
+      "resource": {
+        "type": "String"
+      }
+    }
+  },
+  "momentAppsTitleAt": "What was using {resource, select, cpu{the processor} memory{the memory} disk{the disk} network{the network} gpu{the graphics card} other{}} at {time}",
+  "@momentAppsTitleAt": {
+    "description": "Above the list of apps.",
+    "placeholders": {
+      "resource": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "momentFullBar": "full bar: {maximum}",
+  "@momentFullBar": {
+    "description": "What the longest possible bar stands for.",
+    "placeholders": {
+      "maximum": {
+        "type": "String"
+      }
+    }
+  },
+  "momentNoApp": "No app was using it.",
+  "@momentNoApp": {
+    "description": "Instead of the list of apps."
+  },
+  "momentLoading": "Loading…",
+  "@momentLoading": {
+    "description": "Instead of the list of apps."
+  },
+  "momentRecordingOff": "Recording is off, so Pulse cannot tell.",
+  "@momentRecordingOff": {
+    "description": "Instead of the list of apps."
+  },
+  "momentOpenSettings": "Open Settings",
+  "@momentOpenSettings": {
+    "description": "Link below momentRecordingOff."
+  },
+  "momentFirstMinute": "The first minute is being recorded.",
+  "@momentFirstMinute": {
+    "description": "Instead of the list of apps."
+  },
+  "momentNoRecordShort": "Nothing was recorded at this moment.",
+  "@momentNoRecordShort": {
+    "description": "Instead of the list of apps."
+  },
+  "momentMostUsedBy": "Most used by {app}, {value}",
+  "@momentMostUsedBy": {
+    "description": "Read by screen readers for a row.",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "momentShowFewer": "Show fewer",
+  "@momentShowFewer": {
+    "description": "Link below a list."
+  },
+  "momentShowMore": "Show {count} more",
+  "@momentShowMore": {
+    "description": "Link below a list.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "appsOfOtherUsers": "Other users' apps",
+  "@appsOfOtherUsers": {
+    "description": "Row in the list of apps."
+  },
+  "appsEverythingElse": "Everything else",
+  "@appsEverythingElse": {
+    "description": "Row in the list of apps."
+  },
+  "chartMaximum": "{resource}, max {maximum}",
+  "@chartMaximum": {
+    "description": "On the chart: what its top edge stands for.",
+    "placeholders": {
+      "resource": {
+        "type": "String"
+      },
+      "maximum": {
+        "type": "String"
+      }
+    }
+  },
+  "gapOff": "Off",
+  "@gapOff": {
+    "description": "On the chart: the PC was off."
+  },
+  "gapAsleepOrOff": "Asleep or off",
+  "@gapAsleepOrOff": {
+    "description": "On the chart."
+  },
+  "gapNotRecorded": "Not recorded",
+  "@gapNotRecorded": {
+    "description": "On the chart."
+  },
+  "valueOf": "of {maximum}",
+  "@valueOf": {
+    "description": "After a value: 8.1 GB of 32 GB.",
+    "placeholders": {
+      "maximum": {
+        "type": "String"
+      }
+    }
+  },
+  "momentPreviousProblem": "Previous problem",
+  "@momentPreviousProblem": {
+    "description": "Button of the time bar."
+  },
+  "momentNextProblem": "Next problem",
+  "@momentNextProblem": {
+    "description": "Button of the time bar."
+  },
+  "momentThisIsNow": "This is now",
+  "@momentThisIsNow": {
+    "description": "Button of the time bar when now is shown."
+  },
+  "momentBackToNow": "Back to now",
+  "@momentBackToNow": {
+    "description": "Button of the time bar."
+  },
+  "momentNow": "Now",
+  "@momentNow": {
+    "description": "Read by screen readers as the value of the time bar."
+  },
+  "momentSlider": "Moment in the last 24 hours",
+  "@momentSlider": {
+    "description": "Read by screen readers as the name of the time bar."
+  },
+  "timelineStillMissing": "Some events are still missing. Windows logged more than Pulse can load at once.",
+  "@timelineStillMissing": {
+    "description": "Short message."
+  },
+  "saveSearchNeedsFilter": "Set a search or filter before saving.",
+  "@saveSearchNeedsFilter": {
+    "description": "Short message."
+  },
+  "saveSearchDefaultName": "Saved search",
+  "@saveSearchDefaultName": {
+    "description": "Suggested name."
+  },
+  "saveSearchTitle": "Save search",
+  "@saveSearchTitle": {
+    "description": "Title of a dialog, and a button."
+  },
+  "saveSearchName": "Name",
+  "@saveSearchName": {
+    "description": "Field in the dialog."
+  },
+  "saveSearchExample": "e.g. Kernel-Power 41",
+  "@saveSearchExample": {
+    "description": "Example in the empty field."
+  },
+  "saveSearchDone": "Saved search “{name}”.",
+  "@saveSearchDone": {
+    "description": "Short message.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exportNothing": "Nothing to export — adjust filters or wait for events.",
+  "@exportNothing": {
+    "description": "Short message."
+  },
+  "exportedSelected": "Exported selected event as {format} (also copied). {saved}",
+  "@exportedSelected": {
+    "description": "Short message. {saved} is messageSavedTo.",
+    "placeholders": {
+      "format": {
+        "type": "String"
+      },
+      "saved": {
+        "type": "String"
+      }
+    }
+  },
+  "exportedEvents": "{count, plural, =1{Exported 1 event as {format} (also copied). {saved}} other{Exported {count} events as {format} (also copied). {saved}}}",
+  "@exportedEvents": {
+    "description": "Short message. {saved} is messageSavedTo.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "format": {
+        "type": "String"
+      },
+      "saved": {
+        "type": "String"
+      }
+    }
+  },
+  "logFileType": "Event log files",
+  "@logFileType": {
+    "description": "File type in the dialog of Windows."
+  },
+  "logFileEmpty": "{file} has no events.",
+  "@logFileEmpty": {
+    "description": "Short message.",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "logFileOpened": "{count, plural, =1{Opened {file}: 1 event.} other{Opened {file}: {count} events.}}",
+  "@logFileOpened": {
+    "description": "Short message.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "logFileOpen": "Open an event log file",
+  "@logFileOpen": {
+    "description": "Button."
+  },
+  "logFileOpenTooltip": "Open an event log file (.evtx) from another PC",
+  "@logFileOpenTooltip": {
+    "description": "Tooltip of the button."
+  },
+  "logFileOpenMenu": "Open an event log file (.evtx)",
+  "@logFileOpenMenu": {
+    "description": "Menu entry."
+  },
+  "logFileViewing": "Viewing {file}",
+  "@logFileViewing": {
+    "description": "Headline while a file is open.",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "logFileNote": "{newest, select, yes{Newest } other{}}{count, plural, =1{1 event} other{{count} events}}{computers, plural, =0{} =1{ from {computer}} other{ from {computers} computers}}. Explained the same way as this PC's events; the file was not changed or uploaded.",
+  "@logFileNote": {
+    "description": "Below logFileViewing.",
+    "placeholders": {
+      "newest": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "computers": {
+        "type": "int"
+      },
+      "computer": {
+        "type": "String"
+      }
+    }
+  },
+  "logFileClose": "Back to this PC",
+  "@logFileClose": {
+    "description": "Button that closes the file."
+  },
+  "logFileNoEvents": "This file has no events.",
+  "@logFileNoEvents": {
+    "description": "Instead of the list."
+  },
+  "pulseWaiting": "Ready when Windows is",
+  "@pulseWaiting": {
+    "description": "Title while PulseService is not connected. Also on Crashes."
+  },
+  "timelineLoadFailed": "Could not load timeline",
+  "@timelineLoadFailed": {
+    "description": "Title of an error."
+  },
+  "timelineLoadFailedNote": "Pulse connected, but the historical snapshot failed.\n\n{error}",
+  "@timelineLoadFailedNote": {
+    "description": "Text of an error.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "actionRetry": "Retry",
+  "@actionRetry": {
+    "description": "Button."
+  },
+  "actionRefresh": "Refresh",
+  "@actionRefresh": {
+    "description": "Button and menu entry."
+  },
+  "actionHide": "Hide",
+  "@actionHide": {
+    "description": "Button beside hiddenShowing."
+  },
+  "actionShow": "Show",
+  "@actionShow": {
+    "description": "Button beside hiddenNotShown."
+  },
+  "actionClose": "Close",
+  "@actionClose": {
+    "description": "Button that closes a panel or a dialog."
+  },
+  "hiddenCount": "{count, plural, =1{1 hidden event} other{{count} hidden events}}",
+  "@hiddenCount": {
+    "description": "Filter button.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hiddenShowingChip": "{count, plural, =1{Showing 1 hidden event} other{Showing {count} hidden events}}",
+  "@hiddenShowingChip": {
+    "description": "Filter button while they are shown.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hiddenShowing": "{count, plural, =1{Showing 1 hidden event.} other{Showing {count} hidden events.}}",
+  "@hiddenShowing": {
+    "description": "Note above the list.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hiddenNotShown": "{count, plural, =1{1 hidden event not shown because you hid its type.} other{{count} hidden events not shown because you hid their type.}}",
+  "@hiddenNotShown": {
+    "description": "Note above the list, and instead of an empty list. Today English says \"their type\" for one event too.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hiddenShowEvents": "Show hidden events",
+  "@hiddenShowEvents": {
+    "description": "Button."
+  },
+  "timelineOlderFailed": "Older events could not be loaded. {error}",
+  "@timelineOlderFailed": {
+    "description": "Note above the list.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineTooMany": "Windows logged more than Pulse loads at once. Pick a shorter time to see the older events.",
+  "@timelineTooMany": {
+    "description": "Note above the list."
+  },
+  "timelineListTitle": "What Windows reported",
+  "@timelineListTitle": {
+    "description": "Title of the list."
+  },
+  "timelineListTitleFile": "Events",
+  "@timelineListTitleFile": {
+    "description": "Title of the list while a file is open."
+  },
+  "searchEvents": "Search events",
+  "@searchEvents": {
+    "description": "Tooltip."
+  },
+  "searchClose": "Close search",
+  "@searchClose": {
+    "description": "Tooltip."
+  },
+  "searchEventsHint": "Text, provider, Event ID, computer, process, PID…",
+  "@searchEventsHint": {
+    "description": "In the empty search field."
+  },
+  "filters": "Filters",
+  "@filters": {
+    "description": "Tooltip."
+  },
+  "filtersClose": "Close filters",
+  "@filtersClose": {
+    "description": "Tooltip."
+  },
+  "filtersClear": "Clear filters",
+  "@filtersClear": {
+    "description": "Button and tooltip."
+  },
+  "timelineLoading": "Loading what Windows logged…",
+  "@timelineLoading": {
+    "description": "Instead of the list."
+  },
+  "timelineShowDay": "Show 24 hours",
+  "@timelineShowDay": {
+    "description": "Button below an empty list."
+  },
+  "timelineMore": "More about these events",
+  "@timelineMore": {
+    "description": "Tooltip of a menu."
+  },
+  "timelineManageLogs": "Manage event logs",
+  "@timelineManageLogs": {
+    "description": "Menu entry."
+  },
+  "saveSearchMenu": "Save this search",
+  "@saveSearchMenu": {
+    "description": "Menu entry."
+  },
+  "savedSearchDelete": "Delete “{name}”",
+  "@savedSearchDelete": {
+    "description": "Menu entry.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exportOpenEventAs": "Export open event as {format}",
+  "@exportOpenEventAs": {
+    "description": "Menu entry. {format} is JSON or CSV.",
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "exportListedAs": "Export listed events as {format}",
+  "@exportListedAs": {
+    "description": "Menu entry. {format} is JSON or CSV.",
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "newEvents": "{count, plural, =1{1 new event} other{{count} new events}}",
+  "@newEvents": {
+    "description": "Button above the list.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "newEventsJump": "{count, plural, =1{1 new event. Jump to newest} other{{count} new events. Jump to newest}}",
+  "@newEventsJump": {
+    "description": "Read by screen readers for the button.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timelineEmptyFiltered": "No events match the current search and filters.\n\nClear filters or try a different severity, source, category, provider, or date range.",
+  "@timelineEmptyFiltered": {
+    "description": "Instead of the list."
+  },
+  "timelineEmptySecurity": "Security log is unavailable because PulseService runs as LocalService.\n\nWindows often denies LocalService read access to the Security Event Log. Pulse skips the channel and does not fake Security events. Other diagnostics channels continue normally.",
+  "@timelineEmptySecurity": {
+    "description": "Instead of the list."
+  },
+  "timelineEmptyListening": "Pulse is connected and listening across diagnostics Event Log channels.\n\nNew events appear here as Windows works. Use Refresh if you expect a historical snapshot.",
+  "@timelineEmptyListening": {
+    "description": "Instead of the list."
+  },
+  "timelineEmptyView": "Nothing to show in this view.",
+  "@timelineEmptyView": {
+    "description": "Instead of the list."
+  },
+  "dateRangeTitle": "Custom date range",
+  "@dateRangeTitle": {
+    "description": "Title of a dialog."
+  },
+  "dateRangeFrom": "From",
+  "@dateRangeFrom": {
+    "description": "Field in the dialog."
+  },
+  "dateRangeTo": "To",
+  "@dateRangeTo": {
+    "description": "Field in the dialog."
+  },
+  "dateRangeInvalid": "\"From\" must be before \"To\".",
+  "@dateRangeInvalid": {
+    "description": "Error in the dialog."
+  },
+  "severityAll": "All severity",
+  "@severityAll": {
+    "description": "Filter."
+  },
+  "severityErrors": "Errors",
+  "@severityErrors": {
+    "description": "Filter."
+  },
+  "severityWarnings": "Warnings",
+  "@severityWarnings": {
+    "description": "Filter."
+  },
+  "sourceAll": "All sources",
+  "@sourceAll": {
+    "description": "Filter."
+  },
+  "sourceSystem": "System",
+  "@sourceSystem": {
+    "description": "Filter."
+  },
+  "sourceApplication": "Application",
+  "@sourceApplication": {
+    "description": "Filter."
+  },
+  "sourceSecurity": "Security",
+  "@sourceSecurity": {
+    "description": "Filter."
+  },
+  "sourceOther": "Other",
+  "@sourceOther": {
+    "description": "Filter."
+  },
+  "logsAll": "All logs",
+  "@logsAll": {
+    "description": "Filter."
+  },
+  "categoryAll": "All types",
+  "@categoryAll": {
+    "description": "Filter."
+  },
+  "categoryCrash": "Crash",
+  "@categoryCrash": {
+    "description": "Filter, and category of an event."
+  },
+  "categoryService": "Service",
+  "@categoryService": {
+    "description": "Filter, and category of an event."
+  },
+  "categoryPower": "Power",
+  "@categoryPower": {
+    "description": "Filter, and category of an event."
+  },
+  "categoryUpdate": "Update",
+  "@categoryUpdate": {
+    "description": "Filter, and category of an event."
+  },
+  "categoryDevice": "Device",
+  "@categoryDevice": {
+    "description": "Filter, and category of an event."
+  },
+  "categoryBoot": "Boot",
+  "@categoryBoot": {
+    "description": "Filter, and category of an event."
+  },
+  "categorySecurity": "Security",
+  "@categorySecurity": {
+    "description": "Filter, and category of an event."
+  },
+  "categoryStorage": "Storage",
+  "@categoryStorage": {
+    "description": "Filter, and category of an event."
+  },
+  "dateAll": "All time",
+  "@dateAll": {
+    "description": "Filter."
+  },
+  "dateMinutes": "{count} minutes",
+  "@dateMinutes": {
+    "description": "Filter.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dateDays": "{count} days",
+  "@dateDays": {
+    "description": "Filter, and the period buttons of Crashes.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dateCustom": "Custom…",
+  "@dateCustom": {
+    "description": "Filter that opens the date range dialog."
+  },
+  "chipLog": "Log: {log}",
+  "@chipLog": {
+    "description": "Active filter.",
+    "placeholders": {
+      "log": {
+        "type": "String"
+      }
+    }
+  },
+  "chipProvider": "Provider: {provider}",
+  "@chipProvider": {
+    "description": "Active filter.",
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "chipEventId": "Event ID: {id}",
+  "@chipEventId": {
+    "description": "Active filter. {id} is what the user typed.",
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "chipProcess": "Process: {process}",
+  "@chipProcess": {
+    "description": "Active filter.",
+    "placeholders": {
+      "process": {
+        "type": "String"
+      }
+    }
+  },
+  "filtersAdvanced": "Advanced",
+  "@filtersAdvanced": {
+    "description": "Button that shows more filters."
+  },
+  "filtersAdvancedCount": "Advanced ({count})",
+  "@filtersAdvancedCount": {
+    "description": "Button that shows more filters; {count} of them are set.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "filtersAdvancedHide": "Hide advanced",
+  "@filtersAdvancedHide": {
+    "description": "Button."
+  },
+  "hiddenHideAgain": "Hide them again",
+  "@hiddenHideAgain": {
+    "description": "Tooltip of hiddenShowingChip."
+  },
+  "hiddenChipNote": "Events whose type you hid. Settings lists the hidden types.",
+  "@hiddenChipNote": {
+    "description": "Tooltip of hiddenCount."
+  },
+  "fieldProviderExample": "e.g. Kernel-Power",
+  "@fieldProviderExample": {
+    "description": "Example in the empty field."
+  },
+  "fieldProcess": "Process / PID",
+  "@fieldProcess": {
+    "description": "Field."
+  },
+  "relatedEvents": "{count, plural, =1{1 related event} other{{count} related events}}",
+  "@relatedEvents": {
+    "description": "Row that holds a group of events.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "eventPinned": "Pinned",
+  "@eventPinned": {
+    "description": "Tooltip of an icon."
+  },
+  "eventBookmarked": "Bookmarked",
+  "@eventBookmarked": {
+    "description": "Tooltip of an icon."
+  },
+  "missedAround": "Events around {time} may be missing",
+  "@missedAround": {
+    "description": "Row in the list.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "missedBetween": "Events between {from} and {to} may be missing",
+  "@missedBetween": {
+    "description": "Row in the list.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "missedNote": "Live monitoring was off, and Pulse could not load everything Windows logged.",
+  "@missedNote": {
+    "description": "Below the row."
+  },
+  "missedNoteLog": "Live monitoring was off, and Windows wrote more to the {log} log than Pulse loaded.",
+  "@missedNoteLog": {
+    "description": "Below the row.",
+    "placeholders": {
+      "log": {
+        "type": "String"
+      }
+    }
+  },
+  "missedNoteLogs": "Live monitoring was off, and Windows wrote more to {count} logs than Pulse loaded.",
+  "@missedNoteLogs": {
+    "description": "Below the row.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stateRefreshing": "Refreshing",
+  "@stateRefreshing": {
+    "description": "Read by screen readers."
+  },
+  "xmlNotInFile": "The file did not include Event XML for this record.",
+  "@xmlNotInFile": {
+    "description": "Error below the event."
+  },
+  "xmlNoRecord": "Record ID or channel unavailable — cannot load Event XML.",
+  "@xmlNoRecord": {
+    "description": "Error below the event."
+  },
+  "xmlEventGone": "Event was not found in the Event Log (it may have been cleared).",
+  "@xmlEventGone": {
+    "description": "Error below the event."
+  },
+  "xmlNotReturned": "Windows did not return Event XML for this record.",
+  "@xmlNotReturned": {
+    "description": "Error below the event."
+  },
+  "xmlLoad": "Load Event XML",
+  "@xmlLoad": {
+    "description": "Button."
+  },
+  "xmlLoading": "Loading Event XML…",
+  "@xmlLoading": {
+    "description": "Below the event."
+  },
+  "xmlCopy": "Copy XML",
+  "@xmlCopy": {
+    "description": "Tooltip."
+  },
+  "xmlEmpty": "(empty)",
+  "@xmlEmpty": {
+    "description": "Instead of an empty message."
+  },
+  "fieldLoggedUtc": "Logged (ISO UTC)",
+  "@fieldLoggedUtc": {
+    "description": "Name of a technical value."
+  },
+  "fieldLoggedUnix": "Logged (Unix ms)",
+  "@fieldLoggedUnix": {
+    "description": "Name of a technical value."
+  },
+  "fieldProvider": "Provider",
+  "@fieldProvider": {
+    "description": "Name of a technical value, and a filter field."
+  },
+  "fieldEventId": "Event ID",
+  "@fieldEventId": {
+    "description": "Name of a technical value, and a filter field."
+  },
+  "fieldChannel": "Channel",
+  "@fieldChannel": {
+    "description": "Name of a technical value."
+  },
+  "fieldComputer": "Computer",
+  "@fieldComputer": {
+    "description": "Name of a technical value."
+  },
+  "fieldLevel": "Level",
+  "@fieldLevel": {
+    "description": "Name of a technical value."
+  },
+  "fieldTask": "Task",
+  "@fieldTask": {
+    "description": "Name of a technical value."
+  },
+  "fieldOpcode": "Opcode",
+  "@fieldOpcode": {
+    "description": "Name of a technical value."
+  },
+  "fieldKeywords": "Keywords",
+  "@fieldKeywords": {
+    "description": "Name of a technical value."
+  },
+  "fieldProcessName": "Process",
+  "@fieldProcessName": {
+    "description": "Name of a technical value."
+  },
+  "fieldThreadId": "Thread ID",
+  "@fieldThreadId": {
+    "description": "Name of a technical value."
+  },
+  "fieldUser": "User (SID)",
+  "@fieldUser": {
+    "description": "Name of a technical value."
+  },
+  "fieldRecordId": "Record ID",
+  "@fieldRecordId": {
+    "description": "Name of a technical value."
+  },
+  "fieldActivityId": "Activity ID",
+  "@fieldActivityId": {
+    "description": "Name of a technical value."
+  },
+  "fieldRelatedActivityId": "Related Activity ID",
+  "@fieldRelatedActivityId": {
+    "description": "Name of a technical value."
+  },
+  "fieldCategory": "Category",
+  "@fieldCategory": {
+    "description": "Name of a technical value."
+  },
+  "fieldImportance": "Importance",
+  "@fieldImportance": {
+    "description": "Name of a technical value."
+  },
+  "fieldPulseId": "Pulse event id",
+  "@fieldPulseId": {
+    "description": "Name of a technical value."
+  },
+  "fieldsEmpty": "No metadata available.",
+  "@fieldsEmpty": {
+    "description": "Instead of the technical values."
+  },
+  "eventUnhidden": "Events like this show in the Timeline again.",
+  "@eventUnhidden": {
+    "description": "Short message."
+  },
+  "eventHidden": "Hidden: {provider}, Event ID {id}. They stay in reports and exports. Show them again here or in Settings.",
+  "@eventHidden": {
+    "description": "Short message.",
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      },
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "eventExplained": "Explained",
+  "@eventExplained": {
+    "description": "Tab."
+  },
+  "eventTechnical": "Technical",
+  "@eventTechnical": {
+    "description": "Tab."
+  },
+  "eventRaw": "Raw",
+  "@eventRaw": {
+    "description": "Tab."
+  },
+  "adviceTitle": "What you can do",
+  "@adviceTitle": {
+    "description": "Title above the advice, on Crashes and before the advice of an event."
+  },
+  "adviceNone": "Nothing here needs fixing.",
+  "@adviceNone": {
+    "description": "Instead of advice."
+  },
+  "adviceMaybe": "Action may be required.",
+  "@adviceMaybe": {
+    "description": "Instead of advice."
+  },
+  "possibleCause": "Possible cause",
+  "@possibleCause": {
+    "description": "Title above the cause of related events."
+  },
+  "causeConfidence": "Confidence: {level, select, high{High} medium{Medium} other{Low}}",
+  "@causeConfidence": {
+    "description": "How sure Pulse is about a possible cause.",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "causeRule": "Rule {id}",
+  "@causeRule": {
+    "description": "Which rule found the possible cause.",
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "causeNextStep": "Suggested next step",
+  "@causeNextStep": {
+    "description": "Title."
+  },
+  "technicalTitle": "Technical information",
+  "@technicalTitle": {
+    "description": "Title."
+  },
+  "originalMessage": "Original Windows message",
+  "@originalMessage": {
+    "description": "Title."
+  },
+  "originalMessageNone": "No original Event Viewer message was available for this entry.",
+  "@originalMessageNone": {
+    "description": "Instead of the message."
+  },
+  "rawTitle": "Raw metadata",
+  "@rawTitle": {
+    "description": "Title."
+  },
+  "relatedPrevious": "Previous related",
+  "@relatedPrevious": {
+    "description": "Link to another event."
+  },
+  "relatedNext": "Next related",
+  "@relatedNext": {
+    "description": "Link to another event."
+  },
+  "relatedSameProvider": "Same provider",
+  "@relatedSameProvider": {
+    "description": "Link to another event."
+  },
+  "relatedSameProcess": "Same process",
+  "@relatedSameProcess": {
+    "description": "Link to another event."
+  },
+  "relatedSameIncident": "{count, plural, =1{Same incident · 1 event} other{Same incident · {count} events}}",
+  "@relatedSameIncident": {
+    "description": "Above links to events of the same group.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "eventBookmark": "Bookmark",
+  "@eventBookmark": {
+    "description": "Tooltip."
+  },
+  "eventBookmarkRemove": "Remove bookmark",
+  "@eventBookmarkRemove": {
+    "description": "Tooltip."
+  },
+  "eventPin": "Pin to the top of the list",
+  "@eventPin": {
+    "description": "Tooltip."
+  },
+  "eventUnpin": "Unpin",
+  "@eventUnpin": {
+    "description": "Tooltip."
+  },
+  "eventHideType": "Hide events like this",
+  "@eventHideType": {
+    "description": "Button. hiddenEmptyNote quotes it."
+  },
+  "eventShowType": "Show events like this again",
+  "@eventShowType": {
+    "description": "Button."
+  },
+  "eventNoTitle": "Windows Event",
+  "@eventNoTitle": {
+    "description": "Title of an event without one."
+  },
+  "eventNoSummary": "No message available.",
+  "@eventNoSummary": {
+    "description": "Summary of an event without one."
+  },
+  "unknown": "Unknown",
+  "@unknown": {
+    "description": "Instead of a value or level that is not known."
+  },
+  "levelCritical": "Critical",
+  "@levelCritical": {
+    "description": "Level of an event, as Windows calls it; also its importance."
+  },
+  "levelError": "Error",
+  "@levelError": {
+    "description": "Level of an event, as Windows calls it."
+  },
+  "levelWarning": "Warning",
+  "@levelWarning": {
+    "description": "Level of an event, as Windows calls it."
+  },
+  "levelInfo": "Info",
+  "@levelInfo": {
+    "description": "Level of an event, as Windows calls it; also a filter."
+  },
+  "levelVerbose": "Verbose",
+  "@levelVerbose": {
+    "description": "Level of an event, as Windows calls it."
+  },
+  "importanceHigh": "High",
+  "@importanceHigh": {
+    "description": "Importance of an event."
+  },
+  "importanceMedium": "Medium",
+  "@importanceMedium": {
+    "description": "Importance of an event."
+  },
+  "importanceLow": "Low",
+  "@importanceLow": {
+    "description": "Importance of an event."
+  },
+  "crashEventGone": "This event is no longer in the Windows log. Windows removes old events when a log is full.",
+  "@crashEventGone": {
+    "description": "Short message."
+  },
+  "messageCopied": "Copied.",
+  "@messageCopied": {
+    "description": "Short message."
+  },
+  "crashLoadFailed": "Could not read the crash history",
+  "@crashLoadFailed": {
+    "description": "Title of an error."
+  },
+  "crashEmptyTitle": "Nothing to show",
+  "@crashEmptyTitle": {
+    "description": "Title of the empty page."
+  },
+  "crashEmptyNote": "Crashes appear here as marks on a time line, each with what happened and what helps.",
+  "@crashEmptyNote": {
+    "description": "Text of the empty page."
+  },
+  "crashLegend": "Each mark is one crash. Click a row to see the reason.",
+  "@crashLegend": {
+    "description": "Below the rows."
+  },
+  "crashSource": "Read from the Windows event logs",
+  "@crashSource": {
+    "description": "Below the rows."
+  },
+  "crashRefresh": "Read the crash history again",
+  "@crashRefresh": {
+    "description": "Tooltip."
+  },
+  "crashMomentRecorded": "See what else was running then.",
+  "@crashMomentRecorded": {
+    "description": "Below crashGoTo."
+  },
+  "crashMomentEvents": "See what else Windows reported then.",
+  "@crashMomentEvents": {
+    "description": "Below crashGoTo."
+  },
+  "crashRefreshFailed": "Could not refresh: {error} Showing the last result.",
+  "@crashRefreshFailed": {
+    "description": "Note above the rows. {error} is a sentence.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "crashTooMany": "There were more crash events than Pulse reads at once, so the oldest ones in this period are not counted.",
+  "@crashTooMany": {
+    "description": "Note above the rows."
+  },
+  "crashLogUnreadable": "Pulse could not read the {log} log, so its crashes are missing here.",
+  "@crashLogUnreadable": {
+    "description": "Note above the rows.",
+    "placeholders": {
+      "log": {
+        "type": "String"
+      }
+    }
+  },
+  "crashLogsUnreadable": "Pulse could not read the {first} and {second} log, so its crashes are missing here.",
+  "@crashLogsUnreadable": {
+    "description": "Note above the rows. The service reads two logs.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "crashLoading": "Reading the crash history…",
+  "@crashLoading": {
+    "description": "While loading."
+  },
+  "crashLoadingNote": "PulseService is looking through the Windows logs.",
+  "@crashLoadingNote": {
+    "description": "While loading."
+  },
+  "crashKindBlueScreen": "Blue screen",
+  "@crashKindBlueScreen": {
+    "description": "Kind of a crash."
+  },
+  "crashKindApp": "App crash",
+  "@crashKindApp": {
+    "description": "Kind of a crash."
+  },
+  "crashKindHang": "Not responding",
+  "@crashKindHang": {
+    "description": "Kind of a crash."
+  },
+  "crashKindRestart": "Unexpected restart",
+  "@crashKindRestart": {
+    "description": "Kind of a crash."
+  },
+  "crashKindGpu": "Graphics driver reset",
+  "@crashKindGpu": {
+    "description": "Kind of a crash."
+  },
+  "crashKindService": "Service crash",
+  "@crashKindService": {
+    "description": "Kind of a crash."
+  },
+  "crashKindHardware": "Hardware error",
+  "@crashKindHardware": {
+    "description": "Kind of a crash."
+  },
+  "crashKindOther": "Crash",
+  "@crashKindOther": {
+    "description": "Kind of a crash."
+  },
+  "crashUnknownApp": "An app",
+  "@crashUnknownApp": {
+    "description": "Fills {app} when the name is not known."
+  },
+  "crashAppWhat": "Closed by itself",
+  "@crashAppWhat": {
+    "description": "Below the name of the app."
+  },
+  "crashAppSentence": "{app} crashed",
+  "@crashAppSentence": {
+    "description": "Fills {crash} of the headlines.",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "crashHangWhat": "Stopped responding",
+  "@crashHangWhat": {
+    "description": "Below the name of the app."
+  },
+  "crashHangSentence": "{app} stopped responding",
+  "@crashHangSentence": {
+    "description": "Fills {crash} of the headlines.",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "crashBlueScreenCode": "Blue screen, {code}",
+  "@crashBlueScreenCode": {
+    "description": "Below Windows. {code} is a stop code.",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "crashBlueScreenSentence": "Windows stopped with a blue screen",
+  "@crashBlueScreenSentence": {
+    "description": "Fills {crash} of the headlines."
+  },
+  "crashWholePc": "The whole PC",
+  "@crashWholePc": {
+    "description": "What crashed."
+  },
+  "crashPowerLoss": "Lost power or stopped suddenly",
+  "@crashPowerLoss": {
+    "description": "Below crashWholePc."
+  },
+  "crashPowerButton": "Forced off with the power button",
+  "@crashPowerButton": {
+    "description": "Below crashWholePc."
+  },
+  "crashRestarted": "Restarted unexpectedly",
+  "@crashRestarted": {
+    "description": "Below crashWholePc."
+  },
+  "crashRestartSentence": "Your PC stopped without shutting down",
+  "@crashRestartSentence": {
+    "description": "Fills {crash} of the headlines."
+  },
+  "crashGraphicsCard": "Graphics card",
+  "@crashGraphicsCard": {
+    "description": "What crashed."
+  },
+  "crashGpuWhat": "Its driver stopped and Windows restarted it",
+  "@crashGpuWhat": {
+    "description": "Below crashGraphicsCard."
+  },
+  "crashGpuSentence": "The graphics driver stopped responding",
+  "@crashGpuSentence": {
+    "description": "Fills {crash} of the headlines."
+  },
+  "crashUnknownService": "A Windows service",
+  "@crashUnknownService": {
+    "description": "Fills {service} when the name is not known."
+  },
+  "crashServiceWhat": "A Windows service that stopped by itself",
+  "@crashServiceWhat": {
+    "description": "Below the name of the service."
+  },
+  "crashServiceSentence": "{service} stopped by itself",
+  "@crashServiceSentence": {
+    "description": "Fills {crash} of the headlines.",
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "crashHardwareWhat": "Reported a fatal error",
+  "@crashHardwareWhat": {
+    "description": "Below Hardware (panelHardware)."
+  },
+  "crashHardwareSentence": "Hardware reported a fatal error",
+  "@crashHardwareSentence": {
+    "description": "Fills {crash} of the headlines."
+  },
+  "crashSomething": "Something",
+  "@crashSomething": {
+    "description": "Fills {app} of crashAppSentence when nothing is known."
+  },
+  "crashOtherWhat": "Crashed",
+  "@crashOtherWhat": {
+    "description": "Below what crashed."
+  },
+  "originApp": "The app's own file",
+  "@originApp": {
+    "description": "Whose file the app crashed in."
+  },
+  "originWindows": "Part of Windows",
+  "@originWindows": {
+    "description": "Whose file the app crashed in."
+  },
+  "originDriver": "Part of a device driver",
+  "@originDriver": {
+    "description": "Whose file the app crashed in."
+  },
+  "originOther": "Another program loaded into the app",
+  "@originOther": {
+    "description": "Whose file the app crashed in."
+  },
+  "crashTimes": "{count, plural, =1{1 time} other{{count} times}}",
+  "@crashTimes": {
+    "description": "How often it happened.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "crashVersionTimes": "{count, plural, =1{{version}, 1 time} other{{version}, {count} times}}",
+  "@crashVersionTimes": {
+    "description": "How often a version of the app crashed.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "factApp": "App",
+  "@factApp": {
+    "description": "Name of a detail."
+  },
+  "factStopCode": "Stop code",
+  "@factStopCode": {
+    "description": "Name of a detail."
+  },
+  "factDriver": "Driver",
+  "@factDriver": {
+    "description": "Name of a detail."
+  },
+  "factService": "Service",
+  "@factService": {
+    "description": "Name of a detail."
+  },
+  "factSource": "Source",
+  "@factSource": {
+    "description": "Name of a detail."
+  },
+  "factFile": "File",
+  "@factFile": {
+    "description": "Name of a detail."
+  },
+  "factBelongsTo": "Belongs to",
+  "@factBelongsTo": {
+    "description": "Name of a detail: whose file it is."
+  },
+  "factPath": "Path",
+  "@factPath": {
+    "description": "Name of a detail."
+  },
+  "factErrorCode": "Error code",
+  "@factErrorCode": {
+    "description": "Name of a detail."
+  },
+  "factVersions": "{count, plural, =1{Version} other{Versions}}",
+  "@factVersions": {
+    "description": "Name of a detail.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "factLastTime": "Last time",
+  "@factLastTime": {
+    "description": "Name of a detail."
+  },
+  "factFirstTime": "First time",
+  "@factFirstTime": {
+    "description": "Name of a detail."
+  },
+  "factHappened": "Happened",
+  "@factHappened": {
+    "description": "Name of a detail in the copied text."
+  },
+  "andMore": "and {count} more",
+  "@andMore": {
+    "description": "Below a shortened list.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "crashNone": "No crashes in the last {days} days.",
+  "@crashNone": {
+    "description": "Headline of Crashes.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "crashNoneNote": "Windows recorded no blue screens, app crashes or unexpected restarts.",
+  "@crashNoneNote": {
+    "description": "Below the headline."
+  },
+  "crashOnce": "{crash} once in {days} days.",
+  "@crashOnce": {
+    "description": "Headline of Crashes. {crash} is one of the crash…Sentence texts.",
+    "placeholders": {
+      "crash": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "crashRepeated": "{crash} {count} times in {days} days.",
+  "@crashRepeated": {
+    "description": "Headline of Crashes. {crash} is one of the crash…Sentence texts.",
+    "placeholders": {
+      "crash": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "crashMany": "{count} crashes in {days} days.",
+  "@crashMany": {
+    "description": "Headline of Crashes when nothing happened twice.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "crashNothingElse": "Nothing else crashed.",
+  "@crashNothingElse": {
+    "description": "Below the headline."
+  },
+  "crashEachOnce": "{blueScreens, plural, =0{Each of them happened once.} =1{Each of them happened once, one of them a blue screen.} other{Each of them happened once, {blueScreens} of them blue screens.}}",
+  "@crashEachOnce": {
+    "description": "Below crashMany.",
+    "placeholders": {
+      "blueScreens": {
+        "type": "int"
+      }
+    }
+  },
+  "crashAltogether": "{blueScreens, plural, =0{{count} crashes altogether.} =1{{count} crashes altogether, one of them a blue screen.} other{{count} crashes altogether, {blueScreens} of them blue screens.}}",
+  "@crashAltogether": {
+    "description": "Below crashRepeated.",
+    "placeholders": {
+      "blueScreens": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "crashGoTo": "Go to {when}",
+  "@crashGoTo": {
+    "description": "Button that shows the moment of the crash in the Timeline.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "crashWhatHappened": "What happened",
+  "@crashWhatHappened": {
+    "description": "Title."
+  },
+  "crashDetails": "Details",
+  "@crashDetails": {
+    "description": "Title."
+  },
+  "crashCopy": "Copy all details",
+  "@crashCopy": {
+    "description": "Link."
+  },
+  "crashOpening": "Opening…",
+  "@crashOpening": {
+    "description": "Link while the event loads."
+  },
+  "crashShowEvent": "Show the Windows event",
+  "@crashShowEvent": {
+    "description": "Link."
+  },
+  "today": "Today",
+  "@today": {
+    "description": "Below the time line."
+  },
+  "todayAt": "Today {time}",
+  "@todayAt": {
+    "description": "Fills {when}.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "crashLane": "{count, plural, =1{{name}. {what}. 1 time, last {when}} other{{name}. {what}. {count} times, last {when}}}",
+  "@crashLane": {
+    "description": "Read by screen readers for a row.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      },
+      "what": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "crashTimesUnit": "{count, plural, =1{ time} other{ times}}",
+  "@crashTimesUnit": {
+    "description": "After a large number in a row. Starts with a space.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dateShort": "EEE d MMM",
+  "@dateShort": {
+    "description": "Not a text but the order of a short date, in the letters of the intl package: EEE weekday, d day, MMM month. English shows Wed 16 Dec."
+  },
+  "dateLong": "EEEE d MMMM",
+  "@dateLong": {
+    "description": "Not a text but the order of a long date, in the letters of the intl package: EEEE weekday, d day, MMMM month. English shows Wednesday 16 December."
+  },
+  "windowLastDays": "{days, plural, =1{in the last day} other{in the last {days} days}}",
+  "@windowLastDays": {
+    "description": "A time in a sentence, filled into {when}.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "durationHours": "{hours} h",
+  "@durationHours": {
+    "description": "Part of a duration such as 10 h 27 min.",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "durationMinutes": "{minutes} min",
+  "@durationMinutes": {
+    "description": "Part of a duration such as 10 h 27 min.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "countProblems": "{count, plural, =1{1 problem} other{{count} problems}}",
+  "@countProblems": {
+    "description": "Number of errors Windows reported on a day.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "countNoProblems": "No problems",
+  "@countNoProblems": {
+    "description": "In place of the number of problems of a day."
+  },
+  "dayNothingRecorded": "Nothing recorded",
+  "@dayNothingRecorded": {
+    "description": "A day of the History page. In place of how long Pulse recorded."
+  },
+  "dayRecorded": "{duration} recorded",
+  "@dayRecorded": {
+    "description": "A day of the History page. How long Pulse recorded; {duration} is such as 10 h 27 min.",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "dayEvent": "{event} at {time}",
+  "@dayEvent": {
+    "description": "A day of the History page. The worst event, put into the sentence about the day.",
+    "placeholders": {
+      "event": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dayEvents": "{event}, {count} times",
+  "@dayEvents": {
+    "description": "A day of the History page. The worst event when it happened several times, put into the sentence about the day.",
+    "placeholders": {
+      "event": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dayMoreProblems": "{count, plural, =1{{event}, and 1 more problem.} other{{event}, and {count} more problems.}}",
+  "@dayMoreProblems": {
+    "description": "A day of the History page. {event} is the text of dayEvent or dayEvents.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "event": {
+        "type": "String"
+      }
+    }
+  },
+  "dayMoreWarnings": "{count, plural, =1{{event}, and 1 more warning.} other{{event}, and {count} more warnings.}}",
+  "@dayMoreWarnings": {
+    "description": "A day of the History page. {event} is the text of dayEvent or dayEvents.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "event": {
+        "type": "String"
+      }
+    }
+  },
+  "dayBeforeRecording": "Pulse was not recording yet.",
+  "@dayBeforeRecording": {
+    "description": "A day of the History page. "
+  },
+  "dayAsleepOrOff": "Your PC was asleep or off.",
+  "@dayAsleepOrOff": {
+    "description": "A day of the History page. "
+  },
+  "dayNoRecord": "Nothing was recorded.",
+  "@dayNoRecord": {
+    "description": "A day of the History page. "
+  },
+  "dayBusy": "Your PC was busy for {duration}.",
+  "@dayBusy": {
+    "description": "A day of the History page. {duration} is such as 2 h 10 min.",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "dayQuiet": "A quiet day.",
+  "@dayQuiet": {
+    "description": "A day of the History page. "
+  },
+  "dayShowMore": "Show {count} more on the Timeline",
+  "@dayShowMore": {
+    "description": "A day of the History page. Button below the events of the day.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dayShow": "Show this day on the Timeline",
+  "@dayShow": {
+    "description": "A day of the History page. Button below the events of the day."
+  },
+  "showOnTimeline": "Show on the Timeline",
+  "@showOnTimeline": {
+    "description": "Read aloud for an event that opens on the Timeline."
+  },
+  "weekQuiet": "{days, plural, =1{All was quiet in the last day.} other{All was quiet in the last {days} days.}}",
+  "@weekQuiet": {
+    "description": "First sentence of the History page.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "weekNoProblems": "{days, plural, =1{No problems in the last day.} other{No problems in the last {days} days.}}",
+  "@weekNoProblems": {
+    "description": "First sentence of the History page.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "weekMoreThanProblems": "{count, plural, =1{Windows reported more than 1 problem {when}.} other{Windows reported more than {count} problems {when}.}}",
+  "@weekMoreThanProblems": {
+    "description": "First sentence of the History page when Windows logged more than Pulse loads. {when} is the text of windowLastDays.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "weekNoWarnings": "No warnings and no errors.",
+  "@weekNoWarnings": {
+    "description": "Second sentence of the History page."
+  },
+  "weekWarnings": "{count, plural, =1{1 warning, no errors.} other{{count} warnings, no errors.}}",
+  "@weekWarnings": {
+    "description": "Second sentence of the History page.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "weekEachOnce": "Each of them happened once.",
+  "@weekEachOnce": {
+    "description": "Second sentence of the History page, about the problems."
+  },
+  "weekMost": "Most often: {event}, {count} times.",
+  "@weekMost": {
+    "description": "Second sentence of the History page.",
+    "placeholders": {
+      "event": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyServiceOld": "PulseService must be updated",
+  "@historyServiceOld": {
+    "description": "History page without a history."
+  },
+  "historyServiceOldNote": "The PulseService on this PC is older than this Pulse and records no history. Install the current version of Pulse again to update it.",
+  "@historyServiceOldNote": {
+    "description": "History page without a history."
+  },
+  "historyLoadFailed": "Could not load the history",
+  "@historyLoadFailed": {
+    "description": "History page."
+  },
+  "historyRecordingOff": "Recording is off, so only events are added to this page.",
+  "@historyRecordingOff": {
+    "description": "History page."
+  },
+  "historyJustStarted": "Pulse has just started recording. The history fills up from here.",
+  "@historyJustStarted": {
+    "description": "History page."
+  },
+  "historyStarted": "Pulse started recording at {time}. The history fills up from here.",
+  "@historyStarted": {
+    "description": "History page, on the day the recording started.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "historyNoticeTitle": "{days, plural, =1{Pulse now remembers the last day.} other{Pulse now remembers the last {days} days.}}",
+  "@historyNoticeTitle": {
+    "description": "Shown once after the update that brought the History page.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "historyNoticeBody": "Once a minute it notes how busy this PC is and which apps use the most, so you can see what was going on when something went wrong. No window titles, files or websites. It never leaves this PC.",
+  "@historyNoticeBody": {
+    "description": "Shown once after the update that brought the History page."
+  },
+  "actionTurnOff": "Turn off",
+  "@actionTurnOff": {
+    "description": "Button that turns the recording off."
+  },
+  "actionOk": "OK",
+  "@actionOk": {
+    "description": "Button that closes a message."
   }
 }

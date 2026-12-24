@@ -104,29 +104,22 @@ class HealthSentence {
     );
   }
 
-  /// Who uses most of [kind]. Says "most" only when that is true. With [past]
-  /// it speaks of a recorded minute.
+  /// Who uses most of [kind]. Says "most" only when that is true.
   static String topUser(
     HealthPanelKind kind,
     double percent,
-    List<AppUsage> apps, {
-    bool past = false,
-  }) {
+    List<AppUsage> apps,
+  ) {
     final resource = resourceInWords(kind);
     final inUse = '${percent.toStringAsFixed(0)}% in use';
-    final be = past ? 'was' : 'is';
-    final users = AppUsage.ranked(apps, kind);
-    if (users.isEmpty || users.first.isRest) {
-      return '${resource[0].toUpperCase()}${resource.substring(1)} $be at '
-          '${percent.toStringAsFixed(0)}%.';
-    }
-    final top = users.first;
-    final all = users.fold(0.0, (sum, app) => sum + app.shares[kind]!);
-    if (top.shares[kind]! * 2 > all) {
-      return '${top.name} $be using most of $resource ($inUse).';
-    }
-    return '${top.name} $be using more of $resource than any other app '
-        '($inUse).';
+    return switch (AppUsage.topUserOf(apps, kind)) {
+      null => '${resource[0].toUpperCase()}${resource.substring(1)} is at '
+          '${percent.toStringAsFixed(0)}%.',
+      (:final name, isMost: true) =>
+        '$name is using most of $resource ($inUse).',
+      (:final name, isMost: false) =>
+        '$name is using more of $resource than any other app ($inUse).',
+    };
   }
 
   static String _diskSpace(HealthSample sample) {

@@ -70,7 +70,7 @@ class ProcessDetailsLoader {
 
   Future<void> _readCommandLine(ProcessDetails details, int? startedAt) async {
     final commandLine = await _attempt(
-      'command line',
+      'command line', // Not translated: for the log
       () => _reader.readCommandLine(details.pid, startedAtUnixMs: startedAt),
     );
     final value = commandLine.value;

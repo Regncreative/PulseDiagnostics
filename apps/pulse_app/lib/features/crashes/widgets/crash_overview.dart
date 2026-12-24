@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../../app/theme/pulse_theme.dart';
-import '../../../presentation/utils/pulse_formatters.dart';
+import '../../../l10n/dates.dart';
+import '../../../l10n/l10n.dart';
+import '../../explanations/explanation_translations.dart';
 import '../crash_display.dart';
 import '../crash_history_summary.dart';
 
@@ -28,10 +30,12 @@ class CrashOverview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
+    final explanations = context.explanations;
     // Two kinds of crash of one app share a lane here.
     final lanes = <String, List<CrashGroup>>{};
     for (final group in history.groups) {
-      (lanes[CrashWords.of(group).name] ??= []).add(group);
+      (lanes[CrashWords.of(texts, explanations, group).name] ??= []).add(group);
     }
     if (lanes.isEmpty) return const SizedBox.shrink();
     final days =
@@ -53,7 +57,7 @@ class CrashOverview extends StatelessWidget {
           children: [
             for (final MapEntry(key: name, value: groups)
                 in lanes.entries.take(_maxLanes))
-              _lane(name, groups, from, nameWidth, style),
+              _lane(texts, name, groups, from, nameWidth, style),
             const SizedBox(height: 7),
             Padding(
               padding: EdgeInsets.only(
@@ -63,13 +67,13 @@ class CrashOverview extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(PulseFormatters.dayAndMonth(from), style: small),
-                  Text('Today', style: small),
+                  Text(texts.dayAndMonth(from), style: small),
+                  Text(texts.today, style: small),
                 ],
               ),
             ),
             if (lanes.length > _maxLanes)
-              Text('and ${lanes.length - _maxLanes} more', style: small),
+              Text(texts.andMore(lanes.length - _maxLanes), style: small),
           ],
         );
       },
@@ -77,6 +81,7 @@ class CrashOverview extends StatelessWidget {
   }
 
   Widget _lane(
+    PulseLocalizations texts,
     String name,
     List<CrashGroup> groups,
     DateTime from,
@@ -85,7 +90,7 @@ class CrashOverview extends StatelessWidget {
   ) {
     final count = groups.fold<int>(0, (sum, group) => sum + group.count);
     return Semantics(
-      label: '$name, ${crashTimesLabel(count)}',
+      label: '$name, ${texts.crashTimes(count)}',
       excludeSemantics: true,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: _laneHeight),

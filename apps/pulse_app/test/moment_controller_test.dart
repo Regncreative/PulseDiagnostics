@@ -1,13 +1,19 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse/application/metric_recording_controller.dart';
 import 'package:pulse/application/moment_controller.dart';
-import 'package:pulse/application/timeline_library_controller.dart';
+import 'package:pulse/application/timeline_library_controller.dart';
+import 'package:pulse/features/explanations/explanation_translations.dart';
+import 'package:pulse/features/history/moment_sentence.dart';
+import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/logging/app_logger.dart';
 import 'package:pulse/presentation/health/health_view_models.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/recorded_day.dart';
+
+MomentSentence? _sentence(MomentController moment) =>
+    moment.sentence(englishTexts, ExplanationTranslations.english);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -61,7 +67,7 @@ void main() {
     ]);
     expect(ipc.appRequests, [at(22, 13)]);
     expect(moment.apps!.first.id, 'blender.exe');
-    expect(moment.sentence, isNull);
+    expect(_sentence(moment), isNull);
   });
 
   momentTest('follows the clock, and asks for power periods only after a gap', (tester, moment) async {
@@ -88,7 +94,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(moment.pickedUnixMs, at(21, 47));
     expect(ipc.appRequests, [at(21, 47)], reason: 'only where it stopped');
-    expect(moment.sentence!.title, 'Discord closed at 21:47.');
+    expect(_sentence(moment)!.title, 'Discord closed at 21:47.');
 
     await tester.pump(const Duration(minutes: 3, seconds: 15));
     expect(moment.pickedUnixMs, at(21, 47));
@@ -127,7 +133,7 @@ void main() {
     expect(moment.toUnixMs, at(6, 0, day: 15));
     // With the hour after, for the charts of the last moments.
     expect(moment.history!.toUnixMs, at(7, 0, day: 15));
-    expect(moment.sentence!.title, 'Printer stopped at 18:00 on Mon 14 Dec.');
+    expect(_sentence(moment)!.title, 'Printer stopped at 18:00 on Mon 14 Dec.');
     await tester.pump(const Duration(minutes: 5));
     expect(moment.toUnixMs, at(6, 0, day: 15));
 

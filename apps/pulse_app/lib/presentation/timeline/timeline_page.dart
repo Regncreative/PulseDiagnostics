@@ -31,6 +31,7 @@ import '../../features/timeline/timeline_empty_copy.dart';
 import '../../features/timeline/timeline_query.dart';
 import '../../features/timeline/widgets/timeline_event_row.dart';
 import '../../ipc/pulse_ipc_client.dart';
+import '../../l10n/l10n.dart';
 import '../../platform/evtx_file_reader.dart';
 import '../../platform/export_writer.dart';
 import '../components/pulse_app_bar.dart';
@@ -221,11 +222,7 @@ class _TimelinePageState extends State<TimelinePage> {
       final complete =
           await context.read<TimelineSessionController>().loadMissedEvents();
       if (complete || !mounted) return;
-      PulseSnack.info(
-        context,
-        'Some events are still missing. Windows logged more than Pulse can '
-        'load at once.',
-      );
+      PulseSnack.info(context, context.l10n.timelineStillMissing);
     } catch (e) {
       if (mounted) PulseSnack.error(context, PulseUserErrors.fromObject(e));
     }
@@ -437,6 +434,7 @@ class _TimelinePageState extends State<TimelinePage> {
     required bool mock,
   }) {
     return timelineEmptyMessage(
+      context.l10n,
       hasSessionEvents: sessionEvents.isNotEmpty,
       filtersActive: _filtersActive,
       query: _query,
@@ -447,38 +445,39 @@ class _TimelinePageState extends State<TimelinePage> {
   }
 
   Future<void> _saveCurrentSearch() async {
+    final texts = context.l10n;
     final query = _queryToSave;
     if (!query.isActive) {
-      PulseSnack.info(context, 'Set a search or filter before saving.');
+      PulseSnack.info(context, texts.saveSearchNeedsFilter);
       return;
     }
     final controller = TextEditingController(
       text: _query.searchQuery.trim().isNotEmpty
           ? _query.searchQuery.trim()
-          : 'Saved search',
+          : texts.saveSearchDefaultName,
     );
     final name = await showDialog<String>(
       context: context,
       builder: (ctx) {
         return AlertDialog(
-          title: const Text('Save search'),
+          title: Text(texts.saveSearchTitle),
           content: TextField(
             controller: controller,
             autofocus: true,
-            decoration: const InputDecoration(
-              labelText: 'Name',
-              hintText: 'e.g. Kernel-Power 41',
+            decoration: InputDecoration(
+              labelText: texts.saveSearchName,
+              hintText: texts.saveSearchExample,
             ),
             onSubmitted: (v) => Navigator.of(ctx).pop(v),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Cancel'),
+              child: Text(texts.actionCancel),
             ),
             FilledButton(
               onPressed: () => Navigator.of(ctx).pop(controller.text),
-              child: const Text('Save'),
+              child: Text(texts.actionSave),
             ),
           ],
         );
@@ -491,7 +490,7 @@ class _TimelinePageState extends State<TimelinePage> {
           query: query,
         );
     if (!mounted) return;
-    PulseSnack.success(context, 'Saved search “${name.trim()}”.');
+    PulseSnack.success(context, texts.saveSearchDone(name.trim()));
   }
 
   /// The filters with the time window as their date range.
@@ -577,11 +576,12 @@ class _TimelinePageState extends State<TimelinePage> {
   }
 
   Future<void> _exportVisible({required bool asCsv}) async {
+    final texts = context.l10n;
     final visible = _visible(_shownEvents);
     final selected = _openEventIn(visible);
     final toExport = selected != null ? [selected] : visible;
     if (toExport.isEmpty) {
-      PulseSnack.info(context, 'Nothing to export — adjust filters or wait for events.');
+      PulseSnack.info(context, texts.exportNothing);
       return;
     }
     try {
@@ -626,13 +626,13 @@ class _TimelinePageState extends State<TimelinePage> {
         customDirectory: settings.exportDirectory,
       );
       await Clipboard.setData(ClipboardData(text: body));
+      final savedTo = texts.messageSavedTo(saved.path);
       if (!mounted) return;
       PulseSnack.success(
         context,
         selected != null
-            ? 'Exported selected event as $ext (also copied). ${saved.summary}'
-            : 'Exported ${toExport.length} events as $ext (also copied). '
-                '${saved.summary}',
+            ? texts.exportedSelected(ext, savedTo)
+            : texts.exportedEvents(toExport.length, ext, savedTo),
       );
     } catch (e) {
       if (!mounted) return;
@@ -640,13 +640,15 @@ class _TimelinePageState extends State<TimelinePage> {
     }
   }
 
-  static const _evtxTypeGroup = XTypeGroup(
-    label: 'Event log files',
-    extensions: ['evtx'],
-  );
-
   Future<void> _openEventLogFile() async {
-    final file = await openFile(acceptedTypeGroups: const [_evtxTypeGroup]);
+    final file = await openFile(
+      acceptedTypeGroups: [
+        XTypeGroup(
+          label: context.l10n.logFileType,
+          extensions: const ['evtx'],
+        ),
+      ],
+    );
     if (file == null || !mounted) return;
     await _importEventLog(file.path);
   }
@@ -659,8 +661,8 @@ class _TimelinePageState extends State<TimelinePage> {
       PulseSnack.success(
         context,
         count == 0
-            ? '${imported.fileName} has no events.'
-            : 'Opened ${imported.fileName}: $count events.',
+            ? context.l10n.logFileEmpty(imported.fileName)
+            : context.l10n.logFileOpened(count, imported.fileName),
       );
     } on EvtxImportException catch (e) {
       if (!mounted) return;
@@ -724,6 +726,7 @@ class _TimelinePageState extends State<TimelinePage> {
           ? _buildTimeline(context, session)
           : _buildFile(context, imported);
     }
+    final texts = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -731,28 +734,26 @@ class _TimelinePageState extends State<TimelinePage> {
           title: widget.title,
           actions: [
             PulseButton(
-              label: 'Open an event log file',
+              label: texts.logFileOpen,
               icon: LucideIcons.folderOpen,
               variant: PulseButtonVariant.secondary,
-              tooltip: 'Open an event log file (.evtx) from another PC',
+              tooltip: texts.logFileOpenTooltip,
               onPressed: imports.loading ? null : _openEventLogFile,
             ),
           ],
         ),
         Expanded(
           child: offlineView
-              ? const ServiceOfflineRecovery(
-                  titleFallback: 'Ready when Windows is',
-                )
+              ? ServiceOfflineRecovery(titleFallback: texts.pulseWaiting)
               : busy
                   ? const _TimelineSkeletonView()
                   : PulseEmptyState(
                       useBrandIllustration: true,
-                      title: 'Could not load timeline',
-                      message:
-                          'Pulse connected, but the historical snapshot failed.\n\n'
-                          '${PulseUserErrors.fromMessage(loadError!)}',
-                      actionLabel: 'Retry',
+                      title: texts.timelineLoadFailed,
+                      message: texts.timelineLoadFailedNote(
+                        PulseUserErrors.fromMessage(loadError!),
+                      ),
+                      actionLabel: texts.actionRetry,
                       onAction: session.reloadSnapshot,
                     ),
         ),
@@ -774,9 +775,11 @@ class _TimelinePageState extends State<TimelinePage> {
     final inWindow = library.hiddenEventTypes.isEmpty
         ? window.events
         : window.events.where((e) => !library.isHiddenType(e));
+    final texts = context.l10n;
+    final (from, to) = windowBounds(texts, window);
     final list = _buildEvents(
       context,
-      detail: 'between ${windowBounds(window)}',
+      detail: texts.windowBetween(from, to),
       missedRanges: window.missedRanges,
     );
     return Column(
@@ -785,7 +788,7 @@ class _TimelinePageState extends State<TimelinePage> {
         TimelineHeadline(
           summary: TimelineActivitySummary.of(
             inWindow,
-            when: windowInWords(window),
+            when: windowInWords(texts, window),
             hasMore: window.truncated,
           ),
           onCustomRange: _pickCustomDateRange,
@@ -830,24 +833,22 @@ class _TimelinePageState extends State<TimelinePage> {
   /// An opened .evtx file: its events alone.
   Widget _buildFile(BuildContext context, EvtxImport imported) {
     context.watch<TimelineLibraryController>();
-    final count = imported.events.length;
+    final texts = context.l10n;
     final computers = imported.computerNames;
-    final source = switch (computers.length) {
-      0 => '',
-      1 => ' from ${computers.first}',
-      final n => ' from $n computers',
-    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         PulsePageHeadline(
-          title: 'Viewing ${imported.fileName}',
-          detail: '${imported.reachedLimit ? 'Newest ' : ''}$count events'
-              '$source. Explained the same way as this PC\'s events; the file '
-              'was not changed or uploaded.',
+          title: texts.logFileViewing(imported.fileName),
+          detail: texts.logFileNote(
+            imported.reachedLimit ? 'yes' : 'no',
+            imported.events.length,
+            computers.length,
+            computers.firstOrNull ?? '',
+          ),
           actions: [
             PulseButton(
-              label: 'Back to this PC',
+              label: texts.logFileClose,
               icon: LucideIcons.x,
               variant: PulseButtonVariant.secondary,
               onPressed: _closeEventLogFile,
@@ -876,6 +877,7 @@ class _TimelinePageState extends State<TimelinePage> {
     required String detail,
     required List<TimelineMissedRange> missedRanges,
   }) {
+    final texts = context.l10n;
     final library = context.read<TimelineLibraryController>();
     final session = context.read<TimelineSessionController>();
     final window = context.read<TimelineWindowController>();
@@ -924,40 +926,39 @@ class _TimelinePageState extends State<TimelinePage> {
         if (visible.isNotEmpty && hiddenCount > 0)
           TimelineListNote(
             text: _showHiddenTypes
-                ? 'Showing ${hiddenCountLabel(hiddenCount)}.'
-                : '${hiddenCountLabel(hiddenCount)} not shown because you '
-                    'hid their type.',
-            actionLabel: _showHiddenTypes ? 'Hide' : 'Show',
+                ? texts.hiddenShowing(hiddenCount)
+                : texts.hiddenNotShown(hiddenCount),
+            actionLabel:
+                _showHiddenTypes ? texts.actionHide : texts.actionShow,
             onAction: _toggleHiddenTypes,
           ),
-        if (!viewingFile && window.error != null)
+        if (window.error case final error? when !viewingFile)
           TimelineListNote(
-            text: 'Older events could not be loaded. ${window.error}',
-            actionLabel: 'Retry',
+            text: texts.timelineOlderFailed(error),
+            actionLabel: texts.actionRetry,
             onAction: window.reload,
           )
         else if (!viewingFile && window.truncated)
-          const TimelineListNote(
-            text: 'Windows logged more than Pulse loads at once. Pick a '
-                'shorter time to see the older events.',
-          ),
+          TimelineListNote(text: texts.timelineTooMany),
       ],
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         MomentColumnHeader(
-          title: viewingFile ? 'Events' : 'What Windows reported',
+          title: viewingFile
+              ? texts.timelineListTitleFile
+              : texts.timelineListTitle,
           detail: detail,
           actions: [
             _HeaderIcon(
-              tooltip: _searchOpen ? 'Close search' : 'Search events',
+              tooltip: _searchOpen ? texts.searchClose : texts.searchEvents,
               icon: LucideIcons.search,
               active: _searchOpen,
               onPressed: _toggleSearch,
             ),
             _HeaderIcon(
-              tooltip: _filtersOpen ? 'Close filters' : 'Filters',
+              tooltip: _filtersOpen ? texts.filtersClose : texts.filters,
               icon: LucideIcons.listFilter,
               active: _filtersOpen || _filtersActive,
               onPressed: () => setState(() => _filtersOpen = !_filtersOpen),
@@ -988,10 +989,10 @@ class _TimelinePageState extends State<TimelinePage> {
               controller: _searchController,
               focusNode: _searchFocus,
               onChanged: _onSearch,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 isDense: true,
-                prefixIcon: Icon(LucideIcons.search, size: 15),
-                hintText: 'Text, provider, Event ID, computer, process, PID…',
+                prefixIcon: const Icon(LucideIcons.search, size: 15),
+                hintText: texts.searchEventsHint,
               ),
             ),
           ),
@@ -1062,26 +1063,26 @@ class _TimelinePageState extends State<TimelinePage> {
     TimelineWindowController window, {
     required int hiddenCount,
   }) {
+    final texts = context.l10n;
     final String message;
     String? actionLabel;
     VoidCallback? onAction;
     if (hiddenCount > 0) {
-      message = '${hiddenCountLabel(hiddenCount)} not shown because you hid '
-          'their type.';
-      actionLabel = 'Show hidden events';
+      message = texts.hiddenNotShown(hiddenCount);
+      actionLabel = texts.hiddenShowEvents;
       onAction = _toggleHiddenTypes;
     } else if (!_viewingFile && window.loading) {
-      message = 'Loading what Windows logged…';
+      message = texts.timelineLoading;
     } else if (_filtersActive) {
       message = _emptyMessage(sessionEvents: events, mock: kUseMockTimeline);
-      actionLabel = 'Clear filters';
+      actionLabel = texts.filtersClear;
       onAction = _clearFilters;
     } else if (_viewingFile) {
-      message = 'This file has no events.';
+      message = texts.logFileNoEvents;
     } else {
-      message = 'Windows reported nothing ${windowInWords(window)}.';
+      message = texts.timelineNothing(windowInWords(texts, window));
       if (window.customRange == null && window.span != TimelineSpan.oneDay) {
-        actionLabel = 'Show 24 hours';
+        actionLabel = texts.timelineShowDay;
         onAction = () => window.setSpan(TimelineSpan.oneDay);
       }
     }
@@ -1173,17 +1174,19 @@ class _TimelineMenu extends StatelessWidget {
             ],
           ),
         );
-    final what = exportsOpenEvent ? 'open event' : 'listed events';
+    final texts = context.l10n;
+    final exportAs =
+        exportsOpenEvent ? texts.exportOpenEventAs : texts.exportListedAs;
     return PopupMenuButton<VoidCallback>(
-      tooltip: 'More about these events',
+      tooltip: texts.timelineMore,
       onSelected: (action) => action(),
       constraints: const BoxConstraints(minWidth: 240, maxWidth: 340),
       itemBuilder: (context) => [
-        item(LucideIcons.refreshCw, 'Refresh', onRefresh),
+        item(LucideIcons.refreshCw, texts.actionRefresh, onRefresh),
         if (onManageLogs case final manage?)
-          item(LucideIcons.listPlus, 'Manage event logs', manage),
+          item(LucideIcons.listPlus, texts.timelineManageLogs, manage),
         const PopupMenuDivider(),
-        item(LucideIcons.save, 'Save this search', onSaveSearch),
+        item(LucideIcons.save, texts.saveSearchMenu, onSaveSearch),
         for (final search in savedSearches) ...[
           item(
             LucideIcons.bookmark,
@@ -1192,18 +1195,18 @@ class _TimelineMenu extends StatelessWidget {
           ),
           item(
             LucideIcons.trash2,
-            'Delete “${search.name}”',
+            texts.savedSearchDelete(search.name),
             () => onDeleteSearch(search),
             color: PulseTokens.error,
           ),
         ],
         const PopupMenuDivider(),
-        item(LucideIcons.download, 'Export $what as JSON', onExportJson),
-        item(LucideIcons.download, 'Export $what as CSV', onExportCsv),
+        item(LucideIcons.download, exportAs('JSON'), onExportJson),
+        item(LucideIcons.download, exportAs('CSV'), onExportCsv),
         const PopupMenuDivider(),
         item(
           LucideIcons.folderOpen,
-          'Open an event log file (.evtx)',
+          texts.logFileOpenMenu,
           onOpenFile,
         ),
       ],
@@ -1254,10 +1257,10 @@ class _NewEventsButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = count == 1 ? '1 new event' : '$count new events';
+    final texts = context.l10n;
     return Semantics(
       button: true,
-      label: '$label. Jump to newest',
+      label: texts.newEventsJump(count),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -1281,7 +1284,7 @@ class _NewEventsButton extends StatelessWidget {
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    label,
+                    texts.newEvents(count),
                     style: Theme.of(context).textTheme.labelMedium?.copyWith(
                           color: PulseTokens.onAccent,
                           fontWeight: FontWeight.w600,
@@ -1317,6 +1320,7 @@ class _PreviewBanner extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
+              // Not translated: only for development
               'Mock timeline enabled (PULSE_MOCK_TIMELINE). Real multi-channel Event Log snapshots are used when this flag is off.',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: PulseTokens.textSecondary,

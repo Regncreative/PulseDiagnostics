@@ -15,15 +15,14 @@ import 'timeline_session_controller.dart';
 
 /// How much time the Timeline shows at once.
 enum TimelineSpan {
-  oneHour(Duration(hours: 1), '1 hour'),
-  twoHours(Duration(hours: 2), '2 hours'),
-  sixHours(Duration(hours: 6), '6 hours'),
-  oneDay(Duration(hours: 24), '24 hours');
+  oneHour(Duration(hours: 1)),
+  twoHours(Duration(hours: 2)),
+  sixHours(Duration(hours: 6)),
+  oneDay(Duration(hours: 24));
 
-  const TimelineSpan(this.duration, this.label);
+  const TimelineSpan(this.duration);
 
   final Duration duration;
-  final String label;
 }
 
 typedef TimeRange = ({int fromUnixMs, int toUnixMs});

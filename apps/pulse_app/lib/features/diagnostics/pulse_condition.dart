@@ -4,6 +4,8 @@ import 'package:pulse_protocol/pulse_constants.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../application/metric_recording_controller.dart';
+import '../../l10n/dates.dart';
+import '../../l10n/l10n.dart';
 import '../../ipc/pulse_ipc_client.dart';
 import '../../platform/pulse_service_scm.dart';
 import '../../presentation/health/health_view_models.dart';
@@ -630,7 +632,7 @@ class PulseCondition {
             time.month == _now.month &&
             time.day == _now.day
         ? PulseFormatters.clockTime(time)
-        : PulseFormatters.dateAndTime(time);
+        : englishTexts.dateAndTime(time);
   }
 
   /// `9h 1m`, `3d 4h` or `40s`.

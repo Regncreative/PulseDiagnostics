@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse/app/theme/pulse_theme.dart';
 import 'package:pulse/application/timeline_library_controller.dart';
-import 'package:pulse/features/timeline/timeline_query.dart';
+import 'package:pulse/features/timeline/timeline_query.dart';
+import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/presentation/timeline/timeline_date_range_dialog.dart';
 import 'package:pulse/presentation/utils/pulse_formatters.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
@@ -61,6 +62,7 @@ void main() {
       PulseFormatters.clock24h = true;
       expect(
         formatTimelineCustomRange(
+          englishTexts,
           DateTime(2026, 10, 18, 14, 5),
           DateTime(2026, 10, 18, 15, 30),
         ),

@@ -1,9 +1,11 @@
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../assistant/assistant_models.dart';
+import '../../l10n/l10n.dart';
 import '../../presentation/health/widgets/process_inventory/app_group_engine.dart';
 import '../crashes/crash_display.dart';
 import '../crashes/crash_history_summary.dart';
+import '../explanations/explanation_translations.dart';
 
 /// Questions to offer below the answer of [turn]: first what its own evidence
 /// suggests, then the general ones that were not asked yet.
@@ -37,9 +39,12 @@ String? _aboutCrash(CrashHistory history) {
     CrashKind.blueScreen => 'What can I do about the blue screens?',
     CrashKind.unexpectedRestart => 'Why does my PC stop by itself?',
     CrashKind.gpuReset => 'What can I do about the graphics driver?',
-    _ => 'What can I do about the crashes of ${CrashWords.of(group).name}?',
+    _ => 'What can I do about the crashes of ${_name(group)}?',
   };
 }
+
+String _name(CrashGroup group) =>
+    CrashWords.of(englishTexts, ExplanationTranslations.english, group).name;
 
 /// The first app of a list, which is the one that uses the most.
 String? _aboutApp(Map<String, Object?>? data) {

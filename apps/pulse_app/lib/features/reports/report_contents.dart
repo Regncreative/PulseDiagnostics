@@ -1,11 +1,14 @@
 import 'package:pulse_protocol/pulse_constants.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
+import '../../l10n/dates.dart';
+import '../../l10n/l10n.dart';
 import '../../presentation/health/health_view_models.dart';
 import '../../presentation/utils/pulse_formatters.dart';
 import '../crashes/crash_display.dart';
 import '../crashes/crash_history_summary.dart';
 import '../diagnostics/pulse_condition.dart';
+import '../explanations/explanation_translations.dart';
 import '../inventory/inventory_items.dart';
 import '../inventory/inventory_summary.dart';
 import '../timeline/timeline_display.dart';
@@ -62,7 +65,7 @@ ReportRow _row(String name, String detail, List<String> cells) => ReportRow(
 String _moment(DateTime time) =>
     '${PulseFormatters.fullDate(time)}, ${PulseFormatters.clockTime(time)}';
 
-String _shortMoment(int unixMs) => PulseFormatters.dateAndTime(
+String _shortMoment(int unixMs) => englishTexts.dateAndTime(
       DateTime.fromMillisecondsSinceEpoch(unixMs),
     );
 
@@ -82,7 +85,11 @@ _Contents _crashes(CrashHistory? history, DateTime now) {
       ? DateTime.fromMillisecondsSinceEpoch(history.collectedUnixMs)
       : now;
   final start = DateTime(end.year, end.month, end.day - days);
-  final summary = CrashHistorySummary.from(history);
+  final summary = CrashHistorySummary.from(
+    englishTexts,
+    ExplanationTranslations.english,
+    history,
+  );
   final incomplete = [
     if (history.truncated)
       'Windows has more events than Pulse reads at once, so older crashes can '
@@ -112,7 +119,7 @@ _Contents _crashes(CrashHistory? history, DateTime now) {
           rows: [
             for (final group in history.groups)
               _row(
-                CrashWords.of(group).sentence,
+                _words(group).sentence,
                 _crashDetail(group),
                 [
                   '${group.count}',
@@ -124,24 +131,27 @@ _Contents _crashes(CrashHistory? history, DateTime now) {
         ),
         const ReportHeading('What is known about them'),
         for (final group in history.groups) ...[
-          ReportHeading(CrashWords.of(group).sentence, small: true),
+          ReportHeading(_words(group).sentence, small: true),
           if (group.summary.isNotEmpty)
             ReportParagraph(_oneParagraph(group.summary)),
           if (group.recommendation.isNotEmpty)
             ReportParagraph(
               'What you can do: ${_oneParagraph(group.recommendation)}',
             ),
-          ReportFacts(_known(crashFacts(group, complete: true))),
+          ReportFacts(_known(crashFacts(englishTexts, group, complete: true))),
         ],
       ],
     ],
   );
 }
 
+CrashWords _words(CrashGroup group) =>
+    CrashWords.of(englishTexts, ExplanationTranslations.english, group);
+
 String _crashDetail(CrashGroup group) {
   final file = group.moduleName;
   return [
-    CrashWords.of(group).what,
+    _words(group).what,
     if (file.isNotEmpty && file.toLowerCase() != 'unknown')
       group.moduleCompany.isEmpty
           ? 'in $file'
@@ -166,8 +176,8 @@ ReportDays _crashDays(CrashHistory history, DateTime start, int days) {
   ];
   return ReportDays(
     marked: [for (final date in dates) crashed.contains(date)],
-    first: PulseFormatters.dayAndMonth(dates.first),
-    last: PulseFormatters.dayAndMonth(dates.last),
+    first: englishTexts.dayAndMonth(dates.first),
+    last: englishTexts.dayAndMonth(dates.last),
   );
 }
 
@@ -208,10 +218,10 @@ _Contents _timeline(List<TimelineEvent> events, DateTime now) {
                 event.displaySummary,
                 [
                   event.providerName.replaceFirst('Microsoft-Windows-', ''),
-                  event.severityVisual.label,
+                  severityName(englishTexts, event.severity),
                   event.timestampUnixMs > 0
                       ? _shortMoment(event.timestampUnixMs)
-                      : event.absoluteTimeLabel,
+                      : event.absoluteTime(englishTexts),
                 ],
               ),
           ],

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/theme/pulse_theme.dart';
+import '../../../l10n/l10n.dart';
 import '../health_view_models.dart';
 
 /// A single label/value spec row, optionally with a small description line
@@ -46,7 +47,7 @@ class HealthSpecSection extends StatelessWidget {
       children: [
         if (hasTitle) ...[
           Text(
-            title!.toUpperCase(),
+            context.l10n.upperCase(title!),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.labelSmall?.copyWith(

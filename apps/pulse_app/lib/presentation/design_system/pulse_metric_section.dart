@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme/pulse_theme.dart';
+import '../../l10n/l10n.dart';
 import 'pulse_metric_row.dart';
 
 /// Titled group of [PulseMetricRow]s. Renders nothing when [rows] is empty.
@@ -29,7 +30,7 @@ class PulseMetricSection extends StatelessWidget {
       children: [
         if (hasTitle) ...[
           Text(
-            title!.toUpperCase(),
+            context.l10n.upperCase(title!),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: textTheme.labelSmall?.copyWith(

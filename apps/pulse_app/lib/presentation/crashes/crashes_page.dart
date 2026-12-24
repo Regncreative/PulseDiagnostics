@@ -13,8 +13,10 @@ import '../../features/crashes/crash_display.dart';
 import '../../features/crashes/crash_history_summary.dart';
 import '../../features/crashes/widgets/crash_explanation.dart';
 import '../../features/crashes/widgets/crash_lanes.dart';
+import '../../features/explanations/explanation_translations.dart';
 import '../../features/timeline/widgets/event_side_panel.dart';
 import '../../ipc/pulse_ipc_client.dart';
+import '../../l10n/l10n.dart';
 import '../components/pulse_app_bar.dart';
 import '../components/pulse_empty_state.dart';
 import '../components/pulse_loading.dart';
@@ -80,8 +82,7 @@ class _CrashesPageState extends State<CrashesPage> {
       if (!detail.found) {
         PulseSnack.info(
           context,
-          'This event is no longer in the Windows log. Windows removes old '
-          'events when a log is full.',
+          context.l10n.crashEventGone,
         );
         return;
       }
@@ -95,8 +96,11 @@ class _CrashesPageState extends State<CrashesPage> {
   }
 
   Future<void> _copy(CrashGroup group) async {
-    await Clipboard.setData(ClipboardData(text: crashAsText(group)));
-    if (mounted) PulseSnack.success(context, 'Copied.');
+    final texts = context.l10n;
+    await Clipboard.setData(
+      ClipboardData(text: crashAsText(texts, context.explanations, group)),
+    );
+    if (mounted) PulseSnack.success(context, texts.messageCopied);
   }
 
   /// Whether PulseService recorded what ran at [unixMs].
@@ -123,6 +127,7 @@ class _CrashesPageState extends State<CrashesPage> {
     );
     final offline = state == IpcConnectionState.disconnected ||
         state == IpcConnectionState.error;
+    final texts = context.l10n;
     final history = controller.history;
     if (!offline && history != null) return _lanes(controller, history);
 
@@ -132,15 +137,13 @@ class _CrashesPageState extends State<CrashesPage> {
         PulseAppBar(title: widget.title),
         Expanded(
           child: offline
-              ? const ServiceOfflineRecovery(
-                  titleFallback: 'Ready when Windows is',
-                )
+              ? ServiceOfflineRecovery(titleFallback: texts.pulseWaiting)
               : controller.error != null
                   ? PulseEmptyState(
                       useBrandIllustration: true,
-                      title: 'Could not read the crash history',
+                      title: texts.crashLoadFailed,
                       message: controller.error!,
-                      actionLabel: 'Retry',
+                      actionLabel: texts.actionRetry,
                       onAction: controller.load,
                     )
                   : const _CrashesLoading(),
@@ -150,7 +153,9 @@ class _CrashesPageState extends State<CrashesPage> {
   }
 
   Widget _lanes(CrashHistoryController controller, CrashHistory history) {
-    final summary = CrashHistorySummary.from(history);
+    final texts = context.l10n;
+    final summary =
+        CrashHistorySummary.from(texts, context.explanations, history);
     final now = history.collectedUnixMs > 0
         ? history.collectedUnixMs
         : DateTime.now().millisecondsSinceEpoch;
@@ -194,11 +199,10 @@ class _CrashesPageState extends State<CrashesPage> {
             SliverFillRemaining(
               hasScrollBody: false,
               child: groups.isEmpty
-                  ? const PulseEmptyState(
+                  ? PulseEmptyState(
                       useBrandIllustration: true,
-                      title: 'Nothing to show',
-                      message: 'Crashes appear here as marks on a time line, '
-                          'each with what happened and what helps.',
+                      title: texts.crashEmptyTitle,
+                      message: texts.crashEmptyNote,
                     )
                   : DecoratedBox(
                       decoration: BoxDecoration(
@@ -218,12 +222,11 @@ class _CrashesPageState extends State<CrashesPage> {
                           children: [
                             Expanded(
                               child: Text(
-                                'Each mark is one crash. Click a row to see '
-                                'the reason.',
+                                texts.crashLegend,
                                 style: note,
                               ),
                             ),
-                            Text('Read from the Windows event logs', style: note),
+                            Text(texts.crashSource, style: note),
                           ],
                         ),
                       ),
@@ -260,13 +263,13 @@ class _CrashesPageState extends State<CrashesPage> {
           PulseSegmentedControl<int>(
             segments: [
               for (final days in CrashHistoryController.periods)
-                PulseSegment(value: days, label: '$days days'),
+                PulseSegment(value: days, label: context.l10n.dateDays(days)),
             ],
             selected: controller.days,
             onChanged: (days) => _setDays(controller, days),
           ),
           PulseRefreshButton(
-            tooltip: 'Read the crash history again',
+            tooltip: context.l10n.crashRefresh,
             onPressed: controller.loading ? null : controller.load,
           ),
         ],
@@ -298,8 +301,8 @@ class _CrashesPageState extends State<CrashesPage> {
           group: group,
           pickedUnixMs: picked,
           momentNote: _wasRecorded(picked)
-              ? 'See what else was running then.'
-              : 'See what else Windows reported then.',
+              ? context.l10n.crashMomentRecorded
+              : context.l10n.crashMomentEvents,
           onGoToMoment: context.watch<MomentController>().isAvailable
               ? () => _goTo(picked)
               : null,
@@ -315,27 +318,25 @@ class _CrashesPageState extends State<CrashesPage> {
   List<(IconData, String)> _notices(
     CrashHistoryController controller,
     CrashHistory history,
-  ) =>
-      [
-        if (controller.error != null)
-          (
-            LucideIcons.triangleAlert,
-            'Could not refresh: ${controller.error} Showing the last result.',
-          ),
-        if (history.truncated)
-          (
-            LucideIcons.info,
-            'There were more crash events than Pulse reads at once, so the '
-                'oldest ones in this period are not counted.',
-          ),
-        if (history.unreadableChannels.isNotEmpty)
-          (
-            LucideIcons.triangleAlert,
-            'Pulse could not read the '
-                '${history.unreadableChannels.join(' and ')} log, so its '
-                'crashes are missing here.',
-          ),
-      ];
+  ) {
+    final texts = context.l10n;
+    final unreadable = history.unreadableChannels;
+    return [
+      if (controller.error case final error?)
+        (LucideIcons.triangleAlert, texts.crashRefreshFailed(error)),
+      if (history.truncated) (LucideIcons.info, texts.crashTooMany),
+      if (unreadable.isNotEmpty)
+        (
+          LucideIcons.triangleAlert,
+          unreadable.length == 1
+              ? texts.crashLogUnreadable(unreadable.single)
+              : texts.crashLogsUnreadable(
+                  unreadable.take(unreadable.length - 1).join(', '),
+                  unreadable.last,
+                ),
+        ),
+    ];
+  }
 }
 
 class _Notice extends StatelessWidget {
@@ -384,7 +385,7 @@ class _CrashesLoading extends StatelessWidget {
             const PulseInlineSpinner(size: 28),
             const SizedBox(height: PulseTokens.spaceLg),
             Text(
-              'Reading the crash history…',
+              context.l10n.crashLoading,
               textAlign: TextAlign.center,
               style: textTheme.headlineSmall?.copyWith(
                 fontSize: 22,
@@ -393,7 +394,7 @@ class _CrashesLoading extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              'PulseService is looking through the Windows logs.',
+              context.l10n.crashLoadingNote,
               textAlign: TextAlign.center,
               style: textTheme.bodyMedium?.copyWith(
                 color: PulseTokens.textSecondary,

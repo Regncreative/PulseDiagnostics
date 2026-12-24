@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../app/theme/pulse_theme.dart';
+import '../../features/explanations/explanation_translations.dart';
 import '../../features/history/history_week.dart';
 import '../../features/history/widgets/history_chart.dart';
 import '../../features/timeline/timeline_display.dart';
+import '../../l10n/dates.dart';
+import '../../l10n/l10n.dart';
 import '../components/pulse_button.dart';
 import '../health/health_view_models.dart';
 import '../utils/pulse_formatters.dart';
@@ -42,7 +45,11 @@ class HistoryDayRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final date = PulseFormatters.longDate(day.date);
+    final texts = context.l10n;
+    final date = texts.longDate(day.date);
+    final sentence = day.sentenceIn(texts, context.explanations);
+    final count = day.countIn(texts);
+    final recorded = day.recordedIn(texts);
     final title = textTheme.titleSmall?.copyWith(
       color: PulseTokens.textPrimary,
       fontSize: 15,
@@ -75,7 +82,7 @@ class HistoryDayRow extends StatelessWidget {
             children: [
               Text(date, style: title),
               Text(
-                day.sentence,
+                sentence,
                 maxLines: open ? 5 : 2,
                 overflow: TextOverflow.ellipsis,
                 style: small,
@@ -96,8 +103,8 @@ class HistoryDayRow extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(day.countLabel, textAlign: TextAlign.end, style: title),
-              Text(day.recordedLabel, textAlign: TextAlign.end, style: small),
+              Text(count, textAlign: TextAlign.end, style: title),
+              Text(recorded, textAlign: TextAlign.end, style: small),
             ],
           ),
         ),
@@ -114,8 +121,7 @@ class HistoryDayRow extends StatelessWidget {
           Semantics(
             button: true,
             expanded: open,
-            label: '$date. ${day.sentence} ${day.countLabel}. '
-                '${day.recordedLabel}.',
+            label: '$date. $sentence $count. $recorded.',
             onTap: onToggle,
             excludeSemantics: true,
             child: Material(
@@ -204,8 +210,8 @@ class _DayEvents extends StatelessWidget {
           padding: const EdgeInsets.only(left: _DayEventButton.padX),
           child: PulseButton(
             label: more > 0
-                ? 'Show $more more on the Timeline'
-                : 'Show this day on the Timeline',
+                ? context.l10n.dayShowMore(more)
+                : context.l10n.dayShow,
             variant: PulseButtonVariant.secondary,
             dense: true,
             onPressed: onOpenDay,
@@ -238,11 +244,17 @@ class _DayEventButton extends StatelessWidget {
       DateTime.fromMillisecondsSinceEpoch(event.timestampUnixMs),
     );
     final (icon, color) = severityMark(event.severity);
-    final times = group.count == 1 ? '' : '${group.count} times';
+    final texts = context.l10n;
+    final title = context.explanations.eventTitle(event);
+    final times = group.count == 1 ? '' : texts.crashTimes(group.count);
     return Semantics(
       button: true,
-      label: '$time, ${event.severityVisual.label}, ${event.displayTitle}, '
-          '$times. Show on the Timeline',
+      label: '${[
+        time,
+        severityName(texts, event.severity),
+        title,
+        if (times.isNotEmpty) times,
+      ].join(', ')}. ${texts.showOnTimeline}',
       onTap: onPressed,
       excludeSemantics: true,
       child: Material(
@@ -272,7 +284,7 @@ class _DayEventButton extends StatelessWidget {
                   child: Text.rich(
                     TextSpan(
                       children: [
-                        TextSpan(text: event.displayTitle),
+                        TextSpan(text: title),
                         if (times.isNotEmpty)
                           TextSpan(
                             text: '  $times',

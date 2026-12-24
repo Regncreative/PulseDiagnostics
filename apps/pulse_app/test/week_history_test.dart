@@ -10,8 +10,10 @@ import 'package:pulse/application/timeline_library_controller.dart';
 import 'package:pulse/application/timeline_session_controller.dart';
 import 'package:pulse/application/timeline_window_controller.dart';
 import 'package:pulse/application/week_history_controller.dart';
+import 'package:pulse/features/explanations/explanation_translations.dart';
 import 'package:pulse/features/history/history_week.dart';
 import 'package:pulse/ipc/pulse_ipc_client.dart';
+import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/logging/app_logger.dart';
 import 'package:pulse/presentation/history/history_page.dart';
 import 'package:pulse/presentation/shell/app_shell.dart';
@@ -59,8 +61,8 @@ void main() {
           recordedEvent(at(15, 31), 'A service stopped'),
         ],
       );
-      expect(d.sentence, 'Discord crashed at 21:47, and 1 more problem.');
-      expect(d.countLabel, '2 problems');
+      expect(d.sentenceIn(englishTexts, ExplanationTranslations.english), 'Discord crashed at 21:47, and 1 more problem.');
+      expect(d.countIn(englishTexts), '2 problems');
       expect([for (final g in d.groups) g.latest.title], [
         'Discord crashed',
         'A service stopped',
@@ -79,27 +81,27 @@ void main() {
             ),
         ],
       );
-      expect(d.sentence, 'DNS timed out, 3 times.');
-      expect(d.countLabel, '3 warnings');
+      expect(d.sentenceIn(englishTexts, ExplanationTranslations.english), 'DNS timed out, 3 times.');
+      expect(d.countIn(englishTexts), '3 warnings');
       expect(d.groups.single.count, 3);
       expect(d.groups.single.latest.timestampUnixMs, at(20, 0));
     });
 
     test('without events it says how busy the PC was', () {
-      expect(day().sentence, 'A quiet day.');
-      expect(day().recordedLabel, '24 h recorded');
+      expect(day().sentenceIn(englishTexts, ExplanationTranslations.english), 'A quiet day.');
+      expect(day().recordedIn(englishTexts), '24 h recorded');
       final busy = day(cpu: 95, recordedAt: (t) => t < at(2, 10));
-      expect(busy.sentence, 'Your PC was busy for 2 h 10 min.');
-      expect(busy.countLabel, 'No problems');
+      expect(busy.sentenceIn(englishTexts, ExplanationTranslations.english), 'Your PC was busy for 2 h 10 min.');
+      expect(busy.countIn(englishTexts), 'No problems');
     });
 
     test('an empty day says why', () {
       bool never(int _) => false;
       expect(
-        day(recordedAt: never, oldestUnixMs: 0).sentence,
+        day(recordedAt: never, oldestUnixMs: 0).sentenceIn(englishTexts, ExplanationTranslations.english),
         'Pulse was not recording yet.',
       );
-      expect(day(recordedAt: never).sentence, 'Nothing was recorded.');
+      expect(day(recordedAt: never).sentenceIn(englishTexts, ExplanationTranslations.english), 'Nothing was recorded.');
       expect(
         day(
           recordedAt: never,
@@ -110,10 +112,10 @@ void main() {
               state: PowerState.off,
             ),
           ],
-        ).sentence,
+        ).sentenceIn(englishTexts, ExplanationTranslations.english),
         'Your PC was asleep or off.',
       );
-      expect(day(recordedAt: never).recordedLabel, 'Nothing recorded');
+      expect(day(recordedAt: never).recordedIn(englishTexts), 'Nothing recorded');
     });
   });
 
@@ -128,12 +130,12 @@ void main() {
           ],
         ),
       ]);
-      expect(week.title, 'Windows reported 3 problems in the last 2 days.');
-      expect(week.detail, 'Most often: Discord crashed, 2 times.');
+      expect(week.titleIn(englishTexts), 'Windows reported 3 problems in the last 2 days.');
+      expect(week.detailIn(englishTexts, ExplanationTranslations.english), 'Most often: Discord crashed, 2 times.');
     });
 
     test('is quiet without problems', () {
-      expect(HistoryWeek([day()]).title, 'All was quiet in the last 1 days.');
+      expect(HistoryWeek([day()]).titleIn(englishTexts), 'All was quiet in the last day.');
       final warned = HistoryWeek([
         day(
           events: [
@@ -143,8 +145,8 @@ void main() {
         ),
         day(),
       ]);
-      expect(warned.title, 'No problems in the last 2 days.');
-      expect(warned.detail, '1 warning, no errors.');
+      expect(warned.titleIn(englishTexts), 'No problems in the last 2 days.');
+      expect(warned.detailIn(englishTexts, ExplanationTranslations.english), '1 warning, no errors.');
     });
   });
 
