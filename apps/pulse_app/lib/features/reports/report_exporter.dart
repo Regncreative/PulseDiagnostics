@@ -51,15 +51,16 @@ Future<ReportDraft> makeReport(
   String clean(String text) => redactor?.redact(text) ?? text;
   switch (input.format) {
     case ReportFormat.pdf || ReportFormat.html:
+      final texts = input.language.texts;
       final document = reportDocument(input).map(clean);
       if (input.format == ReportFormat.html) {
         return ReportDraft(
           format: input.format,
           document: document,
-          bytes: utf8.encode(reportHtml(document)),
+          bytes: utf8.encode(reportHtml(document, texts)),
         );
       }
-      final pdf = await reportPdf(document, fonts);
+      final pdf = await reportPdf(document, fonts, texts);
       return ReportDraft(
         format: input.format,
         document: document,

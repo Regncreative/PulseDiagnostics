@@ -17,16 +17,20 @@ import 'package:pulse/application/shell_navigation.dart';
 import 'package:pulse/features/inventory/inventory_items.dart';
 import 'package:pulse/features/inventory/inventory_summary.dart';
 import 'package:pulse/features/inventory/widgets/inventory_table.dart';
+import 'package:pulse/features/reports/report_models.dart';
 import 'package:pulse/ipc/pulse_ipc_client.dart';
 import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/platform/pulse_service_scm.dart';
+import 'package:pulse/presentation/components/pulse_switch.dart';
 import 'package:pulse/presentation/components/pulse_top_bar.dart';
 import 'package:pulse/presentation/health/health_view_models.dart';
 import 'package:pulse/presentation/history/history_day_row.dart';
+import 'package:pulse/presentation/reports/widgets/report_list.dart';
 import 'package:pulse/presentation/settings/settings_category.dart';
 import 'package:pulse_protocol/pulse_constants.dart';
 
 import 'screenshots/sample_app.dart';
+import 'screenshots/sample_data.dart';
 import 'support/app_fonts.dart';
 
 /// Names, units, and words that Turkish writes like English. The first match
@@ -35,10 +39,11 @@ final _names = RegExp(
   r'(?<!\w)(?:'
   r'Microsoft-Windows-[\w/-]+|'
   // The sample PC
-  r'\w+\.exe|\w+\.sys|PCI bus \d+, device \d+|'
+  r'\w+\.exe|\w+\.sys|\w+\.dll|disk\d|PCI bus \d+, device \d+|'
   r'AMD Ryzen 7 7700X(?: 8-Core Processor)?|'
   r'Intel\(R\) Ethernet Controller I225-V|'
   '${_inventoryNames.map(RegExp.escape).join('|')}|'
+  '${_eventSources.map(RegExp.escape).join('|')}|'
   'Games|MsMpEng|Notepad|OneDrive|Photoshop|SearchIndexer|Spotify|blender|'
   // Windows has no Turkish name for this one
   'steam|Local Security Authority Process|'
@@ -47,12 +52,22 @@ final _names = RegExp(
   // Hardware and networks
   'BIOS|CPU|DHCP|DNS|DirectX|Disk|GPU|IPv4|IPv6|MAC|MTU|Model|PCI|'
   'Resizable BAR|SHA-256|SMART|SMT|SSD|TRIM|UEFI|USB|VRAM|WDDM|Wi-Fi|'
+  // Errors of Windows
+  r'0x[0-9A-F]+|[A-Z]+(?:_[A-Z]+)+|'
   // Files and pipes
+  r'pulse-[a-z-]+\.(?:pdf|html|csv|json)|PDF|HTML|CSV|JSON|'
   r'[A-Z]:\\[\w \\.]+|\\\\\.\\pipe\\\w+|'
   // Units
   'MiB|GiB|TiB|MB|GB|TB|MHz|GHz|MT/s|ms|'
   r'PulseService|Windows|English|Türkçe|Normal|PID)(?!\w)',
 );
+
+/// The parts of Windows that wrote the events of the sample PC.
+final _eventSources = {
+  for (final event in sampleTimelineEvents(DateTime.now()))
+    event.providerName.replaceFirst('Microsoft-Windows-', ''),
+}.toList()
+  ..sort((a, b) => b.length.compareTo(a.length));
 
 /// What Windows calls the devices, apps and services of the sample PC, the
 /// longest first. A word that the app has a text for is not among them.
@@ -80,17 +95,23 @@ const _notTranslatedYet = {
 /// The list of event logs shows the names that programs use.
 const _eventLogs = {'Application', 'System'};
 
-/// Words that only an English text has.
+/// Words that only an English text has, not a part of a Turkish one: "and" is
+/// in "olağandır".
 final _englishWord = RegExp(
-  r'\b(?:the|of|and|is|was|are|with|from|for|this|to|your|you)\b',
+  r'(?<![\wçğıöşü])(?:the|of|and|is|was|are|with|from|for|this|to|your|you)'
+  r'(?![\wçğıöşü])',
   caseSensitive: false,
 );
 
 final _twoLetters = RegExp('[A-Za-z]{2}');
 
+/// What stands in a report instead of a personal detail.
+final _masked = RegExp(r'\[\w+\]');
+
 bool _hasWords(String text) => _twoLetters.hasMatch(_withoutNames(text));
 
-String _withoutNames(String text) => text.replaceAll(_names, '');
+String _withoutNames(String text) =>
+    text.replaceAll(_masked, '').replaceAll(_names, '');
 
 typedef _ShownText = ({String page, String text});
 
@@ -243,6 +264,16 @@ Future<Set<_ShownText>> _textsOfPages(
   await press(find.text(texts.chainDeveloperTools), 'Diagnostics, tools');
   await tester.tapAt(Offset.zero);
   await settle(tester);
+
+  await openPage(tester, texts.pageReports);
+  for (final template in ReportTemplate.values) {
+    final row = find.descendant(
+      of: find.byType(ReportList),
+      matching: find.text(template.titleIn(texts)),
+    );
+    await press(row, 'Reports, ${template.name}');
+  }
+  await press(find.byType(PulseSwitch).first, 'Reports, with names');
 
   await openPage(tester, texts.pageCrashes);
   collect('Crashes');

@@ -33,6 +33,8 @@ const _notShown = {
   'features/diagnostics/diagnostics_text.dart': 'for a bug report',
   'features/privacy/event_account_names.dart': 'names Windows writes',
   'features/privacy/personal_data_redactor.dart': 'names Windows writes',
+  'features/reports/report_html.dart': 'markup around texts it is given',
+  'features/reports/report_data.dart': 'CSV and JSON files are English',
   'features/timeline/mock_timeline_events.dart': 'only for development',
   'features/timeline/timeline_export.dart': 'exports are English',
   'features/timeline/timeline_incident_engine.dart':
@@ -45,9 +47,8 @@ const _notShown = {
 /// Files and folders that are still in English. Whoever translates one takes
 /// it out of here; a new page never goes in.
 const _notTranslatedYet = {
-  // Reports and Assistant
+  // Assistant
   'application/assistant_controller.dart',
-  'application/reports_controller.dart',
   'assistant/assistant_models.dart',
   'assistant/assistant_orchestrator.dart',
   'assistant/local_ai_provider.dart',
@@ -56,21 +57,11 @@ const _notTranslatedYet = {
   'assistant/providers/ollama_provider.dart',
   'features/assistant/evidence_facts.dart',
   'features/assistant/follow_up_questions.dart',
-  'features/reports/report_contents.dart',
-  'features/reports/report_data.dart',
-  'features/reports/report_html.dart',
-  'features/reports/report_models.dart',
-  'features/reports/report_pdf.dart',
   'presentation/assistant/assistant_page.dart',
   'presentation/assistant/widgets/assistant_conversation.dart',
   'presentation/assistant/widgets/assistant_question_bar.dart',
   'presentation/assistant/widgets/assistant_setup.dart',
   'presentation/assistant/widgets/assistant_start.dart',
-  'presentation/reports/reports_page.dart',
-  'presentation/reports/widgets/report_list.dart',
-  'presentation/reports/widgets/report_paper.dart',
-  'presentation/reports/widgets/report_save_bar.dart',
-  'presentation/utils/pulse_formatters.dart',
 };
 
 String _pathOf(File file) =>

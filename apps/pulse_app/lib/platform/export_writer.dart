@@ -12,8 +12,6 @@ class ExportResult {
   const ExportResult({required this.path});
 
   final String path;
-
-  String get summary => englishTexts.messageSavedTo(path);
 }
 
 /// An export that could not be written; [message] is user-facing.

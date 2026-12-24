@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:pulse_protocol/pulse_constants.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
+import '../../l10n/hardware_words.dart';
 import '../../l10n/l10n.dart';
 import '../crashes/crash_display.dart';
 import '../inventory/inventory_records.dart';
@@ -100,7 +101,7 @@ List<(String, String)> _systemIdentity(ReportInput input) {
     if (info != null) '${info.windowsEdition} ${info.windowsVersion}'.trim(),
     if (diagnostics != null)
       '${diagnostics.windowsEdition} ${diagnostics.windowsVersion}'.trim(),
-    input.windowsName,
+    englishTexts.windowsName(input.windowsVersion),
   ].firstWhere((name) => name.isNotEmpty, orElse: () => '');
   final computer = input.events
       .map((e) => e.computerName)

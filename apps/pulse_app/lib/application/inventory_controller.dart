@@ -6,6 +6,7 @@ import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../features/inventory/inventory_summary.dart';
 import '../ipc/pulse_ipc_client.dart';
+import '../l10n/hardware_words.dart';
 import '../l10n/l10n.dart';
 import '../logging/app_logger.dart';
 import '../presentation/utils/pulse_user_errors.dart';
@@ -18,7 +19,7 @@ class InventoryController extends ChangeNotifier {
     required this.ipc,
     required this.logger,
     String? windowsVersion,
-  }) : _windowsVersion = windowsVersion ?? Platform.operatingSystemVersion {
+  }) : windowsVersion = windowsVersion ?? Platform.operatingSystemVersion {
     ipc.addListener(_onIpcChanged);
   }
 
@@ -50,7 +51,7 @@ class InventoryController extends ChangeNotifier {
   final AppLogger logger;
 
   /// As `Platform.operatingSystemVersion` has it.
-  final String _windowsVersion;
+  final String windowsVersion;
 
   final Map<InventoryDomainId, InventoryDomainSnapshot> _snapshots = {};
   final Map<InventoryDomainId, DateTime> _loadedAt = {};
@@ -68,12 +69,9 @@ class InventoryController extends ChangeNotifier {
       _summaries[texts.localeName] ??= InventorySummary(
         texts,
         Map.of(_snapshots),
-        windowsName: windowsNameIn(texts),
+        windowsName: texts.windowsName(windowsVersion),
       );
 
-  /// `Windows 11 Pro, build 26100`; empty when unknown.
-  String windowsNameIn(PulseLocalizations texts) =>
-      windowsNameOf(texts, _windowsVersion);
 
   bool get loading => _running != null;
 
@@ -161,16 +159,6 @@ class InventoryController extends ChangeNotifier {
     if (state == IpcConnectionState.connected && _pageVisible) {
       unawaited(load());
     }
-  }
-
-  /// `Windows 11 Pro, build 26100` from `"Windows 11 Pro" 10.0 (Build 26100)`,
-  /// as `Platform.operatingSystemVersion` has it.
-  static String windowsNameOf(PulseLocalizations texts, String version) {
-    final match =
-        RegExp(r'^"([^"]+)".*\(Build (\d+)\)').firstMatch(version);
-    return match == null
-        ? ''
-        : texts.windowsEditionAndBuild(match[1]!, match[2]!);
   }
 
   @override

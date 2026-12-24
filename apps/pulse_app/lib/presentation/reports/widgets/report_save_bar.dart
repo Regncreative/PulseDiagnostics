@@ -29,6 +29,7 @@ class ReportSaveBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final reports = context.watch<ReportsController>();
     final settings = context.watch<SettingsController>();
     final textTheme = Theme.of(context).textTheme;
@@ -62,7 +63,7 @@ class ReportSaveBar extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  'Hide personal details',
+                  texts.reportMask,
                   textAlign: TextAlign.right,
                   style: textTheme.bodyMedium?.copyWith(
                     color: PulseTokens.textPrimary,
@@ -71,8 +72,8 @@ class ReportSaveBar extends StatelessWidget {
                 ),
                 Text(
                   settings.maskPersonalDataInExports
-                      ? 'Look through the file before you share it'
-                      : 'The file names people and this PC',
+                      ? texts.reportMaskOn
+                      : texts.reportMaskOff,
                   textAlign: TextAlign.right,
                   style: small,
                 ),
@@ -81,13 +82,13 @@ class ReportSaveBar extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           PulseSwitch(
-            label: 'Hide personal details',
+            label: texts.reportMask,
             value: settings.maskPersonalDataInExports,
             onChanged: settings.setMaskPersonalDataInExports,
           ),
           const SizedBox(width: _gap),
           PulseButton(
-            label: 'Save report',
+            label: texts.reportSave,
             icon: LucideIcons.download,
             loading: reports.saving,
             onPressed: reports.draft == null ? null : () => _save(context),
@@ -101,7 +102,7 @@ class ReportSaveBar extends StatelessWidget {
     try {
       final saved = await context.read<ReportsController>().save();
       if (saved != null && context.mounted) {
-        PulseSnack.success(context, saved.summary);
+        PulseSnack.success(context, context.l10n.messageSavedTo(saved.path));
       }
     } catch (e) {
       if (context.mounted) {
@@ -120,6 +121,7 @@ class _Destination extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final textTheme = Theme.of(context).textTheme;
     final small = textTheme.bodySmall?.copyWith(
       color: PulseTokens.textTertiary,
@@ -131,7 +133,7 @@ class _Destination extends StatelessWidget {
         ? '${reports.template.fileStem}.${reports.format.fileExtension}'
         : saved.path.split(Platform.pathSeparator).last;
     final place = folder.isEmpty
-        ? ['Downloads', ...reportsSubfolder].join(', ')
+        ? [texts.reportDownloads, ...reportsSubfolder].join(', ')
         : folder;
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -153,7 +155,9 @@ class _Destination extends StatelessWidget {
               child: Tooltip(
                 message: saved?.path ?? folder,
                 child: Text(
-                  saved == null ? 'Goes to $place.' : 'Saved in $place.',
+                  saved == null
+                      ? texts.reportGoesTo(place)
+                      : texts.reportSavedIn(place),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: small,
@@ -162,10 +166,13 @@ class _Destination extends StatelessWidget {
             ),
             const SizedBox(width: 6),
             if (saved == null)
-              PulseLink(label: 'Change', onPressed: () => _change(context))
+              PulseLink(
+                label: texts.actionChange,
+                onPressed: () => _change(context),
+              )
             else
               PulseLink(
-                label: 'Open folder',
+                label: texts.openFolder,
                 onPressed: () => _open(context, File(saved.path).parent.path),
               ),
           ],
@@ -179,13 +186,13 @@ class _Destination extends StatelessWidget {
       initialDirectory: settings.exportDirectory.trim().isEmpty
           ? null
           : settings.exportDirectory.trim(),
-      confirmButtonText: 'Save reports here',
+      confirmButtonText: context.l10n.reportSaveHere,
     );
     if (folder != null) await settings.setExportDirectory(folder);
   }
 
   void _open(BuildContext context, String folder) {
     if (openFolder(folder)) return;
-    PulseSnack.error(context, 'Windows could not open $folder.');
+    PulseSnack.error(context, context.l10n.openFolderFailed(folder));
   }
 }

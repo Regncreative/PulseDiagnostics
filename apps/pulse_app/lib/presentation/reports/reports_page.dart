@@ -6,6 +6,7 @@ import '../../app/theme/pulse_theme.dart';
 import '../../application/reports_controller.dart';
 import '../../application/shell_navigation.dart';
 import '../../features/reports/report_models.dart';
+import '../../l10n/l10n.dart';
 import '../components/pulse_empty_state.dart';
 import '../components/pulse_page_headline.dart';
 import '../components/pulse_refresh_button.dart';
@@ -56,19 +57,22 @@ class _ReportsPageState extends State<ReportsPage> {
   Widget build(BuildContext context) {
     final reports = context.watch<ReportsController>();
     final problem = reports.problem;
+    final texts = context.l10n;
     Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         PulsePageHeadline(
-          title: 'Save ${reports.template.object} as '
-              '${reports.format.object}.',
+          title: texts.reportsHeadline(
+            reports.template.objectIn(texts),
+            reports.format.objectIn(texts),
+          ),
           detail: problem == null
-              ? 'This is what the file will look like.'
-              : 'There is nothing to show yet.',
+              ? texts.reportsHeadlineNote
+              : texts.reportsNothingYet,
           actions: [
             PulseRefreshButton(
-              tooltip: 'Read it again',
+              tooltip: texts.reportsReadAgain,
               onPressed: reports.refresh,
             ),
           ],
@@ -97,8 +101,8 @@ class _ReportsPageState extends State<ReportsPage> {
                       ? ReportPaper(draft: reports.draft)
                       : PulseEmptyState(
                           icon: LucideIcons.fileX,
-                          title: 'No report',
-                          message: problem,
+                          title: texts.reportsNone,
+                          message: problem(texts),
                         ),
                 ),
               ],

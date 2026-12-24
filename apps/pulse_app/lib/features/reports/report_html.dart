@@ -1,13 +1,15 @@
 import 'dart:convert';
 
+import '../../l10n/l10n.dart';
 import 'report_document.dart';
 
 /// [document] as one web page that needs no other file.
-String reportHtml(ReportDocument document) {
-  final body = [for (final block in document.blocks) _block(block)].join('\n');
+String reportHtml(ReportDocument document, PulseLocalizations texts) {
+  final body =
+      [for (final block in document.blocks) _block(block, texts)].join('\n');
   return '''
 <!DOCTYPE html>
-<html lang="en">
+<html lang="${texts.localeName}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
@@ -66,7 +68,7 @@ const _escape = HtmlEscape();
 
 String _text(String text) => _escape.convert(text);
 
-String _block(ReportBlock block) => switch (block) {
+String _block(ReportBlock block, PulseLocalizations texts) => switch (block) {
       ReportHeading(:final text, small: true) => '<h3>${_text(text)}</h3>',
       ReportHeading(:final text) => '<h2>${_text(text)}</h2>',
       ReportParagraph(:final text) => '<p>${_text(text)}</p>',
@@ -77,8 +79,8 @@ String _block(ReportBlock block) => switch (block) {
           '</dl>',
         ].join('\n'),
       ReportDays(:final marked, :final first, :final last) => [
-          '<div class="days" role="img" '
-              'aria-label="Days marked: ${marked.where((m) => m).length}">',
+          '<div class="days" role="img" aria-label="'
+              '${_text(texts.reportDaysMarked(marked.where((m) => m).length))}">',
           for (final day in marked) day ? '<i class="on"></i>' : '<i></i>',
           '</div>',
           '<div class="ends"><span>$first</span><span>$last</span></div>',

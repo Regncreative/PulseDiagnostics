@@ -1,5 +1,6 @@
 import 'package:pulse_protocol/pulse_wire.dart' show InventoryDomainId;
 
+import '../../l10n/l10n.dart';
 import '../inventory/inventory_summary.dart';
 
 /// The reports of the Reports page. Their names are part of the JSON files.
@@ -20,9 +21,9 @@ enum ReportFormat { pdf, html, csv, json }
 
 /// How the Reports page groups the reports.
 enum ReportGroup {
-  past('What happened', [ReportTemplate.crashHistory, ReportTemplate.timeline]),
-  now('Right now', [ReportTemplate.healthSnapshot, ReportTemplate.diagnostics]),
-  pc('This PC', [
+  past([ReportTemplate.crashHistory, ReportTemplate.timeline]),
+  now([ReportTemplate.healthSnapshot, ReportTemplate.diagnostics]),
+  pc([
     ReportTemplate.systemInventory,
     ReportTemplate.hardwareInventory,
     ReportTemplate.softwareInventory,
@@ -30,37 +31,42 @@ enum ReportGroup {
     ReportTemplate.driverInventory,
   ]);
 
-  const ReportGroup(this.label, this.templates);
+  const ReportGroup(this.templates);
 
-  final String label;
   final List<ReportTemplate> templates;
+
+  String labelIn(PulseLocalizations texts) => switch (this) {
+        ReportGroup.past => texts.reportsPast,
+        ReportGroup.now => texts.reportsNow,
+        ReportGroup.pc => texts.reportsPc,
+      };
 }
 
 extension ReportTemplateX on ReportTemplate {
   /// The title of the report and its name in the list.
-  String get title => switch (this) {
-        ReportTemplate.crashHistory => 'Crash history',
-        ReportTemplate.timeline => 'Timeline events',
-        ReportTemplate.healthSnapshot => 'System Health',
-        ReportTemplate.diagnostics => 'Pulse itself',
-        ReportTemplate.systemInventory => 'Built-in hardware',
-        ReportTemplate.hardwareInventory => 'Connected devices',
-        ReportTemplate.softwareInventory => 'Apps',
-        ReportTemplate.serviceInventory => 'Services',
-        ReportTemplate.driverInventory => 'Drivers',
+  String titleIn(PulseLocalizations texts) => switch (this) {
+        ReportTemplate.crashHistory => texts.reportCrashes,
+        ReportTemplate.timeline => texts.reportTimeline,
+        ReportTemplate.healthSnapshot => texts.pageHealth,
+        ReportTemplate.diagnostics => texts.reportPulse,
+        ReportTemplate.systemInventory => texts.reportBuiltIn,
+        ReportTemplate.hardwareInventory => texts.reportConnected,
+        ReportTemplate.softwareInventory => texts.partApps,
+        ReportTemplate.serviceInventory => texts.partServices,
+        ReportTemplate.driverInventory => texts.partDrivers,
       };
 
   /// What gets saved, inside a sentence: `Save your crash history as a PDF.`
-  String get object => switch (this) {
-        ReportTemplate.crashHistory => 'your crash history',
-        ReportTemplate.timeline => 'the timeline events',
-        ReportTemplate.healthSnapshot => 'how this PC is doing',
-        ReportTemplate.diagnostics => 'how Pulse is working',
-        ReportTemplate.systemInventory => 'your built-in hardware',
-        ReportTemplate.hardwareInventory => 'your connected devices',
-        ReportTemplate.softwareInventory => 'the list of apps',
-        ReportTemplate.serviceInventory => 'the list of services',
-        ReportTemplate.driverInventory => 'the list of drivers',
+  String objectIn(PulseLocalizations texts) => switch (this) {
+        ReportTemplate.crashHistory => texts.reportObjectCrashes,
+        ReportTemplate.timeline => texts.reportObjectTimeline,
+        ReportTemplate.healthSnapshot => texts.reportObjectHealth,
+        ReportTemplate.diagnostics => texts.reportObjectPulse,
+        ReportTemplate.systemInventory => texts.reportObjectBuiltIn,
+        ReportTemplate.hardwareInventory => texts.reportObjectConnected,
+        ReportTemplate.softwareInventory => texts.reportObjectApps,
+        ReportTemplate.serviceInventory => texts.reportObjectServices,
+        ReportTemplate.driverInventory => texts.reportObjectDrivers,
       };
 
   String get fileStem => switch (this) {
@@ -103,10 +109,10 @@ extension ReportFormatX on ReportFormat {
   String get fileExtension => name;
 
   /// With its article, inside a sentence: `Save … as a PDF.`
-  String get object => switch (this) {
-        ReportFormat.pdf => 'a PDF',
-        ReportFormat.html => 'a web page',
-        ReportFormat.csv => 'a CSV table',
-        ReportFormat.json => 'a JSON file',
+  String objectIn(PulseLocalizations texts) => switch (this) {
+        ReportFormat.pdf => texts.reportFormatPdf,
+        ReportFormat.html => texts.reportFormatHtml,
+        ReportFormat.csv => texts.reportFormatCsv,
+        ReportFormat.json => texts.reportFormatJson,
       };
 }

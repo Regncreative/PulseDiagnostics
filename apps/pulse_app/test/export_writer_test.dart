@@ -34,7 +34,6 @@ void main() {
           .join(Platform.pathSeparator),
     );
     expect(await File(saved.path).readAsString(), '{}');
-    expect(saved.summary, 'Saved to ${saved.path}');
   });
 
   test('uses the folder chosen in Settings', () async {

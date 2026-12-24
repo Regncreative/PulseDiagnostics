@@ -7719,5 +7719,470 @@
         "type": "String"
       }
     }
+  },
+  "reportsHeadline": "Save {report} as {format}.",
+  "@reportsHeadline": {
+    "description": "Reports: headline; {report} is a reportObject… and {format} a reportFormat…",
+    "placeholders": {
+      "report": {
+        "type": "String"
+      },
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "reportsHeadlineNote": "This is what the file will look like.",
+  "@reportsHeadlineNote": {
+    "description": "Reports: under reportsHeadline"
+  },
+  "reportsNothingYet": "There is nothing to show yet.",
+  "@reportsNothingYet": {
+    "description": "Reports: under reportsHeadline when the report could not be made"
+  },
+  "reportsReadAgain": "Read it again",
+  "@reportsReadAgain": {
+    "description": "Reports: tooltip of the button that reads the values again"
+  },
+  "reportsNone": "No report",
+  "@reportsNone": {
+    "description": "Reports: title in place of the report; the reason stands under it"
+  },
+  "reportsNoService": "The service of Pulse does not answer, so there is nothing to save. The timeline events can still be saved.",
+  "@reportsNoService": {
+    "description": "Reports: under reportsNone"
+  },
+  "reportsFailed": "Pulse could not make this report. {reason}",
+  "@reportsFailed": {
+    "description": "Reports: under reportsNone; {reason} is a sentence",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "reportsPast": "What happened",
+  "@reportsPast": {
+    "description": "Reports: group of reports about the past"
+  },
+  "reportsNow": "Right now",
+  "@reportsNow": {
+    "description": "Reports: group of reports about this moment"
+  },
+  "reportsPc": "This PC",
+  "@reportsPc": {
+    "description": "Reports: group of reports about the hardware and software"
+  },
+  "reportCrashes": "Crash history",
+  "@reportCrashes": {
+    "description": "Reports: title of a report"
+  },
+  "reportTimeline": "Timeline events",
+  "@reportTimeline": {
+    "description": "Reports: title of a report"
+  },
+  "reportPulse": "Pulse itself",
+  "@reportPulse": {
+    "description": "Reports: title of a report, about how Pulse works"
+  },
+  "reportBuiltIn": "Built-in hardware",
+  "@reportBuiltIn": {
+    "description": "Reports: title of a report"
+  },
+  "reportConnected": "Connected devices",
+  "@reportConnected": {
+    "description": "Reports: title of a report"
+  },
+  "reportObjectCrashes": "your crash history",
+  "@reportObjectCrashes": {
+    "description": "Reports: what gets saved in reportsHeadline; it starts the sentence in Turkish"
+  },
+  "reportObjectTimeline": "the timeline events",
+  "@reportObjectTimeline": {
+    "description": "Reports: see reportObjectCrashes"
+  },
+  "reportObjectHealth": "how this PC is doing",
+  "@reportObjectHealth": {
+    "description": "Reports: see reportObjectCrashes"
+  },
+  "reportObjectPulse": "how Pulse is working",
+  "@reportObjectPulse": {
+    "description": "Reports: see reportObjectCrashes"
+  },
+  "reportObjectBuiltIn": "your built-in hardware",
+  "@reportObjectBuiltIn": {
+    "description": "Reports: see reportObjectCrashes"
+  },
+  "reportObjectConnected": "your connected devices",
+  "@reportObjectConnected": {
+    "description": "Reports: see reportObjectCrashes"
+  },
+  "reportObjectApps": "the list of apps",
+  "@reportObjectApps": {
+    "description": "Reports: see reportObjectCrashes"
+  },
+  "reportObjectServices": "the list of services",
+  "@reportObjectServices": {
+    "description": "Reports: see reportObjectCrashes"
+  },
+  "reportObjectDrivers": "the list of drivers",
+  "@reportObjectDrivers": {
+    "description": "Reports: see reportObjectCrashes"
+  },
+  "reportFormatPdf": "a PDF",
+  "@reportFormatPdf": {
+    "description": "Reports: format in reportsHeadline"
+  },
+  "reportFormatHtml": "a web page",
+  "@reportFormatHtml": {
+    "description": "Reports: format in reportsHeadline"
+  },
+  "reportFormatCsv": "a CSV table",
+  "@reportFormatCsv": {
+    "description": "Reports: format in reportsHeadline"
+  },
+  "reportFormatJson": "a JSON file",
+  "@reportFormatJson": {
+    "description": "Reports: format in reportsHeadline"
+  },
+  "reportDays": "{days} days",
+  "@reportDays": {
+    "description": "Reports: how far back the crash history goes",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "reportDaysAndCrashes": "{period}, {count, plural, =1{1 crash} other{{count} crashes}}",
+  "@reportDaysAndCrashes": {
+    "description": "Reports: how much is in the crash history; {period} is reportDays",
+    "placeholders": {
+      "period": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reportLoaded": "{amount} loaded",
+  "@reportLoaded": {
+    "description": "Reports: how many events the Timeline has loaded",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "reportThisMoment": "This moment",
+  "@reportThisMoment": {
+    "description": "Reports: what the report of System Health covers"
+  },
+  "reportForBugReport": "For a bug report",
+  "@reportForBugReport": {
+    "description": "Reports: what the report of Pulse itself is for"
+  },
+  "reportParts": "{count, plural, =1{1 part} other{{count} parts}}",
+  "@reportParts": {
+    "description": "Reports: how much is in the report of the hardware",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reportMask": "Hide personal details",
+  "@reportMask": {
+    "description": "Reports: name of a switch"
+  },
+  "reportMaskOn": "Look through the file before you share it",
+  "@reportMaskOn": {
+    "description": "Reports: under reportMask when it is on"
+  },
+  "reportMaskOff": "The file names people and this PC",
+  "@reportMaskOff": {
+    "description": "Reports: under reportMask when it is off"
+  },
+  "reportSave": "Save report",
+  "@reportSave": {
+    "description": "Reports: button"
+  },
+  "reportDownloads": "Downloads",
+  "@reportDownloads": {
+    "description": "Reports: name of the folder, as Windows shows it"
+  },
+  "reportGoesTo": "Goes to {place}.",
+  "@reportGoesTo": {
+    "description": "Reports: {place} is a folder",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "reportSavedIn": "Saved in {place}.",
+  "@reportSavedIn": {
+    "description": "Reports: {place} is a folder",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "reportSaveHere": "Save reports here",
+  "@reportSaveHere": {
+    "description": "Reports: button in the window of Windows that chooses a folder"
+  },
+  "reportPage": "Page {page} of {pages}",
+  "@reportPage": {
+    "description": "In a report: number of a page",
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "reportAbout": "{period}. Made by Pulse {version} on {windows}.",
+  "@reportAbout": {
+    "description": "In a report: under the title; {windows} is “Windows 11 Pro, build 26100”",
+    "placeholders": {
+      "period": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      },
+      "windows": {
+        "type": "String"
+      }
+    }
+  },
+  "reportAboutThisPc": "{period}. Made by Pulse {version} on this PC.",
+  "@reportAboutThisPc": {
+    "description": "In a report: reportAbout when the version of Windows is unknown",
+    "placeholders": {
+      "period": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "reportPeriod": "{first} to {last}",
+  "@reportPeriod": {
+    "description": "In a report: from one day or time to another",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "reportCrashesFailed": "The crash history could not be read.",
+  "@reportCrashesFailed": {
+    "description": "In a report: the statement"
+  },
+  "reportLogsUnreadable": "Pulse could not read these logs: {logs}.",
+  "@reportLogsUnreadable": {
+    "description": "In a report: crash history",
+    "placeholders": {
+      "logs": {
+        "type": "String"
+      }
+    }
+  },
+  "reportNewestMarked": "Of the crashes that happened most often, only the newest are marked above.",
+  "@reportNewestMarked": {
+    "description": "In a report: crash history, below a row of days"
+  },
+  "reportDaysMarked": "Days marked: {count}",
+  "@reportDaysMarked": {
+    "description": "In a report: the row of days, read aloud",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reportWhat": "What",
+  "@reportWhat": {
+    "description": "In a report: name of a column with crashes"
+  },
+  "reportTimes": "Times",
+  "@reportTimes": {
+    "description": "In a report: name of a narrow column: how often a crash happened"
+  },
+  "reportFirst": "First",
+  "@reportFirst": {
+    "description": "In a report: name of a column: when a crash happened first"
+  },
+  "reportLast": "Last",
+  "@reportLast": {
+    "description": "In a report: name of a column: when a crash happened last"
+  },
+  "reportKnown": "What is known about them",
+  "@reportKnown": {
+    "description": "In a report: crash history: heading above the single crashes"
+  },
+  "reportAdvice": "What you can do: {advice}",
+  "@reportAdvice": {
+    "description": "In a report: crash history; {advice} is one or more sentences",
+    "placeholders": {
+      "advice": {
+        "type": "String"
+      }
+    }
+  },
+  "reportInFile": "in {file}",
+  "@reportInFile": {
+    "description": "In a report: crash history: where an app crashed",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "reportInFileOf": "in {file} of {company}",
+  "@reportInFileOf": {
+    "description": "In a report: crash history: where an app crashed",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      },
+      "company": {
+        "type": "String"
+      }
+    }
+  },
+  "reportNoEvents": "The timeline has no events.",
+  "@reportNoEvents": {
+    "description": "In a report: the statement"
+  },
+  "reportEvents": "{count, plural, =1{1 event} other{{count} events}}, {errors, plural, =0{no errors} =1{1 error} other{{errors} errors}} and {warnings, plural, =0{no warnings} =1{1 warning} other{{warnings} warnings}} among them.",
+  "@reportEvents": {
+    "description": "In a report: the statement about the Timeline",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "errors": {
+        "type": "int"
+      },
+      "warnings": {
+        "type": "int"
+      }
+    }
+  },
+  "reportHappened": "What happened",
+  "@reportHappened": {
+    "description": "In a report: name of a column with events"
+  },
+  "reportRecordedBy": "Recorded by",
+  "@reportRecordedBy": {
+    "description": "In a report: name of a column: the part of Windows that wrote an event"
+  },
+  "reportKind": "Kind",
+  "@reportKind": {
+    "description": "In a report: name of a column: error, warning and so on"
+  },
+  "reportWhen": "When",
+  "@reportWhen": {
+    "description": "In a report: name of a column"
+  },
+  "reportHealthFailed": "The state of this PC could not be read.",
+  "@reportHealthFailed": {
+    "description": "In a report: the statement"
+  },
+  "reportProcessorAt": "The processor is at {percent}.",
+  "@reportProcessorAt": {
+    "description": "In a report: the statement about System Health",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "reportMemoryAt": "{percent} of the memory is in use.",
+  "@reportMemoryAt": {
+    "description": "In a report: the statement about System Health",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "reportMemoryValue": "{used} of {total}, {percent}",
+  "@reportMemoryValue": {
+    "description": "In a report: how much of the memory is in use",
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "reportUsedOf": "{used} of {total}",
+  "@reportUsedOf": {
+    "description": "In a report: how full the drives are",
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "reportDrivesRead": "Drives read",
+  "@reportDrivesRead": {
+    "description": "In a report: name of a speed"
+  },
+  "reportDrivesWrite": "Drives write",
+  "@reportDrivesWrite": {
+    "description": "In a report: name of a speed"
+  },
+  "reportDrivesHold": "Drives hold",
+  "@reportDrivesHold": {
+    "description": "In a report: name of reportUsedOf"
+  },
+  "reportRunningFor": "Running for",
+  "@reportRunningFor": {
+    "description": "In a report: name of the time since Windows started"
+  },
+  "reportAdapter": "Network adapter",
+  "@reportAdapter": {
+    "description": "In a report: name of a value"
+  },
+  "reportAddress": "Network address",
+  "@reportAddress": {
+    "description": "In a report: name of a value: the IP address"
+  },
+  "reportPulseFailed": "Pulse could not be asked how it is doing.",
+  "@reportPulseFailed": {
+    "description": "In a report: the statement"
+  },
+  "reportHardwareFailed": "The hardware of this PC could not be read.",
+  "@reportHardwareFailed": {
+    "description": "In a report: the statement"
+  },
+  "reportDevicesFailed": "No connected devices could be read.",
+  "@reportDevicesFailed": {
+    "description": "In a report: the statement"
+  },
+  "reportListFailed": "This list could not be read.",
+  "@reportListFailed": {
+    "description": "In a report: the statement"
   }
 }

@@ -5,6 +5,11 @@ import 'l10n.dart';
 
 /// Dates in the app's language, all in local time.
 extension PulseDates on PulseLocalizations {
+  /// The name intl has for this language. It knows en_US without loading
+  /// anything.
+  String get dateLocale =>
+      localeName == 'en' ? 'en_US' : localeName; // Not translated: an ID
+
   /// `18 Oct`
   String dayAndMonth(DateTime local) =>
       _format('d MMM', local); // Not translated: the order fits both
@@ -12,6 +17,14 @@ extension PulseDates on PulseLocalizations {
   /// `18 Oct 2026`
   String dayMonthYear(DateTime local) =>
       _format('d MMM y', local); // Not translated: the order fits both
+
+  /// `18 October`
+  String dayAndFullMonth(DateTime local) =>
+      _format('d MMMM', local); // Not translated: the order fits both
+
+  /// `18 October 2026`
+  String fullDate(DateTime local) =>
+      _format('d MMMM y', local); // Not translated: the order fits both
 
   /// `18 Oct 14:00`
   String dateAndTime(DateTime local) =>
@@ -45,7 +58,5 @@ extension PulseDates on PulseLocalizations {
   }
 
   String _format(String pattern, DateTime local) =>
-      // intl knows en_US without loading anything.
-      DateFormat(pattern, localeName == 'en' ? 'en_US' : localeName)
-          .format(local);
+      DateFormat(pattern, dateLocale).format(local);
 }

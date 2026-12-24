@@ -14,6 +14,7 @@ import 'package:pulse/features/inventory/inventory_words.dart';
 import 'package:pulse/features/inventory/widgets/inventory_overview.dart';
 import 'package:pulse/features/reports/report_models.dart';
 import 'package:pulse/ipc/pulse_ipc_client.dart';
+import 'package:pulse/l10n/hardware_words.dart';
 import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/logging/app_logger.dart';
 import 'package:pulse/presentation/inventory/inventory_page.dart';
@@ -114,13 +115,10 @@ void main() {
 
     test('the Windows version is read from the text of Dart', () {
       expect(
-        InventoryController.windowsNameOf(
-          englishTexts,
-          '"Windows 11 Pro" 10.0 (Build 26100)',
-        ),
+        englishTexts.windowsName('"Windows 11 Pro" 10.0 (Build 26100)'),
         'Windows 11 Pro, build 26100',
       );
-      expect(InventoryController.windowsNameOf(englishTexts, 'Linux 6.1'), '');
+      expect(englishTexts.windowsName('Linux 6.1'), '');
     });
   });
 

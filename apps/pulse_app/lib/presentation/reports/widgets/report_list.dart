@@ -8,6 +8,7 @@ import '../../../application/timeline_session_controller.dart';
 import '../../../features/inventory/inventory_summary.dart';
 import '../../../features/reports/report_models.dart';
 import '../../../l10n/l10n.dart';
+import '../../../l10n/numbers.dart';
 
 /// Everything that can be saved, in groups, each with how much is in it.
 class ReportList extends StatelessWidget {
@@ -39,7 +40,7 @@ class ReportList extends StatelessWidget {
             ),
             child: Semantics(
               header: true,
-              child: Text(group.label, style: titleStyle),
+              child: Text(group.labelIn(context.l10n), style: titleStyle),
             ),
           ),
           for (final template in group.templates)
@@ -100,7 +101,7 @@ class _ReportRow extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      template.title,
+                      template.titleIn(context.l10n),
                       style: textTheme.bodyLarge?.copyWith(
                         fontSize: 15,
                         letterSpacing: 0,
@@ -128,44 +129,48 @@ class _ReportRow extends StatelessWidget {
 
   /// Empty until it is read.
   String _howMuch(BuildContext context) {
+    final texts = context.l10n;
     switch (template) {
       case ReportTemplate.crashHistory:
         final crashes = context.watch<CrashHistoryController>();
         final history = crashes.history;
-        final days = '${crashes.days} days';
+        final days = texts.reportDays(crashes.days);
         if (history == null || history.days != crashes.days) return days;
         final count = history.groups.fold(0, (sum, group) => sum + group.count);
-        return '$days, ${count == 1 ? '1 crash' : '$count crashes'}';
+        return texts.reportDaysAndCrashes(days, count);
       case ReportTemplate.timeline:
         final count = context.select<TimelineSessionController, int>(
           (timeline) => timeline.events.length,
         );
-        return '$count loaded';
+        return texts.reportLoaded(texts.grouped(count));
       case ReportTemplate.healthSnapshot:
-        return 'This moment';
+        return texts.reportThisMoment;
       case ReportTemplate.diagnostics:
-        return 'For a bug report';
+        return texts.reportForBugReport;
       case ReportTemplate.systemInventory:
-        final summary = _summary(context);
+        final summary = _summary(context, texts);
         final parts = template.domains
             .where((domain) => summary.itemsOf(domain).isNotEmpty)
             .length;
-        return parts == 0 ? '' : '$parts parts';
+        return parts == 0 ? '' : texts.reportParts(parts);
       case ReportTemplate.hardwareInventory ||
             ReportTemplate.softwareInventory ||
             ReportTemplate.serviceInventory ||
             ReportTemplate.driverInventory:
-        final summary = _summary(context);
+        final summary = _summary(context, texts);
         final count = template.domains.fold(
           0,
           (sum, domain) => sum + summary.itemsOf(domain).length,
         );
-        return count == 0 ? '' : '$count';
+        return count == 0 ? '' : texts.grouped(count);
     }
   }
 
-  static InventorySummary _summary(BuildContext context) =>
+  static InventorySummary _summary(
+    BuildContext context,
+    PulseLocalizations texts,
+  ) =>
       context.select<InventoryController, InventorySummary>(
-        (inventory) => inventory.summaryIn(englishTexts),
+        (inventory) => inventory.summaryIn(texts),
       );
 }
