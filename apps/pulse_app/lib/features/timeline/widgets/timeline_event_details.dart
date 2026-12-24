@@ -7,13 +7,16 @@ import 'package:pulse_protocol/pulse_wire.dart';
 import '../../../app/theme/pulse_theme.dart';
 import '../../../application/timeline_library_controller.dart';
 import '../../../ipc/pulse_ipc_client.dart';
+import '../../../l10n/l10n.dart';
 import '../../../presentation/components/pulse_badge.dart';
 import '../../../presentation/components/pulse_segmented_control.dart';
 import '../../../presentation/utils/pulse_snack.dart';
+import '../../explanations/explanation_translations.dart';
 import '../evtx_import.dart';
 import '../hidden_event_types.dart';
 import '../timeline_display.dart';
 import '../timeline_incident_engine.dart';
+import '../timeline_incident_texts.dart';
 import 'detail_section.dart';
 import 'metadata_table.dart';
 
@@ -274,9 +277,10 @@ class _TimelineEventDetailsState extends State<TimelineEventDetails> {
     final style = Theme.of(context).textTheme.bodyMedium;
     final hint = widget.rcaHint;
     final onSelectRelated = widget.onSelectRelated;
+    final explanations = context.explanations;
     return [
       Text(
-        event.displaySummary,
+        explanations.eventSummary(event),
         style: style?.copyWith(color: PulseTokens.textSecondary),
       ),
       const SizedBox(height: 8),
@@ -291,7 +295,11 @@ class _TimelineEventDetailsState extends State<TimelineEventDetails> {
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              TextSpan(text: event.actionGuidance),
+              TextSpan(
+                text: event.showRecommendationSection
+                    ? explanations.eventRecommendation(event)
+                    : event.actionGuidance,
+              ),
             ],
           ),
           style: style?.copyWith(color: PulseTokens.textPrimary),
@@ -373,11 +381,12 @@ class _RcaHintBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final incident = incidentTexts(context.l10n, hint.ruleId);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          hint.possibleCause,
+          incident.cause,
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: PulseTokens.textSecondary,
                 height: 1.45,
@@ -407,7 +416,7 @@ class _RcaHintBox extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          hint.nextStep,
+          incident.nextStep,
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: PulseTokens.textSecondary,
                 height: 1.45,
@@ -471,7 +480,7 @@ class _EventLinks extends StatelessWidget {
       return TextButton(
         onPressed: () => onSelect(target),
         child: Text(
-          '$label · ${target.displayTitle}',
+          '$label · ${context.explanations.eventTitle(target)}',
           overflow: TextOverflow.ellipsis,
         ),
       );

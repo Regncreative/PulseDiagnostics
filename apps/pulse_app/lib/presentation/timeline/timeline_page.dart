@@ -18,6 +18,7 @@ import '../../application/timeline_library_controller.dart';
 import '../../application/timeline_session_controller.dart';
 import '../../application/timeline_window_controller.dart';
 import '../../features/channels/channel_display.dart';
+import '../../features/explanations/explanation_translations.dart';
 import '../../features/history/widgets/moment_apps.dart';
 import '../../features/timeline/timeline_activity.dart';
 import '../../features/privacy/personal_data_redactor.dart';
@@ -251,10 +252,14 @@ class _TimelinePageState extends State<TimelinePage> {
       ? _openFileEvent
       : context.read<MomentController>().openEvent;
 
+  /// The search also looks in the explanation on screen.
+  bool _matches(TimelineEvent event) =>
+      _query.matches(event, explanations: context.explanations);
+
   /// Closes the open event when a filter leaves it out.
   void _pruneSelection() {
     final open = _openEvent;
-    if (open != null && !_query.matches(open)) _closeEvent();
+    if (open != null && !_matches(open)) _closeEvent();
   }
 
   void _closeEvent() {
@@ -404,7 +409,7 @@ class _TimelinePageState extends State<TimelinePage> {
     return pinnedFirst(
       events.where(
         (e) =>
-            _query.matches(e) &&
+            _matches(e) &&
             (_showHiddenTypes || !library.isHiddenType(e)),
       ),
       (e) => library.isPinned(e.eventId),
@@ -416,7 +421,7 @@ class _TimelinePageState extends State<TimelinePage> {
     final library = context.read<TimelineLibraryController>();
     if (library.hiddenEventTypes.isEmpty) return 0;
     return events
-        .where((e) => library.isHiddenType(e) && _query.matches(e))
+        .where((e) => library.isHiddenType(e) && _matches(e))
         .length;
   }
 

@@ -3,7 +3,9 @@ import 'package:provider/provider.dart';
 import 'package:pulse_protocol/pulse_constants.dart';
 
 import '../application/settings_controller.dart';
+import '../features/explanations/explanation_translations.dart';
 import '../l10n/pulse_localizations.dart';
+import '../logging/app_logger.dart';
 import '../presentation/onboarding/welcome_page.dart';
 import '../presentation/shell/app_shell.dart';
 import '../presentation/utils/pulse_formatters.dart';
@@ -33,7 +35,13 @@ class PulseApp extends StatelessWidget {
       // fallback for a language Pulse does not have.
       locale: settings.locale,
       supportedLocales: PulseLocalizations.supportedLocales,
-      localizationsDelegates: PulseLocalizations.localizationsDelegates,
+      localizationsDelegates: [
+        ...PulseLocalizations.localizationsDelegates,
+        ExplanationTranslationsDelegate(
+          onError: (message) =>
+              context.read<AppLogger>().error('Explanations', message),
+        ),
+      ],
       theme: light,
       darkTheme: dark,
       themeMode: settings.materialThemeMode,

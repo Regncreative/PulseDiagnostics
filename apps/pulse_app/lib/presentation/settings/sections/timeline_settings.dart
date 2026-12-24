@@ -5,6 +5,7 @@ import '../../../app/theme/pulse_theme.dart';
 import '../../../application/settings_controller.dart';
 import '../../../application/timeline_library_controller.dart';
 import '../../../application/timeline_session_controller.dart';
+import '../../../features/explanations/explanation_translations.dart';
 import '../../../l10n/l10n.dart';
 import '../../components/pulse_button.dart';
 import '../../components/pulse_segmented_control.dart';
@@ -129,9 +130,7 @@ class TimelineSettings extends StatelessWidget {
         ),
       for (final type in hidden)
         SettingRow(
-          name: type.title.isEmpty
-              ? '${type.provider} ${type.eventId}'
-              : type.title,
+          name: type.nameIn(texts, context.explanations),
           detail: texts.hiddenSource(type.provider, type.eventId),
           control: PulseButton(
             label: texts.hiddenShowAgain,

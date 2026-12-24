@@ -21,3 +21,13 @@ The file is generated. Do not edit it by hand: the texts are in `service/pulse_s
    ```
 
 `explanation_texts_tests` fails in CI when the file does not match the service.
+
+## Translating
+
+Translations are in `apps/pulse_app/assets/explanation_texts/<language>.json`: the translated text by ID. The app shows them with `context.explanations` (`apps/pulse_app/lib/features/explanations/`).
+
+1. Use every value of the English text, in any order. Do not attach an ending to a value: `{file} dosyasında`, not `{file}'de`.
+2. Name Windows features, buttons and settings as Windows shows them in that language.
+3. For a new language, add the file and its code to `ExplanationTranslations.languages`. Texts it lacks are shown in English.
+
+`apps/pulse_app/test/explanation_translations_test.dart` compares the files with `en.json`. Turkish has to be complete, so a new or renamed text needs its Turkish text in the same change.

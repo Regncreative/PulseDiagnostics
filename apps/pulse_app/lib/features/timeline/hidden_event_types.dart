@@ -1,5 +1,8 @@
 import 'package:pulse_protocol/pulse_wire.dart';
 
+import '../../l10n/l10n.dart';
+import '../explanations/explanation_translations.dart';
+
 /// An event type the user chose to hide from the Timeline (issue #25):
 /// every event with this provider and Event ID.
 ///
@@ -12,22 +15,46 @@ class HiddenEventType {
     required this.eventId,
     required this.title,
     required this.hiddenAtUnixMs,
+    this.titleTexts = const [],
   });
 
   /// Provider name as Windows reports it, e.g. "Microsoft-Windows-TPM-WMI".
   final String provider;
   final int eventId;
 
-  /// The event's title when it was hidden, so Settings can name it.
+  /// The event's English title when it was hidden, so Settings can name it.
   final String title;
+
+  /// What [title] was made from, to show it in another language. Empty for
+  /// types hidden before the service sent it.
+  final List<ExplanationText> titleTexts;
   final int hiddenAtUnixMs;
 
   String get key => hiddenEventTypeKey(provider, eventId);
+
+  /// The name of this type in the app's language.
+  String nameIn(
+    PulseLocalizations texts,
+    ExplanationTranslations explanations,
+  ) =>
+      switch (key) {
+        _appCrash => texts.hiddenAppCrashes,
+        _appHang => texts.hiddenAppHangs,
+        _serviceCrashWithRecovery => texts.hiddenServiceCrashesWithRecovery,
+        _serviceCrash => texts.hiddenServiceCrashes,
+        _ when title.isEmpty => '$provider $eventId',
+        _ => explanations.translate(title, titleTexts),
+      };
 
   Map<String, dynamic> toJson() => {
         'provider': provider,
         'event_id': eventId,
         'title': title,
+        if (titleTexts.isNotEmpty)
+          'title_texts': [
+            for (final text in titleTexts)
+              {'id': text.id, 'values': text.values},
+          ],
         'hidden_at_unix_ms': hiddenAtUnixMs,
       };
 
@@ -40,8 +67,23 @@ class HiddenEventType {
       eventId: eventId.toInt(),
       title: json['title']?.toString() ?? '',
       hiddenAtUnixMs: (json['hidden_at_unix_ms'] as num?)?.toInt() ?? 0,
+      titleTexts: _titleTextsFrom(json['title_texts']),
     );
   }
+
+  static List<ExplanationText> _titleTextsFrom(Object? json) => [
+        if (json is List)
+          for (final text in json)
+            if (text is Map)
+              ExplanationText(
+                id: text['id']?.toString() ?? '',
+                values: {
+                  if (text['values'] case final Map values)
+                    for (final MapEntry(:key, :value) in values.entries)
+                      '$key': '$value',
+                },
+              ),
+      ];
 }
 
 /// Provider names are case-insensitive in Windows, so the key is too.
@@ -56,14 +98,19 @@ String? hiddenEventTypeKeyOf(TimelineEvent event) {
 
 /// Event types whose titles name one app or service ("Discord Crashed"),
 /// while hiding the type hides it for every app or service.
-const _typeTitles = {
-  'application error#1000': 'App crashes',
-  'application hang#1002': 'Apps that stopped responding',
-  'service control manager#7031': 'Service crashes (with recovery)',
-  'service control manager#7034': 'Service crashes',
+final _typeTitles = {
+  _appCrash: englishTexts.hiddenAppCrashes,
+  _appHang: englishTexts.hiddenAppHangs,
+  _serviceCrashWithRecovery: englishTexts.hiddenServiceCrashesWithRecovery,
+  _serviceCrash: englishTexts.hiddenServiceCrashes,
 };
 
-/// The name Settings shows for [event]'s type once hidden.
+const _appCrash = 'application error#1000';
+const _appHang = 'application hang#1002';
+const _serviceCrashWithRecovery = 'service control manager#7031';
+const _serviceCrash = 'service control manager#7034';
+
+/// The English name of [event]'s type, stored when it is hidden.
 String hiddenEventTypeTitleOf(TimelineEvent event, String displayTitle) {
   final key = hiddenEventTypeKeyOf(event);
   return _typeTitles[key] ?? displayTitle;

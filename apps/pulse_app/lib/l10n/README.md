@@ -17,4 +17,6 @@ Every text of the app that is translated lives here ([ADR-017](../../../../docs/
 
 `test/localization_test.dart` finds missing, unused, leftover and empty texts and wrong placeholders. `test/language_setting_test.dart` finds texts that do not fit in the smallest window.
 
-Not here yet: the pages other than Settings, messages written outside widgets (for example why the history is not recorded, or what an AI program answered), and the explanations of events and crashes, which come from PulseService.
+The explanations of events and crashes come from PulseService. Their translations are in [`assets/explanation_texts`](../../assets/explanation_texts), and [`shared/explanation_texts`](../../../../shared/explanation_texts/README.md) says how to change them.
+
+Not here yet: the pages other than Settings, and messages written outside widgets (for example why the history is not recorded, or what an AI program answered).

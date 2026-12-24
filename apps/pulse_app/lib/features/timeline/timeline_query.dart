@@ -1,5 +1,7 @@
 import 'package:pulse_protocol/pulse_wire.dart';
 
+import '../../l10n/l10n.dart';
+import '../explanations/explanation_translations.dart';
 import 'timeline_display.dart';
 
 /// Severity chip filter for Timeline (R2).
@@ -69,7 +71,8 @@ class TimelineQuery {
   final TimelineDateRangeFilter dateRange;
 
   /// Free-text search over provider, Event ID, computer, message, XML,
-  /// keyword/category, process, PID, and display fields.
+  /// keyword/category, process, PID, and display fields. The explanation is
+  /// searched in the language on screen and in English.
   final String searchQuery;
 
   /// Dedicated provider substring filter (AND with search).
@@ -139,7 +142,10 @@ class TimelineQuery {
 
   TimelineQuery cleared() => const TimelineQuery();
 
-  bool matches(TimelineEvent e) {
+  bool matches(
+    TimelineEvent e, {
+    ExplanationTranslations explanations = ExplanationTranslations.english,
+  }) {
     if (!_matchesSeverity(e)) return false;
     if (!_matchesSource(e.displayChannel)) return false;
     if (!_matchesChannel(e.displayChannel)) return false;
@@ -149,7 +155,7 @@ class TimelineQuery {
     if (!_matchesEventId(e)) return false;
     if (!_matchesProcess(e)) return false;
     if (!_matchesComputer(e)) return false;
-    return _matchesSearch(e);
+    return _matchesSearch(e, explanations);
   }
 
   /// Whether an event of [log] (any log when empty) from between the two
@@ -262,10 +268,12 @@ class TimelineQuery {
     return e.computerName.toLowerCase().contains(needle);
   }
 
-  bool _matchesSearch(TimelineEvent e) {
-    final q = searchQuery.trim().toLowerCase();
+  bool _matchesSearch(TimelineEvent e, ExplanationTranslations explanations) {
+    final q = foldForSearch(searchQuery.trim());
     if (q.isEmpty) return true;
     final haystack = [
+      explanations.eventTitle(e),
+      explanations.eventSummary(e),
       e.displayTitle,
       e.displaySummary,
       e.message,
@@ -286,7 +294,7 @@ class TimelineQuery {
       if (e.hasKeywords) e.keywords.toUnsigned(64).toRadixString(16),
       if (e.hasTask) e.task.toString(),
       if (e.hasOpcode) e.opcode.toString(),
-    ].join(' ').toLowerCase();
-    return haystack.contains(q);
+    ].join(' ');
+    return foldForSearch(haystack).contains(q);
   }
 }

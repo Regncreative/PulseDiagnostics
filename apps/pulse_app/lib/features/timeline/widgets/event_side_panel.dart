@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../../presentation/components/pulse_side_panel.dart';
+import '../../explanations/explanation_translations.dart';
 import '../timeline_display.dart';
 import 'timeline_event_details.dart';
 
@@ -20,7 +21,7 @@ class EventSidePanel extends StatelessWidget {
         topLine: true,
         children: [
           Text(
-            event.displayTitle,
+            context.explanations.eventTitle(event),
             style: Theme.of(context).textTheme.headlineSmall,
           ),
           const SizedBox(height: 10),

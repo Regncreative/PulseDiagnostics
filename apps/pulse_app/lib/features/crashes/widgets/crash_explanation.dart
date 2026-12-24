@@ -7,6 +7,7 @@ import '../../../presentation/components/pulse_button.dart';
 import '../../../presentation/components/pulse_facts.dart';
 import '../../../presentation/components/pulse_link.dart';
 import '../../../presentation/utils/pulse_formatters.dart';
+import '../../explanations/explanation_translations.dart';
 import '../crash_display.dart';
 import 'crash_lanes.dart';
 
@@ -47,7 +48,8 @@ class CrashExplanation extends StatelessWidget {
     final when = DateUtils.isSameDay(time, DateTime.now())
         ? PulseFormatters.clockTime(time)
         : PulseFormatters.dateAndTime(time);
-    final recommendation = group.recommendation.trim();
+    final explanations = context.explanations;
+    final recommendation = explanations.crashRecommendation(group);
     final textTheme = Theme.of(context).textTheme;
     final body = textTheme.bodyMedium?.copyWith(
       fontSize: 14.5,
@@ -116,7 +118,7 @@ class CrashExplanation extends StatelessWidget {
                   children: [
                     title('What happened'),
                     SelectableText(
-                      group.summary,
+                      explanations.crashSummary(group),
                       style: body?.copyWith(color: PulseTokens.textSecondary),
                     ),
                     if (recommendation.isNotEmpty) ...[
