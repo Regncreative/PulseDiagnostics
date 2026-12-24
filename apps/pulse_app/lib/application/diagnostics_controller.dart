@@ -29,6 +29,7 @@ class DiagnosticsController extends ChangeNotifier {
     required this.logger,
     required this.frameMetrics,
   }) {
+    _wasConnected = connected;
     ipc.addListener(_onIpc);
     frameMetrics.addListener(_onFrames);
   }
@@ -52,6 +53,9 @@ class DiagnosticsController extends ChangeNotifier {
   int? lastSnapshotLatencyMs;
 
   bool get connected => ipc.status.state == IpcConnectionState.connected;
+
+  /// [connected] at the last change of [ipc].
+  bool _wasConnected = false;
 
   bool _freezeSnapshotForTest = false;
 
@@ -420,7 +424,14 @@ class DiagnosticsController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _onIpc() => notifyListeners();
+  void _onIpc() {
+    // An error from before says nothing about the service that is connected
+    // now. Until it answers, its state is simply not known yet.
+    if (connected && !_wasConnected) snapshotError = null;
+    _wasConnected = connected;
+    notifyListeners();
+  }
+
   void _onFrames() {
     if (polling) notifyListeners();
   }

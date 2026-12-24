@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -86,9 +88,14 @@ class _DiagnosticsIpc extends RecordedIpc {
   int testEvents = 0;
   String? error;
 
+  /// While set, the service has not answered yet.
+  Completer<void>? answer;
+
   @override
-  Future<DiagnosticsSnapshot> getDiagnosticsSnapshot() async =>
-      error == null ? _sample() : throw StateError(error!);
+  Future<DiagnosticsSnapshot> getDiagnosticsSnapshot() async {
+    await answer?.future;
+    return error == null ? _sample() : throw StateError(error!);
+  }
 
   @override
   Future<Pong> ping() async {
@@ -517,6 +524,46 @@ void main() {
 
     testWidgets('a service that fails to answer is said', (tester) async {
       await open(tester, error: 'broken');
+      expect(
+        find.text('The service does not say how it is doing.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('an error from before the connection is not shown after it',
+        (tester) async {
+      // Settings asks once when Pulse starts, before the connection stands.
+      await open(
+        tester,
+        status: const IpcStatus(state: IpcConnectionState.connecting),
+      );
+      expect(diagnostics.snapshotError, isNotNull);
+
+      final answer = ipc.answer = Completer<void>();
+      ipc.debugSetStatusForTest(_connected);
+      final asked = diagnostics.refresh();
+      await tester.pump();
+      expect(
+        find.text('Asking the service how it is doing.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('The service does not say how it is doing.'),
+        findsNothing,
+      );
+
+      answer.complete();
+      await asked;
+      await tester.pumpAndSettle();
+      expect(find.text('Pulse is working normally.'), findsOneWidget);
+    });
+
+    testWidgets('an error of the service stays while the connection stands',
+        (tester) async {
+      await open(tester, error: 'broken');
+      // The answer to a ping changes the status without a new connection.
+      ipc.debugSetStatusForTest(ipc.status.copyWith(lastPingLatencyMs: 7));
+      await tester.pumpAndSettle();
       expect(
         find.text('The service does not say how it is doing.'),
         findsOneWidget,
