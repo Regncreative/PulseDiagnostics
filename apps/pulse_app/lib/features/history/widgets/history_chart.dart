@@ -373,6 +373,7 @@ class _HistoryChartPainter extends CustomPainter {
   static const double _markIconSize = 15;
   static const double _labelPadX = 7;
   static const double _labelPadY = 3;
+  static const double _maximumTop = 9;
   static const double _gridShare = 0.5;
 
   final HistoryChart widget;
@@ -677,16 +678,13 @@ class _HistoryChartPainter extends CustomPainter {
           : resource,
       colors.text,
     );
-    // On the big chart the text is in line with the page's text; there the
-    // icons above the chart need the room.
+    // Below the top line: the icons above the chart need the room there. On
+    // the big chart the text is in line with the page's text.
     final left = style.grid ? PulseTokens.pagePadX : 0.0;
-    final top = style.grid ? plot.top + 9 : plot.top - text.height - 4;
+    final top = plot.top + _maximumTop;
     canvas.drawRect(
       Rect.fromLTWH(left, top, text.width, text.height),
-      Paint()
-        ..color = style.grid
-            ? colors.background.withValues(alpha: 0.7)
-            : Colors.transparent,
+      Paint()..color = colors.background.withValues(alpha: 0.7),
     );
     text
       ..paint(canvas, Offset(left, top))
