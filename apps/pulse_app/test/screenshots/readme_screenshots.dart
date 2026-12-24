@@ -9,7 +9,9 @@
 // checkout sits next to this repository (../pulse-web), the English ones also
 // go to public/screens/<name>.png; set
 // PULSE_WEB_SCREENS to that folder when the repository is reached through
-// another path (for example a subst drive). Not part of the regular test run:
+// another path (for example a subst drive). Set PULSE_STORE_SCREENS to a folder
+// to also get every page in twice the size for the Microsoft Store, as
+// <language>/<number>-<name>.png. Not part of the regular test run:
 // `flutter test` only picks up files ending in _test.dart.
 
 import 'dart:io';
@@ -32,9 +34,11 @@ import '../support/app_fonts.dart';
 import 'sample_app.dart';
 import 'sample_data.dart';
 
-/// Window size of the screenshots (logical pixels) and output scale.
+/// Window size of the screenshots (logical pixels) and output scales. The Store
+/// takes pictures of up to 3840 x 2160 pixels.
 const _windowSize = Size(1440, 900);
 const _pixelRatio = 1.0;
+const _storePixelRatio = 2.0;
 
 /// The Timeline shows this problem, counted back from now.
 const _problemsBack = 2;
@@ -57,6 +61,8 @@ const _readmeDirs = {'en': '../../docs/readme', 'tr': '../../docs/readme/tr'};
 final _websiteDir = Platform.environment['PULSE_WEB_SCREENS'] ??
     '../../../pulse-web/public/screens';
 
+final _storeDir = Platform.environment['PULSE_STORE_SCREENS'];
+
 final _shotKey = GlobalKey();
 
 Future<void> _capture(
@@ -77,6 +83,14 @@ Future<void> _capture(
         websiteName != null &&
         Directory(_websiteDir).existsSync()) {
       File('$_websiteDir/$websiteName.png').writeAsBytesSync(bytes);
+    }
+    if (_storeDir != null) {
+      final large = await boundary.toImage(pixelRatio: _storePixelRatio);
+      final png = await large.toByteData(format: ui.ImageByteFormat.png);
+      final number = _outputs.keys.toList().indexOf(screen) + 1;
+      File('$_storeDir/$language/$number-$screen.png')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(png!.buffer.asUint8List());
     }
   });
 }

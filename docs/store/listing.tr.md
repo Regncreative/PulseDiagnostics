@@ -5,7 +5,7 @@ The Turkish text of the [Store page](https://apps.microsoft.com/detail/9PNDTLNTJ
 **Before the submission**
 
 1. The app has to be in Turkish in that release, so that the page does not promise more than it does ([ADR-017](../architecture/decisions/ADR-017-language-support.md)).
-2. Partner Center wants the pictures for each language separately. The Turkish ones are in [`docs/readme/tr`](../readme/tr), rendered with made-up data.
+2. Partner Center wants the pictures for each language separately. [listing.md](listing.md) says how to render them; the Turkish ones are in the folder `tr`.
 3. *What's new in this version* is translated from `docs/releases/v<version>.md` in plain words. It has room for 1500 characters.
 
 ## Short description
