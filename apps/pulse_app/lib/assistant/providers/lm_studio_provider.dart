@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../../l10n/l10n.dart';
 import '../local_ai_chat.dart';
 import '../local_ai_http.dart';
 import '../local_ai_provider.dart';
@@ -11,6 +12,8 @@ import '../local_ai_types.dart';
 /// then native `GET /api/v1/models`. Chat uses `POST /v1/chat/completions`.
 /// Default base: `http://127.0.0.1:1234`; only the port can be changed.
 class LmStudioProvider implements LocalAiProvider {
+  static const String _name = 'LM Studio'; // Not translated: a name
+
   LmStudioProvider({
     LocalAiHttpClient? http,
     Uri? baseUri,
@@ -37,20 +40,20 @@ class LmStudioProvider implements LocalAiProvider {
   /// Reaches LM Studio on another port of this PC (Settings → Privacy).
   void useLoopbackPort(int port) => _baseUri = LocalAiLoopback.uri(port);
 
-  String get _notRunningDetail =>
-      'LM Studio server is not running on ${LocalAiLoopback.label(baseUri)}. '
-      'Start it in LM Studio → Developer.';
+  LocalText get _notRunningDetail {
+    final address = LocalAiLoopback.label(baseUri);
+    return (texts) => texts.assistantServerNotRunning(address);
+  }
 
-  String get _authRequiredDetail => apiToken == null
-      ? 'LM Studio requires an API key. Add it in Pulse Settings → Assistant, '
-          'or turn off "Require API key" in LM Studio.'
-      : 'LM Studio rejected the API key saved in Pulse Settings → Assistant.';
+  LocalText get _authRequiredDetail => apiToken == null
+      ? (texts) => texts.assistantKeyNeeded
+      : (texts) => texts.assistantKeyRejected;
 
   @override
   String get id => 'lm_studio';
 
   @override
-  String get displayName => 'LM Studio';
+  String get displayName => _name;
 
   @override
   bool get isLocal => true;
@@ -58,6 +61,7 @@ class LmStudioProvider implements LocalAiProvider {
   Map<String, String> get _headers {
     final token = apiToken?.trim();
     if (token == null || token.isEmpty) return const {};
+    // Not translated: a header for LM Studio
     return {'Authorization': 'Bearer $token'};
   }
 
@@ -92,8 +96,7 @@ class LmStudioProvider implements LocalAiProvider {
         );
       }
       return LocalAiProviderStatus.error(
-        message: e.toString(),
-        detail: 'LM Studio probe failed',
+        detail: (texts) => texts.assistantAskFailed(displayName),
       );
     }
   }
@@ -109,8 +112,8 @@ class LmStudioProvider implements LocalAiProvider {
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
       return LocalAiProviderStatus.error(
-        message: 'HTTP ${response.statusCode}',
-        detail: 'LM Studio returned HTTP ${response.statusCode}',
+        detail: (texts) =>
+            texts.assistantStatus(displayName, response.statusCode),
       );
     }
 
@@ -132,8 +135,8 @@ class LmStudioProvider implements LocalAiProvider {
         );
       }
       return LocalAiProviderStatus.error(
-        message: 'HTTP ${response.statusCode}',
-        detail: 'LM Studio returned HTTP ${response.statusCode}',
+        detail: (texts) =>
+            texts.assistantStatus(displayName, response.statusCode),
       );
     }
 
@@ -147,15 +150,13 @@ class LmStudioProvider implements LocalAiProvider {
     final decoded = jsonDecode(body);
     if (decoded is! Map) {
       return LocalAiProviderStatus.error(
-        message: 'Malformed LM Studio response',
-        detail: 'Expected a JSON object from /api/v1/models',
+        detail: (texts) => texts.assistantUnreadable(_name),
       );
     }
     final rawModels = decoded['models'];
     if (rawModels is! List) {
       return LocalAiProviderStatus.error(
-        message: 'Malformed LM Studio response',
-        detail: 'Missing "models" array',
+        detail: (texts) => texts.assistantUnreadable(_name),
       );
     }
 
@@ -191,12 +192,11 @@ class LmStudioProvider implements LocalAiProvider {
 
     if (models.isEmpty) {
       return LocalAiProviderStatus.noModels(
-        detail: 'LM Studio is running but no LLM models are available',
+        detail: (texts) => texts.assistantRunsEmpty(_name),
       );
     }
     return LocalAiProviderStatus.ready(
       models: models,
-      detail: 'LM Studio · ${models.length} model(s)',
     );
   }
 
@@ -207,15 +207,13 @@ class LmStudioProvider implements LocalAiProvider {
     final decoded = jsonDecode(body);
     if (decoded is! Map) {
       return LocalAiProviderStatus.error(
-        message: 'Malformed LM Studio response',
-        detail: 'Expected a JSON object from /v1/models',
+        detail: (texts) => texts.assistantUnreadable(_name),
       );
     }
     final data = decoded['data'];
     if (data is! List) {
       return LocalAiProviderStatus.error(
-        message: 'Malformed LM Studio response',
-        detail: 'Missing "data" array',
+        detail: (texts) => texts.assistantUnreadable(_name),
       );
     }
 
@@ -239,12 +237,11 @@ class LmStudioProvider implements LocalAiProvider {
 
     if (models.isEmpty) {
       return LocalAiProviderStatus.noModels(
-        detail: 'LM Studio is running but no models are available',
+        detail: (texts) => texts.assistantRunsEmpty(_name),
       );
     }
     return LocalAiProviderStatus.ready(
       models: models,
-      detail: 'LM Studio · ${models.length} model(s)',
     );
   }
 
@@ -302,12 +299,15 @@ class LmStudioProvider implements LocalAiProvider {
     } catch (e) {
       if (isLocalAiConnectionFailure(e)) {
         throw LocalAiChatException(
-          'LM Studio is not available on ${LocalAiLoopback.label(baseUri)}.',
+          (texts) => texts.assistantNotRunning(
+            displayName,
+            LocalAiLoopback.label(baseUri),
+          ),
           code: 'PROVIDER_UNAVAILABLE',
         );
       }
       throw LocalAiChatException(
-        'Could not complete the LM Studio chat request.',
+        (texts) => texts.assistantUnfinished(displayName),
         code: 'PROVIDER_ERROR',
       );
     }
@@ -388,7 +388,8 @@ class LmStudioProvider implements LocalAiProvider {
     request.cancelToken?.throwIfCancelled();
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw LocalAiChatException(
-        'LM Studio returned HTTP ${response.statusCode}.',
+        (texts) =>
+            texts.assistantStatus(displayName, response.statusCode),
         code: 'HTTP_ERROR',
       );
     }
@@ -417,35 +418,36 @@ class LmStudioProvider implements LocalAiProvider {
   LocalAiChatTurn _parseNonStream(LocalAiHttpResponse response) {
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw LocalAiChatException(
-        'LM Studio returned HTTP ${response.statusCode}.',
+        (texts) =>
+            texts.assistantStatus(displayName, response.statusCode),
         code: 'HTTP_ERROR',
       );
     }
     final decoded = jsonDecode(response.body);
     if (decoded is! Map) {
-      throw const LocalAiChatException(
-        'Malformed response from LM Studio.',
+      throw LocalAiChatException(
+        (texts) => texts.assistantUnreadable(displayName),
         code: 'MALFORMED_RESPONSE',
       );
     }
     final choices = decoded['choices'];
     if (choices is! List || choices.isEmpty) {
-      throw const LocalAiChatException(
-        'Malformed response from LM Studio.',
+      throw LocalAiChatException(
+        (texts) => texts.assistantUnreadable(displayName),
         code: 'MALFORMED_RESPONSE',
       );
     }
     final choice = choices.first;
     if (choice is! Map) {
-      throw const LocalAiChatException(
-        'Malformed response from LM Studio.',
+      throw LocalAiChatException(
+        (texts) => texts.assistantUnreadable(displayName),
         code: 'MALFORMED_RESPONSE',
       );
     }
     final message = choice['message'];
     if (message is! Map) {
-      throw const LocalAiChatException(
-        'Malformed response from LM Studio.',
+      throw LocalAiChatException(
+        (texts) => texts.assistantUnreadable(displayName),
         code: 'MALFORMED_RESPONSE',
       );
     }

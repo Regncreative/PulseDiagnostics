@@ -147,7 +147,7 @@ Future<_Page> _open(
           create: (_) => InventoryController(
             ipc: ipc,
             logger: logger,
-            windowsName: 'Windows 11 Pro',
+            windowsVersion: '"Windows 11 Pro" 10.0 (Build 26100)',
           ),
         ),
         ...historyProviders(ipc: ipc, session: timeline, library: library),

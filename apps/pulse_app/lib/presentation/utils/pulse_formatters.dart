@@ -22,24 +22,6 @@ abstract final class PulseFormatters {
     return '$hour12:${two(local.minute)} $period';
   }
 
-  static const _months = [
-    'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
-    'September', 'October', 'November', 'December',
-  ];
-
-  /// `18 Oct 2026`, in local time.
-  static String dayMonthYear(DateTime local) =>
-      '${local.day} ${_months[local.month - 1].substring(0, 3)} '
-      '${local.year}';
-
-  /// `18 October`, in local time.
-  static String dayAndFullMonth(DateTime local) =>
-      '${local.day} ${_months[local.month - 1]}';
-
-  /// `18 October 2026`, in local time.
-  static String fullDate(DateTime local) =>
-      '${dayAndFullMonth(local)} ${local.year}';
-
   /// A count with a comma between thousands, such as `10,000`.
   static String grouped(int count) => '$count'.replaceAllMapped(
         RegExp(r'(?<=\d)(?=(\d{3})+$)'),

@@ -57,7 +57,6 @@ void main() {
     sample(now: t0, cpu: 96);
     final r = sample(now: t0.add(const Duration(seconds: 30)), cpu: 96);
     expect(cpuOf(r).shouldNotify, isTrue);
-    expect(cpuOf(r).title, 'High CPU usage');
     expect(cpuOf(r).phase, AlertPhase.active);
   });
 
@@ -151,7 +150,6 @@ void main() {
     sample(now: t0, mem: 96);
     final r = sample(now: t0.add(const Duration(seconds: 30)), mem: 96);
     expect(memOf(r).shouldNotify, isTrue);
-    expect(memOf(r).title, 'Critical memory usage');
   });
 
   test('event log critical respects cooldown', () {

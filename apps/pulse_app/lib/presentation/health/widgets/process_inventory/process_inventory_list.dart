@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../../../app/theme/pulse_theme.dart';
+import '../../../../l10n/l10n.dart';
 import '../../health_view_models.dart';
 import '../process_app_icon.dart';
 import 'app_group_engine.dart';
@@ -62,10 +63,11 @@ class _ProcessInventoryListState extends State<ProcessInventoryList> {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     return AnimatedBuilder(
       animation: widget.store,
       builder: (context, _) {
-        final groups = AppGroupEngine.build(widget.store);
+        final groups = AppGroupEngine.build(texts, widget.store);
         final items = <_RowItem>[];
 
         void addSection(String title, ProcessCategory category) {
@@ -86,17 +88,16 @@ class _ProcessInventoryListState extends State<ProcessInventoryList> {
           }
         }
 
-        addSection('Apps', ProcessCategory.application);
-        addSection('Background processes', ProcessCategory.background);
-        addSection('Windows processes', ProcessCategory.windows);
+        addSection(texts.processesApps, ProcessCategory.application);
+        addSection(texts.processesBackground, ProcessCategory.background);
+        addSection(texts.processesWindows, ProcessCategory.windows);
 
         if (items.isEmpty) {
           return Center(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Text(
-                'Waiting for process inventory…\n'
-                'Live process metrics appear once PulseService reports them.',
+                texts.processesWaiting,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: PulseTokens.textTertiary,
@@ -203,6 +204,7 @@ class _ColumnHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final style = Theme.of(context).textTheme.labelSmall?.copyWith(
           color: PulseTokens.textTertiary,
           fontSize: 11,
@@ -220,18 +222,18 @@ class _ColumnHeader extends StatelessWidget {
                 _ProcessColumns.icon +
                 _ProcessColumns.iconGap,
           ),
-          Expanded(child: Text('Name', style: style)),
+          Expanded(child: Text(texts.columnName, style: style)),
           if (metrics == ProcessListMetrics.gpu) ...[
-            _metricHeader('GPU', _ProcessColumns.gpu, style),
-            _metricHeader('Ded.', _ProcessColumns.gpuDed, style),
-            _metricHeader('Shared', _ProcessColumns.gpuShared, style),
+            _metricHeader(texts.panelGpu, _ProcessColumns.gpu, style),
+            _metricHeader(texts.columnDedicated, _ProcessColumns.gpuDed, style),
+            _metricHeader(texts.columnShared, _ProcessColumns.gpuShared, style),
           ] else if (metrics == ProcessListMetrics.network) ...[
-            _metricHeader('Down', _ProcessColumns.netDown, style),
-            _metricHeader('Up', _ProcessColumns.netUp, style),
-            _metricHeader('Total', _ProcessColumns.netTotal, style),
+            _metricHeader(texts.columnDown, _ProcessColumns.netDown, style),
+            _metricHeader(texts.columnUp, _ProcessColumns.netUp, style),
+            _metricHeader(texts.columnTotal, _ProcessColumns.netTotal, style),
           ] else ...[
-            _metricHeader('CPU', _ProcessColumns.cpu, style),
-            _metricHeader('Memory', _ProcessColumns.memory, style),
+            _metricHeader(texts.panelCpu, _ProcessColumns.cpu, style),
+            _metricHeader(texts.panelMemory, _ProcessColumns.memory, style),
           ],
         ],
       ),
@@ -292,6 +294,7 @@ class _AppGroupRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final metricStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
           fontSize: 12,
           color: PulseTokens.textSecondary,
@@ -319,7 +322,9 @@ class _AppGroupRow extends StatelessWidget {
                   width: _ProcessColumns.chevron,
                   child: group.memberCount > 1
                       ? IconButton(
-                          tooltip: expanded ? 'Collapse' : 'Expand',
+                          tooltip: expanded
+                              ? texts.processesCollapse
+                              : texts.processesExpand,
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(
                             minWidth: _kMinHitTarget,
@@ -360,7 +365,7 @@ class _AppGroupRow extends StatelessWidget {
                     ),
                   ),
                 ),
-                ..._metricCells(metricStyle),
+                ..._metricCells(texts, metricStyle),
               ],
             ),
           ),
@@ -369,16 +374,16 @@ class _AppGroupRow extends StatelessWidget {
     );
   }
 
-  List<Widget> _metricCells(TextStyle? metricStyle) {
+  List<Widget> _metricCells(PulseLocalizations texts, TextStyle? metricStyle) {
     if (metrics == ProcessListMetrics.gpu) {
       final gpu = group.hasGpu
-          ? formatCpuPercent(group.gpuPercent)
+          ? formatCpuPercent(texts, group.gpuPercent)
           : kUnavailableDash;
       final ded = group.gpuDedicatedBytes > 0
-          ? formatMemorySize(group.gpuDedicatedBytes)
+          ? formatMemorySize(texts, group.gpuDedicatedBytes)
           : kUnavailableDash;
       final shared = group.gpuSharedBytes > 0
-          ? formatMemorySize(group.gpuSharedBytes)
+          ? formatMemorySize(texts, group.gpuSharedBytes)
           : kUnavailableDash;
       return [
         _metricCell(gpu, _ProcessColumns.gpu, metricStyle),
@@ -389,13 +394,13 @@ class _AppGroupRow extends StatelessWidget {
 
     if (metrics == ProcessListMetrics.network) {
       final down = group.hasNetDownload
-          ? formatTransferRate(group.netDownloadBps)
+          ? formatTransferRate(texts, group.netDownloadBps)
           : kUnavailableDash;
       final up = group.hasNetUpload
-          ? formatTransferRate(group.netUploadBps)
+          ? formatTransferRate(texts, group.netUploadBps)
           : kUnavailableDash;
       final total = group.hasNet
-          ? formatTransferRate(group.netBps)
+          ? formatTransferRate(texts, group.netBps)
           : kUnavailableDash;
       return [
         _metricCell(down, _ProcessColumns.netDown, metricStyle),
@@ -405,12 +410,12 @@ class _AppGroupRow extends StatelessWidget {
     }
 
     final cpu = group.hasCpu
-        ? formatCpuPercent(group.cpuPercent)
+        ? formatCpuPercent(texts, group.cpuPercent)
         : kUnavailableDash;
     final mem = group.hasMemory
         ? (memoryFormat
-            ? formatMemorySize(group.memoryBytes)
-            : formatBytesBinary(group.memoryBytes, fractionDigits: 0))
+            ? formatMemorySize(texts, group.memoryBytes)
+            : formatBytesBinary(texts, group.memoryBytes, fractionDigits: 0))
         : kUnavailableDash;
     return [
       _metricCell(cpu, _ProcessColumns.cpu, metricStyle),
@@ -436,13 +441,14 @@ class _ProcessChildRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final imageName = entry.name.trim().isEmpty ? kUnavailableDash : entry.name;
     final metricStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
           fontSize: 12,
           color: PulseTokens.textSecondary,
           fontFeatures: const [FontFeature.tabularFigures()],
         );
-    final title = '$imageName (PID ${entry.pid})';
+    final title = texts.processWithId(imageName, '${entry.pid}');
 
     return Semantics(
       button: true,
@@ -484,7 +490,7 @@ class _ProcessChildRow extends StatelessWidget {
                     ),
                   ),
                 ),
-                ..._metricCells(metricStyle),
+                ..._metricCells(texts, metricStyle),
               ],
             ),
           ),
@@ -493,16 +499,16 @@ class _ProcessChildRow extends StatelessWidget {
     );
   }
 
-  List<Widget> _metricCells(TextStyle? metricStyle) {
+  List<Widget> _metricCells(PulseLocalizations texts, TextStyle? metricStyle) {
     if (metrics == ProcessListMetrics.gpu) {
       final gpu = entry.hasGpuPercent
-          ? formatCpuPercent(entry.gpuPercent)
+          ? formatCpuPercent(texts, entry.gpuPercent)
           : kUnavailableDash;
       final ded = entry.hasGpuDedicatedBytes
-          ? formatMemorySize(entry.gpuDedicatedBytes)
+          ? formatMemorySize(texts, entry.gpuDedicatedBytes)
           : kUnavailableDash;
       final shared = entry.hasGpuSharedBytes
-          ? formatMemorySize(entry.gpuSharedBytes)
+          ? formatMemorySize(texts, entry.gpuSharedBytes)
           : kUnavailableDash;
       return [
         _metricCell(gpu, _ProcessColumns.gpu, metricStyle),
@@ -513,13 +519,13 @@ class _ProcessChildRow extends StatelessWidget {
 
     if (metrics == ProcessListMetrics.network) {
       final down = entry.hasNetDownloadBps
-          ? formatTransferRate(entry.netDownloadBps)
+          ? formatTransferRate(texts, entry.netDownloadBps)
           : kUnavailableDash;
       final up = entry.hasNetUploadBps
-          ? formatTransferRate(entry.netUploadBps)
+          ? formatTransferRate(texts, entry.netUploadBps)
           : kUnavailableDash;
       final total = entry.hasNetBps
-          ? formatTransferRate(entry.netBps)
+          ? formatTransferRate(texts, entry.netBps)
           : kUnavailableDash;
       return [
         _metricCell(down, _ProcessColumns.netDown, metricStyle),
@@ -529,12 +535,12 @@ class _ProcessChildRow extends StatelessWidget {
     }
 
     final cpu = entry.hasCpuPercent
-        ? formatCpuPercent(entry.cpuPercent)
+        ? formatCpuPercent(texts, entry.cpuPercent)
         : kUnavailableDash;
     final mem = entry.hasMemoryBytes
         ? (memoryFormat
-            ? formatMemorySize(entry.memoryBytes)
-            : formatBytesBinary(entry.memoryBytes, fractionDigits: 0))
+            ? formatMemorySize(texts, entry.memoryBytes)
+            : formatBytesBinary(texts, entry.memoryBytes, fractionDigits: 0))
         : kUnavailableDash;
     return [
       _metricCell(cpu, _ProcessColumns.cpu, metricStyle),
@@ -544,8 +550,7 @@ class _ProcessChildRow extends StatelessWidget {
 }
 
 Widget _metricCell(String text, double width, TextStyle? style) {
-  final isPlaceholder =
-      text == kUnavailableDash || text == kNotSupported;
+  final isPlaceholder = text == kUnavailableDash;
   final cell = SizedBox(
     width: width,
     child: Text(

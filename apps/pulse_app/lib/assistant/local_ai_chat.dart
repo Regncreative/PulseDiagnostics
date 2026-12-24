@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 /// Cancellation token for local LLM chat / tool-loop turns.
 class LocalAiCancelToken {
   bool _cancelled = false;
@@ -22,14 +24,10 @@ class LocalAiCancelledException implements Exception {
   String toString() => 'Local AI request cancelled';
 }
 
-class LocalAiChatException implements Exception {
-  const LocalAiChatException(this.message, {this.code});
+class LocalAiChatException extends ExplainedException {
+  const LocalAiChatException(super.message, {this.code});
 
-  final String message;
   final String? code;
-
-  @override
-  String toString() => message;
 }
 
 /// Provider-agnostic chat request (no Ollama/LM Studio JSON leakage).

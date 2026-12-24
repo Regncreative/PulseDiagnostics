@@ -1,3 +1,5 @@
+import '../../l10n/l10n.dart';
+
 /// Whether masking [name] everywhere would damage ordinary text.
 ///
 /// Accounts are often called "test", "user" or "backup", and some first names
@@ -7,7 +9,8 @@
 bool isOrdinaryWord(String name) =>
     name.length < _minDistinctLength ||
     _digits.hasMatch(name) ||
-    _ordinaryWords.contains(name.toLowerCase());
+    _ordinaryWords.contains(name.toLowerCase()) ||
+    _ordinaryTurkishWords.contains(foldForSearch(name));
 
 const _minDistinctLength = 3;
 
@@ -42,4 +45,15 @@ const _ordinaryWords = {
   'username', 'users', 'value', 'verbose', 'version', 'vpn', 'warning', 'was',
   'web', 'will', 'windows', 'with', 'work', 'workstation', 'write', 'www',
   'yes', 'you',
+};
+
+/// The same for the Turkish texts of a report, as [foldForSearch] writes them.
+/// First names that are words too ("Metin", "Güven") are not here: hiding a
+/// person matters more than a gap in a sentence.
+const _ordinaryTurkishWords = {
+  'aile', 'ana', 'bakim', 'bilgisayar', 'deneme', 'depo', 'destek', //
+  'donanim', 'genel', 'güvenlik', 'hizmet', 'internet', 'istemci', 'kasa',
+  'kullanici', 'kurulum', 'masaüstü', 'medya', 'misafir', 'ofis', 'ortak',
+  'oturum', 'program', 'sistem', 'sunucu', 'uygulama', 'yazici', 'yazilim',
+  'yedek', 'yerel', 'yönetici',
 };

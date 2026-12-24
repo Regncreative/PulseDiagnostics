@@ -22,9 +22,10 @@ class AssistantSetup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final assistant = context.watch<AssistantController>();
     final isReady = assistant.showReadyState;
-    final (title, detail) = assistantStateWords(assistant, context.l10n);
+    final (title, detail) = assistantStateWords(assistant, texts);
     final step = isReady
         ? 3
         : assistant.showNoModelsState
@@ -38,7 +39,7 @@ class AssistantSetup extends StatelessWidget {
           detail: detail,
           actions: [
             PulseButton(
-              label: 'Look again',
+              label: texts.assistantLookAgain,
               icon: LucideIcons.refreshCw,
               variant: PulseButtonVariant.secondary,
               loading: assistant.busy,
@@ -56,25 +57,22 @@ class AssistantSetup extends StatelessWidget {
                       _Step(
                         number: 1,
                         current: step,
-                        title: 'Install Ollama or LM Studio',
-                        detail: 'Programs of other makers that run an AI on '
-                            'this PC. Get one from its own website and start '
-                            'it. Pulse never installs it for you.',
+                        title: texts.assistantStepInstall,
+                        detail: texts.assistantStepInstallNote,
                       ),
                       _Step(
                         number: 2,
                         current: step,
-                        title: 'Download a model in it',
-                        detail: 'Take one that can use tools, such as qwen3. '
-                            'Smaller models answer faster, larger ones better.',
+                        title: texts.assistantStepModel,
+                        detail: texts.assistantStepModelNote,
                       ),
                       _Step(
                         number: 3,
                         current: step,
-                        title: 'Choose which model answers',
+                        title: texts.assistantStepChoose,
                         detail: isReady
-                            ? 'Pulse never chooses one by itself.'
-                            : 'Pulse shows the models it finds here.',
+                            ? texts.assistantNeverChooses
+                            : texts.assistantStepChooseNote,
                         child: isReady ? const _Models() : null,
                       ),
                     ],
@@ -93,16 +91,16 @@ class AssistantSetup extends StatelessWidget {
     AssistantController assistant,
   ) =>
       [
-        const PulseHeading('Where Pulse looked'),
+        PulseHeading(context.l10n.assistantLookedGroup),
         const SizedBox(height: 14),
-        for (final line in assistant.providerStatusLines)
+        for (final line in assistant.providerStatusLines(context.l10n))
           AssistantStatusLine(line),
         Divider(height: 1, color: PulseTokens.stroke),
         const SizedBox(height: 12),
         Align(
           alignment: Alignment.centerLeft,
           child: PulseLink(
-            label: 'Change the ports or the key',
+            label: context.l10n.assistantChangePorts,
             onPressed: () => context
                 .read<ShellNavigation>()
                 .openSettings(SettingsCategoryId.assistant),
@@ -157,7 +155,7 @@ class _Step extends StatelessWidget {
                     LucideIcons.check,
                     size: 15,
                     color: PulseTokens.accent,
-                    semanticLabel: 'Done',
+                    semanticLabel: context.l10n.assistantStepDone,
                   )
                 : FittedBox(
                     child: Text(

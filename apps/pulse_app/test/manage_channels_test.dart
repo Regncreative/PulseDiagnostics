@@ -7,6 +7,7 @@ import 'package:pulse/application/channels_controller.dart';
 import 'package:pulse/application/timeline_library_controller.dart';
 import 'package:pulse/features/channels/channel_display.dart';
 import 'package:pulse/ipc/pulse_ipc_client.dart';
+import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/logging/app_logger.dart';
 import 'package:pulse/presentation/timeline/manage_channels_dialog.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
@@ -236,7 +237,37 @@ void main() {
       await c.load();
       await c.setTracked(_lsa, true);
       expect(c.trackedChannels, isEmpty);
-      expect(trackedChannelProblem(c.resultFor(_lsa)!), isNotNull);
+      expect(
+        trackedChannelProblem(englishTexts, c.resultFor(_lsa)!),
+        isNotNull,
+      );
+    });
+
+    test('the reason is in the language of the app', () {
+      final turkish = lookupPulseLocalizations(const Locale('tr'));
+      final tooMany = TrackedChannelResult(
+        path: _task,
+        status: TrackedChannelStatus.overLimit,
+        detail: 'At most 16 channels can be added.',
+      );
+      expect(
+        trackedChannelProblem(englishTexts, tooMany),
+        'Too many logs added.',
+      );
+      expect(
+        trackedChannelProblem(turkish, tooMany),
+        'Çok fazla günlük eklendi.',
+      );
+      final failed = TrackedChannelResult(
+        path: _task,
+        status: TrackedChannelStatus.failed,
+        detail: 'Error 15007',
+      );
+      expect(
+        trackedChannelProblem(turkish, failed),
+        'Günlük eklenemedi. Error 15007',
+        reason: 'the words of Windows stay',
+      );
     });
 
     test('at the limit, adding is blocked', () async {
@@ -254,7 +285,7 @@ void main() {
       final c = ChannelsController(ipc: ipc, logger: AppLogger());
       await c.load();
       expect(c.list, isNull);
-      expect(c.error, contains('older than this version'));
+      expect(c.error!(englishTexts), contains('older than this version'));
     });
   });
 

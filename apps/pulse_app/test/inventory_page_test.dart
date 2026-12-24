@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
 import 'package:pulse/app/theme/pulse_theme.dart';
 import 'package:pulse/application/inventory_controller.dart';
@@ -13,6 +14,8 @@ import 'package:pulse/features/inventory/inventory_words.dart';
 import 'package:pulse/features/inventory/widgets/inventory_overview.dart';
 import 'package:pulse/features/reports/report_models.dart';
 import 'package:pulse/ipc/pulse_ipc_client.dart';
+import 'package:pulse/l10n/hardware_words.dart';
+import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/logging/app_logger.dart';
 import 'package:pulse/presentation/inventory/inventory_page.dart';
 import 'package:pulse/presentation/shell/app_shell.dart';
@@ -45,8 +48,10 @@ class _InventoryIpc extends RecordedIpc {
 
 InventorySummary _summary({
   void Function(InventoryDomainSnapshot snapshot)? change,
+  PulseLocalizations? texts,
 }) =>
     InventorySummary(
+      texts ?? englishTexts,
       {
         for (final domain in InventoryDomainId.values)
           if (domain != InventoryDomainId.unspecified)
@@ -60,26 +65,28 @@ InventorySummary _summary({
     );
 
 void main() {
+  setUpAll(initializeDateFormatting);
+
   group('words', () {
     test('sizes are the ones on the box', () {
-      expect(driveSize(1000204886016), '1 TB');
-      expect(driveSize(1920383410176), '1.9 TB');
-      expect(driveSize(512110190592), '512 GB');
-      expect(driveSize(100 * 1000 * 1000), '0.1 GB');
-      expect(memorySize(16 * (1 << 30)), '16 GB');
-      expect(memorySize(1 << 29), '0.5 GB');
-      expect(gigahertz(4500), '4.5 GHz');
-      expect(gigahertz(3000), '3 GHz');
-      expect(linkSpeed(2500000000), '2.5 Gbps');
-      expect(linkSpeed(100000000), '100 Mbps');
+      expect(driveSize(englishTexts, 1000204886016), '1 TB');
+      expect(driveSize(englishTexts, 1920383410176), '1.9 TB');
+      expect(driveSize(englishTexts, 512110190592), '512 GB');
+      expect(driveSize(englishTexts, 100 * 1000 * 1000), '0.1 GB');
+      expect(memorySize(englishTexts, 16 * (1 << 30)), '16 GB');
+      expect(memorySize(englishTexts, 1 << 29), '0.5 GB');
+      expect(gigahertz(englishTexts, 4500), '4.5 GHz');
+      expect(gigahertz(englishTexts, 3000), '3 GHz');
+      expect(linkSpeed(englishTexts, 2500000000), '2.5 Gbps');
+      expect(linkSpeed(englishTexts, 100000000), '100 Mbps');
     });
 
     test('dates are read only in the form Windows documents', () {
-      expect(installDateText('20261218'), '18 Dec 2026');
-      expect(installDateText('12/18/2026'), '12/18/2026');
+      expect(installDateText(englishTexts, '20261218'), '18 Dec 2026');
+      expect(installDateText(englishTexts, '12/18/2026'), '12/18/2026');
       expect(installDateOf('20260231'), isNull);
-      expect(biosDateText('08/12/2026'), '12 Aug 2026');
-      expect(biosDateText('2026'), '2026');
+      expect(biosDateText(englishTexts, '08/12/2026'), '12 Aug 2026');
+      expect(biosDateText(englishTexts, '2026'), '2026');
     });
 
     test('processor names lose what is not a name', () {
@@ -95,20 +102,23 @@ void main() {
 
     test('kinds of devices start with what people know', () {
       expect(
-        deviceKindsPreview(['System', 'Sound', 'Graphics', 'System']),
+        deviceKindsPreview(
+          englishTexts,
+          ['System', 'MEDIA', 'Display', 'System'],
+        ),
         'Graphics, sound, 2 more',
       );
-      expect(deviceKindsPreview(['System']), '');
-      expect(deviceKind('HIDClass'), 'Input device');
-      expect(deviceKind('SomethingNew'), 'SomethingNew');
+      expect(deviceKindsPreview(englishTexts, ['System']), '');
+      expect(deviceKind(englishTexts, 'HIDClass'), 'Input device');
+      expect(deviceKind(englishTexts, 'SomethingNew'), 'SomethingNew');
     });
 
     test('the Windows version is read from the text of Dart', () {
       expect(
-        InventoryController.windowsNameOf('"Windows 11 Pro" 10.0 (Build 26100)'),
+        englishTexts.windowsName('"Windows 11 Pro" 10.0 (Build 26100)'),
         'Windows 11 Pro, build 26100',
       );
-      expect(InventoryController.windowsNameOf('Linux 6.1'), '');
+      expect(englishTexts.windowsName('Linux 6.1'), '');
     });
   });
 
@@ -180,10 +190,53 @@ void main() {
       final (_, detail) = summary.listHeadline(InventoryDomainId.usb);
       expect(detail, '1 has a problem. 1 is turned off.');
       final choices = inventoryChoices(
+        englishTexts,
         InventoryDomainId.usb,
         summary.itemsOf(InventoryDomainId.usb),
       );
       expect(firstInventoryChoice(choices), InventoryChoices.problem);
+    });
+
+    test('in Turkish', () {
+      final texts = lookupPulseLocalizations(const Locale('tr'));
+      final summary = _summary(texts: texts);
+      (String, String) line(InventoryDomainId domain) =>
+          (summary.line(domain)!.value, summary.line(domain)!.detail);
+
+      expect(summary.headline, 'Bu bilgisayardaki 28 aygıtın hepsi çalışıyor.');
+      expect(
+        line(InventoryDomainId.cpu),
+        ('AMD Ryzen 7 7700X', '8 çekirdek, 16 iş parçacığı, 4,5 GHz'),
+      );
+      expect(
+        line(InventoryDomainId.memoryModules),
+        ('32 GB DDR5', '16 GB boyutunda 2 modül, 6000 MT/s'),
+      );
+      expect(line(InventoryDomainId.storage).$1, '2 diskte 3 TB');
+      expect(
+        line(InventoryDomainId.networkAdapters),
+        ('Ethernet, 2,5 Gb/sn', 'Bağlı. Wi-Fi kullanılmıyor.'),
+      );
+      expect(
+        summary.listHeadline(InventoryDomainId.services),
+        (
+          '17 hizmetin 14 tanesi çalışıyor.',
+          '3 tanesi durdurulmuş. '
+              '11 tanesi Windows ile birlikte başlıyor.',
+        ),
+      );
+      expect(
+        summary.listHeadline(InventoryDomainId.usb),
+        ('Bu bilgisayarda 9 USB aygıtı var.', 'Hepsi çalışıyor.'),
+      );
+      expect(
+        deviceKindsPreview(texts, ['MEDIA', 'HIDClass', 'Bluetooth']),
+        'Ses, Bluetooth, giriş aygıtı',
+      );
+      expect(deviceProblemText(texts, 28), 'Sürücüsü yüklü değil.');
+      expect(biosDateText(texts, '08/12/2026'), '12 Ağu 2026');
+      // The search does not mind which i a word is written with.
+      expect(summary.search('ISLEMCI'), summary.search('islemci'));
     });
 
     test('says when not every device could be read', () {
@@ -203,7 +256,7 @@ void main() {
 
     test('every list has a headline, also an empty one', () {
       final full = _summary();
-      final empty = InventorySummary({
+      final empty = InventorySummary(englishTexts, {
         for (final domain in InventoryDomainId.values)
           domain: InventoryDomainSnapshot(
             domain: domain,
@@ -257,7 +310,7 @@ void main() {
       final controller = InventoryController(
         ipc: ipc,
         logger: logger,
-        windowsName: 'Windows 11 Pro, build 26100',
+        windowsVersion: '"Windows 11 Pro" 10.0 (Build 26100)',
       );
       await tester.pumpWidget(
         MultiProvider(

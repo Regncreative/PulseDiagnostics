@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/theme/pulse_theme.dart';
+import '../../../l10n/l10n.dart';
 import '../health_view_models.dart';
 import '../resource_usage.dart';
 import 'process_app_icon.dart';
@@ -52,13 +53,12 @@ class _AllAppsTableState extends State<AllAppsTable> {
   /// Null orders by name.
   HealthPanelKind? _orderedBy;
 
-  static const _sections = [
-    ('Apps', ProcessCategory.application),
-    ('Background', ProcessCategory.background),
-    ('Windows', ProcessCategory.windows),
-  ];
-
-  List<_Row> _rows(List<RunningApp> apps) {
+  List<_Row> _rows(PulseLocalizations texts, List<RunningApp> apps) {
+    final sections = [
+      (texts.processesApps, ProcessCategory.application),
+      (texts.processesBackgroundShort, ProcessCategory.background),
+      (texts.processesWindowsShort, ProcessCategory.windows),
+    ];
     Iterable<_Row> withMembers(Iterable<RunningApp> list) sync* {
       for (final app in list) {
         yield _Row.app(app);
@@ -75,7 +75,7 @@ class _AllAppsTableState extends State<AllAppsTable> {
       return withMembers(users.followedBy(idle)).toList();
     }
     final rows = <_Row>[];
-    for (final (name, category) in _sections) {
+    for (final (name, category) in sections) {
       final section = apps.where((app) => app.group.category == category);
       if (section.isEmpty) continue;
       rows
@@ -91,16 +91,17 @@ class _AllAppsTableState extends State<AllAppsTable> {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final apps = widget.apps;
     if (apps == null) {
       return Center(
         child: Text(
-          'Waiting for the list of apps…',
+          texts.appsWaiting,
           style: Theme.of(context).textTheme.bodyMedium,
         ),
       );
     }
-    final rows = _rows(apps);
+    final rows = _rows(texts, apps);
     final scaler = MediaQuery.textScalerOf(context);
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -135,6 +136,7 @@ class _AllAppsTableState extends State<AllAppsTable> {
   }
 
   Widget _buildRow(BuildContext context, _Row row, double valueWidth) {
+    final texts = context.l10n;
     if (row.section case final section?) {
       return Container(
         color: PulseTokens.surface,
@@ -149,7 +151,7 @@ class _AllAppsTableState extends State<AllAppsTable> {
     if (row.process case final process?) {
       final entry = process.entry;
       return _UsageRow(
-        name: '${entry.name} (PID ${entry.pid})',
+        name: texts.processWithId(entry.name, '${entry.pid}'),
         isMember: true,
         iconName: entry.name,
         iconPath: entry.path,
@@ -214,6 +216,7 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     return DecoratedBox(
       decoration: BoxDecoration(
         border: Border.symmetric(
@@ -228,7 +231,7 @@ class _Header extends StatelessWidget {
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: _HeaderButton(
-                  label: 'Name',
+                  label: texts.columnName,
                   active: orderedBy == null,
                   icon: LucideIcons.arrowUp,
                   onPressed: () => onOrder(null),
@@ -241,7 +244,7 @@ class _Header extends StatelessWidget {
                 child: Align(
                   alignment: Alignment.centerRight,
                   child: _HeaderButton(
-                    label: reading.kind.title,
+                    label: reading.kind.titleIn(texts),
                     total: _total(reading),
                     active: orderedBy == reading.kind,
                     icon: LucideIcons.arrowDown,
@@ -255,9 +258,8 @@ class _Header extends StatelessWidget {
     );
   }
 
-  static String? _total(ResourceReading reading) => reading.history.isEmpty
-      ? null
-      : '${reading.number}${reading.unit == '%' ? '' : ' '}${reading.unit}';
+  static String? _total(ResourceReading reading) =>
+      reading.history.isEmpty ? null : reading.value;
 }
 
 class _HeaderButton extends StatelessWidget {
@@ -279,13 +281,16 @@ class _HeaderButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final textTheme = Theme.of(context).textTheme;
     final color = active ? PulseTokens.textPrimary : PulseTokens.textSecondary;
+    final column = total == null ? label : '$label $total';
     return Semantics(
       button: true,
       selected: active,
-      label: '${total == null ? label : '$label $total'}, '
-          '${active ? 'list is ordered by this' : 'order the list by this'}',
+      label: active
+          ? texts.listOrderedByThis(column)
+          : texts.listOrderByThis(column),
       onTap: onPressed,
       excludeSemantics: true,
       child: Material(
@@ -383,6 +388,7 @@ class _UsageRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final textTheme = Theme.of(context).textTheme;
     final nameStyle = textTheme.bodyMedium?.copyWith(
       color: isMember ? PulseTokens.textSecondary : PulseTokens.textPrimary,
@@ -409,7 +415,7 @@ class _UsageRow extends StatelessWidget {
                 if (!isMember)
                   SizedBox(
                     width: _Columns.expander,
-                    child: expanded == null ? null : _expander(),
+                    child: expanded == null ? null : _expander(texts),
                   ),
                 ProcessAppIcon(
                   path: iconPath,
@@ -459,8 +465,8 @@ class _UsageRow extends StatelessWidget {
     );
   }
 
-  Widget _expander() => IconButton(
-        tooltip: expanded! ? 'Hide its processes' : 'Show its processes',
+  Widget _expander(PulseLocalizations texts) => IconButton(
+        tooltip: expanded! ? texts.processesHide : texts.processesShow,
         padding: EdgeInsets.zero,
         constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
         visualDensity: VisualDensity.compact,
@@ -523,8 +529,9 @@ class _CountPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     return Semantics(
-      label: '$count processes',
+      label: texts.processesCount(count),
       excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),

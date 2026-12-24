@@ -670,9 +670,11 @@ class _HistoryChartPainter extends CustomPainter {
 
   void _paintMaximum(Canvas canvas, Rect plot) {
     final resource = widget.resource.titleIn(texts);
-    final maximum = historyMaximum(widget.resource, widget.history).label;
+    final maximum = historyMaximum(widget.resource, widget.history);
     final text = _text(
-      maximum.isEmpty ? resource : texts.chartMaximum(resource, maximum),
+      maximum.isKnown
+          ? texts.chartMaximum(resource, maximum.labelIn(texts))
+          : resource,
       colors.text,
     );
     // On the big chart the text is in line with the page's text; there the
@@ -774,7 +776,7 @@ class _HistoryChartPainter extends CustomPainter {
         recordedPointAt(history, unixMs)?.average(widget.resource);
     if (value != null) {
       return '$time  ${widget.resource.titleIn(texts)} '
-          '${formatResource(widget.resource, value)}';
+          '${formatResource(texts, widget.resource, value)}';
     }
     final gap = gaps.where((gap) => gap.contains(unixMs)).firstOrNull;
     return '$time  '

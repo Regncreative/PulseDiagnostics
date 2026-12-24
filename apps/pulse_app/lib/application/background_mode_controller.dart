@@ -11,6 +11,7 @@ import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../ipc/pulse_ipc_client.dart';
+import '../l10n/l10n.dart';
 import '../logging/app_logger.dart';
 import '../platform/notification_shortcut.dart';
 import '../platform/pulse_deployment.dart';
@@ -106,7 +107,9 @@ class BackgroundModeController extends ChangeNotifier
       );
     });
     await _startupStep('tray', _ensureTray);
+    // Not translated: for the log.
     await _startupStep('health monitoring', _syncHealthMonitoring);
+    // Not translated: for the log.
     await _startupStep(
       'start with Windows',
       () => configureLaunchAtStartup(
@@ -118,6 +121,7 @@ class BackgroundModeController extends ChangeNotifier
     _liveSub = ipc.liveEvents.listen(_onLiveEvent);
 
     if (launchHidden && settings.backgroundMode) {
+      // Not translated: for the log.
       await _startupStep('hide to tray', hideToTray);
     }
 
@@ -246,31 +250,32 @@ class BackgroundModeController extends ChangeNotifier
 
   Future<void> _rebuildTrayMenu() async {
     if (!Platform.isWindows) return;
+    final texts = textsFor(settings.locale);
     final menu = Menu(
       items: [
-        MenuItem(key: 'open', label: 'Open $kProductName'),
+        MenuItem(key: 'open', label: texts.trayOpen(kProductName)),
         MenuItem.separator(),
-        MenuItem(key: 'dashboard', label: 'Dashboard'),
-        MenuItem(key: 'health', label: 'System Health'),
-        MenuItem(key: 'processes', label: 'Processes'),
-        MenuItem(key: 'hardware', label: 'Hardware'),
-        MenuItem(key: 'storage', label: 'Storage'),
-        MenuItem(key: 'network', label: 'Network'),
-        MenuItem(key: 'events', label: 'Event Logs'),
-        MenuItem(key: 'settings', label: 'Settings'),
+        MenuItem(key: 'dashboard', label: texts.trayDashboard),
+        MenuItem(key: 'health', label: texts.pageHealth),
+        MenuItem(key: 'processes', label: texts.trayProcesses),
+        MenuItem(key: 'hardware', label: texts.trayHardware),
+        MenuItem(key: 'storage', label: texts.trayStorage),
+        MenuItem(key: 'network', label: texts.trayNetwork),
+        MenuItem(key: 'events', label: texts.trayEvents),
+        MenuItem(key: 'settings', label: texts.pageSettings),
         MenuItem.separator(),
         MenuItem.checkbox(
           key: 'pause_notifications',
-          label: 'Pause Notifications',
+          label: texts.trayPause,
           checked: settings.notificationsPaused,
         ),
         MenuItem.checkbox(
           key: 'background_mode',
-          label: 'Background Mode',
+          label: texts.trayBackground,
           checked: settings.backgroundMode,
         ),
         MenuItem.separator(),
-        MenuItem(key: 'exit', label: 'Exit $kProductName'),
+        MenuItem(key: 'exit', label: texts.trayExit(kProductName)),
       ],
     );
     try {
@@ -406,14 +411,14 @@ class BackgroundModeController extends ChangeNotifier
         ? sample.memoryUsedBytes * 100.0 / sample.memoryTotalBytes
         : null;
     final cpuPct = sample.hasCpuPercent ? sample.cpuPercent : null;
-    final status = deriveSystemStatus(sample);
     // Avoid duplicate toasts: CPU/memory have dedicated kinds; systemHealth
     // covers other critical posture (e.g. disk ≥95%) from the same sample.
     final cpuCritical =
         cpuPct != null && cpuPct >= _alerts.thresholds.criticalPercent;
     final memCritical =
         memPct != null && memPct >= _alerts.thresholds.criticalPercent;
-    final systemHealthCritical = status.level == SystemStatusLevel.critical &&
+    final systemHealthCritical = 
+        deriveSystemStatus(sample) == SystemStatusLevel.critical &&
         !cpuCritical &&
         !memCritical;
 
@@ -426,9 +431,7 @@ class BackgroundModeController extends ChangeNotifier
       notificationsPaused: settings.notificationsPaused,
     );
     for (final ev in results) {
-      if (ev.shouldNotify && ev.title != null && ev.body != null) {
-        unawaited(_showNotification(ev));
-      }
+      if (ev.shouldNotify) unawaited(_showNotification(ev.kind));
     }
   }
 
@@ -442,30 +445,38 @@ class BackgroundModeController extends ChangeNotifier
       notificationsEnabled: settings.systemNotifications,
       notificationsPaused: settings.notificationsPaused,
     );
-    if (ev.shouldNotify && ev.title != null && ev.body != null) {
-      unawaited(_showNotification(ev));
-    }
+    if (ev.shouldNotify) unawaited(_showNotification(ev.kind));
   }
 
-  Future<void> _showNotification(AlertEvaluation ev) async {
+  Future<void> _showNotification(AlertKind kind) async {
+    final (title, body) = alertTexts(textsFor(settings.locale), kind);
     try {
       // One toast per alert kind on screen: close the previous one first.
       // (Windows keeps older ones in notification history; local_notifier
       // has no tag/group to replace them there.)
-      await _shownByKind.remove(ev.kind)?.close();
+      await _shownByKind.remove(kind)?.close();
       final n = LocalNotification(
-        identifier: 'pulse-alert:${ev.kind.name}',
-        title: ev.title!,
-        body: ev.body!,
+        identifier: 'pulse-alert:${kind.name}',
+        title: title,
+        body: body,
       );
       n.onClick = () {
         unawaited(showMainWindow());
-        shellNavigation.openForAlert(ev.kind);
+        shellNavigation.openForAlert(kind);
       };
       await n.show();
-      _shownByKind[ev.kind] = n;
+      _shownByKind[kind] = n;
     } catch (e) {
       logger.warn('BackgroundMode', 'notification failed: $e');
     }
   }
 }
+
+/// Title and text of the notification about [kind].
+(String, String) alertTexts(PulseLocalizations texts, AlertKind kind) =>
+    switch (kind) {
+      AlertKind.cpu => (texts.alertCpu, texts.alertCpuNote),
+      AlertKind.memory => (texts.alertMemory, texts.alertMemoryNote),
+      AlertKind.systemHealth => (texts.alertCondition, texts.alertHealthNote),
+      AlertKind.eventLog => (texts.alertCondition, texts.alertEventNote),
+    };

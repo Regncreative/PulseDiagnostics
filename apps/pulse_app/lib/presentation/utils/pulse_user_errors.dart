@@ -1,18 +1,14 @@
-import '../../platform/export_writer.dart';
+import '../../l10n/l10n.dart';
 
 /// Maps technical IPC / transport failures to calm, user-facing copy.
 abstract final class PulseUserErrors {
-  static String fromObject(Object error) {
-    if (error is ExportWriteException) return error.message;
-    final raw = error.toString();
-    return fromMessage(raw);
-  }
+  static LocalText fromObject(Object error) => error is ExplainedException
+      ? error.message
+      : fromMessage(error.toString());
 
-  static String fromMessage(String raw) {
+  static LocalText fromMessage(String raw) {
     final lower = raw.toLowerCase();
-    if (lower.contains('timeout')) {
-      return 'The service took too long to respond. Pulse will keep trying.';
-    }
+    if (lower.contains('timeout')) return (texts) => texts.errorTimeout;
     if (lower.contains('createfile') ||
         lower.contains('named pipe') ||
         (lower.contains('pipe') &&
@@ -23,49 +19,19 @@ abstract final class PulseUserErrors {
         lower.contains('offline') ||
         lower.contains('not connected') ||
         lower.contains('disconnected')) {
-      return 'PulseService is offline. Start it to resume observation.';
+      return (texts) => texts.errorServiceOffline;
     }
     if (lower.contains('protocol') || lower.contains('version')) {
-      return 'Pulse and PulseService protocol versions do not match.';
+      return (texts) => texts.errorVersions;
     }
     if (lower.contains('unsupported') ||
         lower.contains('only the system') ||
         lower.contains('diagnostics event log channel set')) {
-      return 'That channel is not available in this build.';
+      return (texts) => texts.errorChannel;
     }
     if (lower.contains('another diagnostics action') ||
         lower.contains('another service action')) {
-      return 'Wait for the current action to finish.';
-    }
-    // Keep "you said No" apart from "Windows refused": the old single
-    // message hid policy / security-software blocks behind a consent prompt.
-    if (lower.contains('administrator approval was cancelled')) {
-      return 'The administrator prompt was cancelled. PulseService was not changed.';
-    }
-    if (lower.contains('windows blocked the administrator request')) {
-      return 'Windows blocked the administrator request (error 5). A security '
-          'policy or security software may be preventing Pulse from controlling '
-          'PulseService. You can use Services (services.msc) instead.';
-    }
-    if (lower.contains('not installed') ||
-        lower.contains('not registered by this store') ||
-        lower.contains('repair or reinstall pulse diagnostics from the microsoft store')) {
-      if (lower.contains('store')) {
-        return 'PulseService is registered by the Store package. '
-            'Repair or reinstall Pulse Diagnostics from the Microsoft Store.';
-      }
-      return 'PulseService is not installed. Use Repair / Install service.';
-    }
-    if (lower.contains('pulseservice.exe was not found') ||
-        lower.contains('pulseservice.exe is missing') ||
-        lower.contains('could not locate the installed pulseservice') ||
-        lower.contains('could not locate pulseservice in this store')) {
-      if (lower.contains('store')) {
-        return 'PulseService is missing from this Store package. '
-            'Repair or reinstall Pulse Diagnostics from the Microsoft Store.';
-      }
-      return 'PulseService.exe is missing from the install folder. '
-          'Reinstall Pulse, then try Repair / Install service.';
+      return (texts) => texts.errorBusy;
     }
     // Strip StateError / Exception wrappers when present.
     final cleaned = raw
@@ -73,11 +39,8 @@ abstract final class PulseUserErrors {
         .replaceFirst(RegExp(r'^Exception:\s*'), '')
         .replaceFirst(RegExp(r'^StateError:\s*'), '')
         .trim();
-    if (cleaned.length > 160) {
-      return '${cleaned.substring(0, 157)}…';
-    }
-    return cleaned.isEmpty
-        ? 'Something went wrong talking to PulseService.'
-        : cleaned;
+    if (cleaned.isEmpty) return (texts) => texts.errorOther;
+    return (_) =>
+        cleaned.length > 160 ? '${cleaned.substring(0, 157)}…' : cleaned;
   }
 }

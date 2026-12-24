@@ -1,17 +1,21 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:ui' show Locale;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../features/diagnostics/pulse_measurements.dart';
+import '../features/explanations/explanation_translations.dart';
 import '../features/reports/report_exporter.dart';
 import '../features/reports/report_input.dart';
+import '../features/reports/report_language.dart';
 import '../features/reports/report_models.dart';
 import '../features/reports/report_pdf.dart';
 import '../ipc/pulse_ipc_client.dart';
+import '../l10n/l10n.dart';
 import '../logging/app_logger.dart';
 import '../platform/export_writer.dart';
 import '../platform/saved_files.dart';
@@ -48,7 +52,7 @@ class ReportsController extends ChangeNotifier {
     }
   }
 
-  static const String _scope = 'Reports';
+  static const String _scope = 'Reports'; // Not translated: for the log
 
   final PulseIpcClient ipc;
   final SettingsController settings;
@@ -68,8 +72,8 @@ class ReportsController extends ChangeNotifier {
   bool _saving = false;
   bool _reading = false;
   bool _disposed = false;
-  String? _readError;
-  String? _makeError;
+  LocalText? _readError;
+  LocalText? _makeError;
   ExportResult? _saved;
   IpcConnectionState _lastState = IpcConnectionState.disconnected;
 
@@ -77,6 +81,7 @@ class ReportsController extends ChangeNotifier {
   List<TimelineEvent>? _events;
   HealthSnapshot? _health;
   PulseMeasurements? _pulse;
+  TimelineEvent? _lastLiveEvent;
 
   ReportDraft? _draft;
 
@@ -123,11 +128,10 @@ class ReportsController extends ChangeNotifier {
   bool get _needsService => _template != ReportTemplate.timeline;
 
   /// Why there is no report to show; null while it is still coming.
-  String? get problem {
+  LocalText? get problem {
     if (_draft != null) return null;
     if (_needsService && !_connected) {
-      return 'The service of Pulse does not answer, so there is nothing to '
-          'save. The timeline events can still be saved.';
+      return (texts) => texts.reportsNoService;
     }
     if (_makeError != null) return _makeError;
     return switch (_template) {
@@ -205,6 +209,7 @@ class ReportsController extends ChangeNotifier {
       } else {
         await diagnostics.refresh();
         _pulse = diagnostics.measure();
+        _lastLiveEvent = diagnostics.lastLiveEvent;
       }
     } catch (e) {
       _readError = PulseUserErrors.fromObject(e);
@@ -230,23 +235,25 @@ class ReportsController extends ChangeNotifier {
 
   /// What the chosen report is made of; null while a part is missing.
   ReportInput? get _input {
-    final windowsName = inventory.windowsName;
+    final windowsVersion = inventory.windowsVersion;
     ReportInput input({
       List<TimelineEvent> events = const [],
       CrashHistory? crashHistory,
       HealthSnapshot? health,
       Map<InventoryDomainId, InventoryDomainSnapshot> parts = const {},
       PulseMeasurements? pulse,
+      TimelineEvent? lastLiveEvent,
     }) =>
         ReportInput(
           template: _template,
           format: _format,
-          windowsName: windowsName,
+          windowsVersion: windowsVersion,
           events: events,
           crashHistory: crashHistory,
           health: health,
           inventory: parts,
           pulse: pulse,
+          lastLiveEvent: lastLiveEvent,
         );
     switch (_template) {
       case ReportTemplate.crashHistory:
@@ -262,7 +269,9 @@ class ReportsController extends ChangeNotifier {
         return health == null ? null : input(health: health);
       case ReportTemplate.diagnostics:
         final pulse = _pulse;
-        return pulse == null ? null : input(pulse: pulse);
+        return pulse == null
+            ? null
+            : input(pulse: pulse, lastLiveEvent: _lastLiveEvent);
       case ReportTemplate.systemInventory ||
             ReportTemplate.hardwareInventory ||
             ReportTemplate.softwareInventory ||
@@ -288,7 +297,9 @@ class ReportsController extends ChangeNotifier {
       return;
     }
     final mask = settings.maskPersonalDataInExports;
+    final texts = textsFor(settings.locale);
     final madeFrom = [
+      texts.localeName,
       input.template,
       input.format,
       mask,
@@ -310,17 +321,29 @@ class ReportsController extends ChangeNotifier {
       _isMasked = mask;
       notifyListeners();
     }
-    unawaited(_make(input, mask: mask));
+    unawaited(_make(input, texts, mask: mask));
   }
 
-  Future<void> _make(ReportInput input, {required bool mask}) async {
+  Future<void> _make(
+    ReportInput input,
+    PulseLocalizations texts, {
+    required bool mask,
+  }) async {
     final serial = ++_makeSerial;
     _makeError = null;
     _saved = null;
     final watch = Stopwatch()..start();
     try {
       final fonts = await (_fonts ??= ReportFonts.load(rootBundle));
-      final draft = await _runner(_work(input, mask: mask, fonts: fonts));
+      final language = ReportLanguage(
+        texts,
+        await ExplanationTranslationsDelegate(
+          onError: (message) => logger.warn(_scope, message),
+        ).load(Locale(texts.localeName)),
+      );
+      final draft = await _runner(
+        _work(input.inLanguage(language), mask: mask, fonts: fonts),
+      );
       if (_disposed || serial != _makeSerial) return;
       _draft = draft;
       logger.info(
@@ -332,8 +355,8 @@ class ReportsController extends ChangeNotifier {
     } catch (e) {
       if (_disposed || serial != _makeSerial) return;
       _draft = null;
-      _makeError = 'Pulse could not make this report. '
-          '${PulseUserErrors.fromObject(e)}';
+      final reason = PulseUserErrors.fromObject(e);
+      _makeError = (texts) => texts.reportsFailed(reason(texts));
       logger.warn(_scope, 'Making ${input.template.name} failed: $e');
     }
     notifyListeners();
@@ -353,6 +376,7 @@ class ReportsController extends ChangeNotifier {
       PulseFormatters.binaryUnits = binaryUnits;
       PulseFormatters.temperatureCelsius = temperatureCelsius;
       PulseFormatters.clock24h = clock24h;
+      input.language.useInThisIsolate();
       return makeReport(input, mask: mask, fonts: fonts);
     };
   }

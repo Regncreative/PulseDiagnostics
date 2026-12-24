@@ -38,7 +38,7 @@ Future<void> resetAllSettings(BuildContext context) async {
     await timeline.applyLiveMonitoringPreference();
   } catch (e) {
     if (context.mounted) {
-      PulseSnack.error(context, PulseUserErrors.fromObject(e));
+      PulseSnack.error(context, PulseUserErrors.fromObject(e)(context.l10n));
     }
   }
 }

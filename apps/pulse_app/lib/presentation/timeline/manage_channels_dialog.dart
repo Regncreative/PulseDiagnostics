@@ -8,6 +8,8 @@ import '../../app/theme/pulse_theme.dart';
 import '../../application/channels_controller.dart';
 import '../../application/timeline_library_controller.dart';
 import '../../features/channels/channel_display.dart';
+import '../../l10n/l10n.dart';
+import '../../l10n/numbers.dart';
 import '../components/pulse_badge.dart';
 import '../components/pulse_empty_state.dart';
 import '../components/pulse_segmented_control.dart';
@@ -58,6 +60,7 @@ class _ManageChannelsDialogState extends State<ManageChannelsDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final size = MediaQuery.sizeOf(context);
     final controller = context.watch<ChannelsController>();
     final library = context.watch<TimelineLibraryController>();
@@ -95,10 +98,10 @@ class _ManageChannelsDialogState extends State<ManageChannelsDialog> {
                       controller: _searchController,
                       autofocus: true,
                       onChanged: (v) => setState(() => _search = v),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         isDense: true,
-                        hintText: 'Search logs',
-                        prefixIcon: Icon(LucideIcons.search, size: 16),
+                        hintText: texts.logsSearch,
+                        prefixIcon: const Icon(LucideIcons.search, size: 16),
                       ),
                     ),
                   ),
@@ -106,15 +109,18 @@ class _ManageChannelsDialogState extends State<ManageChannelsDialog> {
                   PulseSegmentedControl<ChannelListFilter>(
                     selected: _filter,
                     onChanged: (v) => setState(() => _filter = v),
-                    segments: const [
-                      PulseSegment(value: ChannelListFilter.all, label: 'All'),
+                    segments: [
+                      PulseSegment(
+                        value: ChannelListFilter.all,
+                        label: texts.filterAll,
+                      ),
                       PulseSegment(
                         value: ChannelListFilter.added,
-                        label: 'In Timeline',
+                        label: texts.logsFollowed,
                       ),
                       PulseSegment(
                         value: ChannelListFilter.favorites,
-                        label: 'Favorites',
+                        label: texts.logsFavorites,
                       ),
                     ],
                   ),
@@ -122,7 +128,7 @@ class _ManageChannelsDialogState extends State<ManageChannelsDialog> {
               ),
               if (controller.error != null) ...[
                 const SizedBox(height: 12),
-                _ErrorBanner(message: controller.error!),
+                _ErrorBanner(message: controller.error!(texts)),
               ],
               const SizedBox(height: 12),
               Expanded(child: _body(controller, library, visible)),
@@ -138,6 +144,7 @@ class _ManageChannelsDialogState extends State<ManageChannelsDialog> {
     TimelineLibraryController library,
     List<EventLogChannelInfo> visible,
   ) {
+    final texts = context.l10n;
     if (controller.loading && controller.list == null) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -147,10 +154,10 @@ class _ManageChannelsDialogState extends State<ManageChannelsDialog> {
     if (visible.isEmpty) {
       return PulseEmptyState(
         icon: LucideIcons.search,
-        title: 'No matching logs',
+        title: texts.logsNoMatch,
         message: _filter == ChannelListFilter.favorites
-            ? 'Pin a log with the star to find it here.'
-            : 'Try another search.',
+            ? texts.logsNoFavorites
+            : texts.logsTryOther,
       );
     }
     return ListView.builder(
@@ -162,7 +169,7 @@ class _ManageChannelsDialogState extends State<ManageChannelsDialog> {
           channel: channel,
           favorite: library.isFavoriteChannel(channel.path),
           problem: switch (controller.resultFor(channel.path)) {
-            final r? => trackedChannelProblem(r),
+            final r? => trackedChannelProblem(texts, r),
             null => null,
           },
           enabled: !controller.saving &&
@@ -187,8 +194,10 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final theme = Theme.of(context).textTheme;
     final max = controller.maxTracked;
+    final added = controller.trackedChannels.length;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -196,19 +205,19 @@ class _Header extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Event logs', style: theme.titleLarge),
+              Text(texts.logsTitle, style: theme.titleLarge),
               const SizedBox(height: 4),
               Text(
-                'Add a log to follow it live in the Timeline. Pulse only '
-                'reads logs; it never turns them on, off or clears them.',
+                texts.logsNote,
                 style: theme.bodySmall
                     ?.copyWith(color: PulseTokens.textSecondary),
               ),
               if (max > 0) ...[
                 const SizedBox(height: 6),
                 Text(
-                  '${controller.trackedChannels.length} of $max added'
-                  '${controller.atLimit ? ' — remove one to add another' : ''}',
+                  controller.atLimit
+                      ? texts.logsAddedAll(added, max)
+                      : texts.logsAdded(added, max),
                   key: const ValueKey('channels-count'),
                   style: theme.labelMedium?.copyWith(
                     color: controller.atLimit
@@ -230,7 +239,7 @@ class _Header extends StatelessWidget {
             ),
           ),
         IconButton(
-          tooltip: 'Close',
+          tooltip: texts.windowClose,
           onPressed: () => Navigator.of(context).pop(),
           icon: const Icon(LucideIcons.x, size: 18),
         ),
@@ -281,6 +290,7 @@ class _ChannelRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final theme = Theme.of(context).textTheme;
     final state = channelStateOf(channel);
     final checked = channel.builtIn || channel.tracked;
@@ -309,16 +319,16 @@ class _ChannelRow extends StatelessWidget {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       if (channel.builtIn)
-                        const PulseBadge(label: 'Built in', compact: true),
+                        PulseBadge(label: texts.logsBuiltIn, compact: true),
                       if (channel.tracked)
-                        const PulseBadge(
-                          label: 'In Timeline',
+                        PulseBadge(
+                          label: texts.logsFollowed,
                           tone: PulseBadgeTone.accent,
                           compact: true,
                         ),
-                      ..._stateBadges(state),
+                      ?_stateBadge(texts, state),
                       Text(
-                        _detailLine(channel),
+                        _detailLine(texts, channel),
                         style: theme.labelSmall
                             ?.copyWith(color: PulseTokens.textTertiary),
                       ),
@@ -335,8 +345,7 @@ class _ChannelRow extends StatelessWidget {
                   if (state == ChannelState.accessDenied) ...[
                     const SizedBox(height: 4),
                     Text(
-                      'Pulse follows a log only when every user on this PC '
-                      'and PulseService may read it.',
+                      texts.logsAccessNote,
                       style: theme.labelSmall
                           ?.copyWith(color: PulseTokens.textSecondary),
                     ),
@@ -354,7 +363,8 @@ class _ChannelRow extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: favorite ? 'Remove from favorites' : 'Add to favorites',
+            tooltip:
+                favorite ? texts.logsFavoriteRemove : texts.logsFavoriteAdd,
             onPressed: onFavorite,
             icon: Icon(
               LucideIcons.star,
@@ -367,48 +377,28 @@ class _ChannelRow extends StatelessWidget {
     );
   }
 
-  static List<Widget> _stateBadges(ChannelState state) => switch (state) {
-        ChannelState.ready => const [],
-        ChannelState.empty =>
-          const [PulseBadge(label: 'Empty', compact: true)],
-        ChannelState.disabled => const [
-            PulseBadge(
-              label: 'Turned off',
-              tone: PulseBadgeTone.warning,
-              compact: true,
-            ),
-          ],
-        ChannelState.accessDenied => const [
-            PulseBadge(
-              label: 'Access denied',
-              tone: PulseBadgeTone.error,
-              compact: true,
-            ),
-          ],
-        ChannelState.notFound => const [
-            PulseBadge(
-              label: 'Not found',
-              tone: PulseBadgeTone.error,
-              compact: true,
-            ),
-          ],
-        ChannelState.error => const [
-            PulseBadge(
-              label: 'Unreadable',
-              tone: PulseBadgeTone.error,
-              compact: true,
-            ),
-          ],
-      };
+  static Widget? _stateBadge(PulseLocalizations texts, ChannelState state) {
+    final (label, tone) = switch (state) {
+      ChannelState.ready => (null, PulseBadgeTone.neutral),
+      ChannelState.empty => (texts.logsEmpty, PulseBadgeTone.neutral),
+      ChannelState.disabled => (texts.logsTurnedOff, PulseBadgeTone.warning),
+      ChannelState.accessDenied => (texts.logsDenied, PulseBadgeTone.error),
+      ChannelState.notFound => (texts.logsNotFound, PulseBadgeTone.error),
+      ChannelState.error => (texts.logsUnreadable, PulseBadgeTone.error),
+    };
+    return label == null
+        ? null
+        : PulseBadge(label: label, tone: tone, compact: true);
+  }
 
-  static String _detailLine(EventLogChannelInfo c) {
+  static String _detailLine(PulseLocalizations texts, EventLogChannelInfo c) {
     final type = switch (c.type) {
-      EventLogChannelType.admin => 'Admin',
-      EventLogChannelType.operational => 'Operational',
+      EventLogChannelType.admin => texts.logsTypeAdmin,
+      EventLogChannelType.operational => texts.logsTypeOperational,
       _ => '',
     };
     final count = c.hasRecordCount
-        ? '${c.recordCount} event${c.recordCount == 1 ? '' : 's'}'
+        ? texts.logsEvents(c.recordCount, texts.grouped(c.recordCount))
         : '';
     return [type, count].where((s) => s.isNotEmpty).join(' · ');
   }
@@ -429,6 +419,7 @@ class _DisabledHelp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final theme = Theme.of(context).textTheme;
     final command = enableChannelCommand(channel);
     return Column(
@@ -443,7 +434,7 @@ class _DisabledHelp extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 2),
               child: Text(
-                shown ? 'Hide how to turn it on' : 'How to turn it on',
+                shown ? texts.logsTurnOnHide : texts.logsTurnOnShow,
                 style: theme.labelSmall?.copyWith(color: PulseTokens.accent),
               ),
             ),
@@ -452,8 +443,7 @@ class _DisabledHelp extends StatelessWidget {
         if (shown) ...[
           const SizedBox(height: 4),
           Text(
-            'Windows records nothing in this log while it is off. To turn it '
-            'on, run this in a terminal opened as administrator:',
+            texts.logsTurnOnNote,
             style: theme.labelSmall?.copyWith(color: PulseTokens.textSecondary),
           ),
           const SizedBox(height: 6),
@@ -474,7 +464,7 @@ class _DisabledHelp extends StatelessWidget {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Copy command',
+                  tooltip: texts.logsCopyCommand,
                   onPressed: () =>
                       Clipboard.setData(ClipboardData(text: command)),
                   icon: const Icon(LucideIcons.copy, size: 14),

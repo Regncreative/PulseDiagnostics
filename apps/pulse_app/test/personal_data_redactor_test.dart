@@ -36,6 +36,33 @@ void main() {
     expect(redactor.redact('Sinanoglu Holding'), 'Sinanoglu Holding');
   });
 
+  group('in a Turkish text', () {
+    test('a name inside a word stays', () {
+      final names = PersonalDataRedactor(userNames: ['ali', 'Tan', 'er']);
+      const text = "Windows'tan gelen uygulama çalıştı, değerler kalıcı değil.";
+      expect(names.redact(text), text);
+      expect(
+        names.redact("Ali'nin oturumu, 'Tan' ve \"er\""),
+        "[user]'nin oturumu, '[user]' ve \"[user]\"",
+      );
+      // A language without spaces, where the name touches the next word.
+      expect(names.redact('用户ali登录'), '用户[user]登录');
+    });
+
+    test('accounts that are ordinary words stay in ordinary text', () {
+      final accounts = PersonalDataRedactor(
+        accountNames: ['yönetici', 'KULLANICI', 'Yedek', 'deneme', 'Metin'],
+        accountDomains: ['SUNUCU'],
+      );
+      const text = 'Yönetici sunucu için yedek aldı, kullanıcı deneme yaptı.';
+      expect(accounts.redact(text), text);
+      expect(
+        accounts.redact(r'SUNUCU\yönetici, Metin'),
+        r'[computer]\[user], [user]',
+      );
+    });
+  });
+
   test('masks account SIDs, keeps well-known ones', () {
     expect(
       redactor.redact('User S-1-5-21-1004336348-1177238915-682003330-1001'),

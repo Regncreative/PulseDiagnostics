@@ -77,7 +77,7 @@ Future<Widget> _harness(Widget page) async {
         create: (_) => InventoryController(
           ipc: ipc,
           logger: logger,
-          windowsName: 'Windows 11 Pro',
+          windowsVersion: '"Windows 11 Pro" 10.0 (Build 26100)',
         ),
       ),
       ChangeNotifierProvider(create: (_) => ShellNavigation()),

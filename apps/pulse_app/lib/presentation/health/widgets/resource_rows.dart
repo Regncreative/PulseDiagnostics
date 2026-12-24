@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../app/theme/pulse_theme.dart';
-import '../../../features/history/recorded_apps.dart';
 import '../../../l10n/l10n.dart';
 import '../../components/pulse_link.dart';
 import '../health_view_models.dart';
@@ -321,10 +320,11 @@ class _ResourceRowState extends State<_ResourceRow> {
       button: true,
       expanded: false,
       label: [
-        '${reading.kind.title}: ${reading.number} ${reading.unitAndMaximum}',
+        '${reading.kind.titleIn(texts)}: ${reading.sign}${reading.number} '
+            '${reading.unitAndMaximum}',
         if (users != null && users.isNotEmpty)
           texts.momentMostUsedBy(
-            recordedAppName(texts, users.first),
+            users.first.nameIn(texts),
             reading.format(users.first.shares[reading.kind]!),
           ),
       ].join('. '),
@@ -341,11 +341,12 @@ class _ResourceRowState extends State<_ResourceRow> {
       );
 
   Widget _openApps(List<AppUsage>? users) {
+    final texts = context.l10n;
     if (users == null) return _note(widget.waitingNote);
     if (users.isEmpty) {
       return _note(
         widget.reading.number == kUnavailableDash
-            ? 'Windows reports no values for this.'
+            ? texts.appsNoValues
             : widget.nobodyNote,
       );
     }
@@ -430,12 +431,16 @@ class _Value extends StatelessWidget {
           children: [
             MergeSemantics(child: _words(context)),
             if (isOpen && onOpenDetails != null)
-              PulseLink(label: 'All details', onPressed: onOpenDetails),
+              PulseLink(
+                label: context.l10n.appsAllDetails,
+                onPressed: onOpenDetails,
+              ),
           ],
         ),
       );
 
   Widget _words(BuildContext context) {
+    final texts = context.l10n;
     final textTheme = Theme.of(context).textTheme;
     final size = isOpen ? _openSize : _size;
     return Column(
@@ -455,7 +460,7 @@ class _Value extends StatelessWidget {
             const SizedBox(width: 8),
             Flexible(
               child: Text(
-                reading.kind.title,
+                reading.kind.titleIn(texts),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: textTheme.bodyMedium?.copyWith(
@@ -477,7 +482,7 @@ class _Value extends StatelessWidget {
             textBaseline: TextBaseline.alphabetic,
             children: [
               Text(
-                reading.number,
+                '${reading.sign}${reading.number}',
                 style: textTheme.headlineMedium?.copyWith(
                   fontSize: size,
                   height: 1.14,
@@ -563,11 +568,11 @@ class _AppUse extends StatelessWidget {
             ],
             Expanded(
               child: Tooltip(
-                message: recordedAppName(context.l10n, app),
+                message: app.nameIn(context.l10n),
                 waitDuration: const Duration(milliseconds: 600),
                 excludeFromSemantics: true,
                 child: Text(
-                  recordedAppName(context.l10n, app),
+                  app.nameIn(context.l10n),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: style,

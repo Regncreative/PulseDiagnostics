@@ -320,6 +320,7 @@ class _AppShellState extends State<AppShell> {
         id: 'nav.crashes',
         subtitle: texts.paletteCrashesNote,
         icon: LucideIcons.octagonAlert,
+        // Not translated: words to search for, beside the title and the note.
         keywords: const ['crash', 'bsod', 'blue screen'],
       ),
       goTo(
@@ -362,6 +363,7 @@ class _AppShellState extends State<AppShell> {
         id: 'nav.assistant',
         subtitle: texts.paletteAssistantNote,
         icon: LucideIcons.bot,
+        // Not translated: words to search for, beside the title and the note.
         keywords: const ['ai', 'chat', 'ollama', 'lm studio'],
       ),
       PulseCommand(

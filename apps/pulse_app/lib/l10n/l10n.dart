@@ -8,6 +8,31 @@ export 'pulse_localizations.dart';
 /// The texts Pulse falls back to where no language was set up.
 final PulseLocalizations englishTexts = PulseLocalizationsEn();
 
+/// The texts for code without a page, such as the menu beside the clock:
+/// [locale], or the language of Windows when it is null.
+PulseLocalizations textsFor(Locale? locale) => lookupPulseLocalizations(
+      basicLocaleListResolution(
+        locale == null
+            ? WidgetsBinding.instance.platformDispatcher.locales
+            : [locale],
+        PulseLocalizations.supportedLocales,
+      ),
+    );
+
+/// A text that gets its language where it is shown, so that it follows a
+/// change of the language.
+typedef LocalText = String Function(PulseLocalizations texts);
+
+/// A failure that explains itself to the user. The log gets it in English.
+abstract class ExplainedException implements Exception {
+  const ExplainedException(this.message);
+
+  final LocalText message;
+
+  @override
+  String toString() => message(englishTexts);
+}
+
 extension PulseLocalizationsContext on BuildContext {
   /// The app's texts in the language on screen. A widget that reads them
   /// rebuilds when the language changes.

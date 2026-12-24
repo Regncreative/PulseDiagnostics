@@ -22,7 +22,7 @@ List<AppUsage> recordedApps(MinuteApps minute, MetricPoint? total) {
     for (final app in minute.apps)
       AppUsage(
         id: app.executable.toLowerCase(),
-        name: AppGroupEngine.displayNameOf(app.executable),
+        name: AppGroupEngine.displayNameOf(englishTexts, app.executable),
         shares: shares(app.value),
       ),
   ];
@@ -36,14 +36,14 @@ List<AppUsage> recordedApps(MinuteApps minute, MetricPoint? total) {
     ...named,
     if (others != null)
       AppUsage(
-        id: _otherUsersId,
+        id: AppUsage.otherUsersId,
         name: englishTexts.appsOfOtherUsers,
         shares: shares(others.value),
         isRest: true,
       ),
     if (total != null)
       AppUsage(
-        id: _everythingElseId,
+        id: AppUsage.everythingElseId,
         name: englishTexts.appsEverythingElse,
         shares: shares((kind) {
           final all = total.average(kind) ?? 0;
@@ -56,14 +56,4 @@ List<AppUsage> recordedApps(MinuteApps minute, MetricPoint? total) {
   ];
 }
 
-/// What a list calls [app]. The sums have a name in the app's language.
-String recordedAppName(PulseLocalizations texts, AppUsage app) =>
-    switch (app.id) {
-      _otherUsersId => texts.appsOfOtherUsers,
-      _everythingElseId => texts.appsEverythingElse,
-      _ => app.name,
-    };
-
-const String _otherUsersId = 'other-users';
-const String _everythingElseId = 'everything-else';
 const double _roundingShare = 0.01;

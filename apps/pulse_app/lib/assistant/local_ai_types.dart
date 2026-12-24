@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 /// Connection states for local AI runtime detection (Assistant Phase 2).
 enum LocalAiConnectionState {
   /// Probe in progress.
@@ -53,51 +55,45 @@ class LocalAiProviderStatus {
     required this.state,
     this.models = const [],
     this.detail,
-    this.errorMessage,
   });
 
   final LocalAiConnectionState state;
   final List<LocalAiModel> models;
-  final String? detail;
-  final String? errorMessage;
+
+  /// What Pulse found, for the person who looks for an AI.
+  final LocalText? detail;
 
   bool get hasModels => models.isNotEmpty;
 
-  factory LocalAiProviderStatus.notFound({String? detail}) =>
+  factory LocalAiProviderStatus.notFound({LocalText? detail}) =>
       LocalAiProviderStatus(
         state: LocalAiConnectionState.notFound,
-        detail: detail ?? 'Local AI runtime not found',
+        detail: detail,
       );
 
-  factory LocalAiProviderStatus.noModels({String? detail}) =>
+  factory LocalAiProviderStatus.noModels({LocalText? detail}) =>
       LocalAiProviderStatus(
         state: LocalAiConnectionState.noModels,
-        detail: detail ?? 'No local models found',
+        detail: detail,
       );
 
   factory LocalAiProviderStatus.ready({
     required List<LocalAiModel> models,
-    String? detail,
   }) =>
       LocalAiProviderStatus(
         state: LocalAiConnectionState.ready,
         models: List.unmodifiable(models),
+      );
+
+  factory LocalAiProviderStatus.unavailable({LocalText? detail}) =>
+      LocalAiProviderStatus(
+        state: LocalAiConnectionState.unavailable,
         detail: detail,
       );
 
-  factory LocalAiProviderStatus.unavailable({String? detail}) =>
-      LocalAiProviderStatus(
-        state: LocalAiConnectionState.unavailable,
-        detail: detail ?? 'Local AI runtime unavailable',
-      );
-
-  factory LocalAiProviderStatus.error({
-    required String message,
-    String? detail,
-  }) =>
+  factory LocalAiProviderStatus.error({required LocalText detail}) =>
       LocalAiProviderStatus(
         state: LocalAiConnectionState.error,
-        detail: detail ?? message,
-        errorMessage: message,
+        detail: detail,
       );
 }

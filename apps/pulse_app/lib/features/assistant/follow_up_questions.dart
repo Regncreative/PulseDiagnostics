@@ -12,42 +12,56 @@ import '../explanations/explanation_translations.dart';
 ///
 /// Only questions Pulse has a tool for, so that none ends in "I cannot know".
 List<String> followUpQuestions(
+  PulseLocalizations texts,
+  ExplanationTranslations explanations,
   AssistantTurn turn, {
   required Iterable<String> asked,
 }) {
-  final known = {for (final question in asked) question.trim().toLowerCase()};
+  final known = {for (final question in asked) foldForSearch(question.trim())};
   return {
     for (final evidence in turn.answer.evidence.reversed)
       if (evidence.result.ok) ...[
         if (evidence.result.crashHistory case final history?)
-          ?_aboutCrash(history),
-        ?_aboutApp(evidence.result.data),
+          ?_aboutCrash(texts, explanations, history),
+        ?_aboutApp(texts, evidence.result.data),
       ],
-    ...AssistantSuggestedPrompts.values,
+    ...suggestedQuestions(texts),
   }
-      .where((question) => !known.contains(question.toLowerCase()))
+      .where((question) => !known.contains(foldForSearch(question)))
       .take(maxFollowUpQuestions)
       .toList();
 }
 
 const int maxFollowUpQuestions = 3;
 
-String? _aboutCrash(CrashHistory history) {
+/// What could be asked first.
+List<String> suggestedQuestions(PulseLocalizations texts) => [
+      texts.assistantAskSlow,
+      texts.assistantAskMemory,
+      texts.assistantAskCrashes,
+      texts.assistantAskAnything,
+      texts.assistantAskDrives,
+    ];
+
+String? _aboutCrash(
+  PulseLocalizations texts,
+  ExplanationTranslations explanations,
+  CrashHistory history,
+) {
   final group = mostFrequentCrash(history.groups);
   if (group == null) return null;
   return switch (group.kind) {
-    CrashKind.blueScreen => 'What can I do about the blue screens?',
-    CrashKind.unexpectedRestart => 'Why does my PC stop by itself?',
-    CrashKind.gpuReset => 'What can I do about the graphics driver?',
-    _ => 'What can I do about the crashes of ${_name(group)}?',
+    CrashKind.blueScreen => texts.assistantAskBlueScreens,
+    CrashKind.unexpectedRestart => texts.assistantAskRestarts,
+    CrashKind.gpuReset => texts.assistantAskGraphics,
+    _ => texts.assistantAskAppCrashes(
+        CrashWords.of(texts, explanations, group).name,
+      ),
   };
 }
 
-String _name(CrashGroup group) =>
-    CrashWords.of(englishTexts, ExplanationTranslations.english, group).name;
-
 /// The first app of a list, which is the one that uses the most.
-String? _aboutApp(Map<String, Object?>? data) {
+String? _aboutApp(PulseLocalizations texts, Map<String, Object?>? data) {
   if (data == null) return null;
   final lists = [
     data['processes'],
@@ -61,7 +75,7 @@ String? _aboutApp(Map<String, Object?>? data) {
   for (final list in lists) {
     if (list is List && list.isNotEmpty) {
       if (list.first case {'name': final String name}) {
-        return 'What is ${AppGroupEngine.displayNameOf(name)} doing?';
+        return texts.assistantAskApp(AppGroupEngine.displayNameOf(texts, name));
       }
     }
   }

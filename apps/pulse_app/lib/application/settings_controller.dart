@@ -797,6 +797,7 @@ class SettingsController extends ChangeNotifier {
   Future<void> importSettingsJson(String path) async {
     final file = File(path);
     if (!await file.exists()) {
+      // Not translated: read by PulseUserErrors, and the file was just chosen.
       throw FileSystemException('Settings export not found', path);
     }
     final raw = await file.readAsString();

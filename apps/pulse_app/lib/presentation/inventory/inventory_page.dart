@@ -13,6 +13,7 @@ import '../../features/reports/report_models.dart';
 import '../../features/inventory/widgets/inventory_overview.dart';
 import '../../features/inventory/widgets/inventory_table.dart';
 import '../../ipc/pulse_ipc_client.dart';
+import '../../l10n/l10n.dart';
 import '../components/pulse_app_bar.dart';
 import '../components/pulse_button.dart';
 import '../components/pulse_dot_chips.dart';
@@ -59,7 +60,7 @@ class _InventoryPageState extends State<InventoryPage> {
 
   Future<void> _copy(InventoryItem item) async {
     await Clipboard.setData(ClipboardData(text: item.asText()));
-    if (mounted) PulseSnack.success(context, 'Copied.');
+    if (mounted) PulseSnack.success(context, context.l10n.messageCopied);
   }
 
   @override
@@ -73,9 +74,9 @@ class _InventoryPageState extends State<InventoryPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           PulseAppBar(title: widget.title),
-          const Expanded(
+          Expanded(
             child: ServiceOfflineRecovery(
-              titleFallback: 'Ready when Windows is',
+              titleFallback: context.l10n.healthOffline,
             ),
           ),
         ],
@@ -92,25 +93,27 @@ class _InventoryPageState extends State<InventoryPage> {
     required String? searchHint,
     required String query,
     required ValueChanged<String> onSearch,
-  }) =>
-      [
+  }) {
+    final texts = context.l10n;
+    return [
         if (searchHint != null)
           PulseSearchField(hint: searchHint, query: query, onChanged: onSearch),
         PulseButton(
-          label: 'Export',
+          label: texts.inventoryExport,
           icon: LucideIcons.download,
           variant: PulseButtonVariant.secondary,
-          tooltip: 'Save as a report',
+          tooltip: texts.inventoryExportHint,
           onPressed: () =>
               context.read<ShellNavigation>().openReport(
                     ReportTemplateX.forDomain(_domain),
                   ),
         ),
         PulseRefreshButton(
-          tooltip: 'Read everything again',
+          tooltip: texts.inventoryRefresh,
           onPressed: controller.loading ? null : controller.refresh,
         ),
       ];
+  }
 
   /// Why something is missing, below the headline.
   Widget _notice(String text) => Padding(
@@ -130,7 +133,8 @@ class _InventoryPageState extends State<InventoryPage> {
       );
 
   Widget _overview(InventoryController controller) {
-    final summary = controller.summary;
+    final texts = context.l10n;
+    final summary = controller.summaryIn(texts);
     final query = _pcQuery.trim();
     final error = controller.error;
     return Column(
@@ -143,12 +147,12 @@ class _InventoryPageState extends State<InventoryPage> {
           iconColor: PulseTokens.warning,
           actions: _actions(
             controller,
-            searchHint: 'Search the whole PC',
+            searchHint: texts.inventorySearchPc,
             query: _pcQuery,
             onSearch: (text) => setState(() => _pcQuery = text),
           ),
         ),
-        if (error != null) _notice('Not everything could be read. $error'),
+        if (error != null) _notice(texts.inventoryIncomplete(error(texts))),
         const SizedBox(height: 6),
         Expanded(
           child: query.isEmpty
@@ -160,11 +164,12 @@ class _InventoryPageState extends State<InventoryPage> {
   }
 
   Widget _results(InventorySummary summary, String query) {
+    final texts = context.l10n;
     final found = summary.search(query);
     if (found.isEmpty) return _nothingFound(query);
     return InventoryTable(
       key: ValueKey(query),
-      columns: const ['About it', '', 'Found in'],
+      columns: [texts.factAbout, '', texts.factFoundIn],
       items: [
         for (final item in found)
           InventoryItem(
@@ -175,7 +180,7 @@ class _InventoryPageState extends State<InventoryPage> {
             cells: [
               item.cells.first,
               const InventoryCell(''),
-              InventoryCell(item.domain.label),
+              InventoryCell(item.domain.labelIn(texts)),
             ],
             facts: item.facts,
           ),
@@ -188,20 +193,22 @@ class _InventoryPageState extends State<InventoryPage> {
 
   Widget _nothingFound(String query) => PulseEmptyState(
         icon: LucideIcons.search,
-        title: 'Nothing found',
-        message: 'Nothing here contains “$query”.',
+        title: context.l10n.inventoryNothingFound,
+        message: context.l10n.inventoryNothingFoundNote(query),
       );
 
   Widget _list(InventoryController controller, InventoryDomainId domain) {
-    final summary = controller.summary;
+    final texts = context.l10n;
+    final summary = controller.summaryIn(texts);
     final (headline, detail) = summary.listHeadline(domain);
     final query = _listQuery.trim();
     final all = summary.itemsOf(domain);
     final matching = query.isEmpty
         ? all
         : all.where((item) => item.matches(query)).toList();
-    final choices = inventoryChoices(domain, matching);
-    final wanted = _choice ?? firstInventoryChoice(inventoryChoices(domain, all));
+    final choices = inventoryChoices(texts, domain, matching);
+    final wanted = _choice ??
+        firstInventoryChoice(inventoryChoices(texts, domain, all));
     final choice =
         choices.any((c) => c.$1 == wanted) ? wanted : InventoryChoices.all;
     final items = choice == InventoryChoices.all
@@ -218,7 +225,7 @@ class _InventoryPageState extends State<InventoryPage> {
             // The arrow is in line with the text of the page.
             padding: const EdgeInsets.only(left: PulseTokens.pagePadX - 4),
             child: PulseLink(
-              label: 'This PC',
+              label: texts.inventoryBack,
               icon: LucideIcons.chevronLeft,
               onPressed: () => setState(() => _domain = null),
             ),
@@ -229,7 +236,9 @@ class _InventoryPageState extends State<InventoryPage> {
           detail: detail,
           actions: _actions(
             controller,
-            searchHint: all.length > 1 ? 'Search in ${domain.label}' : null,
+            searchHint: all.length > 1
+                ? texts.inventorySearchPart(domain.labelIn(texts))
+                : null,
             query: _listQuery,
             onSearch: (text) => setState(() {
               // Whoever searches does not know which choice holds it.
@@ -239,19 +248,16 @@ class _InventoryPageState extends State<InventoryPage> {
           ),
         ),
         if (controller.snapshot(domain)?.truncated ?? false)
-          _notice(
-            'There is more than Pulse reads at once, so this list is not '
-            'complete.',
-          ),
+          _notice(texts.inventoryTruncated),
         if (choices.isNotEmpty)
           PulseDotChips(
             children: [
-              for (final (name, count) in choices)
+              for (final (id, count) in choices)
                 PulseDotChip(
-                  label: name,
+                  label: InventoryChoices.labelIn(texts, id),
                   detail: '$count',
-                  selected: name == choice,
-                  onPressed: () => setState(() => _choice = name),
+                  selected: id == choice,
+                  onPressed: () => setState(() => _choice = id),
                 ),
             ],
           ),
@@ -262,7 +268,7 @@ class _InventoryPageState extends State<InventoryPage> {
                   : _nothingFound(query))
               : InventoryTable(
                   key: ValueKey((domain, choice)),
-                  columns: domain.columns,
+                  columns: domain.columnsIn(texts),
                   items: items,
                   openId: openId,
                   onOpen: (item) => setState(
@@ -276,28 +282,29 @@ class _InventoryPageState extends State<InventoryPage> {
   }
 
   Widget _emptyList(InventoryController controller, InventoryDomainId domain) {
+    final texts = context.l10n;
     final snapshot = controller.snapshot(domain);
     final failed = snapshot == null
         ? controller.error != null
         : snapshot.status == InventoryStatus.error ||
             snapshot.status == InventoryStatus.accessDenied;
     if (snapshot == null && !failed) {
-      return const PulseEmptyState(
+      return PulseEmptyState(
         icon: LucideIcons.loader,
-        title: 'Reading this list…',
-        message: 'PulseService is asking Windows.',
+        title: texts.inventoryLoading,
+        message: texts.inventoryLoadingNote,
       );
     }
     return PulseEmptyState(
       icon: failed ? LucideIcons.triangleAlert : LucideIcons.packageSearch,
-      title: failed ? 'Could not read this list' : 'Nothing here',
+      title: failed ? texts.inventoryListFailed : texts.inventoryEmpty,
       message: failed
-          ? controller.error ??
+          ? controller.error?.call(texts) ??
               (snapshot?.status == InventoryStatus.accessDenied
-                  ? 'Windows did not let Pulse read it.'
-                  : 'Windows did not answer. Try again in a moment.')
-          : 'Windows lists nothing of this kind.',
-      actionLabel: 'Try again',
+                  ? texts.inventoryListDenied
+                  : texts.inventoryNoAnswer)
+          : texts.inventoryEmptyNote,
+      actionLabel: texts.inventoryTryAgain,
       onAction: controller.refresh,
     );
   }

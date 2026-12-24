@@ -1,20 +1,28 @@
 import 'dart:convert';
+import 'dart:isolate';
+import 'dart:ui' show Locale;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:pulse/features/diagnostics/pulse_measurements.dart';
+import 'package:pulse/features/explanations/explanation_translations.dart';
 import 'package:pulse/features/reports/report_contents.dart';
 import 'package:pulse/features/reports/report_data.dart';
 import 'package:pulse/features/reports/report_document.dart';
 import 'package:pulse/features/reports/report_exporter.dart';
 import 'package:pulse/features/reports/report_html.dart';
 import 'package:pulse/features/reports/report_input.dart';
+import 'package:pulse/features/reports/report_language.dart';
 import 'package:pulse/features/reports/report_models.dart';
 import 'package:pulse/features/reports/report_pdf.dart';
 import 'package:pulse/ipc/pulse_ipc_client.dart';
+import 'package:pulse/l10n/dates.dart';
+import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import 'screenshots/sample_data.dart';
+import 'support/explanation_ids.dart';
 
 Map<InventoryDomainId, InventoryDomainSnapshot> _parts(
   List<InventoryDomainSnapshot> snapshots,
@@ -522,7 +530,7 @@ void main() {
     test('diagnostics rejects CSV', () {
       expect(
         () => reportCsv(
-          const ReportInput(
+          ReportInput(
             template: ReportTemplate.diagnostics,
             format: ReportFormat.csv,
           ),
@@ -639,7 +647,7 @@ void main() {
 
     test('says when it could not be read', () {
       final empty = reportDocument(
-        const ReportInput(
+        ReportInput(
           template: ReportTemplate.crashHistory,
           format: ReportFormat.html,
         ),
@@ -652,11 +660,16 @@ void main() {
   group('For people', () {
     final now = DateTime(2026, 12, 23, 21, 54);
 
-    ReportInput sample(ReportTemplate template, ReportFormat format) =>
+    ReportInput sample(
+      ReportTemplate template,
+      ReportFormat format, {
+      ReportLanguage? language,
+    }) =>
         ReportInput(
           template: template,
           format: format,
-          windowsName: 'Windows 11 Pro, build 26100',
+          language: language,
+          windowsVersion: '"Windows 11 Pro" 10.0 (Build 26100)',
           crashHistory: sampleCrashHistory(now, 30),
           events: sampleTimelineEvents(now),
           health: HealthSnapshot(
@@ -667,6 +680,10 @@ void main() {
             ipc: const IpcStatus(state: IpcConnectionState.connected),
             service: sampleDiagnostics(now, '1.7.0'),
           ),
+          lastLiveEvent: switch (sampleTimelineEvents(now).first) {
+            final event => event
+              ..titleTexts = explanationIdsOf(event.title),
+          },
           inventory: _parts([
             for (final domain in template.domains) sampleInventory(now, domain),
           ]),
@@ -675,7 +692,7 @@ void main() {
     test('every report has a statement and says what made it', () {
       for (final template in ReportTemplate.values) {
         final document = reportDocument(sample(template, ReportFormat.pdf));
-        expect(document.title, template.title);
+        expect(document.title, template.titleIn(englishTexts));
         expect(document.statement, endsWith('.'), reason: template.name);
         expect(
           document.about,
@@ -705,6 +722,99 @@ void main() {
       expect(fax.cells, ['Stopped', 'When needed', 'Network service']);
     });
 
+    group('in Turkish', () {
+      late ReportLanguage turkish;
+
+      setUpAll(() async {
+        TestWidgetsFlutterBinding.ensureInitialized();
+        await initializeDateFormatting();
+        const locale = Locale('tr');
+        turkish = ReportLanguage(
+          textsFor(locale),
+          await const ExplanationTranslationsDelegate().load(locale),
+        );
+      });
+
+      test('every report is translated, also what Windows recorded', () {
+        final english = RegExp(r'\b(?:the|and|of|is|was|with|from|to|on)\b');
+        for (final template in ReportTemplate.values) {
+          final document = reportDocument(
+            sample(template, ReportFormat.html, language: turkish),
+          );
+          expect(document.title, template.titleIn(turkish.texts));
+          expect(document.about, endsWith('Windows 11 Pro, derleme 26100.'));
+          expect(
+            english.allMatches(document.statement),
+            isEmpty,
+            reason: document.statement,
+          );
+        }
+        final pulse = reportDocument(
+          sample(
+            ReportTemplate.diagnostics,
+            ReportFormat.html,
+            language: turkish,
+          ),
+        );
+        expect(
+          [
+            for (final facts in pulse.blocks.whereType<ReportFacts>())
+              for (final (_, value) in facts.facts) value,
+          ],
+          contains('Windows güncelleştirmesi yüklendi'),
+        );
+        final events = reportDocument(
+          sample(ReportTemplate.timeline, ReportFormat.html, language: turkish),
+        ).blocks.whereType<ReportTable>().single;
+        expect(
+          [for (final column in events.columns) column.name],
+          ['Ne oldu', 'Kaydeden', 'Tür', 'Ne zaman'],
+        );
+      });
+
+      test('the web page says its language', () async {
+        final html = await _saved(
+          sample(
+            ReportTemplate.crashHistory,
+            ReportFormat.html,
+            language: turkish,
+          ),
+        );
+        expect(html, contains('<html lang="tr">'));
+        expect(html, contains('<h1>Çökme geçmişi</h1>'));
+        expect(html, isNot(contains('What')));
+      });
+
+      test('files for programs stay English', () async {
+        final madeAt = RegExp('"exported_at": "[^"]*"');
+        for (final format in [ReportFormat.csv, ReportFormat.json]) {
+          const template = ReportTemplate.serviceInventory;
+          final inTurkish =
+              await _saved(sample(template, format, language: turkish));
+          final inEnglish = await _saved(sample(template, format));
+          expect(
+            inTurkish.replaceAll(madeAt, ''),
+            inEnglish.replaceAll(madeAt, ''),
+          );
+        }
+      });
+
+      test('another isolate knows the names of the months', () async {
+        final language = turkish;
+        final date = await Isolate.run(() {
+          language.useInThisIsolate();
+          return language.texts.fullDate(DateTime(2026, 8, 3));
+        });
+        expect(date, '3 Ağustos 2026');
+        final english = ReportLanguage.english;
+        final englishDate = await Isolate.run(() {
+          english.useInThisIsolate();
+          return english.texts.fullDate(DateTime(2026, 8, 3));
+        });
+        expect(englishDate, '3 August 2026');
+      });
+    });
+
     test('the web page escapes what comes from Windows', () {
       final html = reportHtml(
         const ReportDocument(
@@ -720,6 +830,7 @@ void main() {
             ),
           ],
         ),
+        englishTexts,
       );
       expect(html, contains('One &amp; &lt;only&gt;.'));
       expect(html, isNot(contains('<script>')));

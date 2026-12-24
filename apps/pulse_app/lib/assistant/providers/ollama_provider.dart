@@ -10,6 +10,8 @@ import '../local_ai_types.dart';
 /// Default base: `http://127.0.0.1:11434`; only the port can be changed.
 /// Does not start Ollama, pull models, or run installers.
 class OllamaProvider implements LocalAiProvider {
+  static const String _name = 'Ollama'; // Not translated: a name
+
   OllamaProvider({
     LocalAiHttpClient? http,
     Uri? baseUri,
@@ -37,7 +39,7 @@ class OllamaProvider implements LocalAiProvider {
   String get id => 'ollama';
 
   @override
-  String get displayName => 'Ollama';
+  String get displayName => _name;
 
   @override
   bool get isLocal => true;
@@ -49,34 +51,34 @@ class OllamaProvider implements LocalAiProvider {
       final response = await _http.get(uri, timeout: timeout);
       if (response.statusCode == 404) {
         return LocalAiProviderStatus.unavailable(
-          detail: 'Ollama API not found',
+          detail: (texts) => texts.assistantOtherAnswer(
+            LocalAiLoopback.label(baseUri),
+            displayName,
+          ),
         );
       }
       if (response.statusCode < 200 || response.statusCode >= 300) {
         return LocalAiProviderStatus.error(
-          message: 'HTTP ${response.statusCode}',
-          detail: 'Ollama returned HTTP ${response.statusCode}',
+          detail: (texts) =>
+              texts.assistantStatus(displayName, response.statusCode),
         );
       }
 
       final decoded = jsonDecode(response.body);
       if (decoded is! Map) {
         return LocalAiProviderStatus.error(
-          message: 'Malformed Ollama response',
-          detail: 'Expected a JSON object from /api/tags',
+          detail: (texts) => texts.assistantUnreadable(_name),
         );
       }
       final rawModels = decoded['models'];
       if (rawModels == null) {
         return LocalAiProviderStatus.error(
-          message: 'Malformed Ollama response',
-          detail: 'Missing "models" array',
+          detail: (texts) => texts.assistantUnreadable(_name),
         );
       }
       if (rawModels is! List) {
         return LocalAiProviderStatus.error(
-          message: 'Malformed Ollama response',
-          detail: '"models" must be an array',
+          detail: (texts) => texts.assistantUnreadable(_name),
         );
       }
 
@@ -106,23 +108,23 @@ class OllamaProvider implements LocalAiProvider {
 
       if (models.isEmpty) {
         return LocalAiProviderStatus.noModels(
-          detail: 'Ollama is running but no models are installed',
+          detail: (texts) => texts.assistantRunsEmpty(_name),
         );
       }
       return LocalAiProviderStatus.ready(
         models: models,
-        detail: 'Ollama · ${models.length} model(s)',
       );
     } catch (e) {
       if (isLocalAiConnectionFailure(e)) {
         return LocalAiProviderStatus.notFound(
-          detail: 'Ollama is not running on '
-              '${LocalAiLoopback.label(baseUri)}',
+          detail: (texts) => texts.assistantNotRunning(
+            displayName,
+            LocalAiLoopback.label(baseUri),
+          ),
         );
       }
       return LocalAiProviderStatus.error(
-        message: e.toString(),
-        detail: 'Ollama probe failed',
+        detail: (texts) => texts.assistantAskFailed(displayName),
       );
     }
   }
@@ -169,12 +171,15 @@ class OllamaProvider implements LocalAiProvider {
     } catch (e) {
       if (isLocalAiConnectionFailure(e)) {
         throw LocalAiChatException(
-          'Ollama is not available on ${LocalAiLoopback.label(baseUri)}.',
+          (texts) => texts.assistantNotRunning(
+            displayName,
+            LocalAiLoopback.label(baseUri),
+          ),
           code: 'PROVIDER_UNAVAILABLE',
         );
       }
       throw LocalAiChatException(
-        'Could not complete the Ollama chat request.',
+        (texts) => texts.assistantUnfinished(displayName),
         code: 'PROVIDER_ERROR',
       );
     }
@@ -237,7 +242,8 @@ class OllamaProvider implements LocalAiProvider {
     request.cancelToken?.throwIfCancelled();
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw LocalAiChatException(
-        'Ollama returned HTTP ${response.statusCode}.',
+        (texts) =>
+            texts.assistantStatus(displayName, response.statusCode),
         code: 'HTTP_ERROR',
       );
     }
@@ -279,21 +285,22 @@ class OllamaProvider implements LocalAiProvider {
   LocalAiChatTurn _parseNonStream(LocalAiHttpResponse response) {
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw LocalAiChatException(
-        'Ollama returned HTTP ${response.statusCode}.',
+        (texts) =>
+            texts.assistantStatus(displayName, response.statusCode),
         code: 'HTTP_ERROR',
       );
     }
     final decoded = jsonDecode(response.body);
     if (decoded is! Map) {
-      throw const LocalAiChatException(
-        'Malformed response from Ollama.',
+      throw LocalAiChatException(
+        (texts) => texts.assistantUnreadable(displayName),
         code: 'MALFORMED_RESPONSE',
       );
     }
     final message = decoded['message'];
     if (message is! Map) {
-      throw const LocalAiChatException(
-        'Malformed response from Ollama.',
+      throw LocalAiChatException(
+        (texts) => texts.assistantUnreadable(displayName),
         code: 'MALFORMED_RESPONSE',
       );
     }

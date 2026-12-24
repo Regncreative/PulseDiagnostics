@@ -8,9 +8,11 @@ Every text of the app that is translated lives here ([ADR-017](../../../../docs/
 | `pulse_tr.arb` | Turkish texts |
 | `l10n.dart` | `context.l10n`, small and capital letters by language, folding for search |
 | `dates.dart` | dates by language, such as `Wed 16 Dec` and `16 Ara Çar` |
+| `hardware_words.dart` | words PulseService sends about hardware, such as `Virtual` |
+| `numbers.dart` | numbers and percentages by language, such as `82.5%` and `%82,5` |
 | `pulse_localizations*.dart` | Written by `flutter pub get`, not committed |
 
-Code without a `BuildContext` gets the texts from its caller, as `MomentSentence` does. Where a page is still English it passes `englishTexts`.
+Code without a `BuildContext` gets the texts from its caller, as `MomentSentence` does. `textsFor` gives them where there is no window, as for notifications, and `LocalText` keeps a message whose language is chosen when it is shown. What is for programs and developers passes `englishTexts`: CSV and JSON files, logs, and what the AI model gets.
 
 **Add a text:** add it to `pulse_en.arb` with an `@` entry that says where it appears, and to `pulse_tr.arb`. Run `flutter gen-l10n` and read it with `context.l10n.<key>`.
 
@@ -26,11 +28,11 @@ CI runs them with every change, so a text cannot be forgotten in one language:
 |------|-------|
 | `localization_test.dart` | missing, unused, leftover and empty texts, wrong placeholders |
 | `untranslated_texts_test.dart` | English written into the code instead of here, with file and line |
-| `untranslated_screens_test.dart` | texts that do not change when the translated pages are opened in Turkish, wherever they come from |
+| `untranslated_screens_test.dart` | texts that do not change when the pages are opened in Turkish, wherever they come from |
 | `language_setting_test.dart` | texts that do not fit in the smallest window |
 
-A text nobody reads in the app, such as one for the log, gets a comment behind it or on the line above: `// Not translated: for the log`. Pages that are still English are listed in `untranslated_texts_test.dart`. The list only gets shorter: whoever translates a page takes it out and adds the page to `untranslated_screens_test.dart`.
+A text nobody reads in the app, such as one for the log, gets a comment behind it or on the line above: `// Not translated: for the log`. Files with only such texts are listed in `untranslated_texts_test.dart`, each with the reason. A new page is opened in `untranslated_screens_test.dart` too.
 
 The explanations of events and crashes come from PulseService. Their translations are in [`assets/explanation_texts`](../../assets/explanation_texts), and [`shared/explanation_texts`](../../../../shared/explanation_texts/README.md) says how to change them.
 
-Not here yet: the pages other than Settings, and messages written outside widgets (for example why the history is not recorded, or what an AI program answered).
+Not here yet: the installer and the Store listing.

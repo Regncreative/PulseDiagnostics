@@ -1,5 +1,8 @@
 import 'package:pulse_protocol/pulse_wire.dart';
 
+import '../../l10n/hardware_words.dart';
+import '../../l10n/l10n.dart';
+import '../../l10n/numbers.dart';
 import '../../presentation/health/health_view_models.dart'
     show formatBytesBinary;
 import 'inventory_words.dart';
@@ -9,34 +12,48 @@ import 'inventory_words.dart';
 /// never disagree. What Windows does not say is left out.
 typedef InventoryFacts = List<(String name, String value)>;
 
-InventoryFacts serviceFacts(InventoryServiceEntry e) => _known([
-      ('Name in Windows', e.id),
-      ('State', serviceState(e.state)),
-      ('Starts', serviceStart(e.startType)),
-      ('Account', e.account),
-      ('File', e.binaryPath),
+InventoryFacts serviceFacts(
+  PulseLocalizations texts,
+  InventoryServiceEntry e,
+) => _known([
+      (texts.factNameInWindows, e.id),
+      (texts.factState, serviceState(texts, e.state)),
+      (texts.factStarts, serviceStart(texts, e.startType)),
+      (texts.factAccount, e.account),
+      (texts.factFile, e.binaryPath),
     ]);
 
-InventoryFacts driverFacts(InventoryDriverEntry e) => _known([
-      ('Name in Windows', e.id),
-      ('State', serviceState(e.state)),
-      ('Starts', serviceStart(e.startType)),
-      ('Kind', driverKind(e.driverType)),
-      ('File', e.binaryPath),
+InventoryFacts driverFacts(
+  PulseLocalizations texts,
+  InventoryDriverEntry e,
+) => _known([
+      (texts.factNameInWindows, e.id),
+      (texts.factState, serviceState(texts, e.state)),
+      (texts.factStarts, serviceStart(texts, e.startType)),
+      (texts.factKind, driverKind(texts, e.driverType)),
+      (texts.factFile, e.binaryPath),
     ]);
 
-InventoryFacts softwareFacts(InventorySoftwareEntry e) => _known([
-      ('Version', e.version),
-      ('Made by', e.publisher),
-      ('Installed', installDateText(e.installDate)),
-      ('Folder', e.installLocation),
-      if (e.hasEstimatedSize) ('Size', formatBytesBinary(e.estimatedSizeBytes)),
-      ('Built for', architectureWords(e.architecture)),
-      if (e.systemComponent) ('Hidden in Windows Settings', 'Yes'),
-      ('Name in the registry', e.id),
+InventoryFacts softwareFacts(
+  PulseLocalizations texts,
+  InventorySoftwareEntry e,
+) => _known([
+      (texts.factVersion, e.version),
+      (texts.factPublisher, e.publisher),
+      (texts.factInstalled, installDateText(texts, e.installDate)),
+      (texts.factFolder, e.installLocation),
+      if (e.hasEstimatedSize)
+        (texts.factSize, formatBytesBinary(texts, e.estimatedSizeBytes)),
+      (texts.factBuiltFor, architectureWords(texts, e.architecture)),
+      if (e.systemComponent) (texts.factHidden, texts.valueYes),
+      (texts.factRegistryName, e.id),
     ]);
 
-InventoryFacts usbFacts(InventoryUsbEntry e) => _deviceFacts(
+InventoryFacts usbFacts(
+  PulseLocalizations texts,
+  InventoryUsbEntry e,
+) => _deviceFacts(
+      texts,
       manufacturer: e.manufacturer,
       className: e.className,
       driver: e.service,
@@ -46,7 +63,11 @@ InventoryFacts usbFacts(InventoryUsbEntry e) => _deviceFacts(
       classGuid: e.classGuid,
     );
 
-InventoryFacts pciFacts(InventoryPciEntry e) => _deviceFacts(
+InventoryFacts pciFacts(
+  PulseLocalizations texts,
+  InventoryPciEntry e,
+) => _deviceFacts(
+      texts,
       manufacturer: e.manufacturer,
       className: e.className,
       driver: e.service,
@@ -58,7 +79,11 @@ InventoryFacts pciFacts(InventoryPciEntry e) => _deviceFacts(
     );
 
 /// Displays, audio and Bluetooth devices.
-InventoryFacts pnpDeviceFacts(InventoryPnPDeviceEntry e) => _deviceFacts(
+InventoryFacts pnpDeviceFacts(
+  PulseLocalizations texts,
+  InventoryPnPDeviceEntry e,
+) => _deviceFacts(
+      texts,
       manufacturer: e.manufacturer,
       className: e.className,
       driver: e.service,
@@ -70,7 +95,8 @@ InventoryFacts pnpDeviceFacts(InventoryPnPDeviceEntry e) => _deviceFacts(
       classGuid: e.classGuid,
     );
 
-InventoryFacts _deviceFacts({
+InventoryFacts _deviceFacts(
+  PulseLocalizations texts, {
   required String manufacturer,
   required String className,
   required String driver,
@@ -82,139 +108,187 @@ InventoryFacts _deviceFacts({
   String location = '',
 }) =>
     _known([
-      ('Made by', manufacturer),
-      ('Kind', className),
-      ('Driver', driver),
-      ('Graphics card', graphicsCard),
-      ('Place', location),
-      if (problemCode != null) ('Problem code', '$problemCode'),
-      ('Hardware ID', hardwareId),
-      ('Name in Windows', instanceId),
-      ('Class ID', classGuid),
+      (texts.factMadeBy, manufacturer),
+      (texts.factKind, className),
+      (texts.factDriver, driver),
+      (texts.factGraphicsCard, graphicsCard),
+      (texts.factPlace, location),
+      if (problemCode != null) (texts.factProblemCode, '$problemCode'),
+      (texts.factHardwareId, hardwareId),
+      (texts.factNameInWindows, instanceId),
+      (texts.factClassId, classGuid),
     ]);
 
-InventoryFacts printerFacts(InventoryPrinterEntry e) => _known([
-      ('Driver', e.driverName),
-      ('Port', e.portName),
-      ('Place', e.location),
-      ('Comment', e.comment),
-      ('Default printer', _yesNo(e.isDefault)),
-      ('Shared', _yesNo(e.isShared)),
-      ('On the network', _yesNo(e.isNetwork)),
+InventoryFacts printerFacts(
+  PulseLocalizations texts,
+  InventoryPrinterEntry e,
+) => _known([
+      (texts.factDriver, e.driverName),
+      (texts.factPort, e.portName),
+      (texts.factPlace, e.location),
+      (texts.factComment, e.comment),
+      (texts.factDefaultPrinter, _yesNo(texts, e.isDefault)),
+      (texts.factShared, _yesNo(texts, e.isShared)),
+      (texts.factOnNetwork, _yesNo(texts, e.isNetwork)),
     ]);
 
-InventoryFacts batteryFacts(InventoryBatteryEntry e) => _known([
-      ('Made by', e.manufacturer),
-      ('Chemistry', e.chemistry),
-      if (e.hasCapacityPercent) ('Charge', '${e.capacityPercent}%'),
-      ('Power', batteryPower(e.powerState)),
+InventoryFacts batteryFacts(
+  PulseLocalizations texts,
+  InventoryBatteryEntry e,
+) => _known([
+      (texts.factMadeBy, e.manufacturer),
+      (texts.factChemistry, e.chemistry),
+      if (e.hasCapacityPercent)
+        (texts.factCharge, texts.asPercent(e.capacityPercent)),
+      (texts.factPower, batteryPower(texts, e.powerState)),
       if (e.hasFullChargedCapacity)
-        ('Holds when full', _milliwattHours(e.fullChargedCapacityMwh)),
+        (
+          texts.factHoldsWhenFull,
+          _milliwattHours(texts, e.fullChargedCapacityMwh),
+        ),
       if (e.hasDesignCapacity)
-        ('Held when new', _milliwattHours(e.designCapacityMwh)),
-      if (e.hasCycleCount) ('Charge cycles', '${e.cycleCount}'),
-      ('Name in Windows', e.id),
+        (texts.factHeldWhenNew, _milliwattHours(texts, e.designCapacityMwh)),
+      if (e.hasCycleCount) (texts.factChargeCycles, '${e.cycleCount}'),
+      (texts.factNameInWindows, e.id),
     ]);
 
-InventoryFacts motherboardFacts(InventoryMotherboardEntry e) => _known([
-      ('Made by', e.manufacturer),
-      ('Model', e.product),
-      ('Version', e.version),
-      ('Kind', e.boardType),
-      ('Serial number', e.serialNumber),
-      ('Asset tag', e.assetTag),
-      ('Place', e.locationInChassis),
+InventoryFacts motherboardFacts(
+  PulseLocalizations texts,
+  InventoryMotherboardEntry e,
+) => _known([
+      (texts.factMadeBy, e.manufacturer),
+      (texts.factModel, e.product),
+      (texts.factVersion, e.version),
+      (texts.factKind, texts.hardwareWord(e.boardType)),
+      (texts.factSerialNumber, e.serialNumber),
+      (texts.factAssetTag, e.assetTag),
+      (texts.factPlace, e.locationInChassis),
     ]);
 
-InventoryFacts biosFacts(InventoryBiosEntry e) => _known([
-      ('Made by', e.vendor),
-      ('Version', e.version),
-      ('Released', biosDateText(e.releaseDate)),
+InventoryFacts biosFacts(
+  PulseLocalizations texts,
+  InventoryBiosEntry e,
+) => _known([
+      (texts.factMadeBy, e.vendor),
+      (texts.factVersion, e.version),
+      (texts.factReleased, biosDateText(texts, e.releaseDate)),
       if (e.hasMajorRelease && e.hasMinorRelease)
-        ('Release number', '${e.majorRelease}.${e.minorRelease}'),
+        (texts.factReleaseNumber, '${e.majorRelease}.${e.minorRelease}'),
       if (e.hasRomSizeBytes)
-        ('Memory chip', formatBytesBinary(e.romSizeBytes, fractionDigits: 0)),
-      if (e.hasUefiCapable) ('UEFI', _yesNo(e.uefiCapable)),
+        (
+          texts.factMemoryChip,
+          formatBytesBinary(texts, e.romSizeBytes, fractionDigits: 0),
+        ),
+      if (e.hasUefiCapable) ('UEFI', _yesNo(texts, e.uefiCapable)),
     ]);
 
-InventoryFacts cpuFacts(InventoryCpuEntry e) => _known([
-      ('Name', e.name),
-      ('Made by', processorMaker(e.manufacturer)),
-      if (e.hasPhysicalCores) ('Cores', '${e.physicalCores}'),
-      if (e.hasLogicalProcessors) ('Threads', '${e.logicalProcessors}'),
-      if (e.hasBaseClockMhz) ('Base speed', gigahertz(e.baseClockMhz)),
-      if (e.hasSockets) ('Sockets', '${e.sockets}'),
-      if (e.hasNumaNodes) ('NUMA nodes', '${e.numaNodes}'),
+InventoryFacts cpuFacts(
+  PulseLocalizations texts,
+  InventoryCpuEntry e,
+) => _known([
+      (texts.factName, e.name),
+      (texts.factMadeBy, processorMaker(e.manufacturer)),
+      if (e.hasPhysicalCores) (texts.factCores, '${e.physicalCores}'),
+      if (e.hasLogicalProcessors) (texts.factThreads, '${e.logicalProcessors}'),
+      if (e.hasBaseClockMhz)
+        (texts.factBaseSpeed, gigahertz(texts, e.baseClockMhz)),
+      if (e.hasSockets) (texts.factSockets, '${e.sockets}'),
+      if (e.hasNumaNodes) (texts.factNumaNodes, '${e.numaNodes}'),
       if (e.hasL1CacheBytes)
-        ('L1 cache', formatBytesBinary(e.l1CacheBytes, fractionDigits: 0)),
+        (
+          texts.factCache('L1'),
+          formatBytesBinary(texts, e.l1CacheBytes, fractionDigits: 0),
+        ),
       if (e.hasL2CacheBytes)
-        ('L2 cache', formatBytesBinary(e.l2CacheBytes, fractionDigits: 0)),
+        (
+          texts.factCache('L2'),
+          formatBytesBinary(texts, e.l2CacheBytes, fractionDigits: 0),
+        ),
       if (e.hasL3CacheBytes)
-        ('L3 cache', formatBytesBinary(e.l3CacheBytes, fractionDigits: 0)),
-      ('Architecture', e.architecture),
-      ('Instruction sets', e.instructionSet),
+        (
+          texts.factCache('L3'),
+          formatBytesBinary(texts, e.l3CacheBytes, fractionDigits: 0),
+        ),
+      (texts.factArchitecture, e.architecture),
+      (texts.factInstructionSets, e.instructionSet),
       if (e.hasSmtEnabled)
-        ('Two threads per core', _yesNo(e.smtEnabled)),
-      ('Virtualization', e.virtualizationVendor),
+        (texts.factTwoThreads, _yesNo(texts, e.smtEnabled)),
+      (texts.factVirtualization, texts.hardwareWord(e.virtualizationVendor)),
     ]);
 
-InventoryFacts memoryModuleFacts(InventoryMemoryModuleEntry e) => _known([
-      ('In use', _yesNo(e.populated)),
-      if (e.hasSizeBytes) ('Size', memorySize(e.sizeBytes)),
-      ('Kind', e.memoryType),
-      ('Form', e.formFactor),
-      ('Made by', e.manufacturer),
-      ('Part number', e.partNumber),
-      ('Serial number', e.serialNumber),
-      if (e.hasSpeedMts) ('Rated speed', '${e.speedMts} MT/s'),
+InventoryFacts memoryModuleFacts(
+  PulseLocalizations texts,
+  InventoryMemoryModuleEntry e,
+) => _known([
+      (texts.factInUse, _yesNo(texts, e.populated)),
+      if (e.hasSizeBytes) (texts.factSize, memorySize(texts, e.sizeBytes)),
+      (texts.factKind, texts.hardwareWord(e.memoryType)),
+      (texts.factForm, texts.hardwareWord(e.formFactor)),
+      (texts.factMadeBy, e.manufacturer),
+      (texts.factPartNumber, e.partNumber),
+      (texts.factSerialNumber, e.serialNumber),
+      if (e.hasSpeedMts) (texts.factRatedSpeed, megatransfers(e.speedMts)),
       if (e.hasConfiguredSpeedMts)
-        ('Speed in use', '${e.configuredSpeedMts} MT/s'),
+        (texts.factSpeedInUse, megatransfers(e.configuredSpeedMts)),
       if (e.hasConfiguredVoltageMv)
         (
-          'Voltage',
-          '${(e.configuredVoltageMv / 1000).toStringAsFixed(2)} V',
+          texts.factVoltage,
+          '${texts.decimal(e.configuredVoltageMv / 1000, 2)} V',
         ),
-      if (e.hasIsEcc) ('Error correction', _yesNo(e.isEcc)),
-      if (e.hasTotalWidthBits) ('Total width', '${e.totalWidthBits} bits'),
-      if (e.hasDataWidthBits) ('Data width', '${e.dataWidthBits} bits'),
+      if (e.hasIsEcc) (texts.factErrorCorrection, _yesNo(texts, e.isEcc)),
+      if (e.hasTotalWidthBits)
+        (texts.factTotalWidth, texts.factBits(e.totalWidthBits)),
+      if (e.hasDataWidthBits)
+        (texts.factDataWidth, texts.factBits(e.dataWidthBits)),
     ]);
 
-InventoryFacts storageFacts(InventoryStorageEntry e) => _known([
-      ('Model', e.model),
-      ('Made by', e.vendor.isNotEmpty ? e.vendor : e.manufacturer),
-      ('Kind', driveKind(e)),
+InventoryFacts storageFacts(
+  PulseLocalizations texts,
+  InventoryStorageEntry e,
+) => _known([
+      (texts.factModel, e.model),
+      (texts.factMadeBy, e.vendor.isNotEmpty ? e.vendor : e.manufacturer),
+      (texts.factKind, driveKind(texts, e)),
       if (e.hasSizeBytes)
         // The size on the box, and the one Windows shows.
-        ('Size', '${driveSize(e.sizeBytes)}, ${formatBytesBinary(e.sizeBytes)}'),
-      ('Connected by', e.busType),
-      ('Partition table', e.partitionStyle),
-      if (e.hasSectorSizeBytes) ('Sector size', '${e.sectorSizeBytes} B'),
-      ('Firmware', e.firmwareRevision),
-      if (e.hasIsRemovable) ('Removable', _yesNo(e.isRemovable)),
-      if (e.hasTrimSupported) ('TRIM', _yesNo(e.trimSupported)),
-      ('Serial number', e.serialNumber),
+        (
+          texts.factSize,
+          '${driveSize(texts, e.sizeBytes)}, '
+              '${formatBytesBinary(texts, e.sizeBytes)}',
+        ),
+      (texts.factConnectedBy, texts.hardwareWord(e.busType)),
+      (texts.factPartitionTable, texts.hardwareWord(e.partitionStyle)),
+      if (e.hasSectorSizeBytes)
+        (texts.factSectorSize, '${e.sectorSizeBytes} B'),
+      (texts.factFirmware, e.firmwareRevision),
+      if (e.hasIsRemovable) (texts.factRemovable, _yesNo(texts, e.isRemovable)),
+      if (e.hasTrimSupported) ('TRIM', _yesNo(texts, e.trimSupported)),
+      (texts.factSerialNumber, e.serialNumber),
       if (e.hasPhysicalDriveNumber)
-        ('Drive number', '${e.physicalDriveNumber}'),
-      ('Name in Windows', e.id),
+        (texts.factDriveNumber, '${e.physicalDriveNumber}'),
+      (texts.factNameInWindows, e.id),
     ]);
 
-InventoryFacts networkAdapterFacts(InventoryNetworkAdapterEntry e) => _known([
-      ('Adapter', e.description),
-      ('Connected by', e.connectionType),
-      ('State', adapterState(e)),
+InventoryFacts networkAdapterFacts(
+  PulseLocalizations texts,
+  InventoryNetworkAdapterEntry e,
+) => _known([
+      (texts.factAdapter, e.description),
+      (texts.factConnectedBy, texts.hardwareWord(e.connectionType)),
+      (texts.factState, adapterState(texts, e)),
       if (e.hasLinkSpeedBps && e.linkSpeedBps > 0)
-        ('Speed', linkSpeed(e.linkSpeedBps)),
-      ('IPv4 address', e.ipv4Addresses.join('\n')),
-      ('IPv6 address', e.ipv6Addresses.join('\n')),
-      ('Router', e.gatewayAddresses.join('\n')),
-      ('DNS servers', e.dnsAddresses.join('\n')),
-      if (e.hasDhcpEnabled) ('Address from DHCP', _yesNo(e.dhcpEnabled)),
-      ('MAC address', e.macAddress),
+        (texts.factSpeed, linkSpeed(texts, e.linkSpeedBps)),
+      (texts.factAddress('IPv4'), e.ipv4Addresses.join('\n')),
+      (texts.factAddress('IPv6'), e.ipv6Addresses.join('\n')),
+      (texts.factRouter, e.gatewayAddresses.join('\n')),
+      (texts.factDnsServers, e.dnsAddresses.join('\n')),
+      if (e.hasDhcpEnabled) (texts.factDhcp, _yesNo(texts, e.dhcpEnabled)),
+      (texts.factAddress('MAC'), e.macAddress),
       if (e.hasMtu) ('MTU', '${e.mtu}'),
-      ('Driver by', e.driverProvider),
-      ('Driver version', e.driverVersion),
-      ('Driver date', e.driverDate),
-      if (e.hasIfIndex) ('Interface number', '${e.ifIndex}'),
+      (texts.factDriverBy, e.driverProvider),
+      (texts.factDriverVersion, e.driverVersion),
+      (texts.factDriverDate, e.driverDate),
+      if (e.hasIfIndex) (texts.factInterfaceNumber, '${e.ifIndex}'),
     ]);
 
 InventoryFacts _known(InventoryFacts facts) => [
@@ -222,6 +296,8 @@ InventoryFacts _known(InventoryFacts facts) => [
         if (value.trim().isNotEmpty) (name, value.trim()),
     ];
 
-String _yesNo(bool value) => value ? 'Yes' : 'No';
+String _yesNo(PulseLocalizations texts, bool value) =>
+    value ? texts.valueYes : texts.valueNo;
 
-String _milliwattHours(int mwh) => '${(mwh / 1000).toStringAsFixed(1)} Wh';
+String _milliwattHours(PulseLocalizations texts, int mwh) =>
+    '${texts.decimal(mwh / 1000, 1)} Wh'; // Not translated: a unit

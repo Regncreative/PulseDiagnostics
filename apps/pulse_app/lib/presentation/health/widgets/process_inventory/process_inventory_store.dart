@@ -218,7 +218,7 @@ class ProcessInventoryStore extends ChangeNotifier {
       'svchost.exe',
       'dwm.exe',
       'fontdrvhost.exe',
-      'memory compression',
+      'memory compression', // Not translated: as Windows calls it
       'registry',
       'conhost.exe',
       'taskhostw.exe',

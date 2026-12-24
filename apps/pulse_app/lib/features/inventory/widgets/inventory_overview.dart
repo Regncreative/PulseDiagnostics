@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../../app/theme/pulse_theme.dart';
+import '../../../l10n/l10n.dart';
 import '../inventory_items.dart';
 import '../inventory_summary.dart';
 
@@ -30,6 +31,7 @@ class InventoryOverview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final sideWidth = MediaQuery.sizeOf(context).width >= _wideWindow
         ? _sideWidth
         : _sideWidthNarrow;
@@ -60,10 +62,13 @@ class InventoryOverview extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const _Title('Built in', left: PulseTokens.pagePadX),
+                        _Title(
+                          texts.inventoryBuiltIn,
+                          left: PulseTokens.pagePadX,
+                        ),
                         for (final domain in InventorySummary.builtIn)
                           _BuiltInRow(
-                            label: domain.label,
+                            label: domain.labelIn(texts),
                             line: summary.line(domain),
                             height: builtIn,
                             onPressed: () => onOpen(domain),
@@ -81,22 +86,25 @@ class InventoryOverview extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const _Title('Connected', left: _CountRow.padLeft),
+                        _Title(
+                          texts.inventoryAttached,
+                          left: _CountRow.padLeft,
+                        ),
                         for (final domain in InventorySummary.connected)
                           _CountRow(
-                            label: domain.label,
+                            label: domain.labelIn(texts),
                             line: summary.line(domain),
                             height: count,
                             onPressed: () => onOpen(domain),
                           ),
-                        const _Title(
-                          'Installed',
+                        _Title(
+                          texts.inventoryInstalled,
                           left: _CountRow.padLeft,
                           top: 20,
                         ),
                         for (final domain in InventorySummary.installed)
                           _CountRow(
-                            label: domain.label,
+                            label: domain.labelIn(texts),
                             line: summary.line(domain),
                             height: count,
                             onPressed: () => onOpen(domain),
@@ -302,7 +310,7 @@ class _CountRow extends StatelessWidget {
     final detail = line?.detail ?? '';
     final isProblem = line?.isProblem ?? false;
     return _LineButton(
-      semanticsLabel: '$count $label. $detail',
+      semanticsLabel: '$label: $count. $detail',
       height: height,
       padding: const EdgeInsets.only(
         left: padLeft,

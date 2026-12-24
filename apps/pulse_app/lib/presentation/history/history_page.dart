@@ -57,7 +57,7 @@ class HistoryPage extends StatelessWidget {
       instead = PulseEmptyState(
         useBrandIllustration: true,
         title: texts.historyLoadFailed,
-        message: error,
+        message: error(texts),
         actionLabel: texts.actionRetry,
         onAction: controller.load,
       );

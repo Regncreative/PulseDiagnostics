@@ -8,27 +8,6 @@ import '../ipc/pulse_ipc_client.dart';
 import 'assistant_tools.dart';
 import 'diagnostic_tool_allowlist.dart';
 
-/// Human-readable activity line while a diagnostic tool runs.
-String assistantToolActivityLabel(String toolName) {
-  final n = AssistantToolAllowlist.normalize(toolName);
-  return switch (n) {
-    'system_health' => 'Reading how busy this PC is…',
-    'system_cpu' => 'Reading the processor…',
-    'system_memory' => 'Reading the memory…',
-    'system_gpu' => 'Reading the graphics card…',
-    'system_storage' => 'Reading the drives…',
-    'system_network' => 'Reading the network…',
-    'process_list' ||
-    'process_search' ||
-    'process_details' =>
-      'Reading the running apps…',
-    'timeline_list' || 'timeline_search' => 'Reading the Timeline…',
-    'crash_history' => 'Reading the crash history…',
-    'windows_services' => 'Reading the Windows services…',
-    _ => 'Reading how Pulse is doing…',
-  };
-}
-
 /// Read-only diagnostic tools for Pulse Assistant via PulseService IPC.
 ///
 /// Calls PulseService over IPC. This layer does not mutate Windows or Pulse
@@ -390,6 +369,7 @@ class IpcAssistantToolLayer implements AssistantToolLayer {
     final snap = await _ipc.getTimelineSnapshot(limit: limit);
     return AssistantToolResult(
       ok: true,
+      events: snap.events.take(limit).toList(),
       data: {
         'count': snap.events.length,
         'events': snap.events.take(limit).map(_eventBrief).toList(),
@@ -465,6 +445,7 @@ class IpcAssistantToolLayer implements AssistantToolLayer {
     }).take(limit).toList();
     return AssistantToolResult(
       ok: true,
+      events: matches,
       data: {
         'query': query,
         'count': matches.length,

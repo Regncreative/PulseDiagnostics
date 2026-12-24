@@ -3,6 +3,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:pulse_protocol/pulse_constants.dart';
 
+import '../../l10n/l10n.dart';
 import 'report_document.dart';
 
 /// The fonts a PDF carries along: with those built into PDF readers, names
@@ -36,8 +37,9 @@ const int _maxPages = 100000;
 Future<({Uint8List bytes, int pageCount})> reportPdf(
   ReportDocument document,
   ReportFonts fonts,
+  PulseLocalizations texts,
 ) async {
-  final writer = _PdfWriter(fonts);
+  final writer = _PdfWriter(fonts, texts);
   final file = pw.Document(title: document.title, creator: kProductName);
   file.addPage(
     pw.MultiPage(
@@ -62,11 +64,12 @@ Future<({Uint8List bytes, int pageCount})> reportPdf(
 }
 
 class _PdfWriter {
-  _PdfWriter(ReportFonts fonts)
+  _PdfWriter(ReportFonts fonts, this.texts)
       : _regular = pw.Font.ttf(fonts.regular),
         _medium = pw.Font.ttf(fonts.medium),
         _semiBold = pw.Font.ttf(fonts.semiBold);
 
+  final PulseLocalizations texts;
   final pw.Font _regular;
   final pw.Font _medium;
   final pw.Font _semiBold;
@@ -108,7 +111,7 @@ class _PdfWriter {
         children: [
           pw.Text(document.title, style: isFirst ? _title : _soft),
           pw.Text(
-            'Page ${page.pageNumber} of ${page.pagesCount}',
+            texts.reportPage(page.pageNumber, page.pagesCount),
             style: _soft,
           ),
         ],

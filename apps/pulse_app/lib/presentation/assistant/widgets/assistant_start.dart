@@ -3,7 +3,8 @@ import 'package:provider/provider.dart';
 
 import '../../../app/theme/pulse_theme.dart';
 import '../../../application/assistant_controller.dart';
-import '../../../assistant/assistant_models.dart';
+import '../../../features/assistant/follow_up_questions.dart';
+import '../../../l10n/l10n.dart';
 import '../../components/pulse_two_columns.dart';
 import 'assistant_question_row.dart';
 
@@ -13,14 +14,15 @@ class AssistantStart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final assistant = context.watch<AssistantController>();
     return PulseTwoColumns(
       main: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const PulseHeading('Start with one of these'),
+          PulseHeading(texts.assistantStartWith),
           const SizedBox(height: 14),
-          for (final question in AssistantSuggestedPrompts.values)
+          for (final question in suggestedQuestions(texts))
             AssistantQuestionRow(
               question: question,
               onPressed:
@@ -36,17 +38,18 @@ class AssistantStart extends StatelessWidget {
 
 /// What the Assistant can and cannot do, in its side column.
 List<Widget> assistantReach(BuildContext context) {
+  final texts = context.l10n;
   final textTheme = Theme.of(context).textTheme;
   return [
-    const PulseHeading('What it can read'),
+    PulseHeading(texts.assistantCanRead),
     const SizedBox(height: 14),
-    for (final (name, detail) in const [
-      ('System Health', 'How busy the parts of this PC are right now'),
-      ('Running apps', 'What they use, who made them, what started them'),
-      ('Timeline', 'The newest events of Windows'),
-      ('Crashes', 'What crashed in up to 90 days, and why'),
-      ('Windows services', 'Which of them are running'),
-      ('Pulse itself', 'Whether its service works'),
+    for (final (name, detail) in [
+      (texts.pageHealth, texts.assistantReadHealthNote),
+      (texts.assistantReadApps, texts.assistantReadAppsNote),
+      (texts.pageTimeline, texts.assistantReadTimelineNote),
+      (texts.pageCrashes, texts.assistantReadCrashesNote),
+      (texts.assistantReadServices, texts.assistantReadServicesNote),
+      (texts.reportPulse, texts.assistantReadPulseNote),
     ])
       MergeSemantics(
         child: Container(
@@ -79,7 +82,7 @@ List<Widget> assistantReach(BuildContext context) {
     Divider(height: 1, color: PulseTokens.stroke),
     const SizedBox(height: 16),
     Text(
-      'It can only read. It cannot end apps, start programs or change settings.',
+      texts.assistantOnlyReads,
       style: textTheme.bodySmall?.copyWith(
         color: PulseTokens.textTertiary,
         height: 1.5,

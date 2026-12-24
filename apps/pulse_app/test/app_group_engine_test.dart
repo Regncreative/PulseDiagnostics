@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/presentation/health/widgets/process_inventory/app_group_engine.dart';
 import 'package:pulse/presentation/health/widgets/process_inventory/process_inventory_store.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
@@ -40,7 +41,7 @@ void main() {
       ),
     );
 
-    final groups = AppGroupEngine.build(store);
+    final groups = AppGroupEngine.build(englishTexts, store);
     final chrome = groups.firstWhere((g) => g.id == 'chrome.exe');
     expect(chrome.memberCount, 3);
     expect(chrome.displayName, 'Google Chrome');
@@ -68,7 +69,7 @@ void main() {
       ),
     );
 
-    final groups = AppGroupEngine.build(store);
+    final groups = AppGroupEngine.build(englishTexts, store);
     final sorted = AppGroupEngine.sortGroups(
       groups,
       sort: ProcessGroupSort.memoryDescending,
@@ -96,7 +97,7 @@ void main() {
     );
     store.debugSetApplicationPids({10});
 
-    final groups = AppGroupEngine.build(store);
+    final groups = AppGroupEngine.build(englishTexts, store);
     final cursor = groups.firstWhere((g) => g.id == 'cursor.exe');
     expect(cursor.category, ProcessCategory.application);
     expect(cursor.memberCount, 2);

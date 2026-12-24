@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../ipc/pulse_ipc_client.dart';
+import '../l10n/l10n.dart';
 import '../logging/app_logger.dart';
 import '../presentation/utils/pulse_user_errors.dart';
 
@@ -25,7 +26,7 @@ class CrashHistoryController extends ChangeNotifier {
 
   CrashHistory? _history;
   bool _loading = false;
-  String? _error;
+  LocalText? _error;
   int _days = defaultDays;
   DateTime? _loadedAt;
   bool _pageVisible = false;
@@ -34,7 +35,7 @@ class CrashHistoryController extends ChangeNotifier {
 
   CrashHistory? get history => _history;
   bool get loading => _loading;
-  String? get error => _error;
+  LocalText? get error => _error;
   int get days => _days;
   DateTime? get loadedAt => _loadedAt;
 
@@ -82,9 +83,7 @@ class CrashHistoryController extends ChangeNotifier {
     } on CrashHistoryUnavailable catch (e) {
       if (serial != _requestSerial) return;
       _error = e.serviceTooOld
-          ? 'PulseService is older than this version of Pulse and cannot '
-              'read crash history yet. Update or reinstall Pulse so both '
-              'match.'
+          ? (texts) => texts.keptServiceTooOld
           : PulseUserErrors.fromMessage(e.toString());
       logger.warn('CrashHistory', 'Load failed: $e');
     } catch (e) {

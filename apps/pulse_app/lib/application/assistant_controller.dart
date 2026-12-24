@@ -10,6 +10,7 @@ import '../assistant/local_ai_types.dart';
 import '../assistant/providers/lm_studio_provider.dart';
 import '../assistant/providers/ollama_provider.dart';
 import '../ipc/pulse_ipc_client.dart';
+import '../l10n/l10n.dart';
 import '../platform/local_ai_token_store.dart';
 import 'process_details_loader.dart';
 import 'settings_controller.dart';
@@ -160,7 +161,7 @@ class AssistantController extends ChangeNotifier {
 
   /// What each runtime reported, e.g. "Ollama is not running on
   /// 127.0.0.1:11434", so the user sees where Pulse looked.
-  List<String> get providerStatusLines => [
+  List<String> providerStatusLines(PulseLocalizations texts) => [
         for (final p in _registry.providers)
           if (_snapshot.statusFor(p.id) case final status?)
             ?switch (status) {
@@ -168,9 +169,8 @@ class AssistantController extends ChangeNotifier {
                 state: LocalAiConnectionState.ready,
                 :final models,
               ) =>
-                '${p.displayName} answers and has ${models.length} '
-                    '${models.length == 1 ? 'model' : 'models'}.',
-              _ => status.detail,
+                texts.assistantRuns(p.displayName, models.length),
+              _ => status.detail?.call(texts),
             },
       ];
 
@@ -209,8 +209,7 @@ class AssistantController extends ChangeNotifier {
           statuses[p.id] = await p.probe();
         } catch (e) {
           statuses[p.id] = LocalAiProviderStatus.error(
-            message: e.toString(),
-            detail: '${p.displayName} probe failed',
+            detail: (texts) => texts.assistantAskFailed(p.displayName),
           );
         }
       }
@@ -245,7 +244,6 @@ class AssistantController extends ChangeNotifier {
       providerStatuses: _snapshot.providerStatuses,
       selectedProviderId: providerId,
       selectedModelId: modelId,
-      detail: 'Local AI ready',
     );
     await _settings?.setAssistantLocalAiSelection(
       providerId: providerId,
@@ -359,8 +357,8 @@ class AssistantController extends ChangeNotifier {
             ),
           );
         },
-        onToolActivity: (label) {
-          patchAssistant((m) => m.copyWith(toolActivity: label));
+        onToolActivity: (toolName) {
+          patchAssistant((m) => m.copyWith(toolActivity: toolName));
         },
         onEvidence: (evidence) => patchAssistant(
           (m) => m.copyWith(evidence: [...m.evidence, evidence]),
@@ -370,7 +368,9 @@ class AssistantController extends ChangeNotifier {
       if (result.cancelled) {
         patchAssistant(
           (m) => m.copyWith(
-            text: m.text.trim().isEmpty ? 'You stopped this answer.' : m.text,
+            notice: m.text.trim().isEmpty
+                ? (texts) => texts.assistantStopped
+                : null,
             isStreaming: false,
             clearToolActivity: true,
             evidence: result.evidence,
@@ -383,7 +383,8 @@ class AssistantController extends ChangeNotifier {
       if (!result.ok) {
         patchAssistant(
           (m) => m.copyWith(
-            text: result.errorMessage ?? 'Something went wrong.',
+            notice:
+                result.errorMessage ?? (texts) => texts.assistantFailed,
             isStreaming: false,
             isError: true,
             canRetry: true,
@@ -429,9 +430,11 @@ class AssistantController extends ChangeNotifier {
       if (m.isError) continue;
       if (m.role == AssistantMessageRole.user) {
         out.add(LocalAiChatMessage.user(m.text));
-      } else if (m.role == AssistantMessageRole.assistant &&
-          m.text.trim().isNotEmpty) {
-        out.add(LocalAiChatMessage.assistant(m.text));
+      } else if (m.role == AssistantMessageRole.assistant) {
+        final answer = m.textIn(englishTexts);
+        if (answer.trim().isNotEmpty) {
+          out.add(LocalAiChatMessage.assistant(answer));
+        }
       }
     }
     // Drop the user message we just appended — orchestrator adds it.
@@ -496,6 +499,7 @@ class _RejectingToolLayer implements AssistantToolLayer {
     return const AssistantToolResult(
       ok: false,
       errorCode: 'PULSE_SERVICE_UNAVAILABLE',
+      // Not translated: for the AI model
       errorMessage: 'PulseService is unavailable.',
     );
   }

@@ -14,6 +14,7 @@ import 'package:pulse/application/shell_navigation.dart';
 import 'package:pulse/application/timeline_session_controller.dart';
 import 'package:pulse/features/reports/report_models.dart';
 import 'package:pulse/ipc/pulse_ipc_client.dart';
+import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/logging/app_logger.dart';
 import 'package:pulse/platform/export_writer.dart';
 import 'package:pulse/presentation/components/pulse_switch.dart';
@@ -72,7 +73,9 @@ class _MemoryWriter extends ExportWriter {
     required List<String> defaultSubfolder,
     required String customDirectory,
   }) async {
-    if (refuses case final reason?) throw ExportWriteException(reason);
+    if (refuses case final reason?) {
+      throw ExportWriteException((_) => reason);
+    }
     files.add((
       name: fileName,
       text: utf8.decode(bytes, allowMalformed: true),
@@ -117,7 +120,7 @@ void main() {
     final inventory = InventoryController(
       ipc: ipc,
       logger: logger,
-      windowsName: 'Windows 11 Pro, build 26100',
+      windowsVersion: '"Windows 11 Pro" 10.0 (Build 26100)',
     );
     final diagnostics = DiagnosticsController(
       ipc: ipc,
@@ -150,7 +153,11 @@ void main() {
           ChangeNotifierProvider.value(value: inventory),
           ChangeNotifierProvider.value(value: reports),
         ],
-        child: MaterialApp(
+        child: Consumer<SettingsController>(
+          builder: (context, settings, child) => MaterialApp(
+          locale: settings.locale,
+          localizationsDelegates: PulseLocalizations.localizationsDelegates,
+          supportedLocales: PulseLocalizations.supportedLocales,
           theme: PulseTheme.dark(),
           builder: (context, child) => MediaQuery.withClampedTextScaling(
             minScaleFactor: textScale,
@@ -158,6 +165,7 @@ void main() {
             child: child!,
           ),
           home: const Scaffold(body: ReportsPage(title: 'Reports')),
+          ),
         ),
       ),
     );
@@ -183,6 +191,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('id,display_name'), findsOneWidget);
     expect(find.text('pulse-services.csv'), findsOneWidget);
+  });
+
+  testWidgets('the file follows the language of the app', (tester) async {
+    final reports = await open(tester);
+    expect(reports.draft!.document!.title, 'Crash history');
+    await settings.setLanguage('tr');
+    await tester.pumpAndSettle();
+    expect(find.text('Çökme geçmişinizi PDF olarak kaydedin.'), findsOneWidget);
+    expect(find.text('30 gün, 12 çökme'), findsOneWidget);
+    expect(find.text('Sayfa 1 / 3'), findsOneWidget);
+    expect(reports.draft!.document!.title, 'Çökme geçmişi');
+
+    ipc.healthFails = true;
+    await tester.tap(find.text('Sistem sağlığı'));
+    await tester.pumpAndSettle();
+    expect(find.text('Rapor yok'), findsOneWidget);
   });
 
   testWidgets('every report can be shown in every format', (tester) async {

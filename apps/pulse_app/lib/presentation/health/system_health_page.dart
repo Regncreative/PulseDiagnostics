@@ -60,7 +60,7 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
   final _processInventory = ProcessInventoryStore();
   Timer? _appWindowTimer;
   bool _loading = false;
-  String? _error;
+  LocalText? _error;
   bool _monitoring = false;
   HealthPanelKind? _selectedPanel;
   _HealthList _list = _HealthList.whoUsesWhat;
@@ -160,7 +160,7 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
   void _refreshApps() {
     if (_processInventory.totalCount == 0) return;
     _apps = _usage.usageOf(
-      AppGroupEngine.build(_processInventory),
+      AppGroupEngine.build(context.l10n, _processInventory),
       _processInventory.entry,
     );
   }
@@ -266,6 +266,7 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     Theme.of(context);
     final state = context.select<PulseIpcClient, IpcConnectionState>(
       (c) => c.status.state,
@@ -289,16 +290,16 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
         PulseAppBar(title: widget.title),
         Expanded(
           child: offline
-              ? const ServiceOfflineRecovery(
-                  titleFallback: 'Ready when Windows is',
+              ? ServiceOfflineRecovery(
+                  titleFallback: texts.healthOffline,
                 )
               : waiting
                   ? const _HealthConnectingState()
                   : PulseEmptyState(
                       useBrandIllustration: true,
-                      title: 'Could not load system health',
-                      message: _error!,
-                      actionLabel: 'Retry',
+                      title: texts.healthLoadFailed,
+                      message: _error!(texts),
+                      actionLabel: texts.actionRetry,
                       onAction: _loadHealth,
                     ),
         ),
@@ -348,6 +349,7 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
   /// A recorded minute. PulseService keeps the five totals and the apps that
   /// used the most, so there are no details, processes or temperatures.
   Widget _buildMoment(BuildContext context, MomentController moment) {
+    final texts = context.l10n;
     final history = moment.history;
     final sentence = moment.sentence(context.l10n, context.explanations);
     if (history == null || sentence == null) {
@@ -356,9 +358,9 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
         children: [
           PulsePageHeadline(
             title: moment.error == null
-                ? 'Loading that moment…'
-                : 'Could not load that moment.',
-            detail: moment.error ?? '',
+                ? texts.healthMomentLoading
+                : texts.healthMomentFailed,
+            detail: moment.error?.call(context.l10n) ?? '',
           ),
         ],
       );
@@ -373,7 +375,7 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
             Padding(
               padding: const EdgeInsets.only(top: 12),
               child: Text(
-                '${MomentRows.sideMinutes} minutes before and after',
+                texts.healthMomentSides(MomentRows.sideMinutes),
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
             ),
@@ -385,8 +387,8 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
             pickedUnixMs: moment.pickedUnixMs!,
             apps: moment.apps,
             waitingNote: moment.point == null
-                ? 'Nothing was recorded at this moment.'
-                : 'Loading the apps of that minute…',
+                ? texts.healthMomentNothing
+                : texts.healthMomentApps,
             open: _rowToOpen(moment),
             onOpen: _chooseRow,
           ),
@@ -396,12 +398,14 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
   }
 
   Widget _buildLive(BuildContext context, MomentController moment) {
+    final texts = context.l10n;
     final readings = ResourceReading.all(
+      texts,
       _view,
       highestDisk: (moment.history?.highestDisk ?? 0).toDouble(),
       highestNetwork: (moment.history?.highestNetwork ?? 0).toDouble(),
     );
-    final sentence = HealthSentence.of(_view, _apps ?? const []);
+    final sentence = HealthSentence.of(texts, _view, _apps ?? const []);
     final hasSettled = _view.cpuHistory.length >= _settlingSamples;
     if (_visible && !_choseLiveRow && (_liveRow == null || !hasSettled)) {
       _liveRow = sentence.resource ?? kChartedResources.first;
@@ -420,24 +424,24 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
               : PulseTokens.warning,
           actions: [
             PulseSegmentedControl<_HealthList>(
-              segments: const [
+              segments: [
                 PulseSegment(
                   value: _HealthList.whoUsesWhat,
-                  label: 'Who uses what',
+                  label: texts.healthWhoUsesWhat,
                 ),
                 PulseSegment(
                   value: _HealthList.allApps,
-                  label: 'All apps and services',
+                  label: texts.healthAllApps,
                 ),
               ],
               selected: _list,
               onChanged: _showList,
             ),
             PulseButton(
-              label: 'Hardware',
+              label: texts.panelHardware,
               icon: LucideIcons.thermometer,
               variant: PulseButtonVariant.secondary,
-              tooltip: 'Temperatures, fans and drive health',
+              tooltip: texts.healthHardwareHint,
               onPressed: () => _toggleDetails(HealthPanelKind.hardware),
             ),
           ],
@@ -495,6 +499,7 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
   /// The details stand beside [content] when that keeps [_contentMinWidth],
   /// and above it in a smaller window.
   Widget _buildWithSidePanel(Widget content) {
+    final texts = context.l10n;
     final panel = _buildSidePanel();
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -513,7 +518,7 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
               Positioned.fill(
                 child: Semantics(
                   button: true,
-                  label: 'Close details',
+                  label: texts.healthCloseDetails,
                   child: GestureDetector(
                     onTap: () => setState(_closeSidePanel),
                     child: ColoredBox(
@@ -545,6 +550,7 @@ class _HealthConnectingState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
@@ -559,7 +565,7 @@ class _HealthConnectingState extends StatelessWidget {
               const PulseInlineSpinner(size: 28),
               const SizedBox(height: PulseTokens.spaceLg),
               Text(
-                'Connecting…',
+                texts.healthConnecting,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                       fontSize: 22,
@@ -568,7 +574,7 @@ class _HealthConnectingState extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                'Waiting for PulseService before live metrics appear.',
+                texts.healthConnectingNote,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: PulseTokens.textSecondary,

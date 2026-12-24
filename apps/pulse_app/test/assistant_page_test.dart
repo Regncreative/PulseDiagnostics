@@ -15,6 +15,7 @@ import 'package:pulse/assistant/local_ai_chat.dart';
 import 'package:pulse/assistant/local_ai_provider.dart';
 import 'package:pulse/assistant/local_ai_types.dart';
 import 'package:pulse/ipc/pulse_ipc_client.dart';
+import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/logging/app_logger.dart';
 import 'package:pulse/presentation/assistant/assistant_host.dart';
 import 'package:pulse/presentation/assistant/assistant_page.dart';
@@ -173,6 +174,7 @@ Widget _wrapAssistantPage({
   required AssistantController assistant,
   required ShellNavigation shellNav,
   double textScale = 1,
+  Locale? locale,
 }) {
   final ipc = PulseIpcClient();
   final connection = ConnectionController(ipc: ipc, logger: AppLogger());
@@ -184,6 +186,9 @@ Widget _wrapAssistantPage({
       ChangeNotifierProvider.value(value: connection),
     ],
     child: MaterialApp(
+      locale: locale,
+      localizationsDelegates: PulseLocalizations.localizationsDelegates,
+      supportedLocales: PulseLocalizations.supportedLocales,
       theme: PulseTheme.dark(),
       builder: (context, child) {
         PulseThemeScope.current =
@@ -214,6 +219,7 @@ void main() {
     Size size = const Size(1440, 900),
     double textScale = 1,
     ShellNavigation? navigation,
+    Locale? locale,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -230,6 +236,7 @@ void main() {
         assistant: assistant,
         shellNav: navigation ?? ShellNavigation(),
         textScale: textScale,
+        locale: locale,
       ),
     );
     await tester.pumpAndSettle();
@@ -247,7 +254,8 @@ void main() {
       final navigation = ShellNavigation();
       final provider = ollama(
         LocalAiProviderStatus.notFound(
-          detail: 'Ollama is not running on 127.0.0.1:11434',
+          detail: (texts) =>
+              texts.assistantNotRunning('Ollama', '127.0.0.1:11434'),
         ),
       );
       await open(
@@ -259,7 +267,7 @@ void main() {
       expect(find.text('No AI was found on this PC.'), findsOneWidget);
       expect(find.text('Install Ollama or LM Studio'), findsOneWidget);
       expect(
-        find.text('Ollama is not running on 127.0.0.1:11434'),
+        find.text('Ollama is not running on 127.0.0.1:11434.'),
         findsOneWidget,
       );
       expect(find.byType(TextField), findsNothing);
@@ -360,6 +368,38 @@ void main() {
       expect(find.text('Now it works.'), findsOneWidget);
       expect(assistant.turns, hasLength(1));
       expect(find.text('Also asked'), findsNothing);
+    });
+
+    testWidgets('what Pulse says follows the language, answers stay',
+        (tester) async {
+      final assistant = await open(
+        tester,
+        locale: const Locale('tr'),
+        providers: [
+          _ScriptedProvider([
+            const LocalAiChatTurn(content: ''),
+            const LocalAiChatTurn(
+              toolCalls: [
+                LocalAiToolCall(id: '1', name: 'crash_history', arguments: {}),
+              ],
+            ),
+            const LocalAiChatTurn(content: 'Discord iki kez çöktü.'),
+          ]),
+        ],
+        tools: _Tools(),
+      );
+      await tester.tap(find.text('Bu ay bu bilgisayarda ne çöktü?'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Yerel model boş yanıt verdi.'), findsOneWidget);
+      expect(
+        assistant.turns.single.answer.textIn(englishTexts),
+        startsWith('The local model returned an empty reply.'),
+      );
+      await tester.tap(find.text('Yeniden sor'));
+      await tester.pumpAndSettle();
+      expect(find.text('Discord iki kez çöktü.'), findsOneWidget);
+      expect(find.text('Çökme geçmişi, 30 gün, 3 çökme'), findsOneWidget);
+      expect(find.text('Çökmeler sayfasında aç'), findsOneWidget);
     });
 
     testWidgets('an old answer does not end the wait of a new conversation',

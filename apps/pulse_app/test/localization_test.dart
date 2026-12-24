@@ -109,11 +109,12 @@ void main() {
     final used = {
       for (final match in RegExp(r'\.\s*(\w+)').allMatches(code))
         match.group(1)!,
-      // An extension on the texts, which uses them without a dot.
-      for (final match in RegExp(r'\w+').allMatches(
-        File('$_folder/dates.dart').readAsStringSync(),
-      ))
-        match.group(0)!,
+      // Extensions on the texts, which use them without a dot.
+      for (final extension in ['dates.dart', 'hardware_words.dart'])
+        for (final match in RegExp(r'\w+').allMatches(
+          File('$_folder/$extension').readAsStringSync(),
+        ))
+          match.group(0)!,
     };
     expect(english.keys.where((key) => !used.contains(key)), isEmpty);
   });

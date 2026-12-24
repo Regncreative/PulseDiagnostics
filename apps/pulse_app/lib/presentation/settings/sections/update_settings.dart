@@ -10,6 +10,7 @@ import '../../../application/settings_controller.dart';
 import '../../../application/update_check_controller.dart';
 import '../../../ipc/pulse_ipc_client.dart';
 import '../../../l10n/dates.dart';
+import '../../../l10n/hardware_words.dart';
 import '../../../l10n/l10n.dart';
 import '../../../platform/browser.dart';
 import '../../../platform/pulse_deployment.dart';
@@ -57,7 +58,7 @@ class UpdateSettings extends StatelessWidget {
               ),
             UpdateCheckStatus.failed => (
                 texts.updateYouHaveTitle(kAppVersion),
-                updates.error ?? texts.updateFailedDetail,
+                updates.error?.call(texts) ?? texts.updateFailedDetail,
               ),
           };
     return SettingsFrame(
@@ -124,7 +125,7 @@ class UpdateSettings extends StatelessWidget {
     final snapshot = context.watch<DiagnosticsController>().snapshot;
     final windows = [
       snapshot?.windowsEdition ?? '',
-      snapshot?.windowsVersion ?? '',
+      texts.windowsVersion(snapshot?.windowsVersion ?? ''),
     ].where((part) => part.trim().isNotEmpty).join(' ');
     return [
       PulseHeading(texts.aboutGroup),

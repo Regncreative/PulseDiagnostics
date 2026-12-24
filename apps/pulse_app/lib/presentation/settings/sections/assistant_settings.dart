@@ -89,7 +89,7 @@ class AssistantSettings extends StatelessWidget {
         side: [
           PulseHeading(texts.assistantLookedGroup),
           const SizedBox(height: 14),
-          for (final line in assistant.providerStatusLines)
+          for (final line in assistant.providerStatusLines(context.l10n))
             AssistantStatusLine(line),
           Divider(height: 1, color: PulseTokens.stroke),
           const SizedBox(height: 16),

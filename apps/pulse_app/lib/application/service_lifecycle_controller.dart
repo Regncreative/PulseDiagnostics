@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../l10n/l10n.dart';
 import '../logging/app_logger.dart';
 import '../platform/pulse_deployment.dart';
 import '../platform/pulse_service_launcher.dart';
 import '../platform/pulse_service_scm.dart';
+import '../presentation/utils/pulse_user_errors.dart';
 
 /// Shared PulseService SCM lifecycle for Diagnostics + first-run recovery.
 ///
@@ -23,6 +25,9 @@ class ServiceLifecycleController extends ChangeNotifier {
     this._deployment = const WindowsPulseDeployment(),
   });
 
+  /// Exit code of PulseService.exe when Windows does not know the service.
+  static const int _notInstalled = 2;
+
   final AppLogger logger;
   final PulseServiceScm _scm;
   final PulseServiceLauncher _launcher;
@@ -32,8 +37,8 @@ class ServiceLifecycleController extends ChangeNotifier {
     state: PulseServiceScmState.unknown,
   );
   bool actionBusy = false;
-  String? lastError;
-  String? lastSuccess;
+  LocalText? lastError;
+  LocalText? lastSuccess;
   Timer? _pollTimer;
   bool _started = false;
 
@@ -62,48 +67,38 @@ class ServiceLifecycleController extends ChangeNotifier {
       state == PulseServiceScmState.startPending ||
       state == PulseServiceScmState.stopPending;
 
-  String get statusLabel => _snapshot.label;
-
   /// Level-1 explanation for offline / recovery surfaces.
-  String get recoveryTitle => switch (state) {
+  String recoveryTitle(PulseLocalizations texts) => switch (state) {
         PulseServiceScmState.notInstalled => isPackagedMsix
-            ? 'PulseService is not registered'
-            : 'PulseService is not installed',
-        PulseServiceScmState.stopped => 'PulseService is stopped',
-        PulseServiceScmState.startPending => 'PulseService is starting…',
-        PulseServiceScmState.stopPending => 'PulseService is stopping…',
-        PulseServiceScmState.running => 'PulseService is running',
-        PulseServiceScmState.unknown => 'PulseService is not available',
+            ? texts.serviceNotRegistered
+            : texts.serviceNotInstalled,
+        PulseServiceScmState.stopped => texts.serviceIsStopped,
+        PulseServiceScmState.startPending => texts.serviceIsStarting,
+        PulseServiceScmState.stopPending => texts.serviceIsStopping,
+        PulseServiceScmState.running => texts.serviceIsRunning,
+        PulseServiceScmState.unknown => texts.serviceIsUnknown,
       };
 
-  String get recoveryMessage => switch (state) {
+  String recoveryMessage(PulseLocalizations texts) => switch (state) {
         PulseServiceScmState.notInstalled => isPackagedMsix
-            ? 'The Microsoft Store package registers PulseService automatically. '
-                'If it is missing, repair or reinstall Pulse Diagnostics from the Store. '
-                'Classic Repair / Install is not used for Store builds.'
-            : 'Pulse needs its Windows service to observe Event Log activity on this PC. '
-                'The service is not registered yet — repair the install to continue.',
-        PulseServiceScmState.stopped =>
-          'Pulse is ready, but PulseService is not running. Timeline, System Health, '
-              'and Diagnostics need the service to connect over a local named pipe.',
-        PulseServiceScmState.startPending =>
-          'Windows is starting PulseService. Pulse will connect automatically when it is ready.',
-        PulseServiceScmState.stopPending =>
-          'Windows is stopping PulseService. Timeline and Health will go offline until it runs again.',
-        PulseServiceScmState.running =>
-          'PulseService is running. If the app still shows Offline, wait a moment for the local connection.',
+            ? texts.serviceNotRegisteredNote
+            : texts.serviceNotInstalledNote,
+        PulseServiceScmState.stopped => texts.serviceIsStoppedNote,
+        PulseServiceScmState.startPending => texts.serviceIsStartingNote,
+        PulseServiceScmState.stopPending => texts.serviceIsStoppingNote,
+        PulseServiceScmState.running => texts.serviceIsRunningNote,
         PulseServiceScmState.unknown => isPackagedMsix
-            ? 'Pulse could not determine the packaged service state. Try Start, '
-                'or repair the app from the Microsoft Store.'
-            : 'Pulse could not determine the Windows service state. You can try starting '
-                'PulseService, or open Diagnostics for more detail.',
+            ? texts.serviceIsUnknownStoreNote
+            : texts.serviceIsUnknownNote,
       };
 
-  String? get primaryActionLabel => switch (state) {
+  /// Null when there is nothing to do but wait.
+  String? primaryActionLabel(PulseLocalizations texts) => switch (state) {
         PulseServiceScmState.notInstalled =>
-          isPackagedMsix ? null : 'Repair / Install service',
-        PulseServiceScmState.stopped || PulseServiceScmState.unknown =>
-          'Start PulseService',
+          isPackagedMsix ? null : texts.serviceRepairInstall,
+        PulseServiceScmState.stopped ||
+        PulseServiceScmState.unknown =>
+          texts.serviceStart,
         _ => null,
       };
 
@@ -139,9 +134,8 @@ class ServiceLifecycleController extends ChangeNotifier {
           if (isPackagedMsix) {
             // Package owns CreateService; only start the declared service.
             if (state == PulseServiceScmState.notInstalled) {
-              throw const PulseServiceLaunchException(
-                'PulseService is not registered by this Store package. '
-                'Repair or reinstall Pulse Diagnostics from the Microsoft Store.',
+              throw PulseServiceLaunchException(
+                (texts) => texts.errorNotRegistered,
               );
             }
             return _elevated('--start');
@@ -150,41 +144,37 @@ class ServiceLifecycleController extends ChangeNotifier {
             return _elevated('--install-start');
           }
           final code = await _elevated('--start');
-          if (code == 2) {
-            // Not installed — fall through to repair (classic only).
+          if (code == _notInstalled) {
+            // Fall through to repair (classic only).
             return _elevated('--install-start');
           }
           return code;
         },
-        successMessage: 'PulseService started. Connecting…',
+        successMessage: (texts) => texts.serviceStarted,
       );
 
   Future<void> stopService() => _runAction(
         label: 'stop',
         action: () => _elevated('--stop'),
-        successMessage:
-            'PulseService stopped. Timeline and Health are offline until it starts again.',
+        successMessage: (texts) => texts.serviceStopped,
       );
 
   Future<void> restartService() => _runAction(
         label: 'restart',
         action: () => _elevated('--restart'),
-        successMessage: 'PulseService restarted. Reconnecting…',
+        successMessage: (texts) => texts.serviceRestarted,
       );
 
   Future<void> repairInstall() {
     if (isPackagedMsix) {
       return Future.error(
-        const PulseServiceLaunchException(
-          'Repair / Install is not available for the Microsoft Store edition. '
-          'PulseService is registered by the package. Repair the app from the Store if needed.',
-        ),
+        PulseServiceLaunchException((texts) => texts.errorStoreInstall),
       );
     }
     return _runAction(
       label: 'install-start',
       action: () => _elevated('--install-start'),
-      successMessage: 'PulseService installed and started. Connecting…',
+      successMessage: (texts) => texts.serviceInstalled,
     );
   }
 
@@ -192,10 +182,7 @@ class ServiceLifecycleController extends ChangeNotifier {
   Future<void> runPrimaryRecoveryAction() async {
     if (state == PulseServiceScmState.notInstalled) {
       if (isPackagedMsix) {
-        throw const PulseServiceLaunchException(
-          'PulseService is not registered by this Store package. '
-          'Repair or reinstall Pulse Diagnostics from the Microsoft Store.',
-        );
+        throw PulseServiceLaunchException((texts) => texts.errorNotRegistered);
       }
       await repairInstall();
       return;
@@ -211,7 +198,7 @@ class ServiceLifecycleController extends ChangeNotifier {
   Future<void> _runAction({
     required String label,
     required Future<int> Function() action,
-    required String successMessage,
+    required LocalText successMessage,
   }) async {
     if (actionBusy) {
       throw StateError('Another service action is already running.');
@@ -225,9 +212,8 @@ class ServiceLifecycleController extends ChangeNotifier {
       final code = await action();
       refresh();
       if (code != 0) {
-        lastError = _messageForExitCode(code, label);
         logger.warn('ServiceLifecycle', '$label failed exit=$code');
-        throw StateError(lastError!);
+        throw PulseServiceLaunchException(_messageForExitCode(code, label));
       }
       lastSuccess = successMessage;
       logger.info('ServiceLifecycle', '$label succeeded');
@@ -243,10 +229,10 @@ class ServiceLifecycleController extends ChangeNotifier {
       }
     } on PulseServiceLaunchException catch (e) {
       lastError = e.message;
-      logger.warn('ServiceLifecycle', '$label launch error: ${e.message}');
+      logger.warn('ServiceLifecycle', '$label launch error: $e');
       rethrow;
     } catch (e) {
-      lastError ??= e.toString();
+      lastError = PulseUserErrors.fromObject(e);
       rethrow;
     } finally {
       actionBusy = false;
@@ -255,15 +241,13 @@ class ServiceLifecycleController extends ChangeNotifier {
     }
   }
 
-  String _messageForExitCode(int code, String label) {
-    if (code == 2) {
-      if (isPackagedMsix) {
-        return 'PulseService is not registered. Repair Pulse Diagnostics from the Microsoft Store.';
-      }
-      return 'PulseService is not installed. Use Repair / Install service.';
+  LocalText _messageForExitCode(int code, String label) {
+    if (code != _notInstalled) {
+      return (texts) => texts.errorServiceAction(label, '$code');
     }
-    return 'Could not $label PulseService (exit code $code). '
-        'Approve UAC if prompted, or reinstall Pulse.';
+    return isPackagedMsix
+        ? (texts) => texts.errorNotRegistered
+        : (texts) => texts.errorNotInstalled;
   }
 
   @override

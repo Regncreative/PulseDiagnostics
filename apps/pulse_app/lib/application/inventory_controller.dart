@@ -6,6 +6,8 @@ import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../features/inventory/inventory_summary.dart';
 import '../ipc/pulse_ipc_client.dart';
+import '../l10n/hardware_words.dart';
+import '../l10n/l10n.dart';
 import '../logging/app_logger.dart';
 import '../presentation/utils/pulse_user_errors.dart';
 
@@ -16,13 +18,12 @@ class InventoryController extends ChangeNotifier {
   InventoryController({
     required this.ipc,
     required this.logger,
-    String? windowsName,
-  }) : windowsName = windowsName ??
-            windowsNameOf(Platform.operatingSystemVersion) {
+    String? windowsVersion,
+  }) : windowsVersion = windowsVersion ?? Platform.operatingSystemVersion {
     ipc.addListener(_onIpcChanged);
   }
 
-  static const String _scope = 'Inventory';
+  static const String _scope = 'Inventory'; // Not translated: for the log
 
   /// One after the other in this order: PulseService reads one part at a time
   /// anyway, and other requests get their turn in between. Devices come first
@@ -49,24 +50,33 @@ class InventoryController extends ChangeNotifier {
   final PulseIpcClient ipc;
   final AppLogger logger;
 
-  /// `Windows 11 Pro, build 26100`; empty when unknown.
-  final String windowsName;
+  /// As `Platform.operatingSystemVersion` has it.
+  final String windowsVersion;
 
   final Map<InventoryDomainId, InventoryDomainSnapshot> _snapshots = {};
   final Map<InventoryDomainId, DateTime> _loadedAt = {};
-  late InventorySummary _summary =
-      InventorySummary(const {}, windowsName: windowsName);
+
+  /// By language, made when first asked for.
+  final Map<String, InventorySummary> _summaries = {};
   Future<void>? _running;
   bool _pageVisible = false;
   bool _disposed = false;
-  String? _error;
+  LocalText? _error;
   IpcConnectionState _lastState = IpcConnectionState.disconnected;
 
-  InventorySummary get summary => _summary;
+  /// What is known so far, in the language of [texts].
+  InventorySummary summaryIn(PulseLocalizations texts) =>
+      _summaries[texts.localeName] ??= InventorySummary(
+        texts,
+        Map.of(_snapshots),
+        windowsName: texts.windowsName(windowsVersion),
+      );
+
+
   bool get loading => _running != null;
 
   /// Why the last attempt stopped; null when it did not.
-  String? get error => _error;
+  LocalText? get error => _error;
 
   InventoryDomainSnapshot? snapshot(InventoryDomainId domain) =>
       _snapshots[domain];
@@ -119,10 +129,7 @@ class InventoryController extends ChangeNotifier {
         if (_disposed) return;
         _snapshots[domain] = snapshot;
         _loadedAt[domain] = DateTime.now();
-        _summary = InventorySummary(
-          Map.of(_snapshots),
-          windowsName: windowsName,
-        );
+        _summaries.clear();
         if (snapshot.status == InventoryStatus.error ||
             snapshot.status == InventoryStatus.accessDenied) {
           logger.warn(
@@ -152,14 +159,6 @@ class InventoryController extends ChangeNotifier {
     if (state == IpcConnectionState.connected && _pageVisible) {
       unawaited(load());
     }
-  }
-
-  /// `Windows 11 Pro, build 26100` from `"Windows 11 Pro" 10.0 (Build 26100)`,
-  /// as `Platform.operatingSystemVersion` has it.
-  static String windowsNameOf(String version) {
-    final match =
-        RegExp(r'^"([^"]+)".*\(Build (\d+)\)').firstMatch(version);
-    return match == null ? '' : '${match[1]}, build ${match[2]}';
   }
 
   @override

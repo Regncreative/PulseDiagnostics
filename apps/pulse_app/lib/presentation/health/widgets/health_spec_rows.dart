@@ -77,8 +77,8 @@ class _HealthSpecRowTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isPlaceholder =
-        row.value == kUnavailableDash || row.value == kNotSupported;
+    final isPlaceholder = row.value == kUnavailableDash ||
+        row.value == context.l10n.notSupported;
     final hasDescription = row.description?.trim().isNotEmpty ?? false;
     final tooltipMessage = isPlaceholder
         ? null

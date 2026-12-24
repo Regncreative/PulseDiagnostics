@@ -40,7 +40,7 @@ Future<bool> turnOffRecording(
   final error = await recording.change(enabled: false, deleteHistory: delete);
   if (!context.mounted) return error == null;
   if (error != null) {
-    PulseSnack.error(context, error);
+    PulseSnack.error(context, error(texts));
     return false;
   }
   PulseSnack.success(

@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 import 'package:pulse/app/pulse_app.dart';
 import 'package:pulse/application/assistant_controller.dart';
 import 'package:pulse/application/background_mode_controller.dart';
+import 'package:pulse/application/channels_controller.dart';
 import 'package:pulse/application/client_frame_metrics.dart';
 import 'package:pulse/application/connection_controller.dart';
 import 'package:pulse/application/crash_history_controller.dart';
@@ -173,6 +174,10 @@ class SampleIpc extends PulseIpcClient {
       _crashesWithTextIds(sampleCrashHistory(now, days));
 
   @override
+  Future<EventLogChannelList> listEventLogChannels() async =>
+      EventLogChannelList(maxTracked: 16, channels: sampleEventLogs());
+
+  @override
   Future<void> startLiveMonitoring({String channel = 'System'}) async {}
 
   @override
@@ -203,6 +208,10 @@ class SampleIpc extends PulseIpcClient {
 /// A local model that asks for the crash history, then answers from it. The
 /// tool call runs for real against the sample IPC; only the model is scripted.
 class _SampleLocalAi implements LocalAiProvider {
+  _SampleLocalAi(this.language);
+
+  /// The one its question is asked in.
+  final String language;
   int _turn = 0;
 
   @override
@@ -235,14 +244,16 @@ class _SampleLocalAi implements LocalAiProvider {
         ],
       );
     }
-    return const LocalAiChatTurn(content: sampleAssistantAnswer);
+    return LocalAiChatTurn(content: sampleAssistantAnswers[language]);
   }
 }
 
-class _RunningScm implements PulseServiceScm {
+/// What Windows says about PulseService.
+class SampleScm implements PulseServiceScm {
+  PulseServiceScmState state = PulseServiceScmState.running;
+
   @override
-  PulseServiceScmSnapshot query() =>
-      const PulseServiceScmSnapshot(state: PulseServiceScmState.running);
+  PulseServiceScmSnapshot query() => PulseServiceScmSnapshot(state: state);
 }
 
 /// What the window of a release build measures, not that of a test.
@@ -279,6 +290,7 @@ Future<Widget> sampleApp(
   SampleIpc ipc, {
   required Key key,
   String? language,
+  SampleScm? scm,
 }) async {
   SharedPreferences.setMockInitialValues({});
   final logger = AppLogger();
@@ -302,7 +314,7 @@ Future<Widget> sampleApp(
   final shellNavigation = ShellNavigation();
   final lifecycle = ServiceLifecycleController(
     logger: logger,
-    scm: _RunningScm(),
+    scm: scm ?? SampleScm(),
   )..refresh();
   return MultiProvider(
     providers: [
@@ -314,6 +326,9 @@ Future<Widget> sampleApp(
       ChangeNotifierProvider.value(value: settings),
       ChangeNotifierProvider.value(value: timeline),
       ChangeNotifierProvider.value(value: timelineLibrary),
+      ChangeNotifierProvider(
+        create: (_) => ChannelsController(ipc: ipc, logger: logger),
+      ),
       ChangeNotifierProvider(
         create: (_) => EvtxImportController(logger: logger),
       ),
@@ -348,7 +363,7 @@ Future<Widget> sampleApp(
           settings: settings,
           ipc: ipc,
           registry: LocalAiProviderRegistry(
-            providers: [_SampleLocalAi()],
+            providers: [_SampleLocalAi(language ?? 'en')],
             preferredProviderId: 'ollama',
             preferredModelId: 'qwen3:8b',
           ),
@@ -361,7 +376,7 @@ Future<Widget> sampleApp(
         create: (_) => InventoryController(
           ipc: ipc,
           logger: logger,
-          windowsName: 'Windows 11 Pro, build 26100',
+          windowsVersion: '"Windows 11 Pro" 10.0 (Build 26100)',
         ),
       ),
       reportsProvider(ipc: ipc, logger: logger),

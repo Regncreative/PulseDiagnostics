@@ -346,7 +346,7 @@
   "@languageTitle": {
     "description": "Setting."
   },
-  "languageNote": "Not every page is translated yet, the rest is in English. What Windows itself writes stays in its own language.",
+  "languageNote": "What Windows itself writes stays in its own language.",
   "@languageNote": {
     "description": "Below the setting."
   },
@@ -680,7 +680,7 @@
   },
   "liveNote": "Without this, they come with Refresh in the Timeline, and no alert tells you about a critical one.",
   "@liveNote": {
-    "description": "Below the setting. Refresh is a button of the Timeline, which is not translated yet."
+    "description": "Below the setting. Refresh is a button of the Timeline (actionRefresh)."
   },
   "followTitle": "Follow the newest",
   "@followTitle": {
@@ -736,7 +736,7 @@
   },
   "hiddenNoneNote": "To hide events you expect, open one in the Timeline and choose “Hide events like this”. They stay in reports.",
   "@hiddenNoneNote": {
-    "description": "Shown when no events are hidden. The words in quotes are on the Timeline, which is not translated yet."
+    "description": "Shown when no events are hidden. The words in quotes are a button of the Timeline (eventHideType)."
   },
   "hiddenSource": "{provider}, event {id}",
   "@hiddenSource": {
@@ -3488,5 +3488,5244 @@
   "actionOk": "OK",
   "@actionOk": {
     "description": "Button that closes a message."
+  },
+  "serviceNotInstalled": "PulseService is not installed",
+  "@serviceNotInstalled": {
+    "description": "When PulseService does not run. Title."
+  },
+  "serviceNotRegistered": "PulseService is not registered",
+  "@serviceNotRegistered": {
+    "description": "When PulseService does not run. Title in the Microsoft Store edition."
+  },
+  "serviceIsStopped": "PulseService is stopped",
+  "@serviceIsStopped": {
+    "description": "When PulseService does not run. Title."
+  },
+  "serviceIsStarting": "PulseService is starting…",
+  "@serviceIsStarting": {
+    "description": "When PulseService does not run. Title."
+  },
+  "serviceIsStopping": "PulseService is stopping…",
+  "@serviceIsStopping": {
+    "description": "When PulseService does not run. Title."
+  },
+  "serviceIsRunning": "PulseService is running",
+  "@serviceIsRunning": {
+    "description": "Title."
+  },
+  "serviceIsUnknown": "PulseService is not available",
+  "@serviceIsUnknown": {
+    "description": "When PulseService does not run. Title when Windows did not tell the state."
+  },
+  "serviceNotInstalledNote": "Pulse needs its Windows service to observe Event Log activity on this PC. The service is not registered yet — repair the install to continue.",
+  "@serviceNotInstalledNote": {
+    "description": "When PulseService does not run. "
+  },
+  "serviceNotRegisteredNote": "The Microsoft Store package registers PulseService automatically. If it is missing, repair or reinstall Pulse Diagnostics from the Store.",
+  "@serviceNotRegisteredNote": {
+    "description": "When PulseService does not run. "
+  },
+  "serviceIsStoppedNote": "Pulse is ready, but PulseService is not running. Timeline, System Health, and Diagnostics need the service to connect over a local named pipe.",
+  "@serviceIsStoppedNote": {
+    "description": "When PulseService does not run. "
+  },
+  "serviceIsStartingNote": "Windows is starting PulseService. Pulse will connect automatically when it is ready.",
+  "@serviceIsStartingNote": {
+    "description": "When PulseService does not run. "
+  },
+  "serviceIsStoppingNote": "Windows is stopping PulseService. Timeline and Health will go offline until it runs again.",
+  "@serviceIsStoppingNote": {
+    "description": "When PulseService does not run. "
+  },
+  "serviceIsRunningNote": "PulseService is running. If the app still shows Offline, wait a moment for the local connection.",
+  "@serviceIsRunningNote": {
+    "description": "When PulseService does not run. "
+  },
+  "serviceIsUnknownNote": "Pulse could not determine the Windows service state. You can try starting PulseService, or open Diagnostics for more detail.",
+  "@serviceIsUnknownNote": {
+    "description": "When PulseService does not run. "
+  },
+  "serviceIsUnknownStoreNote": "Pulse could not determine the packaged service state. Try Start, or repair the app from the Microsoft Store.",
+  "@serviceIsUnknownStoreNote": {
+    "description": "When PulseService does not run. In the Microsoft Store edition."
+  },
+  "serviceRepairInstall": "Repair / Install service",
+  "@serviceRepairInstall": {
+    "description": "Button that installs PulseService again."
+  },
+  "serviceStart": "Start PulseService",
+  "@serviceStart": {
+    "description": "Button."
+  },
+  "serviceStarted": "PulseService started. Connecting…",
+  "@serviceStarted": {
+    "description": "Shown after the action."
+  },
+  "serviceStopped": "PulseService stopped. Timeline and Health are offline until it starts again.",
+  "@serviceStopped": {
+    "description": "Shown after the action."
+  },
+  "serviceRestarted": "PulseService restarted. Reconnecting…",
+  "@serviceRestarted": {
+    "description": "Shown after the action."
+  },
+  "serviceInstalled": "PulseService installed and started. Connecting…",
+  "@serviceInstalled": {
+    "description": "Shown after the action."
+  },
+  "serviceStopAsk": "Stop PulseService?",
+  "@serviceStopAsk": {
+    "description": "Question before the action."
+  },
+  "serviceStopAskNote": "Timeline and System Health will go offline until the service starts again.",
+  "@serviceStopAskNote": {
+    "description": "Question before the action."
+  },
+  "serviceStopConfirm": "Stop service",
+  "@serviceStopConfirm": {
+    "description": "Button of the question."
+  },
+  "serviceRestartAsk": "Restart PulseService?",
+  "@serviceRestartAsk": {
+    "description": "Question before the action."
+  },
+  "serviceRestartAskNote": "Pulse will disconnect briefly while Windows restarts the service.",
+  "@serviceRestartAskNote": {
+    "description": "Question before the action."
+  },
+  "serviceRestartConfirm": "Restart service",
+  "@serviceRestartConfirm": {
+    "description": "Button of the question."
+  },
+  "actionRepairInstall": "Repair / Install",
+  "@actionRepairInstall": {
+    "description": "Button that installs PulseService again."
+  },
+  "actionStart": "Start",
+  "@actionStart": {
+    "description": "Button that starts PulseService."
+  },
+  "actionRestart": "Restart",
+  "@actionRestart": {
+    "description": "Button that restarts PulseService."
+  },
+  "actionStop": "Stop",
+  "@actionStop": {
+    "description": "Button that stops PulseService."
+  },
+  "errorServiceAction": "{action, select, start{Could not start PulseService (exit code {code}).} stop{Could not stop PulseService (exit code {code}).} restart{Could not restart PulseService (exit code {code}).} other{Could not install PulseService (exit code {code}).}} Approve UAC if prompted, or reinstall Pulse.",
+  "@errorServiceAction": {
+    "description": "Error message. ",
+    "placeholders": {
+      "action": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "errorNotInstalled": "PulseService is not installed. Use Repair / Install service.",
+  "@errorNotInstalled": {
+    "description": "Error message. "
+  },
+  "errorNotRegistered": "PulseService is not registered by this Store package. Repair or reinstall Pulse Diagnostics from the Microsoft Store.",
+  "@errorNotRegistered": {
+    "description": "Error message. "
+  },
+  "errorStoreInstall": "Repair / Install is not available for the Microsoft Store edition. PulseService is registered by the package. Repair the app from the Store if needed.",
+  "@errorStoreInstall": {
+    "description": "Error message. "
+  },
+  "errorServiceFileMissing": "PulseService.exe is missing from the install folder. Reinstall Pulse, then try Repair / Install service.",
+  "@errorServiceFileMissing": {
+    "description": "Error message. "
+  },
+  "errorApprovalCancelled": "The administrator prompt was cancelled. PulseService was not changed.",
+  "@errorApprovalCancelled": {
+    "description": "Error message. "
+  },
+  "errorApprovalBlocked": "Windows blocked the administrator request (error 5). A security policy or security software may be preventing Pulse from controlling PulseService. You can use Services (services.msc) instead.",
+  "@errorApprovalBlocked": {
+    "description": "Error message. "
+  },
+  "errorApprovalFailed": "Windows could not start the action (error {code}).",
+  "@errorApprovalFailed": {
+    "description": "Error message. ",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "errorActionUnknown": "Windows did not report whether the action worked. Check whether PulseService is running.",
+  "@errorActionUnknown": {
+    "description": "Error message. "
+  },
+  "errorActionTimeout": "PulseService control timed out. Check Services (services.msc) or try again.",
+  "@errorActionTimeout": {
+    "description": "Error message. "
+  },
+  "errorTimeout": "The service took too long to respond. Pulse will keep trying.",
+  "@errorTimeout": {
+    "description": "Error message. "
+  },
+  "errorServiceOffline": "PulseService is offline. Start it to resume observation.",
+  "@errorServiceOffline": {
+    "description": "Error message. "
+  },
+  "errorVersions": "Pulse and PulseService protocol versions do not match.",
+  "@errorVersions": {
+    "description": "Error message. "
+  },
+  "errorChannel": "That channel is not available in this build.",
+  "@errorChannel": {
+    "description": "Error message. About an event log."
+  },
+  "errorBusy": "Wait for the current action to finish.",
+  "@errorBusy": {
+    "description": "Error message. "
+  },
+  "errorOther": "Something went wrong talking to PulseService.",
+  "@errorOther": {
+    "description": "Error message. "
+  },
+  "exportFolderRefused": "Windows did not let Pulse write to {folder} ({reason}). If Controlled folder access is on, allow Pulse in Windows Security → Ransomware protection, or choose another export folder in Settings.",
+  "@exportFolderRefused": {
+    "description": "Error message. {reason} is such as Windows error 5.",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "exportNoDownloads": "Windows did not report a Downloads folder. Choose an export folder in Settings.",
+  "@exportNoDownloads": {
+    "description": "Error message. "
+  },
+  "exportDownloadsRefused": "Windows did not let Pulse save the export to Downloads ({reason}). Choose an export folder in Settings.",
+  "@exportDownloadsRefused": {
+    "description": "Error message. {reason} is such as Windows error 5.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "windowsError": "Windows error {code}",
+  "@windowsError": {
+    "description": "Reason in an error message.",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "logFileServiceMissing": "PulseService.exe is missing from the Pulse install folder, so the file cannot be read. Repair Pulse with the installer.",
+  "@logFileServiceMissing": {
+    "description": "Error message. Opening an exported event log."
+  },
+  "logFileTimeout": "Reading the file took too long. Try a smaller export.",
+  "@logFileTimeout": {
+    "description": "Error message. Opening an exported event log."
+  },
+  "logFileUnreadable": "Windows could not read this file as an event log.",
+  "@logFileUnreadable": {
+    "description": "Error message. Opening an exported event log."
+  },
+  "logFileFailed": "Pulse could not read the file (exit code {code}).",
+  "@logFileFailed": {
+    "description": "Error message. Opening an exported event log.",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "logFileDamaged": "The import result was damaged: {detail}",
+  "@logFileDamaged": {
+    "description": "Error message. Opening an exported event log. {detail} is in English.",
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "updateStatus": "GitHub answered with status {status}. Try again later.",
+  "@updateStatus": {
+    "description": "Error message. Looking for a new version.",
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "updateTimeout": "GitHub did not answer in time. Check the internet connection.",
+  "@updateTimeout": {
+    "description": "Error message. Looking for a new version."
+  },
+  "updateNoConnection": "Could not reach GitHub. Check the internet connection.",
+  "@updateNoConnection": {
+    "description": "Error message. Looking for a new version."
+  },
+  "updateNotSecure": "A secure connection to GitHub could not be made.",
+  "@updateNotSecure": {
+    "description": "Error message. Looking for a new version."
+  },
+  "updateUnreachable": "Could not reach GitHub ({detail}).",
+  "@updateUnreachable": {
+    "description": "Error message. Looking for a new version. {detail} is in English.",
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "updateUnreadable": "GitHub sent an unexpected answer.",
+  "@updateUnreadable": {
+    "description": "Error message. Looking for a new version."
+  },
+  "updateUnknownVersion": "The latest release tag \"{tag}\" is not a version Pulse understands.",
+  "@updateUnknownVersion": {
+    "description": "Error message. Looking for a new version.",
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "recordingRefused": "PulseService could not do that. {reason}",
+  "@recordingRefused": {
+    "description": "Error message. Turning the history on or off, or deleting it.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "tryAgain": "Try again.",
+  "@tryAgain": {
+    "description": "Error message. After a sentence that says what failed."
+  },
+  "recordingUnavailable": "This version of Windows lacks a part that the history needs. Everything else works.",
+  "@recordingUnavailable": {
+    "description": "Why no history is recorded."
+  },
+  "recordingFolderOpen": "Pulse could not keep other users out of the history folder, so it does not record. An administrator can look at %ProgramData%\\Pulse\\history.",
+  "@recordingFolderOpen": {
+    "description": "Why no history is recorded."
+  },
+  "recordingCannotWrite": "The history cannot be written right now, for example because the disk is full. Pulse tries again every 10 minutes.",
+  "@recordingCannotWrite": {
+    "description": "Why no history is recorded."
+  },
+  "recordingDamaged": "The older history was damaged and could not be read. Pulse started a new one.",
+  "@recordingDamaged": {
+    "description": "Why older history is missing."
+  },
+  "alertCpu": "High CPU usage",
+  "@alertCpu": {
+    "description": "Title of a notification."
+  },
+  "alertCpuNote": "CPU usage has remained above the critical threshold.",
+  "@alertCpuNote": {
+    "description": "Text of a notification."
+  },
+  "alertMemory": "Critical memory usage",
+  "@alertMemory": {
+    "description": "Title of a notification."
+  },
+  "alertMemoryNote": "Available memory is critically low.",
+  "@alertMemoryNote": {
+    "description": "Text of a notification."
+  },
+  "alertCondition": "Critical system condition",
+  "@alertCondition": {
+    "description": "Title of a notification."
+  },
+  "alertHealthNote": "Pulse detected a critical system condition. Open Pulse for details.",
+  "@alertHealthNote": {
+    "description": "Text of a notification."
+  },
+  "alertEventNote": "Pulse detected a critical Event Log condition. Open Pulse for details.",
+  "@alertEventNote": {
+    "description": "Text of a notification."
+  },
+  "trayOpen": "Open {app}",
+  "@trayOpen": {
+    "description": "Menu of the icon beside the clock. {app} is Pulse Diagnostics.",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "trayExit": "Exit {app}",
+  "@trayExit": {
+    "description": "Menu of the icon beside the clock. {app} is Pulse Diagnostics.",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "trayDashboard": "Dashboard",
+  "@trayDashboard": {
+    "description": "Menu of the icon beside the clock. Opens System Health."
+  },
+  "trayProcesses": "Processes",
+  "@trayProcesses": {
+    "description": "Menu of the icon beside the clock."
+  },
+  "trayHardware": "Hardware",
+  "@trayHardware": {
+    "description": "Menu of the icon beside the clock."
+  },
+  "trayStorage": "Storage",
+  "@trayStorage": {
+    "description": "Menu of the icon beside the clock."
+  },
+  "trayNetwork": "Network",
+  "@trayNetwork": {
+    "description": "Menu of the icon beside the clock."
+  },
+  "trayEvents": "Event Logs",
+  "@trayEvents": {
+    "description": "Menu of the icon beside the clock. Opens the Timeline."
+  },
+  "trayPause": "Pause Notifications",
+  "@trayPause": {
+    "description": "Menu of the icon beside the clock."
+  },
+  "trayBackground": "Background Mode",
+  "@trayBackground": {
+    "description": "Menu of the icon beside the clock."
+  },
+  "introTitle": "Welcome to Pulse",
+  "@introTitle": {
+    "description": "First start of Pulse."
+  },
+  "introNote": "See what Windows is really doing — observation only, no cloud.",
+  "@introNote": {
+    "description": "First start of Pulse."
+  },
+  "introTimeline": "See what Windows is doing in plain language — service starts, warnings, and recoveries as a readable event stream.",
+  "@introTimeline": {
+    "description": "First start of Pulse."
+  },
+  "introHealth": "Watch live CPU, memory, GPU, disk, and network — aligned with Task Manager where Windows APIs allow.",
+  "@introHealth": {
+    "description": "First start of Pulse."
+  },
+  "introDiagnostics": "When something looks off, check service status, IPC health, and the event pipeline — all data stays on this PC.",
+  "@introDiagnostics": {
+    "description": "First start of Pulse."
+  },
+  "introService": "Pulse observes through a local Windows service. If Timeline looks Offline after launch, start PulseService from the app — no Services.msc needed.",
+  "@introService": {
+    "description": "First start of Pulse."
+  },
+  "actionSkip": "Skip",
+  "@actionSkip": {
+    "description": "Button that ends the introduction."
+  },
+  "actionNext": "Next",
+  "@actionNext": {
+    "description": "Button to the next part of the introduction."
+  },
+  "actionGetStarted": "Get started",
+  "@actionGetStarted": {
+    "description": "Last button of the introduction."
+  },
+  "percentValue": "{number}%",
+  "@percentValue": {
+    "description": "A percentage; the sign stands where the language puts it.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "percentValueInDetails": "{number} %",
+  "@percentValueInDetails": {
+    "description": "A percentage in the details of System Health.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "bytesPerSecond": "{unit}/s",
+  "@bytesPerSecond": {
+    "description": "{unit} is a size unit such as MB. Turkish as in the Task Manager.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "bitsPerSecond": "{scale}bps",
+  "@bitsPerSecond": {
+    "description": "{scale} is empty, K, M or G. Turkish as in the Task Manager.",
+    "placeholders": {
+      "scale": {
+        "type": "String"
+      }
+    }
+  },
+  "revolutionsPerMinute": "{speed} RPM",
+  "@revolutionsPerMinute": {
+    "description": "Speed of a fan or a hard disk.",
+    "placeholders": {
+      "speed": {
+        "type": "String"
+      }
+    }
+  },
+  "unitOfMaximum": "{unit} of {maximum}",
+  "@unitOfMaximum": {
+    "description": "Stands behind a value: 16.0 GB of 32. {maximum} has the same unit and is only a number.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      },
+      "maximum": {
+        "type": "String"
+      }
+    }
+  },
+  "unitOfOtherMaximum": "{unit} of {maximum}",
+  "@unitOfOtherMaximum": {
+    "description": "Stands behind a value: 850.0 MB/s of 1 GB/s. {maximum} has its own unit.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      },
+      "maximum": {
+        "type": "String"
+      }
+    }
+  },
+  "uptimeDays": "{days}d {hours}h {minutes}m",
+  "@uptimeDays": {
+    "description": "How long something has been on.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "uptimeHours": "{hours}h {minutes}m",
+  "@uptimeHours": {
+    "description": "How long something has been on.",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "uptimeMinutes": "{minutes}m",
+  "@uptimeMinutes": {
+    "description": "How long something has been on.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "powerOnDays": "{days} d",
+  "@powerOnDays": {
+    "description": "Hours a drive has run, in days.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "powerOnDaysAndHours": "{days} d {hours} h",
+  "@powerOnDaysAndHours": {
+    "description": "Hours a drive has run, in days.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "notSupported": "Not supported",
+  "@notSupported": {
+    "description": "Instead of a value that this PC does not report."
+  },
+  "valueUnknown": "Unknown",
+  "@valueUnknown": {
+    "description": "Instead of a value Windows does not tell."
+  },
+  "valueEnabled": "Enabled",
+  "@valueEnabled": {
+    "description": "State of a hardware feature."
+  },
+  "valueDisabled": "Disabled",
+  "@valueDisabled": {
+    "description": "State of a hardware feature."
+  },
+  "valueYes": "Yes",
+  "@valueYes": {
+    "description": "Answer in a row of details."
+  },
+  "valueNo": "No",
+  "@valueNo": {
+    "description": "Answer in a row of details."
+  },
+  "valueSupported": "Supported",
+  "@valueSupported": {
+    "description": "A drive knows a command such as TRIM."
+  },
+  "valueRead": "Read {value}",
+  "@valueRead": {
+    "description": "{value} is a speed.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "valueWritten": "Write {value}",
+  "@valueWritten": {
+    "description": "{value} is a speed.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "valueDown": "Down {value}",
+  "@valueDown": {
+    "description": "Network; {value} is a speed.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "valueUp": "Up {value}",
+  "@valueUp": {
+    "description": "Network; {value} is a speed.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "valueInUse": "{percent} in use",
+  "@valueInUse": {
+    "description": "{percent} is written with its sign.",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "valueHighest": "Highest {value}",
+  "@valueHighest": {
+    "description": "Highest value within the minute.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "driveHealthy": "OK",
+  "@driveHealthy": {
+    "description": "The drive reports no problem."
+  },
+  "driveWarning": "Warning",
+  "@driveWarning": {
+    "description": "The drive reports a problem."
+  },
+  "driveWarningPredicted": "Warning: the drive predicts a failure",
+  "@driveWarningPredicted": {
+    "description": "The drive says so itself."
+  },
+  "driveWarningReasons": "Warning: {reasons}",
+  "@driveWarningReasons": {
+    "description": "{reasons} is one or more of the driveReason texts.",
+    "placeholders": {
+      "reasons": {
+        "type": "String"
+      }
+    }
+  },
+  "driveReasonSpare": "spare capacity is below its threshold",
+  "@driveReasonSpare": {
+    "description": "Reason after driveWarningReasons."
+  },
+  "driveReasonTemperature": "temperature is outside the safe range",
+  "@driveReasonTemperature": {
+    "description": "Reason after driveWarningReasons."
+  },
+  "driveReasonReliability": "reliability is degraded by media or internal errors",
+  "@driveReasonReliability": {
+    "description": "Reason after driveWarningReasons."
+  },
+  "driveReasonReadOnly": "the drive has switched to read-only",
+  "@driveReasonReadOnly": {
+    "description": "Reason after driveWarningReasons."
+  },
+  "driveReasonBackup": "the backup for its volatile memory failed",
+  "@driveReasonBackup": {
+    "description": "Reason after driveWarningReasons."
+  },
+  "driveTitle": "Disk {number}",
+  "@driveTitle": {
+    "description": "{number} is the number Windows gives the disk.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "driveHealth": "Health",
+  "@driveHealth": {
+    "description": "Row of a drive."
+  },
+  "driveWear": "Wear",
+  "@driveWear": {
+    "description": "Row of a drive: how much of its life is used up."
+  },
+  "driveWearUsed": "{percent} used",
+  "@driveWearUsed": {
+    "description": "{percent} is written with its sign.",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "driveSpare": "Spare capacity",
+  "@driveSpare": {
+    "description": "Row of a drive."
+  },
+  "driveSpareLeft": "{percent} (warns below {threshold})",
+  "@driveSpareLeft": {
+    "description": "Both are written with the sign.",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "threshold": {
+        "type": "String"
+      }
+    }
+  },
+  "driveUnsafeShutdowns": "Unsafe shutdowns",
+  "@driveUnsafeShutdowns": {
+    "description": "Row of a drive: it lost power without warning."
+  },
+  "driveMediaErrors": "Media errors",
+  "@driveMediaErrors": {
+    "description": "Row of a drive."
+  },
+  "driveNoRotation": "Solid state (no rotation)",
+  "@driveNoRotation": {
+    "description": "Rotation of a drive."
+  },
+  "gpuMainNote": "The details on this page are for this GPU.",
+  "@gpuMainNote": {
+    "description": "Below the GPU the details describe."
+  },
+  "gpuMemoryNote": "Like Task Manager, memory that processes share, for example with dwm.exe, is counted in each of them. These values can add up to more than the GPU uses; Dedicated Used under VRAM is the total.",
+  "@gpuMemoryNote": {
+    "description": "Above the GPU processes. \"Dedicated Used\" is detailsDedicatedUsed."
+  },
+  "gpuDedicated": "Dedicated",
+  "@gpuDedicated": {
+    "description": "Kind of graphics memory, before gpuMemoryOf."
+  },
+  "gpuShared": "Shared",
+  "@gpuShared": {
+    "description": "Kind of graphics memory, before gpuMemoryOf."
+  },
+  "gpuMemoryOf": "{kind} {used} of {total}",
+  "@gpuMemoryOf": {
+    "description": "{kind} is gpuDedicated or gpuShared.",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "used": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "gpuMemoryUsed": "{kind} {used} used",
+  "@gpuMemoryUsed": {
+    "description": "{kind} is gpuDedicated or gpuShared.",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "used": {
+        "type": "String"
+      }
+    }
+  },
+  "gpuNumbered": "GPU {number}",
+  "@gpuNumbered": {
+    "description": "A graphics card without a name.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "gpuOfVendor": "{vendor} GPU",
+  "@gpuOfVendor": {
+    "description": "A graphics card without a name.",
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "gpuResizableBarNote": "Windows has no documented way to read this. The GPU maker’s control panel shows it (NVIDIA Control Panel → System Information).",
+  "@gpuResizableBarNote": {
+    "description": "Below Resizable BAR."
+  },
+  "healthReadingTitle": "Reading your PC…",
+  "@healthReadingTitle": {
+    "description": "System Health before the first values."
+  },
+  "healthReadingNote": "The first live values are on their way.",
+  "@healthReadingNote": {
+    "description": "System Health before the first values."
+  },
+  "healthDiskFull": "Your disk is almost full.",
+  "@healthDiskFull": {
+    "description": "Sentence of System Health."
+  },
+  "healthMemoryFull": "Memory is almost full.",
+  "@healthMemoryFull": {
+    "description": "Sentence of System Health."
+  },
+  "healthBusy": "Your PC is busy.",
+  "@healthBusy": {
+    "description": "Sentence of System Health."
+  },
+  "healthMemoryFilling": "Memory is getting full.",
+  "@healthMemoryFilling": {
+    "description": "Sentence of System Health."
+  },
+  "healthDiskLow": "Disk space is running low.",
+  "@healthDiskLow": {
+    "description": "Sentence of System Health."
+  },
+  "healthWorking": "Your PC is working.",
+  "@healthWorking": {
+    "description": "Sentence of System Health: some load, not much."
+  },
+  "healthQuiet": "Your PC is quiet.",
+  "@healthQuiet": {
+    "description": "Sentence of System Health."
+  },
+  "healthQuietNote": "Nothing is using much of it right now.",
+  "@healthQuietNote": {
+    "description": "Below healthQuiet."
+  },
+  "healthQuietNoteSince": "Nothing is using much of it right now. On for {uptime}.",
+  "@healthQuietNoteSince": {
+    "description": "Below healthQuiet. {uptime} is one of the uptime texts.",
+    "placeholders": {
+      "uptime": {
+        "type": "String"
+      }
+    }
+  },
+  "healthDiskFree": "{free} of {total} are free.",
+  "@healthDiskFree": {
+    "description": "Below healthDiskFull and healthDiskLow.",
+    "placeholders": {
+      "free": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "healthUsageMost": "{app} is using most of {resource, select, cpu{the processor} memory{the memory} disk{the disk} network{the network} gpu{the graphics card} other{}} ({percent} in use).",
+  "@healthUsageMost": {
+    "description": "Who uses the resource now. {percent} is written with its sign.",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      },
+      "resource": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "healthUsageMore": "{app} is using more of {resource, select, cpu{the processor} memory{the memory} disk{the disk} network{the network} gpu{the graphics card} other{}} than any other app ({percent} in use).",
+  "@healthUsageMore": {
+    "description": "Who uses the resource now. {percent} is written with its sign.",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      },
+      "resource": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "healthUsageAt": "{resource, select, cpu{The processor} memory{The memory} disk{The disk} network{The network} gpu{The graphics card} other{}} is at {percent}.",
+  "@healthUsageAt": {
+    "description": "Load of the resource now, no app known. {percent} is written with its sign.",
+    "placeholders": {
+      "resource": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "programExplorer": "Windows Explorer",
+  "@programExplorer": {
+    "description": "Name of explorer.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "programSystem": "System",
+  "@programSystem": {
+    "description": "Name of system, a program of Windows, as the Task Manager shows it."
+  },
+  "programRegistry": "Registry",
+  "@programRegistry": {
+    "description": "Name of registry, a program of Windows, as the Task Manager shows it."
+  },
+  "programMemoryCompression": "Memory Compression",
+  "@programMemoryCompression": {
+    "description": "Name of memory compression, a program of Windows, as the Task Manager shows it."
+  },
+  "programSecureSystem": "Secure System",
+  "@programSecureSystem": {
+    "description": "Name of secure system, a program of Windows, as the Task Manager shows it."
+  },
+  "programClientServerRuntime": "Client Server Runtime Process",
+  "@programClientServerRuntime": {
+    "description": "Name of csrss.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "programSessionManager": "Windows Session Manager",
+  "@programSessionManager": {
+    "description": "Name of smss.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "programStartUp": "Windows Start-Up Application",
+  "@programStartUp": {
+    "description": "Name of wininit.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "programServiceControl": "Service Control Manager",
+  "@programServiceControl": {
+    "description": "Name of services.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "programLocalSecurity": "Local Security Authority Process",
+  "@programLocalSecurity": {
+    "description": "Name of lsass.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "programLogon": "Windows Logon Application",
+  "@programLogon": {
+    "description": "Name of winlogon.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "programServiceHost": "Service Host",
+  "@programServiceHost": {
+    "description": "Name of svchost.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "programDesktopWindows": "Desktop Window Manager",
+  "@programDesktopWindows": {
+    "description": "Name of dwm.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "programTaskHost": "Windows Task Host",
+  "@programTaskHost": {
+    "description": "Name of taskhostw.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "programConsoleHost": "Console Window Host",
+  "@programConsoleHost": {
+    "description": "Name of conhost.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "programFontDriver": "Usermode Font Driver Host",
+  "@programFontDriver": {
+    "description": "Name of fontdrvhost.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "programShellInfrastructure": "Shell Infrastructure Host",
+  "@programShellInfrastructure": {
+    "description": "Name of sihost.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "programRuntimeBroker": "Runtime Broker",
+  "@programRuntimeBroker": {
+    "description": "Name of runtimebroker.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "programSearch": "Windows Search",
+  "@programSearch": {
+    "description": "Name of searchhost.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "programStart": "Start",
+  "@programStart": {
+    "description": "Name of startmenuexperiencehost.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "programShellExperience": "Windows Shell Experience Host",
+  "@programShellExperience": {
+    "description": "Name of shellexperiencehost.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "programApplicationFrame": "Application Frame Host",
+  "@programApplicationFrame": {
+    "description": "Name of applicationframehost.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "programSettings": "Settings",
+  "@programSettings": {
+    "description": "Name of systemsettings.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "programTaskManager": "Task Manager",
+  "@programTaskManager": {
+    "description": "Name of taskmgr.exe, a program of Windows, as the Task Manager shows it."
+  },
+  "detailsOverview": "Overview",
+  "@detailsOverview": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsModel": "Model",
+  "@detailsModel": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsArchitecture": "Architecture",
+  "@detailsArchitecture": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsPerformance": "Performance",
+  "@detailsPerformance": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsUtilization": "Utilization",
+  "@detailsUtilization": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsSpeed": "Speed",
+  "@detailsSpeed": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsBaseSpeed": "Base Speed",
+  "@detailsBaseSpeed": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsTemperature": "Temperature",
+  "@detailsTemperature": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsTopology": "Topology",
+  "@detailsTopology": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsSockets": "Sockets",
+  "@detailsSockets": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsCores": "Cores",
+  "@detailsCores": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsLogicalProcessors": "Logical Processors",
+  "@detailsLogicalProcessors": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsNumaNodes": "NUMA Nodes",
+  "@detailsNumaNodes": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsCache": "Cache",
+  "@detailsCache": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsCacheL1": "L1 Cache",
+  "@detailsCacheL1": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsCacheL2": "L2 Cache",
+  "@detailsCacheL2": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsCacheL3": "L3 Cache",
+  "@detailsCacheL3": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsFeatures": "Features",
+  "@detailsFeatures": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsInstructionSet": "Instruction Set",
+  "@detailsInstructionSet": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsVirtualization": "Virtualization",
+  "@detailsVirtualization": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsVirtualizationVendor": "Virtualization Vendor",
+  "@detailsVirtualizationVendor": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsProcesses": "Processes",
+  "@detailsProcesses": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsCpuHistory": "CPU History",
+  "@detailsCpuHistory": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsCpuHistoryPerCore": "CPU History (Per Core)",
+  "@detailsCpuHistoryPerCore": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsUsedOfTotal": "Used / Total",
+  "@detailsUsedOfTotal": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsAvailable": "Available",
+  "@detailsAvailable": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsCommit": "Commit",
+  "@detailsCommit": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsCommitted": "Committed",
+  "@detailsCommitted": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsPools": "Pools",
+  "@detailsPools": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsPagedPool": "Paged Pool",
+  "@detailsPagedPool": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsNonPagedPool": "Non-paged Pool",
+  "@detailsNonPagedPool": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsCompression": "Compression",
+  "@detailsCompression": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsMemoryCompression": "Memory Compression",
+  "@detailsMemoryCompression": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsCached": "Cached",
+  "@detailsCached": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsHardwareReserved": "Hardware Reserved",
+  "@detailsHardwareReserved": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsPageFaults": "Page Faults/sec",
+  "@detailsPageFaults": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsModules": "Modules",
+  "@detailsModules": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsSlotsUsed": "Slots Used",
+  "@detailsSlotsUsed": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsModuleCount": "Module Count",
+  "@detailsModuleCount": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsChannels": "Channels",
+  "@detailsChannels": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsGeneration": "Generation",
+  "@detailsGeneration": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsFormFactor": "Form Factor",
+  "@detailsFormFactor": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsModuleVendor": "DIMM Vendor",
+  "@detailsModuleVendor": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsModulePartNumber": "DIMM Part Number",
+  "@detailsModulePartNumber": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsModuleSerial": "DIMM Serial",
+  "@detailsModuleSerial": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsMemoryHistory": "Memory History",
+  "@detailsMemoryHistory": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsGpuName": "GPU Name",
+  "@detailsGpuName": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsOverall": "Overall",
+  "@detailsOverall": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsAdapter": "Adapter",
+  "@detailsAdapter": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsVendor": "Vendor",
+  "@detailsVendor": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsAdapterLuid": "Adapter LUID",
+  "@detailsAdapterLuid": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsHardwareScheduling": "Hardware Scheduling",
+  "@detailsHardwareScheduling": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsPcieSpeed": "PCIe Speed",
+  "@detailsPcieSpeed": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsPcieWidth": "PCIe Width",
+  "@detailsPcieWidth": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsPciLocation": "PCI Location",
+  "@detailsPciLocation": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsDriver": "Driver",
+  "@detailsDriver": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsDriverVersion": "Driver Version",
+  "@detailsDriverVersion": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsDriverDate": "Driver Date",
+  "@detailsDriverDate": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsDedicatedVram": "Dedicated VRAM",
+  "@detailsDedicatedVram": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsSharedMemory": "Shared Memory",
+  "@detailsSharedMemory": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsGraphicsMemory": "Total graphics memory",
+  "@detailsGraphicsMemory": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsDedicatedUsed": "Dedicated Used",
+  "@detailsDedicatedUsed": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsSharedUsed": "Shared Used",
+  "@detailsSharedUsed": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsEngines": "Engines",
+  "@detailsEngines": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsEngineCompute": "Compute",
+  "@detailsEngineCompute": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsEngineCopy": "Copy",
+  "@detailsEngineCopy": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsEngineDecode": "Video Decode",
+  "@detailsEngineDecode": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsEngineEncode": "Video Encode",
+  "@detailsEngineEncode": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsEngineVideo": "Video Processing",
+  "@detailsEngineVideo": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsChartDecode": "Decode",
+  "@detailsChartDecode": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsChartEncode": "Encode",
+  "@detailsChartEncode": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsChartVideo": "Video Proc.",
+  "@detailsChartVideo": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsChartDedicated": "VRAM Ded.",
+  "@detailsChartDedicated": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsChartShared": "VRAM Shared",
+  "@detailsChartShared": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsClocksAndSensors": "Clocks & Sensors",
+  "@detailsClocksAndSensors": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsCoreClock": "Core Clock",
+  "@detailsCoreClock": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsMemoryClock": "Memory Clock",
+  "@detailsMemoryClock": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsFanSpeed": "Fan Speed",
+  "@detailsFanSpeed": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsPower": "Power",
+  "@detailsPower": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsPowerUsage": "Power Usage (W)",
+  "@detailsPowerUsage": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsGpuHistory": "GPU History",
+  "@detailsGpuHistory": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsGpuHistoryByEngine": "GPU History (By Engine)",
+  "@detailsGpuHistoryByEngine": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsInterface": "Interface",
+  "@detailsInterface": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsBus": "Bus",
+  "@detailsBus": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsSerialNumber": "Serial Number",
+  "@detailsSerialNumber": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsFirmware": "Firmware",
+  "@detailsFirmware": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsPartitionStyle": "Partition Style",
+  "@detailsPartitionStyle": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsSectorSize": "Sector Size",
+  "@detailsSectorSize": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsRotation": "Rotation",
+  "@detailsRotation": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsSmartHealth": "SMART Health",
+  "@detailsSmartHealth": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsPowerOnTime": "Power-on time",
+  "@detailsPowerOnTime": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsDataRead": "Total Data Read",
+  "@detailsDataRead": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsDataWritten": "Total Data Written",
+  "@detailsDataWritten": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsPrimaryDrive": "Primary",
+  "@detailsPrimaryDrive": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsFree": "Free",
+  "@detailsFree": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsSystemDisk": "System disk",
+  "@detailsSystemDisk": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsVolumes": "Volumes",
+  "@detailsVolumes": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsReadTotal": "Read (total)",
+  "@detailsReadTotal": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsWriteTotal": "Write (total)",
+  "@detailsWriteTotal": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsPhysicalDisks": "Physical disks",
+  "@detailsPhysicalDisks": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsTopProcesses": "Top Processes",
+  "@detailsTopProcesses": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsNoMedia": "No media",
+  "@detailsNoMedia": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsSensors": "Sensors",
+  "@detailsSensors": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsCpuPackageTemperature": "CPU Package Temp",
+  "@detailsCpuPackageTemperature": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsCpuFrequency": "CPU Frequency",
+  "@detailsCpuFrequency": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsGpuTemperature": "GPU Temperature",
+  "@detailsGpuTemperature": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsSsdTemperature": "SSD / NVMe Temp",
+  "@detailsSsdTemperature": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsGpuHotspot": "GPU Hotspot Temp",
+  "@detailsGpuHotspot": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsVramTemperature": "VRAM Junction Temp",
+  "@detailsVramTemperature": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsMotherboard": "Motherboard",
+  "@detailsMotherboard": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsMotherboardTemperature": "Motherboard Temp",
+  "@detailsMotherboardTemperature": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsVrmTemperature": "VRM Temp",
+  "@detailsVrmTemperature": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsCpuVoltage": "CPU Voltage",
+  "@detailsCpuVoltage": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsCooling": "Cooling",
+  "@detailsCooling": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsChassisFans": "Chassis Fans",
+  "@detailsChassisFans": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsGpuFan": "GPU Fan",
+  "@detailsGpuFan": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsCpuPower": "CPU Package Power",
+  "@detailsCpuPower": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsGpuPower": "GPU Power",
+  "@detailsGpuPower": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsGpuPowerWatts": "GPU Power (W)",
+  "@detailsGpuPowerWatts": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsLiveTraffic": "Live Traffic",
+  "@detailsLiveTraffic": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsPeakDownload": "Peak Download",
+  "@detailsPeakDownload": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsPeakUpload": "Peak Upload",
+  "@detailsPeakUpload": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsAverageDownload": "Average Download",
+  "@detailsAverageDownload": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsAverageUpload": "Average Upload",
+  "@detailsAverageUpload": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsConnectionTime": "Connection Time",
+  "@detailsConnectionTime": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsBytesSent": "Bytes Sent",
+  "@detailsBytesSent": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsBytesReceived": "Bytes Received",
+  "@detailsBytesReceived": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsPacketsSent": "Packets Sent",
+  "@detailsPacketsSent": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsPacketsReceived": "Packets Received",
+  "@detailsPacketsReceived": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsErrors": "Errors",
+  "@detailsErrors": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsDrops": "Drops",
+  "@detailsDrops": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsConnection": "Connection",
+  "@detailsConnection": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsGateway": "Gateway",
+  "@detailsGateway": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsDhcpServer": "DHCP Server",
+  "@detailsDhcpServer": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsLeaseObtained": "Lease Obtained",
+  "@detailsLeaseObtained": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsLeaseExpires": "Lease Expires",
+  "@detailsLeaseExpires": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsWireless": "Wireless",
+  "@detailsWireless": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsSignal": "Signal",
+  "@detailsSignal": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsWifiChannel": "Channel",
+  "@detailsWifiChannel": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsFrequency": "Frequency",
+  "@detailsFrequency": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsSecurity": "Security",
+  "@detailsSecurity": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsManufacturer": "Manufacturer",
+  "@detailsManufacturer": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsDescription": "Description",
+  "@detailsDescription": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsMacAddress": "MAC Address",
+  "@detailsMacAddress": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsConnectionType": "Connection Type",
+  "@detailsConnectionType": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsLinkSpeed": "Link Speed",
+  "@detailsLinkSpeed": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsDuplex": "Duplex",
+  "@detailsDuplex": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsInterfaceIndex": "Interface Index",
+  "@detailsInterfaceIndex": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsActivity": "Activity",
+  "@detailsActivity": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsDownload": "Download",
+  "@detailsDownload": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsUpload": "Upload",
+  "@detailsUpload": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsEmpty": "No details available yet.",
+  "@detailsEmpty": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsCollectingHistory": "Collecting history…",
+  "@detailsCollectingHistory": {
+    "description": "Label in the details of System Health."
+  },
+  "detailsUsed": "{percent} Used",
+  "@detailsUsed": {
+    "description": "Below the ring of the disk. {percent} is written with its sign.",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "detailsUsage": "Usage",
+  "@detailsUsage": {
+    "description": "Below a ring without a value."
+  },
+  "detailsUsageAt": "{percent} Usage",
+  "@detailsUsageAt": {
+    "description": "Below the ring. {percent} is written with its sign.",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "detailsInUse": "In use",
+  "@detailsInUse": {
+    "description": "Below the ring of the memory without a value."
+  },
+  "detailsInUseAt": "{percent} In use",
+  "@detailsInUseAt": {
+    "description": "Below the ring of the memory. {percent} is written with its sign.",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "detailsProcessCount": "Processes ({count})",
+  "@detailsProcessCount": {
+    "description": "Heading above the list of processes.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "detailsAllGpus": "All GPUs ({count})",
+  "@detailsAllGpus": {
+    "description": "Heading.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "detailsOfCapacity": "{percent} of capacity",
+  "@detailsOfCapacity": {
+    "description": "{percent} is written with its sign.",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "detailsDrives": "Total ({count} drives)",
+  "@detailsDrives": {
+    "description": "Label of the capacity.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "detailsReadShort": "R {speed}",
+  "@detailsReadShort": {
+    "description": "Read speed of a disk, in a narrow column.",
+    "placeholders": {
+      "speed": {
+        "type": "String"
+      }
+    }
+  },
+  "detailsWriteShort": "W {speed}",
+  "@detailsWriteShort": {
+    "description": "Write speed of a disk, in a narrow column.",
+    "placeholders": {
+      "speed": {
+        "type": "String"
+      }
+    }
+  },
+  "detailsCore": "Core {number}",
+  "@detailsCore": {
+    "description": "Name of a small chart.",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "detailsClose": "Close details panel",
+  "@detailsClose": {
+    "description": "For screen readers."
+  },
+  "detailsRingPercent": "{label}, {percent} percent",
+  "@detailsRingPercent": {
+    "description": "For screen readers.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "detailsRingUnavailable": "{label}, unavailable",
+  "@detailsRingUnavailable": {
+    "description": "For screen readers.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "detailsNoTopProcesses": "No top processes yet.\nMetrics appear as Windows activity is sampled.",
+  "@detailsNoTopProcesses": {
+    "description": "Empty list."
+  },
+  "columnProcess": "Process",
+  "@columnProcess": {
+    "description": "Column heading."
+  },
+  "columnName": "Name",
+  "@columnName": {
+    "description": "Column heading."
+  },
+  "columnDedicated": "Ded.",
+  "@columnDedicated": {
+    "description": "Narrow column heading: dedicated graphics memory."
+  },
+  "columnShared": "Shared",
+  "@columnShared": {
+    "description": "Narrow column heading: shared graphics memory."
+  },
+  "columnDown": "Down",
+  "@columnDown": {
+    "description": "Narrow column heading: network."
+  },
+  "columnUp": "Up",
+  "@columnUp": {
+    "description": "Narrow column heading: network."
+  },
+  "columnTotal": "Total",
+  "@columnTotal": {
+    "description": "Narrow column heading: network."
+  },
+  "processesApps": "Apps",
+  "@processesApps": {
+    "description": "Group of processes, as in the Task Manager."
+  },
+  "processesBackground": "Background processes",
+  "@processesBackground": {
+    "description": "Group of processes, as in the Task Manager."
+  },
+  "processesWindows": "Windows processes",
+  "@processesWindows": {
+    "description": "Group of processes, as in the Task Manager."
+  },
+  "processesBackgroundShort": "Background",
+  "@processesBackgroundShort": {
+    "description": "Group in the list of all apps."
+  },
+  "processesWindowsShort": "Windows",
+  "@processesWindowsShort": {
+    "description": "Group in the list of all apps."
+  },
+  "processesWaiting": "Waiting for process inventory…\nLive process metrics appear once PulseService reports them.",
+  "@processesWaiting": {
+    "description": "Empty list."
+  },
+  "processesCount": "{count} processes",
+  "@processesCount": {
+    "description": "For screen readers: how many processes an app has.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "processesExpand": "Expand",
+  "@processesExpand": {
+    "description": "Button."
+  },
+  "processesCollapse": "Collapse",
+  "@processesCollapse": {
+    "description": "Button."
+  },
+  "processesShow": "Show its processes",
+  "@processesShow": {
+    "description": "Button."
+  },
+  "processesHide": "Hide its processes",
+  "@processesHide": {
+    "description": "Button."
+  },
+  "processWithId": "{name} (PID {id})",
+  "@processWithId": {
+    "description": "A process and its number.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "appsWaiting": "Waiting for the list of apps…",
+  "@appsWaiting": {
+    "description": "Before the first list of processes."
+  },
+  "appsNobody": "No app is using it right now.",
+  "@appsNobody": {
+    "description": "Below a resource nobody uses."
+  },
+  "appsNoValues": "Windows reports no values for this.",
+  "@appsNoValues": {
+    "description": "Below a resource without values."
+  },
+  "appsAllDetails": "All details",
+  "@appsAllDetails": {
+    "description": "Opens the details of a resource."
+  },
+  "listOrderedByThis": "{column}, list is ordered by this",
+  "@listOrderedByThis": {
+    "description": "For screen readers.",
+    "placeholders": {
+      "column": {
+        "type": "String"
+      }
+    }
+  },
+  "listOrderByThis": "{column}, order the list by this",
+  "@listOrderByThis": {
+    "description": "For screen readers.",
+    "placeholders": {
+      "column": {
+        "type": "String"
+      }
+    }
+  },
+  "secondsAgo": "{seconds} seconds ago",
+  "@secondsAgo": {
+    "description": "Time axis of the live charts.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "chartNow": "Now",
+  "@chartNow": {
+    "description": "Right end of the live charts."
+  },
+  "chartValueNow": "{value} now",
+  "@chartValueNow": {
+    "description": "Beside the pointer in a chart.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "chartValueAgo": "{value}, {seconds} s ago",
+  "@chartValueAgo": {
+    "description": "Beside the pointer in a chart.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "processNotAvailable": "Not available",
+  "@processNotAvailable": {
+    "description": "A detail of a process Windows does not give."
+  },
+  "processProtected": "Windows protects this process, so Pulse can read only some of its details.",
+  "@processProtected": {
+    "description": "Above the details of a process."
+  },
+  "processReadFailed": "Some details could not be read. Close them and select the process again to retry.",
+  "@processReadFailed": {
+    "description": "Above the details of a process."
+  },
+  "processDetailsUnavailable": "Details unavailable",
+  "@processDetailsUnavailable": {
+    "description": "Reading the details failed."
+  },
+  "processParentId": "Parent PID",
+  "@processParentId": {
+    "description": "Detail of a process."
+  },
+  "processParent": "Parent Process",
+  "@processParent": {
+    "description": "Detail of a process."
+  },
+  "processThreads": "Threads",
+  "@processThreads": {
+    "description": "Detail of a process."
+  },
+  "processHandles": "Handles",
+  "@processHandles": {
+    "description": "Detail of a process."
+  },
+  "processExecutable": "Executable",
+  "@processExecutable": {
+    "description": "Detail of a process."
+  },
+  "processExecutablePath": "Executable path",
+  "@processExecutablePath": {
+    "description": "Detail of a process."
+  },
+  "processPublisher": "Publisher",
+  "@processPublisher": {
+    "description": "Detail of a process."
+  },
+  "processUser": "User",
+  "@processUser": {
+    "description": "Detail of a process."
+  },
+  "processIntegrity": "Integrity Level",
+  "@processIntegrity": {
+    "description": "Detail of a process."
+  },
+  "processElevated": "Elevated",
+  "@processElevated": {
+    "description": "Detail of a process; yes or no."
+  },
+  "processStartTime": "Start time",
+  "@processStartTime": {
+    "description": "Detail of a process."
+  },
+  "processCommandLine": "Command line",
+  "@processCommandLine": {
+    "description": "Detail of a process."
+  },
+  "processApplication": "Application",
+  "@processApplication": {
+    "description": "Detail of an app."
+  },
+  "processCount": "Process count",
+  "@processCount": {
+    "description": "Detail of an app."
+  },
+  "processPrivateTotal": "Total Private Working Set",
+  "@processPrivateTotal": {
+    "description": "Memory of an app."
+  },
+  "processCommit": "Commit",
+  "@processCommit": {
+    "description": "Memory of an app, as in the Task Manager."
+  },
+  "processSharedSet": "Shared Working Set",
+  "@processSharedSet": {
+    "description": "Memory of an app."
+  },
+  "processWorkingSet": "Working Set",
+  "@processWorkingSet": {
+    "description": "Memory of an app."
+  },
+  "processPrivateSet": "Private Working Set",
+  "@processPrivateSet": {
+    "description": "Memory of an app."
+  },
+  "processPaged": "Paged",
+  "@processPaged": {
+    "description": "Memory of an app."
+  },
+  "processNonPaged": "Non-paged",
+  "@processNonPaged": {
+    "description": "Memory of an app."
+  },
+  "integrityLevel": "{level, select, Protected{Protected} System{System} High{High} MediumPlus{Medium Plus} Medium{Medium} Low{Low} Untrusted{Untrusted} other{{level}}}",
+  "@integrityLevel": {
+    "description": "Security level Windows gives a process.",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "healthOffline": "Ready when Windows is",
+  "@healthOffline": {
+    "description": "System Health while PulseService is not running."
+  },
+  "healthLoadFailed": "Could not load system health",
+  "@healthLoadFailed": {
+    "description": "Title of an error."
+  },
+  "healthMomentLoading": "Loading that moment…",
+  "@healthMomentLoading": {
+    "description": "A past moment was picked."
+  },
+  "healthMomentFailed": "Could not load that moment.",
+  "@healthMomentFailed": {
+    "description": "A past moment was picked."
+  },
+  "healthMomentSides": "{minutes} minutes before and after",
+  "@healthMomentSides": {
+    "description": "Beside a past moment: how much the charts show on each side.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "healthMomentNothing": "Nothing was recorded at this moment.",
+  "@healthMomentNothing": {
+    "description": "A past moment without apps."
+  },
+  "healthMomentApps": "Loading the apps of that minute…",
+  "@healthMomentApps": {
+    "description": "A past moment."
+  },
+  "healthWhoUsesWhat": "Who uses what",
+  "@healthWhoUsesWhat": {
+    "description": "Choice of the list."
+  },
+  "healthAllApps": "All apps and services",
+  "@healthAllApps": {
+    "description": "Choice of the list."
+  },
+  "healthHardwareHint": "Temperatures, fans and drive health",
+  "@healthHardwareHint": {
+    "description": "Tooltip of the Hardware button."
+  },
+  "healthCloseDetails": "Close details",
+  "@healthCloseDetails": {
+    "description": "For screen readers."
+  },
+  "healthConnecting": "Connecting…",
+  "@healthConnecting": {
+    "description": "System Health while the connection starts."
+  },
+  "healthConnectingNote": "Waiting for PulseService before live metrics appear.",
+  "@healthConnectingNote": {
+    "description": "Below healthConnecting."
+  },
+  "partServices": "Services",
+  "@partServices": {
+    "description": "Inventory: a part of the PC and the title of its list."
+  },
+  "partDrivers": "Drivers",
+  "@partDrivers": {
+    "description": "Inventory: a part of the PC and the title of its list."
+  },
+  "partApps": "Apps",
+  "@partApps": {
+    "description": "Inventory: a part of the PC and the title of its list."
+  },
+  "partUsb": "USB devices",
+  "@partUsb": {
+    "description": "Inventory: a part of the PC and the title of its list."
+  },
+  "partPci": "PCI devices",
+  "@partPci": {
+    "description": "Inventory: a part of the PC and the title of its list."
+  },
+  "partDisplays": "Displays",
+  "@partDisplays": {
+    "description": "Inventory: a part of the PC and the title of its list."
+  },
+  "partAudio": "Audio devices",
+  "@partAudio": {
+    "description": "Inventory: a part of the PC and the title of its list."
+  },
+  "partBluetooth": "Bluetooth devices",
+  "@partBluetooth": {
+    "description": "Inventory: a part of the PC and the title of its list."
+  },
+  "partPrinters": "Printers",
+  "@partPrinters": {
+    "description": "Inventory: a part of the PC and the title of its list."
+  },
+  "partBattery": "Battery",
+  "@partBattery": {
+    "description": "Inventory: a part of the PC and the title of its list."
+  },
+  "partMotherboard": "Motherboard",
+  "@partMotherboard": {
+    "description": "Inventory: a part of the PC and the title of its list."
+  },
+  "partBios": "BIOS",
+  "@partBios": {
+    "description": "Inventory: a part of the PC and the title of its list."
+  },
+  "partProcessor": "Processor",
+  "@partProcessor": {
+    "description": "Inventory: a part of the PC and the title of its list."
+  },
+  "partMemory": "Memory",
+  "@partMemory": {
+    "description": "Inventory: a part of the PC and the title of its list."
+  },
+  "partStorage": "Storage",
+  "@partStorage": {
+    "description": "Inventory: a part of the PC and the title of its list."
+  },
+  "partNetwork": "Network",
+  "@partNetwork": {
+    "description": "Inventory: a part of the PC and the title of its list."
+  },
+  "factPurpose": "What it does",
+  "@factPurpose": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factStarts": "Starts",
+  "@factStarts": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factRunsAs": "Runs as",
+  "@factRunsAs": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factKind": "Kind",
+  "@factKind": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factMadeBy": "Made by",
+  "@factMadeBy": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factPublisher": "Made by",
+  "@factPublisher": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factVersion": "Version",
+  "@factVersion": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factInstalled": "Installed",
+  "@factInstalled": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factPort": "Port",
+  "@factPort": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factConnection": "Connection",
+  "@factConnection": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factCharge": "Charge",
+  "@factCharge": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factPower": "Power",
+  "@factPower": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factReleased": "Released",
+  "@factReleased": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factStartsWith": "Starts with",
+  "@factStartsWith": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factCores": "Cores",
+  "@factCores": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factBaseSpeed": "Base speed",
+  "@factBaseSpeed": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factArchitecture": "Architecture",
+  "@factArchitecture": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factModule": "Module",
+  "@factModule": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factSize": "Size",
+  "@factSize": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factSpeed": "Speed",
+  "@factSpeed": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factDriveNumber": "Drive number",
+  "@factDriveNumber": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factAdapter": "Adapter",
+  "@factAdapter": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factState": "State",
+  "@factState": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factNameInWindows": "Name in Windows",
+  "@factNameInWindows": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factAccount": "Account",
+  "@factAccount": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factFolder": "Folder",
+  "@factFolder": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factBuiltFor": "Built for",
+  "@factBuiltFor": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factHidden": "Hidden in Windows Settings",
+  "@factHidden": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factRegistryName": "Name in the registry",
+  "@factRegistryName": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factGraphicsCard": "Graphics card",
+  "@factGraphicsCard": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factPlace": "Place",
+  "@factPlace": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factProblemCode": "Problem code",
+  "@factProblemCode": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factHardwareId": "Hardware ID",
+  "@factHardwareId": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factClassId": "Class ID",
+  "@factClassId": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factComment": "Comment",
+  "@factComment": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factDefaultPrinter": "Default printer",
+  "@factDefaultPrinter": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factShared": "Shared",
+  "@factShared": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factOnNetwork": "On the network",
+  "@factOnNetwork": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factChemistry": "Chemistry",
+  "@factChemistry": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factHoldsWhenFull": "Holds when full",
+  "@factHoldsWhenFull": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factHeldWhenNew": "Held when new",
+  "@factHeldWhenNew": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factChargeCycles": "Charge cycles",
+  "@factChargeCycles": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factModel": "Model",
+  "@factModel": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factSerialNumber": "Serial number",
+  "@factSerialNumber": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factAssetTag": "Asset tag",
+  "@factAssetTag": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factReleaseNumber": "Release number",
+  "@factReleaseNumber": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factMemoryChip": "Memory chip",
+  "@factMemoryChip": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factName": "Name",
+  "@factName": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factThreads": "Threads",
+  "@factThreads": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factSockets": "Sockets",
+  "@factSockets": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factNumaNodes": "NUMA nodes",
+  "@factNumaNodes": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factCache": "{level} cache",
+  "@factCache": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value.",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "factInstructionSets": "Instruction sets",
+  "@factInstructionSets": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factTwoThreads": "Two threads per core",
+  "@factTwoThreads": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factVirtualization": "Virtualization",
+  "@factVirtualization": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factInUse": "In use",
+  "@factInUse": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factForm": "Form",
+  "@factForm": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factPartNumber": "Part number",
+  "@factPartNumber": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factRatedSpeed": "Rated speed",
+  "@factRatedSpeed": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factSpeedInUse": "Speed in use",
+  "@factSpeedInUse": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factVoltage": "Voltage",
+  "@factVoltage": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factErrorCorrection": "Error correction",
+  "@factErrorCorrection": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factTotalWidth": "Total width",
+  "@factTotalWidth": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factDataWidth": "Data width",
+  "@factDataWidth": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factConnectedBy": "Connected by",
+  "@factConnectedBy": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factPartitionTable": "Partition table",
+  "@factPartitionTable": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factSectorSize": "Sector size",
+  "@factSectorSize": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factFirmware": "Firmware",
+  "@factFirmware": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factRemovable": "Removable",
+  "@factRemovable": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factAddress": "{protocol} address",
+  "@factAddress": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value.",
+    "placeholders": {
+      "protocol": {
+        "type": "String"
+      }
+    }
+  },
+  "factRouter": "Router",
+  "@factRouter": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factDnsServers": "DNS servers",
+  "@factDnsServers": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factDhcp": "Address from DHCP",
+  "@factDhcp": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factDriverBy": "Driver by",
+  "@factDriverBy": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factDriverVersion": "Driver version",
+  "@factDriverVersion": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factDriverDate": "Driver date",
+  "@factDriverDate": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factInterfaceNumber": "Interface number",
+  "@factInterfaceNumber": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factBits": "{count} bits",
+  "@factBits": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "factAbout": "About it",
+  "@factAbout": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factFoundIn": "Found in",
+  "@factFoundIn": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "stateRunning": "Running",
+  "@stateRunning": {
+    "description": "State of a service, a driver or a network adapter in the inventory."
+  },
+  "stateStopped": "Stopped",
+  "@stateStopped": {
+    "description": "State of a service, a driver or a network adapter in the inventory."
+  },
+  "statePaused": "Paused",
+  "@statePaused": {
+    "description": "State of a service, a driver or a network adapter in the inventory."
+  },
+  "stateStarting": "Starting",
+  "@stateStarting": {
+    "description": "State of a service, a driver or a network adapter in the inventory."
+  },
+  "stateStopping": "Stopping",
+  "@stateStopping": {
+    "description": "State of a service, a driver or a network adapter in the inventory."
+  },
+  "statePausing": "Pausing",
+  "@statePausing": {
+    "description": "State of a service, a driver or a network adapter in the inventory."
+  },
+  "stateConnected": "Connected",
+  "@stateConnected": {
+    "description": "State of a service, a driver or a network adapter in the inventory."
+  },
+  "stateNotConnected": "Not connected",
+  "@stateNotConnected": {
+    "description": "State of a service, a driver or a network adapter in the inventory."
+  },
+  "stateWaiting": "Waiting",
+  "@stateWaiting": {
+    "description": "State of a service, a driver or a network adapter in the inventory."
+  },
+  "stateTesting": "Testing",
+  "@stateTesting": {
+    "description": "State of a service, a driver or a network adapter in the inventory."
+  },
+  "startsAutomatic": "With Windows",
+  "@startsAutomatic": {
+    "description": "When a service or driver starts."
+  },
+  "startsAtBoot": "While Windows starts",
+  "@startsAtBoot": {
+    "description": "When a service or driver starts."
+  },
+  "startsOnDemand": "When needed",
+  "@startsOnDemand": {
+    "description": "When a service or driver starts."
+  },
+  "startsNever": "Never",
+  "@startsNever": {
+    "description": "When a service or driver starts."
+  },
+  "accountWindows": "Windows",
+  "@accountWindows": {
+    "description": "Account a service runs as: LocalSystem."
+  },
+  "accountLocalService": "Local service",
+  "@accountLocalService": {
+    "description": "Account a service runs as."
+  },
+  "accountNetworkService": "Network service",
+  "@accountNetworkService": {
+    "description": "Account a service runs as."
+  },
+  "accountOwn": "Its own account",
+  "@accountOwn": {
+    "description": "Account a service runs as."
+  },
+  "driverDevice": "Device or system",
+  "@driverDevice": {
+    "description": "Kind of a driver."
+  },
+  "driverFileSystem": "File system",
+  "@driverFileSystem": {
+    "description": "Kind of a driver."
+  },
+  "driverAdapter": "Adapter",
+  "@driverAdapter": {
+    "description": "Kind of a driver."
+  },
+  "builtFor64": "64-bit Windows",
+  "@builtFor64": {
+    "description": "What an installed app was built for."
+  },
+  "builtFor32": "32-bit Windows",
+  "@builtFor32": {
+    "description": "What an installed app was built for."
+  },
+  "batteryPluggedIn": "Plugged in",
+  "@batteryPluggedIn": {
+    "description": "Where a laptop gets its power from."
+  },
+  "batteryOnBattery": "On battery",
+  "@batteryOnBattery": {
+    "description": "Where a laptop gets its power from."
+  },
+  "driveSsd": "{bus} SSD",
+  "@driveSsd": {
+    "description": "Kind of a drive; bus is NVMe or SATA and can be empty.",
+    "placeholders": {
+      "bus": {
+        "type": "String"
+      }
+    }
+  },
+  "driveHardDisk": "{bus} hard disk",
+  "@driveHardDisk": {
+    "description": "Kind of a drive; bus is SATA or USB and can be empty.",
+    "placeholders": {
+      "bus": {
+        "type": "String"
+      }
+    }
+  },
+  "driveRemovable": "Removable {bus} drive",
+  "@driveRemovable": {
+    "description": "Kind of a drive; bus is USB and can be empty.",
+    "placeholders": {
+      "bus": {
+        "type": "String"
+      }
+    }
+  },
+  "driveOther": "{bus} drive",
+  "@driveOther": {
+    "description": "Kind of a drive; bus is NVMe or SATA and can be empty.",
+    "placeholders": {
+      "bus": {
+        "type": "String"
+      }
+    }
+  },
+  "processorCores": "{count, plural, one{1 core} other{{count} cores}}",
+  "@processorCores": {
+    "description": "Of a processor.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "processorThreads": "{count, plural, one{1 thread} other{{count} threads}}",
+  "@processorThreads": {
+    "description": "Of a processor.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "wordOther": "Other",
+  "@wordOther": {
+    "description": "A word PulseService sends about hardware."
+  },
+  "wordVirtual": "Virtual",
+  "@wordVirtual": {
+    "description": "A word PulseService sends about hardware."
+  },
+  "wordVirtualFile": "File-Backed Virtual",
+  "@wordVirtualFile": {
+    "description": "A word PulseService sends about hardware."
+  },
+  "wordLoopback": "Loopback",
+  "@wordLoopback": {
+    "description": "A word PulseService sends about hardware."
+  },
+  "wordTunnel": "Tunnel",
+  "@wordTunnel": {
+    "description": "A word PulseService sends about hardware."
+  },
+  "wordStorageSpaces": "Storage Spaces",
+  "@wordStorageSpaces": {
+    "description": "A word PulseService sends about hardware."
+  },
+  "wordUnknownHypervisor": "Unknown hypervisor",
+  "@wordUnknownHypervisor": {
+    "description": "A word PulseService sends about hardware."
+  },
+  "wordOpenNetwork": "Open",
+  "@wordOpenNetwork": {
+    "description": "A word PulseService sends about hardware."
+  },
+  "wordSharedKey": "Shared Key",
+  "@wordSharedKey": {
+    "description": "A word PulseService sends about hardware."
+  },
+  "deviceOther": "Other",
+  "@deviceOther": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "deviceGraphics": "Graphics",
+  "@deviceGraphics": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "deviceNetwork": "Network",
+  "@deviceNetwork": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "deviceSound": "Sound",
+  "@deviceSound": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "deviceCamera": "Camera",
+  "@deviceCamera": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "deviceKeyboard": "Keyboard",
+  "@deviceKeyboard": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "deviceMouse": "Mouse",
+  "@deviceMouse": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "deviceInput": "Input device",
+  "@deviceInput": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "deviceDisplay": "Display",
+  "@deviceDisplay": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "devicePrinter": "Printer",
+  "@devicePrinter": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "deviceStorage": "Storage",
+  "@deviceStorage": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "deviceDisc": "Disc drive",
+  "@deviceDisc": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "devicePhone": "Phone or player",
+  "@devicePhone": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "deviceSignIn": "Sign-in device",
+  "@deviceSignIn": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "deviceCardReader": "Card reader",
+  "@deviceCardReader": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "devicePort": "Port",
+  "@devicePort": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "deviceSensor": "Sensor",
+  "@deviceSensor": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "deviceBattery": "Battery",
+  "@deviceBattery": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "deviceFirmware": "Firmware",
+  "@deviceFirmware": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "deviceSecurity": "Security",
+  "@deviceSecurity": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "deviceProcessor": "Processor",
+  "@deviceProcessor": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "deviceSystem": "System",
+  "@deviceSystem": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "deviceSoftware": "Software",
+  "@deviceSoftware": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "problemNotSetUp": "It is not set up correctly.",
+  "@problemNotSetUp": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemDriverDamaged": "Its driver may be damaged, or Windows is low on memory.",
+  "@problemDriverDamaged": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemCannotStart": "It cannot start.",
+  "@problemCannotStart": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemNoResources": "It cannot find enough free resources.",
+  "@problemNoResources": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemNeedsRestart": "It works again after a restart of the PC.",
+  "@problemNeedsRestart": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemReinstallDriver": "Its driver has to be installed again.",
+  "@problemReinstallDriver": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemSettingsDamaged": "Its settings in Windows are damaged.",
+  "@problemSettingsDamaged": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemBeingRemoved": "Windows is removing it.",
+  "@problemBeingRemoved": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemTurnedOff": "It is turned off in Device Manager.",
+  "@problemTurnedOff": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemMissing": "It is missing, does not work or lacks a driver.",
+  "@problemMissing": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemNoDriver": "Its driver is not installed.",
+  "@problemNoDriver": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemDriverNotLoaded": "Windows cannot load its driver.",
+  "@problemDriverNotLoaded": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemDriverOff": "Its driver is turned off.",
+  "@problemDriverOff": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemOldDriver": "An earlier version of its driver is still in memory.",
+  "@problemOldDriver": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemDriverEntry": "The entry of its driver in Windows is damaged.",
+  "@problemDriverEntry": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemNotFound": "Its driver is loaded, but the device was not found.",
+  "@problemNotFound": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemTwice": "Windows already runs the same device.",
+  "@problemTwice": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemStopped": "It reported a problem, so Windows stopped it.",
+  "@problemStopped": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemShutDown": "An app or a service shut it down.",
+  "@problemShutDown": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemNotConnected": "It is not connected.",
+  "@problemNotConnected": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemUnplug": "It is ready to be unplugged.",
+  "@problemUnplug": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemBlocked": "Windows blocks its driver because of known problems.",
+  "@problemBlocked": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemWaits": "It waits for another device.",
+  "@problemWaits": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemSignature": "Windows cannot verify the signature of its driver.",
+  "@problemSignature": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemOther": "Windows reports a problem.",
+  "@problemOther": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "filterAll": "All",
+  "@filterAll": {
+    "description": "Filter of a list of the inventory."
+  },
+  "filterRunning": "Running",
+  "@filterRunning": {
+    "description": "Filter of a list of the inventory."
+  },
+  "filterStopped": "Stopped",
+  "@filterStopped": {
+    "description": "Filter of a list of the inventory."
+  },
+  "filterStartsWithWindows": "Start with Windows",
+  "@filterStartsWithWindows": {
+    "description": "Filter of a list of the inventory."
+  },
+  "filterApps": "Apps",
+  "@filterApps": {
+    "description": "Filter of a list of the inventory."
+  },
+  "filterHidden": "Hidden in Windows Settings",
+  "@filterHidden": {
+    "description": "Filter of a list of the inventory."
+  },
+  "filterNew": "New in 30 days",
+  "@filterNew": {
+    "description": "Filter of a list of the inventory."
+  },
+  "filterProblem": "With a problem",
+  "@filterProblem": {
+    "description": "Filter of a list of the inventory."
+  },
+  "filterTurnedOff": "Turned off",
+  "@filterTurnedOff": {
+    "description": "Filter of a list of the inventory."
+  },
+  "filterConnected": "Connected",
+  "@filterConnected": {
+    "description": "Filter of a list of the inventory."
+  },
+  "filterNotConnected": "Not connected",
+  "@filterNotConnected": {
+    "description": "Filter of a list of the inventory."
+  },
+  "tagDefault": "Default",
+  "@tagDefault": {
+    "description": "After the name of the default printer."
+  },
+  "tagFree": "Free",
+  "@tagFree": {
+    "description": "After the name of a memory slot without a module."
+  },
+  "tagTurnedOff": "Turned off",
+  "@tagTurnedOff": {
+    "description": "After the name of a device that is turned off."
+  },
+  "tagProblem": "Problem",
+  "@tagProblem": {
+    "description": "After the name of a device that does not work."
+  },
+  "tagWorks": "Works",
+  "@tagWorks": {
+    "description": "State of a device."
+  },
+  "printerNetwork": "Network",
+  "@printerNetwork": {
+    "description": "How a printer is connected."
+  },
+  "printerThisPc": "This PC",
+  "@printerThisPc": {
+    "description": "How a printer is connected."
+  },
+  "printerShared": "{connection}, shared",
+  "@printerShared": {
+    "description": "How a printer is connected and that others may use it.",
+    "placeholders": {
+      "connection": {
+        "type": "String"
+      }
+    }
+  },
+  "windowsEditionAndBuild": "{edition}, build {build}",
+  "@windowsEditionAndBuild": {
+    "description": "Version of Windows, such as “Windows 11 Pro, build 26100”.",
+    "placeholders": {
+      "edition": {
+        "type": "String"
+      },
+      "build": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryReading": "Looking at this PC…",
+  "@inventoryReading": {
+    "description": "Headline of the Inventory while the first lists arrive."
+  },
+  "inventoryBroken": "{count, plural, one{1 of {total} devices has a problem.} other{{count} of {total} devices have a problem.}}",
+  "@inventoryBroken": {
+    "description": "Headline of the Inventory.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "inventoryAllWork": "All {total} devices in this PC work.",
+  "@inventoryAllWork": {
+    "description": "Headline of the Inventory.",
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "inventoryReadWork": "The {total} devices Pulse could read work.",
+  "@inventoryReadWork": {
+    "description": "Headline of the Inventory when some lists could not be read.",
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "inventoryHaveProblem": "{count, plural, one{1 has a problem.} other{{count} have a problem.}}",
+  "@inventoryHaveProblem": {
+    "description": "Devices of one list; stands before inventoryTurnedOff.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inventoryTurnedOff": "{count, plural, one{1 is turned off.} other{{count} are turned off.}}",
+  "@inventoryTurnedOff": {
+    "description": "Devices that are turned off.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inventoryDeviceWorks": "It works.",
+  "@inventoryDeviceWorks": {
+    "description": "Below the headline of a list with one device."
+  },
+  "inventoryDevicesWork": "All of them work.",
+  "@inventoryDevicesWork": {
+    "description": "Below the headline of a list of devices."
+  },
+  "inventoryClickHint": "Click a line to see everything about it.",
+  "@inventoryClickHint": {
+    "description": "Below the headline of the Inventory."
+  },
+  "inventoryNone": "None",
+  "@inventoryNone": {
+    "description": "A part of the PC that has nothing in it."
+  },
+  "inventoryNotAvailable": "Not available",
+  "@inventoryNotAvailable": {
+    "description": "A part of the PC Pulse could not read."
+  },
+  "inventoryDenied": "Windows did not let Pulse read this",
+  "@inventoryDenied": {
+    "description": "Beside inventoryNotAvailable."
+  },
+  "inventoryNothing": "Windows lists nothing here",
+  "@inventoryNothing": {
+    "description": "Beside inventoryNone."
+  },
+  "inventoryFailed": "Pulse could not read this",
+  "@inventoryFailed": {
+    "description": "Beside inventoryNotAvailable."
+  },
+  "inventoryRunning": "{count} running",
+  "@inventoryRunning": {
+    "description": "Services or drivers, in the overview.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inventoryMore": "{count} more",
+  "@inventoryMore": {
+    "description": "End of a list of names.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inventoryModules": "{count, plural, one{1 module} other{{count} modules of {size}}}",
+  "@inventoryModules": {
+    "description": "Memory of the PC when all modules have the same size.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryMixedModules": "Modules of {sizes}",
+  "@inventoryMixedModules": {
+    "description": "Memory of the PC; sizes is “8 GB and 16 GB”.",
+    "placeholders": {
+      "sizes": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryFreeSlots": "{count, plural, one{1 slot free} other{{count} slots free}}",
+  "@inventoryFreeSlots": {
+    "description": "Memory slots without a module.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inventoryDrives": "{count, plural, one{{size} on one drive} other{{size} on {count} drives}}",
+  "@inventoryDrives": {
+    "description": "Storage of the PC.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryDisplays": "{count, plural, one{1 display} other{{count} displays}}",
+  "@inventoryDisplays": {
+    "description": "Displays of the PC.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inventoryOnCard": "On {cards}",
+  "@inventoryOnCard": {
+    "description": "Graphics cards the displays are connected to.",
+    "placeholders": {
+      "cards": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryVersion": "Version {version}",
+  "@inventoryVersion": {
+    "description": "Version of the BIOS.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryReleased": "released {date}",
+  "@inventoryReleased": {
+    "description": "Date of the BIOS, after a comma.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryConnected": "Connected.",
+  "@inventoryConnected": {
+    "description": "The network of the PC."
+  },
+  "inventoryWifiUnused": "Wi-Fi is not in use.",
+  "@inventoryWifiUnused": {
+    "description": "After inventoryConnected."
+  },
+  "inventoryMainsPower": "This PC runs on mains power",
+  "@inventoryMainsPower": {
+    "description": "Beside inventoryNone, when the PC has no battery."
+  },
+  "inventoryCharged": "{percent} charged",
+  "@inventoryCharged": {
+    "description": "Battery of the PC.",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryBatteryBuiltIn": "Built in",
+  "@inventoryBatteryBuiltIn": {
+    "description": "The PC has a battery, but its charge is unknown."
+  },
+  "inventoryBatteryHolds": "holds {percent} of what it held when new",
+  "@inventoryBatteryHolds": {
+    "description": "Battery of the PC, after a comma.",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryNewest": "Newest: {app}, {date}",
+  "@inventoryNewest": {
+    "description": "The app installed last.",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryServicesRunning": "{count} of {total} services are running.",
+  "@inventoryServicesRunning": {
+    "description": "Headline of the list of services.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "inventoryDriversRunning": "{count} of {total} drivers are running.",
+  "@inventoryDriversRunning": {
+    "description": "Headline of the list of drivers.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "inventoryStopped": "{count} are stopped. {more} start together with Windows.",
+  "@inventoryStopped": {
+    "description": "Below the headline of services and drivers.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "more": {
+        "type": "int"
+      }
+    }
+  },
+  "inventoryAppsInstalled": "{count} apps are installed.",
+  "@inventoryAppsInstalled": {
+    "description": "Headline of the list of apps.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inventoryHas": "This PC has {things}.",
+  "@inventoryHas": {
+    "description": "Headline of a list; things is a text of inventoryCount.",
+    "placeholders": {
+      "things": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryDefaultPrinter": "{printer} is the default.",
+  "@inventoryDefaultPrinter": {
+    "description": "Below the headline of the list of printers.",
+    "placeholders": {
+      "printer": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryEmptyPart": "{part}: {none}.",
+  "@inventoryEmptyPart": {
+    "description": "Headline of an empty list; none is “none” or “not available”.",
+    "placeholders": {
+      "part": {
+        "type": "String"
+      },
+      "none": {
+        "type": "String"
+      }
+    }
+  },
+  "listOfTwo": "{first} and {second}",
+  "@listOfTwo": {
+    "description": "The last two of a list.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryCount": "{part, select, services{{count, plural, one{1 service} other{{count} services}}} drivers{{count, plural, one{1 driver} other{{count} drivers}}} software{{count, plural, one{1 app} other{{count} apps}}} usb{{count, plural, one{1 USB device} other{{count} USB devices}}} pci{{count, plural, one{1 PCI device} other{{count} PCI devices}}} displays{{count, plural, one{1 display} other{{count} displays}}} audio{{count, plural, one{1 audio device} other{{count} audio devices}}} bluetooth{{count, plural, one{1 Bluetooth device} other{{count} Bluetooth devices}}} printers{{count, plural, one{1 printer} other{{count} printers}}} other{{count, plural, one{1 entry} other{{count} entries}}}}",
+  "@inventoryCount": {
+    "description": "How many things a part of the inventory has; part is its name in the code.",
+    "placeholders": {
+      "part": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inventoryBuiltIn": "Built in",
+  "@inventoryBuiltIn": {
+    "description": "Inventory page."
+  },
+  "inventoryAttached": "Connected",
+  "@inventoryAttached": {
+    "description": "Inventory page."
+  },
+  "inventoryInstalled": "Installed",
+  "@inventoryInstalled": {
+    "description": "Inventory page."
+  },
+  "inventoryExport": "Export",
+  "@inventoryExport": {
+    "description": "Inventory page."
+  },
+  "inventoryExportHint": "Save as a report",
+  "@inventoryExportHint": {
+    "description": "Inventory page."
+  },
+  "inventoryRefresh": "Read everything again",
+  "@inventoryRefresh": {
+    "description": "Inventory page."
+  },
+  "inventorySearchPc": "Search the whole PC",
+  "@inventorySearchPc": {
+    "description": "Inventory page."
+  },
+  "inventorySearchPart": "Search in {part}",
+  "@inventorySearchPart": {
+    "description": "Inventory page.",
+    "placeholders": {
+      "part": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryIncomplete": "Not everything could be read. {reason}",
+  "@inventoryIncomplete": {
+    "description": "Inventory page.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryNothingFound": "Nothing found",
+  "@inventoryNothingFound": {
+    "description": "Inventory page."
+  },
+  "inventoryNothingFoundNote": "Nothing here contains “{query}”.",
+  "@inventoryNothingFoundNote": {
+    "description": "Inventory page.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryBack": "This PC",
+  "@inventoryBack": {
+    "description": "Inventory page."
+  },
+  "inventoryTruncated": "There is more than Pulse reads at once, so this list is not complete.",
+  "@inventoryTruncated": {
+    "description": "Inventory page."
+  },
+  "inventoryLoading": "Reading this list…",
+  "@inventoryLoading": {
+    "description": "Inventory page."
+  },
+  "inventoryLoadingNote": "PulseService is asking Windows.",
+  "@inventoryLoadingNote": {
+    "description": "Inventory page."
+  },
+  "inventoryListFailed": "Could not read this list",
+  "@inventoryListFailed": {
+    "description": "Inventory page."
+  },
+  "inventoryEmpty": "Nothing here",
+  "@inventoryEmpty": {
+    "description": "Inventory page."
+  },
+  "inventoryListDenied": "Windows did not let Pulse read it.",
+  "@inventoryListDenied": {
+    "description": "Inventory page."
+  },
+  "inventoryNoAnswer": "Windows did not answer. Try again in a moment.",
+  "@inventoryNoAnswer": {
+    "description": "Inventory page."
+  },
+  "inventoryEmptyNote": "Windows lists nothing of this kind.",
+  "@inventoryEmptyNote": {
+    "description": "Inventory page."
+  },
+  "inventoryTryAgain": "Try again",
+  "@inventoryTryAgain": {
+    "description": "Inventory page."
+  },
+  "inventorySortHint": "Sorts the list",
+  "@inventorySortHint": {
+    "description": "Inventory page."
+  },
+  "inventoryCopy": "Copy",
+  "@inventoryCopy": {
+    "description": "Inventory page."
+  },
+  "inventoryCopyHint": "Copy everything about it",
+  "@inventoryCopyHint": {
+    "description": "Inventory page."
+  },
+  "conditionAsking": "Asking the service how it is doing.",
+  "@conditionAsking": {
+    "description": "Diagnostics: headline while the first answer is awaited"
+  },
+  "conditionMoment": "This takes a moment.",
+  "@conditionMoment": {
+    "description": "Diagnostics: under a headline about something that is under way"
+  },
+  "conditionSilent": "The service does not say how it is doing.",
+  "@conditionSilent": {
+    "description": "Diagnostics: headline; the reason stands under it"
+  },
+  "conditionCannotRead": "Pulse cannot read new events.",
+  "@conditionCannotRead": {
+    "description": "Diagnostics: headline"
+  },
+  "conditionCannotReadNote": "The service could not start listening to the logs of Windows. Developer tools can start it again.",
+  "@conditionCannotReadNote": {
+    "description": "Diagnostics: under conditionCannotRead; developer tools are chainDeveloperTools"
+  },
+  "conditionNormal": "Pulse is working normally.",
+  "@conditionNormal": {
+    "description": "Diagnostics: headline"
+  },
+  "conditionNormalNote": "Every step from Windows to this window answers.",
+  "@conditionNormalNote": {
+    "description": "Diagnostics: under conditionNormal"
+  },
+  "conditionResting": "It listens to new events again as soon as the Timeline is open.",
+  "@conditionResting": {
+    "description": "Diagnostics: under conditionNormal"
+  },
+  "conditionLiveOff": "Live updates are off, so it does not listen to new events.",
+  "@conditionLiveOff": {
+    "description": "Diagnostics: under conditionNormal"
+  },
+  "conditionConnecting": "Pulse is connecting to its service.",
+  "@conditionConnecting": {
+    "description": "Diagnostics: headline"
+  },
+  "conditionStopped": "The Pulse service is stopped.",
+  "@conditionStopped": {
+    "description": "Diagnostics: headline"
+  },
+  "conditionStoppedNote": "Without it there are no events, no usage and no history. Start it below.",
+  "@conditionStoppedNote": {
+    "description": "Diagnostics: under conditionStopped"
+  },
+  "conditionNotInstalled": "The Pulse service is not installed.",
+  "@conditionNotInstalled": {
+    "description": "Diagnostics: headline"
+  },
+  "conditionNotInstalledNote": "Pulse cannot read anything from Windows without it.",
+  "@conditionNotInstalledNote": {
+    "description": "Diagnostics: under conditionNotInstalled"
+  },
+  "conditionStarting": "The Pulse service is starting.",
+  "@conditionStarting": {
+    "description": "Diagnostics: headline"
+  },
+  "conditionStartingNote": "This window connects by itself as soon as it runs.",
+  "@conditionStartingNote": {
+    "description": "Diagnostics: under conditionStarting"
+  },
+  "conditionStopping": "The Pulse service is stopping.",
+  "@conditionStopping": {
+    "description": "Diagnostics: headline"
+  },
+  "conditionStoppingNote": "Events, usage and history stop until it runs again.",
+  "@conditionStoppingNote": {
+    "description": "Diagnostics: under conditionStopping"
+  },
+  "conditionNoAnswer": "The Pulse service does not answer.",
+  "@conditionNoAnswer": {
+    "description": "Diagnostics: headline"
+  },
+  "conditionNoAnswerRuns": "It runs, but this window cannot reach it. Connect again, or restart the service.",
+  "@conditionNoAnswerRuns": {
+    "description": "Diagnostics: under conditionNoAnswer"
+  },
+  "conditionNoAnswerUnknown": "Windows does not say whether it runs. Start it, or connect again.",
+  "@conditionNoAnswerUnknown": {
+    "description": "Diagnostics: under conditionNoAnswer"
+  },
+  "conditionLost": "{count, plural, =1{Pulse works, but one event got lost on the way.} other{Pulse works, but {amount} events got lost on the way.}}",
+  "@conditionLost": {
+    "description": "Diagnostics: headline; {amount} is {count} as it is written",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "conditionLostNote": "This window did not take them fast enough. Refresh in the Timeline reads them again.",
+  "@conditionLostNote": {
+    "description": "Diagnostics: under conditionLost; Refresh is actionRefresh"
+  },
+  "conditionBehind": "Pulse works, but this window is behind.",
+  "@conditionBehind": {
+    "description": "Diagnostics: headline"
+  },
+  "conditionBehindNote": "{amount} messages of the service wait for it.",
+  "@conditionBehindNote": {
+    "description": "Diagnostics: under conditionBehind; more than one",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "conditionHistory": "Pulse works, but the history has a problem.",
+  "@conditionHistory": {
+    "description": "Diagnostics: headline; the problem stands under it"
+  },
+  "chainWindowsRole": "Writes its event logs. Pulse only reads them.",
+  "@chainWindowsRole": {
+    "description": "Diagnostics, step Windows: what it does"
+  },
+  "chainEventsUnit": "{count, plural, =1{event} other{events}}",
+  "@chainEventsUnit": {
+    "description": "Diagnostics, step Windows: after the big number",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chainReadSinceStart": "read since the service started",
+  "@chainReadSinceStart": {
+    "description": "Diagnostics, step Windows: under the number of events"
+  },
+  "chainReadSince": "read since {moment}",
+  "@chainReadSince": {
+    "description": "Diagnostics, step Windows: under the number of events; {moment} is 12:53 or 16 Dec 22:03",
+    "placeholders": {
+      "moment": {
+        "type": "String"
+      }
+    }
+  },
+  "chainListening": "Listening to",
+  "@chainListening": {
+    "description": "Diagnostics, step Windows: name of a value, such as \"3 logs\""
+  },
+  "chainListeningNothing": "Nothing right now",
+  "@chainListeningNothing": {
+    "description": "Diagnostics, step Windows: value of chainListening"
+  },
+  "chainListeningLog": "{log} log",
+  "@chainListeningLog": {
+    "description": "Diagnostics, step Windows: value of chainListening; {log} is a name of Windows, such as System",
+    "placeholders": {
+      "log": {
+        "type": "String"
+      }
+    }
+  },
+  "chainListeningLogs": "{count} logs",
+  "@chainListeningLogs": {
+    "description": "Diagnostics, step Windows: value of chainListening; more than one",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chainLastEvent": "Last event",
+  "@chainLastEvent": {
+    "description": "Diagnostics, step Windows: name of a value"
+  },
+  "chainNoEventYet": "None yet",
+  "@chainNoEventYet": {
+    "description": "Diagnostics, step Windows: value of chainLastEvent"
+  },
+  "chainLost": "Lost on the way",
+  "@chainLost": {
+    "description": "Diagnostics, step Windows: name of a number of events"
+  },
+  "chainUsageRead": "Usage is read",
+  "@chainUsageRead": {
+    "description": "Diagnostics, step Windows: name of a value, such as \"Every second\""
+  },
+  "chainNotNow": "Not right now",
+  "@chainNotNow": {
+    "description": "Diagnostics, step Windows: value of chainUsageRead"
+  },
+  "chainEverySecond": "Every second",
+  "@chainEverySecond": {
+    "description": "Diagnostics, step Windows: value of chainUsageRead"
+  },
+  "chainEverySeconds": "Every {seconds} seconds",
+  "@chainEverySeconds": {
+    "description": "Diagnostics, step Windows: value of chainUsageRead; more than one",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "chainHistoryOldService": "Needs a newer service",
+  "@chainHistoryOldService": {
+    "description": "Diagnostics, step Windows: value of History"
+  },
+  "chainHistoryProblem": "Has a problem",
+  "@chainHistoryProblem": {
+    "description": "Diagnostics, step Windows: value of History"
+  },
+  "chainHistoryRecorded": "Is recorded",
+  "@chainHistoryRecorded": {
+    "description": "Diagnostics, step Windows: value of History"
+  },
+  "chainLogs": "Logs",
+  "@chainLogs": {
+    "description": "Diagnostics, step Windows: name of a list of event logs"
+  },
+  "chainListenedAgain": "Had to start listening again",
+  "@chainListenedAgain": {
+    "description": "Diagnostics, step Windows: name of a value, such as \"2 times\""
+  },
+  "chainNetworkPerApp": "Network use per app",
+  "@chainNetworkPerApp": {
+    "description": "Diagnostics, step Windows: name of a value"
+  },
+  "chainIsRead": "Is read",
+  "@chainIsRead": {
+    "description": "Diagnostics, step Windows: value of chainNetworkPerApp"
+  },
+  "chainIsNotRead": "Not read right now",
+  "@chainIsNotRead": {
+    "description": "Diagnostics, step Windows: value of chainNetworkPerApp"
+  },
+  "chainHistorySize": "History on this PC",
+  "@chainHistorySize": {
+    "description": "Diagnostics, step Windows: name of a size"
+  },
+  "chainProblemSince": "Problem since {moment}",
+  "@chainProblemSince": {
+    "description": "Diagnostics, step Windows: name of a problem",
+    "placeholders": {
+      "moment": {
+        "type": "String"
+      }
+    }
+  },
+  "chainTimes": "{count, plural, =0{Never} =1{Once} other{{amount} times}}",
+  "@chainTimes": {
+    "description": "Diagnostics: how often something happened; {amount} is {count} as it is written",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "chainService": "Pulse service",
+  "@chainService": {
+    "description": "Diagnostics, step service: its name"
+  },
+  "chainServiceRole": "Turns events into sentences and measures usage.",
+  "@chainServiceRole": {
+    "description": "Diagnostics, step service: what it does"
+  },
+  "chainServiceUptime": "running without a break",
+  "@chainServiceUptime": {
+    "description": "Diagnostics, step service: under a time such as 9h 1m"
+  },
+  "chainMeasuring": "Being measured",
+  "@chainMeasuring": {
+    "description": "Diagnostics: instead of a value that comes in a moment"
+  },
+  "chainProcessValue": "{process}, {count, plural, =1{1 thread} other{{count} threads}}",
+  "@chainProcessValue": {
+    "description": "Diagnostics, step service: value of Process; {process} is a number",
+    "placeholders": {
+      "process": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chainStarted": "Started",
+  "@chainStarted": {
+    "description": "Diagnostics, step service: name of a time"
+  },
+  "chainWindowsState": "State in Windows",
+  "@chainWindowsState": {
+    "description": "Diagnostics, step service: name of a value, such as Running"
+  },
+  "chainRunMode": "Runs as",
+  "@chainRunMode": {
+    "description": "Diagnostics, step service: name of a value"
+  },
+  "chainRunModeService": "Windows Service",
+  "@chainRunModeService": {
+    "description": "Diagnostics, step service: value of chainRunMode"
+  },
+  "chainRunModeConsole": "Console",
+  "@chainRunModeConsole": {
+    "description": "Diagnostics, step service: value of chainRunMode, for developers"
+  },
+  "chainWindowsConnected": "Windows of Pulse connected",
+  "@chainWindowsConnected": {
+    "description": "Diagnostics, step service: name of a number"
+  },
+  "chainBuild": "Build",
+  "@chainBuild": {
+    "description": "Diagnostics, step service: name of a value"
+  },
+  "chainCommit": "Commit",
+  "@chainCommit": {
+    "description": "Diagnostics, step service: name of a value, the Git commit"
+  },
+  "chainInstalledOne": "Is the installed one",
+  "@chainInstalledOne": {
+    "description": "Diagnostics, step service: name of a value, Yes or chainInstalledElsewhere"
+  },
+  "chainInstalledElsewhere": "No: {path}",
+  "@chainInstalledElsewhere": {
+    "description": "Diagnostics, step service: value of chainInstalledOne; {path} is the installed file",
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "chainConnectionRole": "Carries the answers to this window. Never leaves the PC.",
+  "@chainConnectionRole": {
+    "description": "Diagnostics, step connection: what it does"
+  },
+  "chainAnswerTime": "for a question and its answer",
+  "@chainAnswerTime": {
+    "description": "Diagnostics, step connection: under a time such as 2 ms"
+  },
+  "chainToService": "To the service",
+  "@chainToService": {
+    "description": "Diagnostics, step connection: name of a number of messages"
+  },
+  "chainToWindow": "To this window",
+  "@chainToWindow": {
+    "description": "Diagnostics, step connection: name of a number of messages"
+  },
+  "chainMessages": "{count, plural, =1{1 message} other{{amount} messages}}",
+  "@chainMessages": {
+    "description": "Diagnostics, step connection; {amount} is {count} as it is written",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "chainConnectedAgain": "Connected again",
+  "@chainConnectedAgain": {
+    "description": "Diagnostics, step connection: name of a value, such as \"2 times\""
+  },
+  "chainProtocol": "Protocol",
+  "@chainProtocol": {
+    "description": "Diagnostics, step connection: name of a value, such as \"Version 1\""
+  },
+  "chainLastProblem": "Last problem",
+  "@chainLastProblem": {
+    "description": "Diagnostics, step connection: name of a value"
+  },
+  "chainUsualAnswer": "Usual answer",
+  "@chainUsualAnswer": {
+    "description": "Diagnostics, step connection: name of a time"
+  },
+  "chainFullAnswer": "Answer with all of this",
+  "@chainFullAnswer": {
+    "description": "Diagnostics, step connection: name of the time that asking for this whole page takes"
+  },
+  "chainDataToService": "Data to the service",
+  "@chainDataToService": {
+    "description": "Diagnostics, step connection: name of a size"
+  },
+  "chainDataToWindow": "Data to this window",
+  "@chainDataToWindow": {
+    "description": "Diagnostics, step connection: name of a size"
+  },
+  "chainMessagesPerSecond": "Messages a second",
+  "@chainMessagesPerSecond": {
+    "description": "Diagnostics, step connection: name of a number"
+  },
+  "chainDataPerSecond": "Data a second",
+  "@chainDataPerSecond": {
+    "description": "Diagnostics, step connection: name of a size"
+  },
+  "chainWaiting": "Waiting for this window",
+  "@chainWaiting": {
+    "description": "Diagnostics, step connection: name of chainWaitingValue"
+  },
+  "chainWaitingValue": "{amount} of at most {maximum}",
+  "@chainWaitingValue": {
+    "description": "Diagnostics, step connection: a number of messages",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "maximum": {
+        "type": "String"
+      }
+    }
+  },
+  "chainAsked": "Asked by this window",
+  "@chainAsked": {
+    "description": "Diagnostics, step connection: name of chainAskedValue"
+  },
+  "chainAskedValue": "{amount}, {failed} without an answer",
+  "@chainAskedValue": {
+    "description": "Diagnostics, step connection: numbers of questions",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "failed": {
+        "type": "String"
+      }
+    }
+  },
+  "chainPipe": "Pipe",
+  "@chainPipe": {
+    "description": "Diagnostics, step connection: name of the named pipe"
+  },
+  "chainLostAt": "Lost {moment}",
+  "@chainLostAt": {
+    "description": "Diagnostics, step connection: name of a reason; {moment} is 12:53 or 16 Dec 22:03",
+    "placeholders": {
+      "moment": {
+        "type": "String"
+      }
+    }
+  },
+  "chainRecovered": "Recovered after connection error",
+  "@chainRecovered": {
+    "description": "Diagnostics, step connection: value of chainLostAt"
+  },
+  "chainReconnected": "Reconnected after disconnect",
+  "@chainReconnected": {
+    "description": "Diagnostics, step connection: value of chainLostAt"
+  },
+  "chainWindow": "This window",
+  "@chainWindow": {
+    "description": "Diagnostics, step window: its name"
+  },
+  "chainWindowRole": "Draws what you see.",
+  "@chainWindowRole": {
+    "description": "Diagnostics, step window: what it does"
+  },
+  "chainPicturesUnit": "pictures a second",
+  "@chainPicturesUnit": {
+    "description": "Diagnostics, step window: after the big number"
+  },
+  "chainNotMeasuredYet": "not measured yet",
+  "@chainNotMeasuredYet": {
+    "description": "Diagnostics, step window: instead of chainSmooth"
+  },
+  "chainSmooth": "are possible, smooth is {least} or more",
+  "@chainSmooth": {
+    "description": "Diagnostics, step window: under the number of pictures a second",
+    "placeholders": {
+      "least": {
+        "type": "String"
+      }
+    }
+  },
+  "chainPictureTime": "One picture takes",
+  "@chainPictureTime": {
+    "description": "Diagnostics, step window: name of a time"
+  },
+  "chainEventsReceived": "Events received",
+  "@chainEventsReceived": {
+    "description": "Diagnostics, step window: name of a number"
+  },
+  "chainEventsLastMinute": "Events in the last minute",
+  "@chainEventsLastMinute": {
+    "description": "Diagnostics, step window: name of a number"
+  },
+  "chainPictureThinking": "Thinking about a picture",
+  "@chainPictureThinking": {
+    "description": "Diagnostics, step window: name of a time"
+  },
+  "chainPictureDrawing": "Drawing it",
+  "@chainPictureDrawing": {
+    "description": "Diagnostics, step window: name of a time, after chainPictureThinking"
+  },
+  "chainOpening": "Start",
+  "@chainOpening": {
+    "description": "Diagnostics, step window: name of chainOpeningNote"
+  },
+  "chainOpeningNote": "{seconds, plural, =1{Not measured. Pulse wants to be open within 1 second.} other{Not measured. Pulse wants to be open within {seconds} seconds.}}",
+  "@chainOpeningNote": {
+    "description": "Diagnostics, step window",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "chainMilliseconds": "{value} ms",
+  "@chainMilliseconds": {
+    "description": "Diagnostics: a time in milliseconds",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "chainUptimeDays": "{days}d {hours}h",
+  "@chainUptimeDays": {
+    "description": "Diagnostics, step service: how long it runs",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "chainUptimeSeconds": "{seconds}s",
+  "@chainUptimeSeconds": {
+    "description": "Diagnostics, step service: how long it runs, less than a minute",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "chainWorks": "works",
+  "@chainWorks": {
+    "description": "Diagnostics: state of a step, read aloud after its name"
+  },
+  "chainImpaired": "has a problem",
+  "@chainImpaired": {
+    "description": "Diagnostics: state of a step, read aloud after its name"
+  },
+  "chainBroken": "does not work",
+  "@chainBroken": {
+    "description": "Diagnostics: state of a step, read aloud after its name"
+  },
+  "chainUnknown": "not known",
+  "@chainUnknown": {
+    "description": "Diagnostics: state of a step, read aloud after its name"
+  },
+  "chainFewerDetails": "Fewer details",
+  "@chainFewerDetails": {
+    "description": "Diagnostics: button that closes the details of a step"
+  },
+  "chainConnectAgain": "Connect again",
+  "@chainConnectAgain": {
+    "description": "Diagnostics: button"
+  },
+  "chainConnectAgainDone": "Pulse connects to its service again.",
+  "@chainConnectAgainDone": {
+    "description": "Diagnostics: after chainConnectAgain"
+  },
+  "chainCopy": "Copy everything",
+  "@chainCopy": {
+    "description": "Diagnostics: button"
+  },
+  "chainDeveloperTools": "Developer tools",
+  "@chainDeveloperTools": {
+    "description": "Diagnostics: button with a menu"
+  },
+  "toolTestEvent": "Send a test event",
+  "@toolTestEvent": {
+    "description": "Diagnostics: developer tool"
+  },
+  "toolTestEventNote": "It shows in the Timeline, not in the logs of Windows.",
+  "@toolTestEventNote": {
+    "description": "Diagnostics: under toolTestEvent"
+  },
+  "toolTestEventDone": "The test event is in the Timeline.",
+  "@toolTestEventDone": {
+    "description": "Diagnostics: after toolTestEvent"
+  },
+  "toolListenAgain": "Start live updates again",
+  "@toolListenAgain": {
+    "description": "Diagnostics: developer tool"
+  },
+  "toolListenAgainNote": "The service stops listening and starts again.",
+  "@toolListenAgainNote": {
+    "description": "Diagnostics: under toolListenAgain"
+  },
+  "toolListenAgainDone": "Live updates started again.",
+  "@toolListenAgainDone": {
+    "description": "Diagnostics: after toolListenAgain"
+  },
+  "toolClear": "Clear the Timeline",
+  "@toolClear": {
+    "description": "Diagnostics: developer tool"
+  },
+  "toolClearNote": "Only here. Windows keeps its events.",
+  "@toolClearNote": {
+    "description": "Diagnostics: under toolClear"
+  },
+  "toolClearDone": "The Timeline is empty.",
+  "@toolClearDone": {
+    "description": "Diagnostics: after toolClear"
+  },
+  "toolSaveAll": "Save everything as a ZIP file",
+  "@toolSaveAll": {
+    "description": "Diagnostics: developer tool"
+  },
+  "toolSaveAllNote": "These values and the notes of Pulse, for a bug report.",
+  "@toolSaveAllNote": {
+    "description": "Diagnostics: under toolSaveAll"
+  },
+  "limitWindowMemory": "Window memory",
+  "@limitWindowMemory": {
+    "description": "Diagnostics: name of a limit"
+  },
+  "limitServiceProcessor": "Service processor",
+  "@limitServiceProcessor": {
+    "description": "Diagnostics: name of a limit: how much of the processor the service uses"
+  },
+  "limitAnswerTime": "Answer time",
+  "@limitAnswerTime": {
+    "description": "Diagnostics: name of a limit"
+  },
+  "limitDrawing": "Drawing",
+  "@limitDrawing": {
+    "description": "Diagnostics: name of a limit"
+  },
+  "limitAt": "Limit {value}",
+  "@limitAt": {
+    "description": "Diagnostics: under a value",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "limitNearZero": "Should stay near zero",
+  "@limitNearZero": {
+    "description": "Diagnostics: under limitServiceProcessor"
+  },
+  "limitAtLeast": "At least {value}",
+  "@limitAtLeast": {
+    "description": "Diagnostics: under limitDrawing",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "limitPictures": "{amount} a second",
+  "@limitPictures": {
+    "description": "Diagnostics: value of limitDrawing: pictures a second",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "limitsUnknown": "Not measured yet",
+  "@limitsUnknown": {
+    "description": "Diagnostics: sentence beside the limits"
+  },
+  "limitsKept": "Within its own limits",
+  "@limitsKept": {
+    "description": "Diagnostics: sentence beside the limits: how much Pulse uses"
+  },
+  "limitsPassed": "{count, plural, =1{Outside one of its limits} other{Outside {count} of its limits}}",
+  "@limitsPassed": {
+    "description": "Diagnostics: sentence beside the limits",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "logsTitle": "Event logs",
+  "@logsTitle": {
+    "description": "Event logs: title of the window"
+  },
+  "logsNote": "Add a log to follow it live in the Timeline. Pulse only reads logs; it never turns them on, off or clears them.",
+  "@logsNote": {
+    "description": "Event logs: under logsTitle"
+  },
+  "logsAdded": "{count} of {total} added",
+  "@logsAdded": {
+    "description": "Event logs: how many of the possible logs were added",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "logsAddedAll": "{count} of {total} added — remove one to add another",
+  "@logsAddedAll": {
+    "description": "Event logs: logsAdded when no more fit",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "logsSearch": "Search logs",
+  "@logsSearch": {
+    "description": "Event logs: search field"
+  },
+  "logsFollowed": "In Timeline",
+  "@logsFollowed": {
+    "description": "Event logs: filter and tag: the log is followed"
+  },
+  "logsFavorites": "Favorites",
+  "@logsFavorites": {
+    "description": "Event logs: filter"
+  },
+  "logsNoMatch": "No matching logs",
+  "@logsNoMatch": {
+    "description": "Event logs: title of the empty list"
+  },
+  "logsNoFavorites": "Pin a log with the star to find it here.",
+  "@logsNoFavorites": {
+    "description": "Event logs: the empty list of favorites"
+  },
+  "logsTryOther": "Try another search.",
+  "@logsTryOther": {
+    "description": "Event logs: the empty list"
+  },
+  "logsFavoriteAdd": "Add to favorites",
+  "@logsFavoriteAdd": {
+    "description": "Event logs: tooltip of the star"
+  },
+  "logsFavoriteRemove": "Remove from favorites",
+  "@logsFavoriteRemove": {
+    "description": "Event logs: tooltip of the star"
+  },
+  "logsAccessNote": "Pulse follows a log only when every user on this PC and PulseService may read it.",
+  "@logsAccessNote": {
+    "description": "Event logs: under a log with logsDenied"
+  },
+  "logsBuiltIn": "Built in",
+  "@logsBuiltIn": {
+    "description": "Event logs: tag: Pulse always follows it"
+  },
+  "logsEmpty": "Empty",
+  "@logsEmpty": {
+    "description": "Event logs: tag"
+  },
+  "logsTurnedOff": "Turned off",
+  "@logsTurnedOff": {
+    "description": "Event logs: tag"
+  },
+  "logsDenied": "Access denied",
+  "@logsDenied": {
+    "description": "Event logs: tag"
+  },
+  "logsNotFound": "Not found",
+  "@logsNotFound": {
+    "description": "Event logs: tag"
+  },
+  "logsUnreadable": "Unreadable",
+  "@logsUnreadable": {
+    "description": "Event logs: tag"
+  },
+  "logsTypeAdmin": "Admin",
+  "@logsTypeAdmin": {
+    "description": "Event logs: type of a log, as Event Viewer names it"
+  },
+  "logsTypeOperational": "Operational",
+  "@logsTypeOperational": {
+    "description": "Event logs: type of a log, as Event Viewer names it"
+  },
+  "logsEvents": "{count, plural, =1{1 event} other{{amount} events}}",
+  "@logsEvents": {
+    "description": "Event logs: how many it holds; {amount} is {count} as it is written",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "logsTurnOnShow": "How to turn it on",
+  "@logsTurnOnShow": {
+    "description": "Event logs: opens logsTurnOnNote"
+  },
+  "logsTurnOnHide": "Hide how to turn it on",
+  "@logsTurnOnHide": {
+    "description": "Event logs: closes logsTurnOnNote"
+  },
+  "logsTurnOnNote": "Windows records nothing in this log while it is off. To turn it on, run this in a terminal opened as administrator:",
+  "@logsTurnOnNote": {
+    "description": "Event logs: above a command"
+  },
+  "logsCopyCommand": "Copy command",
+  "@logsCopyCommand": {
+    "description": "Event logs: tooltip"
+  },
+  "logsNotForEveryone": "Windows does not let every user on this PC read this log.",
+  "@logsNotForEveryone": {
+    "description": "Event logs: why a log was not added"
+  },
+  "logsGone": "This log no longer exists on this PC.",
+  "@logsGone": {
+    "description": "Event logs: why a log was not added"
+  },
+  "logsWrongType": "Analytic and Debug logs cannot be followed.",
+  "@logsWrongType": {
+    "description": "Event logs: why a log was not added"
+  },
+  "logsTooMany": "Too many logs added.",
+  "@logsTooMany": {
+    "description": "Event logs: why a log was not added"
+  },
+  "logsNotAdded": "The log could not be added.",
+  "@logsNotAdded": {
+    "description": "Event logs: why a log was not added; words of Windows may follow"
+  },
+  "windowsVersionAndBuild": "{version} (Build {build})",
+  "@windowsVersionAndBuild": {
+    "description": "Version of Windows in Settings, such as “24H2 (Build 26100.4351)”.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "build": {
+        "type": "String"
+      }
+    }
+  },
+  "reportsHeadline": "Save {report} as {format}.",
+  "@reportsHeadline": {
+    "description": "Reports: headline; {report} is a reportObject… and {format} a reportFormat…",
+    "placeholders": {
+      "report": {
+        "type": "String"
+      },
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "reportsHeadlineNote": "This is what the file will look like.",
+  "@reportsHeadlineNote": {
+    "description": "Reports: under reportsHeadline"
+  },
+  "reportsNothingYet": "There is nothing to show yet.",
+  "@reportsNothingYet": {
+    "description": "Reports: under reportsHeadline when the report could not be made"
+  },
+  "reportsReadAgain": "Read it again",
+  "@reportsReadAgain": {
+    "description": "Reports: tooltip of the button that reads the values again"
+  },
+  "reportsNone": "No report",
+  "@reportsNone": {
+    "description": "Reports: title in place of the report; the reason stands under it"
+  },
+  "reportsNoService": "The service of Pulse does not answer, so there is nothing to save. The timeline events can still be saved.",
+  "@reportsNoService": {
+    "description": "Reports: under reportsNone"
+  },
+  "reportsFailed": "Pulse could not make this report. {reason}",
+  "@reportsFailed": {
+    "description": "Reports: under reportsNone; {reason} is a sentence",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "reportsPast": "What happened",
+  "@reportsPast": {
+    "description": "Reports: group of reports about the past"
+  },
+  "reportsNow": "Right now",
+  "@reportsNow": {
+    "description": "Reports: group of reports about this moment"
+  },
+  "reportsPc": "This PC",
+  "@reportsPc": {
+    "description": "Reports: group of reports about the hardware and software"
+  },
+  "reportCrashes": "Crash history",
+  "@reportCrashes": {
+    "description": "Reports: title of a report"
+  },
+  "reportTimeline": "Timeline events",
+  "@reportTimeline": {
+    "description": "Reports: title of a report"
+  },
+  "reportPulse": "Pulse itself",
+  "@reportPulse": {
+    "description": "Reports: title of a report, about how Pulse works"
+  },
+  "reportBuiltIn": "Built-in hardware",
+  "@reportBuiltIn": {
+    "description": "Reports: title of a report"
+  },
+  "reportConnected": "Connected devices",
+  "@reportConnected": {
+    "description": "Reports: title of a report"
+  },
+  "reportObjectCrashes": "your crash history",
+  "@reportObjectCrashes": {
+    "description": "Reports: what gets saved in reportsHeadline; it starts the sentence in Turkish"
+  },
+  "reportObjectTimeline": "the timeline events",
+  "@reportObjectTimeline": {
+    "description": "Reports: see reportObjectCrashes"
+  },
+  "reportObjectHealth": "how this PC is doing",
+  "@reportObjectHealth": {
+    "description": "Reports: see reportObjectCrashes"
+  },
+  "reportObjectPulse": "how Pulse is working",
+  "@reportObjectPulse": {
+    "description": "Reports: see reportObjectCrashes"
+  },
+  "reportObjectBuiltIn": "your built-in hardware",
+  "@reportObjectBuiltIn": {
+    "description": "Reports: see reportObjectCrashes"
+  },
+  "reportObjectConnected": "your connected devices",
+  "@reportObjectConnected": {
+    "description": "Reports: see reportObjectCrashes"
+  },
+  "reportObjectApps": "the list of apps",
+  "@reportObjectApps": {
+    "description": "Reports: see reportObjectCrashes"
+  },
+  "reportObjectServices": "the list of services",
+  "@reportObjectServices": {
+    "description": "Reports: see reportObjectCrashes"
+  },
+  "reportObjectDrivers": "the list of drivers",
+  "@reportObjectDrivers": {
+    "description": "Reports: see reportObjectCrashes"
+  },
+  "reportFormatPdf": "a PDF",
+  "@reportFormatPdf": {
+    "description": "Reports: format in reportsHeadline"
+  },
+  "reportFormatHtml": "a web page",
+  "@reportFormatHtml": {
+    "description": "Reports: format in reportsHeadline"
+  },
+  "reportFormatCsv": "a CSV table",
+  "@reportFormatCsv": {
+    "description": "Reports: format in reportsHeadline"
+  },
+  "reportFormatJson": "a JSON file",
+  "@reportFormatJson": {
+    "description": "Reports: format in reportsHeadline"
+  },
+  "reportDays": "{days} days",
+  "@reportDays": {
+    "description": "Reports: how far back the crash history goes",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "reportDaysAndCrashes": "{period}, {count, plural, =1{1 crash} other{{count} crashes}}",
+  "@reportDaysAndCrashes": {
+    "description": "Reports: how much is in the crash history; {period} is reportDays",
+    "placeholders": {
+      "period": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reportLoaded": "{amount} loaded",
+  "@reportLoaded": {
+    "description": "Reports: how many events the Timeline has loaded",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "reportThisMoment": "This moment",
+  "@reportThisMoment": {
+    "description": "Reports: what the report of System Health covers"
+  },
+  "reportForBugReport": "For a bug report",
+  "@reportForBugReport": {
+    "description": "Reports: what the report of Pulse itself is for"
+  },
+  "reportParts": "{count, plural, =1{1 part} other{{count} parts}}",
+  "@reportParts": {
+    "description": "Reports: how much is in the report of the hardware",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reportMask": "Hide personal details",
+  "@reportMask": {
+    "description": "Reports: name of a switch"
+  },
+  "reportMaskOn": "Look through the file before you share it",
+  "@reportMaskOn": {
+    "description": "Reports: under reportMask when it is on"
+  },
+  "reportMaskOff": "The file names people and this PC",
+  "@reportMaskOff": {
+    "description": "Reports: under reportMask when it is off"
+  },
+  "reportSave": "Save report",
+  "@reportSave": {
+    "description": "Reports: button"
+  },
+  "reportDownloads": "Downloads",
+  "@reportDownloads": {
+    "description": "Reports: name of the folder, as Windows shows it"
+  },
+  "reportGoesTo": "Goes to {place}.",
+  "@reportGoesTo": {
+    "description": "Reports: {place} is a folder",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "reportSavedIn": "Saved in {place}.",
+  "@reportSavedIn": {
+    "description": "Reports: {place} is a folder",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "reportSaveHere": "Save reports here",
+  "@reportSaveHere": {
+    "description": "Reports: button in the window of Windows that chooses a folder"
+  },
+  "reportPage": "Page {page} of {pages}",
+  "@reportPage": {
+    "description": "In a report: number of a page",
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "reportAbout": "{period}. Made by Pulse {version} on {windows}.",
+  "@reportAbout": {
+    "description": "In a report: under the title; {windows} is “Windows 11 Pro, build 26100”",
+    "placeholders": {
+      "period": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      },
+      "windows": {
+        "type": "String"
+      }
+    }
+  },
+  "reportAboutThisPc": "{period}. Made by Pulse {version} on this PC.",
+  "@reportAboutThisPc": {
+    "description": "In a report: reportAbout when the version of Windows is unknown",
+    "placeholders": {
+      "period": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "reportPeriod": "{first} to {last}",
+  "@reportPeriod": {
+    "description": "In a report: from one day or time to another",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "reportCrashesFailed": "The crash history could not be read.",
+  "@reportCrashesFailed": {
+    "description": "In a report: the statement"
+  },
+  "reportLogsUnreadable": "Pulse could not read these logs: {logs}.",
+  "@reportLogsUnreadable": {
+    "description": "In a report: crash history",
+    "placeholders": {
+      "logs": {
+        "type": "String"
+      }
+    }
+  },
+  "reportNewestMarked": "Of the crashes that happened most often, only the newest are marked above.",
+  "@reportNewestMarked": {
+    "description": "In a report: crash history, below a row of days"
+  },
+  "reportDaysMarked": "Days marked: {count}",
+  "@reportDaysMarked": {
+    "description": "In a report: the row of days, read aloud",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reportWhat": "What",
+  "@reportWhat": {
+    "description": "In a report: name of a column with crashes"
+  },
+  "reportTimes": "Times",
+  "@reportTimes": {
+    "description": "In a report: name of a narrow column: how often a crash happened"
+  },
+  "reportFirst": "First",
+  "@reportFirst": {
+    "description": "In a report: name of a column: when a crash happened first"
+  },
+  "reportLast": "Last",
+  "@reportLast": {
+    "description": "In a report: name of a column: when a crash happened last"
+  },
+  "reportKnown": "What is known about them",
+  "@reportKnown": {
+    "description": "In a report: crash history: heading above the single crashes"
+  },
+  "reportAdvice": "What you can do: {advice}",
+  "@reportAdvice": {
+    "description": "In a report: crash history; {advice} is one or more sentences",
+    "placeholders": {
+      "advice": {
+        "type": "String"
+      }
+    }
+  },
+  "reportInFile": "in {file}",
+  "@reportInFile": {
+    "description": "In a report: crash history: where an app crashed",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "reportInFileOf": "in {file} of {company}",
+  "@reportInFileOf": {
+    "description": "In a report: crash history: where an app crashed",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      },
+      "company": {
+        "type": "String"
+      }
+    }
+  },
+  "reportNoEvents": "The timeline has no events.",
+  "@reportNoEvents": {
+    "description": "In a report: the statement"
+  },
+  "reportEvents": "{count, plural, =1{1 event} other{{count} events}}, {errors, plural, =0{no errors} =1{1 error} other{{errors} errors}} and {warnings, plural, =0{no warnings} =1{1 warning} other{{warnings} warnings}} among them.",
+  "@reportEvents": {
+    "description": "In a report: the statement about the Timeline",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "errors": {
+        "type": "int"
+      },
+      "warnings": {
+        "type": "int"
+      }
+    }
+  },
+  "reportHappened": "What happened",
+  "@reportHappened": {
+    "description": "In a report: name of a column with events"
+  },
+  "reportRecordedBy": "Recorded by",
+  "@reportRecordedBy": {
+    "description": "In a report: name of a column: the part of Windows that wrote an event"
+  },
+  "reportKind": "Kind",
+  "@reportKind": {
+    "description": "In a report: name of a column: error, warning and so on"
+  },
+  "reportWhen": "When",
+  "@reportWhen": {
+    "description": "In a report: name of a column"
+  },
+  "reportHealthFailed": "The state of this PC could not be read.",
+  "@reportHealthFailed": {
+    "description": "In a report: the statement"
+  },
+  "reportProcessorAt": "The processor is at {percent}.",
+  "@reportProcessorAt": {
+    "description": "In a report: the statement about System Health",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "reportMemoryAt": "{percent} of the memory is in use.",
+  "@reportMemoryAt": {
+    "description": "In a report: the statement about System Health",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "reportMemoryValue": "{used} of {total}, {percent}",
+  "@reportMemoryValue": {
+    "description": "In a report: how much of the memory is in use",
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "reportUsedOf": "{used} of {total}",
+  "@reportUsedOf": {
+    "description": "In a report: how full the drives are",
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "reportDrivesRead": "Drives read",
+  "@reportDrivesRead": {
+    "description": "In a report: name of a speed"
+  },
+  "reportDrivesWrite": "Drives write",
+  "@reportDrivesWrite": {
+    "description": "In a report: name of a speed"
+  },
+  "reportDrivesHold": "Drives hold",
+  "@reportDrivesHold": {
+    "description": "In a report: name of reportUsedOf"
+  },
+  "reportRunningFor": "Running for",
+  "@reportRunningFor": {
+    "description": "In a report: name of the time since Windows started"
+  },
+  "reportAdapter": "Network adapter",
+  "@reportAdapter": {
+    "description": "In a report: name of a value"
+  },
+  "reportAddress": "Network address",
+  "@reportAddress": {
+    "description": "In a report: name of a value: the IP address"
+  },
+  "reportPulseFailed": "Pulse could not be asked how it is doing.",
+  "@reportPulseFailed": {
+    "description": "In a report: the statement"
+  },
+  "reportHardwareFailed": "The hardware of this PC could not be read.",
+  "@reportHardwareFailed": {
+    "description": "In a report: the statement"
+  },
+  "reportDevicesFailed": "No connected devices could be read.",
+  "@reportDevicesFailed": {
+    "description": "In a report: the statement"
+  },
+  "reportListFailed": "This list could not be read.",
+  "@reportListFailed": {
+    "description": "In a report: the statement"
+  },
+  "assistantStartTitle": "What do you want to know about this PC?",
+  "@assistantStartTitle": {
+    "description": "Assistant: headline before the first question"
+  },
+  "assistantStartDetail": "An AI on this PC answers. Your question, and what Pulse reads for it, stay here.",
+  "@assistantStartDetail": {
+    "description": "Assistant: under assistantStartTitle"
+  },
+  "assistantNew": "New conversation",
+  "@assistantNew": {
+    "description": "Assistant: button that clears all questions and answers"
+  },
+  "assistantThinking": "Thinking…",
+  "@assistantThinking": {
+    "description": "Assistant: while the AI answers"
+  },
+  "assistantNotAnswered": "This could not be answered.",
+  "@assistantNotAnswered": {
+    "description": "Assistant: under the question; the reason stands below"
+  },
+  "assistantAnsweredAt": "Answered on this PC at {time}.",
+  "@assistantAnsweredAt": {
+    "description": "Assistant: under the question; {time} is “14:05” or “18 Oct 14:05”",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantStartWith": "Start with one of these",
+  "@assistantStartWith": {
+    "description": "Assistant: heading above questions to click"
+  },
+  "assistantAskSlow": "Why is my PC slow?",
+  "@assistantAskSlow": {
+    "description": "Assistant: a question to click; the AI gets it as it stands"
+  },
+  "assistantAskMemory": "What is using the most memory?",
+  "@assistantAskMemory": {
+    "description": "Assistant: a question to click"
+  },
+  "assistantAskCrashes": "What crashed on this PC this month?",
+  "@assistantAskCrashes": {
+    "description": "Assistant: a question to click"
+  },
+  "assistantAskAnything": "Is there anything I should look at?",
+  "@assistantAskAnything": {
+    "description": "Assistant: a question to click"
+  },
+  "assistantAskDrives": "How full are my drives?",
+  "@assistantAskDrives": {
+    "description": "Assistant: a question to click"
+  },
+  "assistantAskBlueScreens": "What can I do about the blue screens?",
+  "@assistantAskBlueScreens": {
+    "description": "Assistant: a question to click"
+  },
+  "assistantAskRestarts": "Why does my PC stop by itself?",
+  "@assistantAskRestarts": {
+    "description": "Assistant: a question to click"
+  },
+  "assistantAskGraphics": "What can I do about the graphics driver?",
+  "@assistantAskGraphics": {
+    "description": "Assistant: a question to click"
+  },
+  "assistantAskAppCrashes": "What can I do about the crashes of {app}?",
+  "@assistantAskAppCrashes": {
+    "description": "Assistant: a question to click",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantAskApp": "What is {app} doing?",
+  "@assistantAskApp": {
+    "description": "Assistant: a question to click",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantCanRead": "What it can read",
+  "@assistantCanRead": {
+    "description": "Assistant: heading above a list"
+  },
+  "assistantReadHealthNote": "How busy the parts of this PC are right now",
+  "@assistantReadHealthNote": {
+    "description": "Assistant: what it can read from System Health"
+  },
+  "assistantReadApps": "Running apps",
+  "@assistantReadApps": {
+    "description": "Assistant: something it can read"
+  },
+  "assistantReadAppsNote": "What they use, who made them, what started them",
+  "@assistantReadAppsNote": {
+    "description": "Assistant: under assistantReadApps"
+  },
+  "assistantReadTimelineNote": "The newest events of Windows",
+  "@assistantReadTimelineNote": {
+    "description": "Assistant: what it can read from the Timeline"
+  },
+  "assistantReadCrashesNote": "What crashed in up to 90 days, and why",
+  "@assistantReadCrashesNote": {
+    "description": "Assistant: what it can read from Crashes"
+  },
+  "assistantReadServices": "Windows services",
+  "@assistantReadServices": {
+    "description": "Assistant: something it can read"
+  },
+  "assistantReadServicesNote": "Which of them are running",
+  "@assistantReadServicesNote": {
+    "description": "Assistant: under assistantReadServices"
+  },
+  "assistantReadPulseNote": "Whether its service works",
+  "@assistantReadPulseNote": {
+    "description": "Assistant: what it can read about Pulse itself"
+  },
+  "assistantOnlyReads": "It can only read. It cannot end apps, start programs or change settings.",
+  "@assistantOnlyReads": {
+    "description": "Assistant: under the list of what it can read"
+  },
+  "assistantStepInstall": "Install Ollama or LM Studio",
+  "@assistantStepInstall": {
+    "description": "Assistant: first step"
+  },
+  "assistantStepInstallNote": "Programs of other makers that run an AI on this PC. Get one from its own website and start it. Pulse never installs it for you.",
+  "@assistantStepInstallNote": {
+    "description": "Assistant: under assistantStepInstall"
+  },
+  "assistantStepModel": "Download a model in it",
+  "@assistantStepModel": {
+    "description": "Assistant: second step"
+  },
+  "assistantStepModelNote": "Take one that can use tools, such as qwen3. Smaller models answer faster, larger ones better.",
+  "@assistantStepModelNote": {
+    "description": "Assistant: under assistantStepModel; “tools” is what such programs call functions a model may call"
+  },
+  "assistantStepChoose": "Choose which model answers",
+  "@assistantStepChoose": {
+    "description": "Assistant: third step, and the tooltip of the menu with the models"
+  },
+  "assistantStepChooseNote": "Pulse shows the models it finds here.",
+  "@assistantStepChooseNote": {
+    "description": "Assistant: under assistantStepChoose while there is none"
+  },
+  "assistantNeverChooses": "Pulse never chooses one by itself.",
+  "@assistantNeverChooses": {
+    "description": "Assistant: under assistantStepChoose"
+  },
+  "assistantStepDone": "Done",
+  "@assistantStepDone": {
+    "description": "Assistant: a finished step, read aloud"
+  },
+  "assistantChangePorts": "Change the ports or the key",
+  "@assistantChangePorts": {
+    "description": "Assistant: link to Settings"
+  },
+  "assistantAlsoAsked": "Also asked",
+  "@assistantAlsoAsked": {
+    "description": "Assistant: heading above the other questions of the conversation"
+  },
+  "assistantAskNext": "Ask next",
+  "@assistantAskNext": {
+    "description": "Assistant: heading above questions to click"
+  },
+  "assistantReadFor": "What it read for this",
+  "@assistantReadFor": {
+    "description": "Assistant: heading beside the answer"
+  },
+  "assistantReadNothingYet": "Nothing yet.",
+  "@assistantReadNothingYet": {
+    "description": "Assistant: under assistantReadFor while the AI answers"
+  },
+  "assistantReadNothing": "Nothing. The answer comes from what the AI knows in general, not from this PC.",
+  "@assistantReadNothing": {
+    "description": "Assistant: under assistantReadFor"
+  },
+  "assistantCanBeWrong": "A local AI can be wrong. This is what Pulse read for it, so you can check the answer.",
+  "@assistantCanBeWrong": {
+    "description": "Assistant: below everything that was read"
+  },
+  "assistantAskAgain": "Ask again",
+  "@assistantAskAgain": {
+    "description": "Assistant: button after a question that failed"
+  },
+  "assistantOpenIn": "Open in {page}",
+  "@assistantOpenIn": {
+    "description": "Assistant: button; {page} is the name of a page of Pulse",
+    "placeholders": {
+      "page": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantOpenInTimeline": "Open in the Timeline",
+  "@assistantOpenInTimeline": {
+    "description": "Assistant: button"
+  },
+  "assistantHint": "Ask about this PC",
+  "@assistantHint": {
+    "description": "Assistant: in the empty field for a question"
+  },
+  "assistantSend": "Send",
+  "@assistantSend": {
+    "description": "Assistant: tooltip of the button that sends a question"
+  },
+  "assistantLooking": "Looking for the AI…",
+  "@assistantLooking": {
+    "description": "Assistant: beside the field for a question"
+  },
+  "assistantSilent": "The AI does not answer",
+  "@assistantSilent": {
+    "description": "Assistant: beside the field for a question"
+  },
+  "assistantChosen": "Chosen",
+  "@assistantChosen": {
+    "description": "Assistant: mark at the model that answers, read aloud"
+  },
+  "assistantLookForModels": "Look for models again",
+  "@assistantLookForModels": {
+    "description": "Assistant: last entry of the menu with the models"
+  },
+  "assistantStaysHere": "Runs on this PC, sends nothing",
+  "@assistantStaysHere": {
+    "description": "Assistant: below the name of the model; little room"
+  },
+  "assistantStopped": "You stopped this answer.",
+  "@assistantStopped": {
+    "description": "Assistant: in place of an answer"
+  },
+  "assistantFailed": "Something went wrong with the local model.",
+  "@assistantFailed": {
+    "description": "Assistant: in place of an answer"
+  },
+  "assistantEmpty": "The local model returned an empty reply. Try again or pick another model.",
+  "@assistantEmpty": {
+    "description": "Assistant: in place of an answer"
+  },
+  "assistantTooManyRounds": "The model asked for too much and did not come to an answer. Try a narrower question.",
+  "@assistantTooManyRounds": {
+    "description": "Assistant: in place of an answer"
+  },
+  "assistantUnfinished": "{program} did not finish the answer.",
+  "@assistantUnfinished": {
+    "description": "Assistant: in place of an answer; {program} is Ollama or LM Studio",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantUnreadable": "Pulse could not read the answer of {program}.",
+  "@assistantUnreadable": {
+    "description": "Assistant: in place of an answer, or where Pulse looked for an AI",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantStatus": "{program} answered with HTTP status {status}.",
+  "@assistantStatus": {
+    "description": "Assistant: in place of an answer, or where Pulse looked for an AI",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      },
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantNotRunning": "{program} is not running on {address}.",
+  "@assistantNotRunning": {
+    "description": "Assistant: where Pulse looked for an AI; {address} is 127.0.0.1:11434",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      },
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantServerNotRunning": "The server of LM Studio is not running on {address}. Start it in LM Studio, Developer.",
+  "@assistantServerNotRunning": {
+    "description": "Assistant: where Pulse looked for an AI. LM Studio itself has no Turkish name for “Developer”.",
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantKeyNeeded": "LM Studio requires an API key. Add it in Settings, Assistant, or turn off “Require API key” in LM Studio.",
+  "@assistantKeyNeeded": {
+    "description": "Assistant: where Pulse looked for an AI"
+  },
+  "assistantKeyRejected": "LM Studio rejected the API key saved in Settings, Assistant.",
+  "@assistantKeyRejected": {
+    "description": "Assistant: where Pulse looked for an AI"
+  },
+  "assistantOtherAnswer": "{address} answers, but not like {program}.",
+  "@assistantOtherAnswer": {
+    "description": "Assistant: where Pulse looked for an AI",
+    "placeholders": {
+      "address": {
+        "type": "String"
+      },
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantAskFailed": "Pulse could not ask {program}.",
+  "@assistantAskFailed": {
+    "description": "Assistant: where Pulse looked for an AI",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantRunsEmpty": "{program} is running but has no model.",
+  "@assistantRunsEmpty": {
+    "description": "Assistant: where Pulse looked for an AI",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantRuns": "{program} answers and has {count, plural, =1{1 model} other{{count} models}}.",
+  "@assistantRuns": {
+    "description": "Assistant: where Pulse looked for an AI",
+    "placeholders": {
+      "program": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantReading": "{part, select, health{Reading how busy this PC is…} processor{Reading the processor…} memory{Reading the memory…} graphics{Reading the graphics card…} drives{Reading the drives…} network{Reading the network…} apps{Reading the running apps…} app{Reading the running apps…} timeline{Reading the Timeline…} crashes{Reading the crash history…} services{Reading the Windows services…} other{Reading how Pulse is doing…}}",
+  "@assistantReading": {
+    "description": "Assistant: while the AI answers: what Pulse reads for it",
+    "placeholders": {
+      "part": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantReadFailed": "{part, select, health{System Health} processor{The processor} memory{The memory} graphics{The graphics card} drives{The drives} network{The network} apps{The running apps} app{The app} timeline{The Timeline} crashes{The crash history} services{The Windows services} other{The state of Pulse}} could not be read",
+  "@assistantReadFailed": {
+    "description": "Below an answer of the Assistant: what the AI asked for",
+    "placeholders": {
+      "part": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantPartAt": "{part, select, health{How busy this PC was} processor{Processor} memory{Memory} graphics{Graphics card} drives{Drives} network{Network} other{How Pulse itself was doing}} at {time}",
+  "@assistantPartAt": {
+    "description": "Below an answer of the Assistant: what was read, and when",
+    "placeholders": {
+      "part": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantAppAt": "{app} at {time}",
+  "@assistantAppAt": {
+    "description": "Below an answer of the Assistant: an app that was read, and when",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantAppsAt": "Running apps at {time}, {order, select, cpu{the busiest first} name{by name} other{most memory first}}",
+  "@assistantAppsAt": {
+    "description": "Below an answer of the Assistant: a list that was read",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "order": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantAppsFound": "Running apps with “{query}” in their name, {count} found",
+  "@assistantAppsFound": {
+    "description": "Below an answer of the Assistant: a list that was read",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantNewestEvents": "Timeline, the newest {count} events",
+  "@assistantNewestEvents": {
+    "description": "Below an answer of the Assistant: a list that was read",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantEventsFound": "Timeline events with “{query}”, {count} found",
+  "@assistantEventsFound": {
+    "description": "Below an answer of the Assistant: a list that was read",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantServices": "Windows services, {count} {state, select, running{running} stopped{stopped} other{found}}",
+  "@assistantServices": {
+    "description": "Below an answer of the Assistant: a list that was read",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantServicesFound": "Windows services with “{query}”, {count} {state, select, running{running} stopped{stopped} other{found}}",
+  "@assistantServicesFound": {
+    "description": "Below an answer of the Assistant: a list that was read",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantCrashHistory": "Crash history, {days, plural, =1{1 day} other{{days} days}}, {count, plural, =0{no crashes} =1{1 crash} other{{count} crashes}}",
+  "@assistantCrashHistory": {
+    "description": "Below an answer of the Assistant: what was read",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantServiceSilent": "The Pulse service did not answer.",
+  "@assistantServiceSilent": {
+    "description": "Below an answer of the Assistant: why something could not be read"
+  },
+  "assistantTooSlow": "It took too long.",
+  "@assistantTooSlow": {
+    "description": "Below an answer of the Assistant: why something could not be read"
+  },
+  "assistantNoArguments": "The AI did not say what to look for.",
+  "@assistantNoArguments": {
+    "description": "Below an answer of the Assistant: why something could not be read"
+  },
+  "assistantNoAnswer": "Pulse got no usable answer from Windows.",
+  "@assistantNoAnswer": {
+    "description": "Below an answer of the Assistant: why something could not be read"
+  },
+  "assistantBusiestApps": "and the busiest apps",
+  "@assistantBusiestApps": {
+    "description": "Below an answer of the Assistant: what the AI got besides the rows above"
+  },
+  "assistantProcessorTemperature": "Processor temperature",
+  "@assistantProcessorTemperature": {
+    "description": "Below an answer of the Assistant: name of a value"
+  },
+  "assistantProcessorSpeed": "Processor speed",
+  "@assistantProcessorSpeed": {
+    "description": "Below an answer of the Assistant: name of a value"
+  },
+  "assistantProcessorModel": "Processor model",
+  "@assistantProcessorModel": {
+    "description": "Below an answer of the Assistant: name of a value"
+  },
+  "assistantMemoryInUse": "Memory in use",
+  "@assistantMemoryInUse": {
+    "description": "Below an answer of the Assistant: name of a value"
+  },
+  "assistantGraphicsTemperature": "Graphics card temperature",
+  "@assistantGraphicsTemperature": {
+    "description": "Below an answer of the Assistant: name of a value"
+  },
+  "assistantGraphicsModel": "Graphics card model",
+  "@assistantGraphicsModel": {
+    "description": "Below an answer of the Assistant: name of a value"
+  },
+  "assistantAddress": "Address in your network",
+  "@assistantAddress": {
+    "description": "Below an answer of the Assistant: name of a value: the IP address of this PC"
+  },
+  "assistantProduct": "Product",
+  "@assistantProduct": {
+    "description": "Below an answer of the Assistant: name of a value: what an app belongs to"
+  },
+  "assistantStarted": "Started",
+  "@assistantStarted": {
+    "description": "Below an answer of the Assistant: name of a value: when an app started"
+  },
+  "assistantStartedBy": "Started by",
+  "@assistantStartedBy": {
+    "description": "Below an answer of the Assistant: name of a value: the app that started this one"
+  },
+  "assistantAdminRights": "Administrator rights",
+  "@assistantAdminRights": {
+    "description": "Below an answer of the Assistant: name of a value: yes or no"
+  },
+  "assistantServiceAnswers": "Answers",
+  "@assistantServiceAnswers": {
+    "description": "Below an answer of the Assistant: value: the service of Pulse"
+  },
+  "assistantServiceDoesNot": "Does not answer",
+  "@assistantServiceDoesNot": {
+    "description": "Below an answer of the Assistant: value: the service of Pulse"
   }
 }

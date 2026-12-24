@@ -30,95 +30,18 @@ const _notShown = {
   'assistant/assistant_tools.dart': 'for the AI model',
   'assistant/diagnostic_tool_allowlist.dart': 'for the AI model',
   'assistant/ipc_assistant_tool_layer.dart': 'for the AI model',
+  'features/diagnostics/diagnostics_text.dart': 'for a bug report',
   'features/privacy/event_account_names.dart': 'names Windows writes',
   'features/privacy/personal_data_redactor.dart': 'names Windows writes',
+  'features/reports/report_html.dart': 'markup around texts it is given',
+  'features/reports/report_data.dart': 'CSV and JSON files are English',
   'features/timeline/mock_timeline_events.dart': 'only for development',
   'features/timeline/timeline_export.dart': 'exports are English',
   'features/timeline/timeline_incident_engine.dart':
       'for exports; pages use timeline_incident_texts.dart',
+  'ipc/pulse_ipc_client.dart':
+      'technical; pages explain it with pulse_user_errors.dart',
   'logging/': 'the log stays English',
-};
-
-/// Files and folders that are still in English. Whoever translates one takes
-/// it out of here; a new page never goes in.
-const _notTranslatedYet = {
-  // Tray, notifications, welcome screen and error messages
-  'application/alert_state_engine.dart',
-  'application/background_mode_controller.dart',
-  'application/channels_controller.dart',
-  'application/crash_history_controller.dart',
-  'application/metric_recording_controller.dart',
-  'application/service_lifecycle_controller.dart',
-  'application/settings_controller.dart',
-  'ipc/pulse_ipc_client.dart',
-  'platform/evtx_file_reader.dart',
-  'platform/export_writer.dart',
-  'platform/github_release_client.dart',
-  'platform/process_details_reader.dart',
-  'platform/pulse_service_launcher.dart',
-  'platform/pulse_service_scm.dart',
-  'presentation/components/service_lifecycle_controls.dart',
-  'presentation/onboarding/welcome_page.dart',
-  'presentation/utils/pulse_user_errors.dart',
-  // System Health, Inventory, Diagnostics and the list of event logs
-  'application/diagnostics_controller.dart',
-  'application/inventory_controller.dart',
-  'features/channels/channel_display.dart',
-  'features/diagnostics/pulse_condition.dart',
-  'features/diagnostics/widgets/developer_tools_button.dart',
-  'features/diagnostics/widgets/pulse_chain.dart',
-  'features/inventory/device_words.dart',
-  'features/inventory/inventory_facts.dart',
-  'features/inventory/inventory_items.dart',
-  'features/inventory/inventory_summary.dart',
-  'features/inventory/inventory_words.dart',
-  'features/inventory/widgets/inventory_overview.dart',
-  'features/inventory/widgets/inventory_table.dart',
-  'presentation/diagnostics/diagnostics_page.dart',
-  'presentation/health/health_sentence.dart',
-  'presentation/health/health_view_models.dart',
-  'presentation/health/resource_usage.dart',
-  'presentation/health/system_health_page.dart',
-  'presentation/health/widgets/all_apps_table.dart',
-  'presentation/health/widgets/health_details_panel.dart',
-  'presentation/health/widgets/live_rows.dart',
-  'presentation/health/widgets/process_inventory/memory_app_detail_panel.dart',
-  'presentation/health/widgets/process_inventory/process_detail_panel.dart',
-  'presentation/health/widgets/process_inventory/process_display_name.dart',
-  'presentation/health/widgets/process_inventory/process_inventory_list.dart',
-  'presentation/health/widgets/process_inventory/process_inventory_store.dart',
-  'presentation/health/widgets/process_inventory/selected_process_details.dart',
-  'presentation/health/widgets/resource_chart.dart',
-  'presentation/health/widgets/resource_rows.dart',
-  'presentation/inventory/inventory_page.dart',
-  'presentation/shell/app_shell.dart',
-  'presentation/timeline/manage_channels_dialog.dart',
-  'presentation/utils/pulse_formatters.dart',
-  // Reports and Assistant
-  'application/assistant_controller.dart',
-  'application/reports_controller.dart',
-  'assistant/assistant_models.dart',
-  'assistant/assistant_orchestrator.dart',
-  'assistant/local_ai_provider.dart',
-  'assistant/local_ai_types.dart',
-  'assistant/providers/lm_studio_provider.dart',
-  'assistant/providers/ollama_provider.dart',
-  'features/assistant/evidence_facts.dart',
-  'features/assistant/follow_up_questions.dart',
-  'features/reports/report_contents.dart',
-  'features/reports/report_data.dart',
-  'features/reports/report_html.dart',
-  'features/reports/report_models.dart',
-  'features/reports/report_pdf.dart',
-  'presentation/assistant/assistant_page.dart',
-  'presentation/assistant/widgets/assistant_conversation.dart',
-  'presentation/assistant/widgets/assistant_question_bar.dart',
-  'presentation/assistant/widgets/assistant_setup.dart',
-  'presentation/assistant/widgets/assistant_start.dart',
-  'presentation/reports/reports_page.dart',
-  'presentation/reports/widgets/report_list.dart',
-  'presentation/reports/widgets/report_paper.dart',
-  'presentation/reports/widgets/report_save_bar.dart',
 };
 
 String _pathOf(File file) =>
@@ -146,7 +69,7 @@ void main() {
   test('translated files have no texts in the code', () {
     final found = [
       for (final MapEntry(key: path, value: texts) in texts.entries)
-        if (!_isIn(_notShown.keys, path) && !_isIn(_notTranslatedYet, path))
+        if (!_isIn(_notShown.keys, path))
           for (final text in texts) 'lib/$path:$text',
     ];
     if (found.isEmpty) return;
@@ -159,7 +82,7 @@ void main() {
 
   test('the lists only name files with texts', () {
     final finished = [
-      for (final place in [..._notTranslatedYet, ..._notShown.keys])
+      for (final place in _notShown.keys)
         if (!texts.entries.any(
           (e) => _isIn([place], e.key) && e.value.isNotEmpty,
         ))

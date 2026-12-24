@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/theme/pulse_theme.dart';
+import '../../l10n/l10n.dart';
 import '../components/pulse_button.dart';
 import '../components/pulse_empty_state.dart';
 
@@ -21,37 +22,35 @@ class WelcomePage extends StatefulWidget {
 class _WelcomePageState extends State<WelcomePage> {
   int _step = 0;
 
-  static const _pages = [
-    _WelcomeSlide(
-      icon: LucideIcons.listTree,
-      title: 'Timeline',
-      body:
-          'See what Windows is doing in plain language — service starts, warnings, and recoveries as a readable event stream.',
-    ),
-    _WelcomeSlide(
-      icon: LucideIcons.heartPulse,
-      title: 'System Health',
-      body:
-          'Watch live CPU, memory, GPU, disk, and network — aligned with Task Manager where Windows APIs allow.',
-    ),
-    _WelcomeSlide(
-      icon: LucideIcons.activity,
-      title: 'Diagnostics',
-      body:
-          'When something looks off, check service status, IPC health, and the event pipeline — all data stays on this PC.',
-    ),
-    _WelcomeSlide(
-      icon: LucideIcons.server,
-      title: 'PulseService',
-      body:
-          'Pulse observes through a local Windows service. If Timeline looks Offline after launch, start PulseService from the app — no Services.msc needed.',
-    ),
-  ];
+  static List<_WelcomeSlide> _slides(PulseLocalizations texts) => [
+        _WelcomeSlide(
+          icon: LucideIcons.listTree,
+          title: texts.pageTimeline,
+          body: texts.introTimeline,
+        ),
+        _WelcomeSlide(
+          icon: LucideIcons.heartPulse,
+          title: texts.pageHealth,
+          body: texts.introHealth,
+        ),
+        _WelcomeSlide(
+          icon: LucideIcons.activity,
+          title: texts.pageDiagnostics,
+          body: texts.introDiagnostics,
+        ),
+        _WelcomeSlide(
+          icon: LucideIcons.server,
+          title: 'PulseService',
+          body: texts.introService,
+        ),
+      ];
 
   @override
   Widget build(BuildContext context) {
-    final slide = _pages[_step];
-    final last = _step == _pages.length - 1;
+    final texts = context.l10n;
+    final slides = _slides(texts);
+    final slide = slides[_step];
+    final last = _step == slides.length - 1;
 
     return Material(
       color: PulseTokens.canvas,
@@ -70,7 +69,7 @@ class _WelcomePageState extends State<WelcomePage> {
                   const PulseBrandMark(size: 88),
                   const SizedBox(height: PulseTokens.spaceLg),
                   Text(
-                    'Welcome to Pulse',
+                    texts.introTitle,
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                           fontSize: 24,
@@ -80,7 +79,7 @@ class _WelcomePageState extends State<WelcomePage> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'See what Windows is really doing — observation only, no cloud.',
+                    texts.introNote,
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: PulseTokens.textSecondary,
@@ -99,7 +98,7 @@ class _WelcomePageState extends State<WelcomePage> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      for (var i = 0; i < _pages.length; i++) ...[
+                      for (var i = 0; i < slides.length; i++) ...[
                         if (i > 0) const SizedBox(width: 6),
                         AnimatedContainer(
                           duration: PulseTokens.motionFast,
@@ -120,7 +119,7 @@ class _WelcomePageState extends State<WelcomePage> {
                     children: [
                       Expanded(
                         child: PulseButton(
-                          label: 'Skip',
+                          label: texts.actionSkip,
                           variant: PulseButtonVariant.ghost,
                           onPressed: widget.onFinished,
                         ),
@@ -128,7 +127,7 @@ class _WelcomePageState extends State<WelcomePage> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: PulseButton(
-                          label: last ? 'Get started' : 'Next',
+                          label: last ? texts.actionGetStarted : texts.actionNext,
                           onPressed: () {
                             if (last) {
                               widget.onFinished();

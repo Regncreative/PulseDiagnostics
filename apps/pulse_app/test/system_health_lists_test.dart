@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse/app/theme/pulse_theme.dart';
+import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/presentation/health/health_view_models.dart';
 import 'package:pulse/presentation/health/resource_usage.dart';
 import 'package:pulse/presentation/health/widgets/all_apps_table.dart';
@@ -37,8 +38,11 @@ void main() {
       ..applyUpdate(sampleProcesses(sample, 0))
       ..debugSetApplicationPids(sampleWindowPids());
     final usage = AppUsageAverager()..add(store.allEntries());
-    readings = ResourceReading.all(view);
-    apps = usage.usageOf(AppGroupEngine.build(store), store.entry);
+    readings = ResourceReading.all(englishTexts, view);
+    apps = usage.usageOf(
+      AppGroupEngine.build(englishTexts, store),
+      store.entry,
+    );
   });
 
   Future<void> pump(
@@ -150,7 +154,7 @@ void main() {
     expect(find.text('Waiting for the list of apps…'), findsOneWidget);
     await pump(tester, rows(of: const []));
     expect(find.text('No app is using it right now.'), findsOneWidget);
-    readings = ResourceReading.all(HealthViewState());
+    readings = ResourceReading.all(englishTexts, HealthViewState());
     await pump(tester, rows(of: const []));
     expect(find.text('Windows reports no values for this.'), findsOneWidget);
   });

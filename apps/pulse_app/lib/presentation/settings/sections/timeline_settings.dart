@@ -111,7 +111,7 @@ class TimelineSettings extends StatelessWidget {
       await timeline.applyLiveMonitoringPreference();
     } catch (e) {
       if (context.mounted) {
-        PulseSnack.error(context, PulseUserErrors.fromObject(e));
+        PulseSnack.error(context, PulseUserErrors.fromObject(e)(context.l10n));
       }
     }
   }

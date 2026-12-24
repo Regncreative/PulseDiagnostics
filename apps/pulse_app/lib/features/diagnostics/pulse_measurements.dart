@@ -1,6 +1,7 @@
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../ipc/pulse_ipc_client.dart';
+import '../../l10n/l10n.dart';
 import '../../platform/pulse_service_scm.dart';
 
 /// How the window of Pulse draws, and what reached it.
@@ -47,7 +48,7 @@ class PulseMeasurements {
   final DiagnosticsSnapshot? service;
 
   /// Why [service] is missing.
-  final String? serviceError;
+  final LocalText? serviceError;
 
   /// What Windows says about the service; null when nobody asked.
   final PulseServiceScmState? serviceState;

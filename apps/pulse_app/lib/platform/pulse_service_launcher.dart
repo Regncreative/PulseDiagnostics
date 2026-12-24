@@ -7,6 +7,8 @@ import 'package:flutter/foundation.dart';
 import 'package:pulse_protocol/pulse_constants.dart';
 import 'package:win32/win32.dart';
 
+import '../l10n/l10n.dart';
+
 /// SEE_MASK_NOCLOSEPROCESS — keep process handle so we can wait.
 const int _kSeeMaskNocloseprocess = 0x00000040;
 
@@ -126,9 +128,7 @@ class WindowsPulseServiceLauncher implements PulseServiceLauncher {
     Duration timeout = const Duration(seconds: 45),
   }) async {
     if (!Platform.isWindows) {
-      throw const PulseServiceLaunchException(
-        'Service control is only available on Windows.',
-      );
+      throw UnsupportedError('Services exist only on Windows.');
     }
 
     final trimmed = args.trim();
@@ -141,15 +141,11 @@ class WindowsPulseServiceLauncher implements PulseServiceLauncher {
 
     if (exe == null) {
       if (needsPackage) {
-        throw const PulseServiceLaunchException(
-          'PulseService.exe is missing from the Pulse install folder. '
-          'Reinstall Pulse, then use Repair / Install service.',
+        throw PulseServiceLaunchException(
+          (texts) => texts.errorServiceFileMissing,
         );
       }
-      throw const PulseServiceLaunchException(
-        'Could not locate the installed PulseService binary. '
-        'If the service is missing, use Repair / Install service.',
-      );
+      throw PulseServiceLaunchException((texts) => texts.errorNotInstalled);
     }
 
     return runElevatedAt(exe, args, timeout: timeout);
@@ -220,6 +216,11 @@ int _pulseMainWindow() {
   }
 }
 
+/// Outside of [_runElevatedBlocking], because the text goes to another isolate
+/// and must not take the pointers there along.
+LocalText _approvalFailed(int code) =>
+    (texts) => texts.errorApprovalFailed('$code');
+
 /// Runs `exePath args` through UAC and waits for it to exit (blocking).
 ///
 /// Call only from a background isolate; see [WindowsPulseServiceLauncher].
@@ -255,40 +256,37 @@ int _runElevatedBlocking(
       if (ok == FALSE) {
         final err = GetLastError();
         if (err == ERROR_CANCELLED) {
-          throw const PulseServiceLaunchException(
-            'Administrator approval was cancelled. Pulse did not change the service.',
+          throw PulseServiceLaunchException(
+            (texts) => texts.errorApprovalCancelled,
           );
         }
+        // Apart from "you said No": a security policy or security software
+        // stood in the way.
         if (err == ERROR_ACCESS_DENIED) {
-          throw const PulseServiceLaunchException(
-            'Windows blocked the administrator request (error 5). A security '
-            'policy or security software may be preventing elevation.',
+          throw PulseServiceLaunchException(
+            (texts) => texts.errorApprovalBlocked,
           );
         }
-        throw PulseServiceLaunchException(
-          'Could not start an elevated PulseService action (error $err).',
-        );
+        throw PulseServiceLaunchException(_approvalFailed(err));
       }
 
       final process = info.ref.hProcess;
       if (process == NULL) {
-        throw const PulseServiceLaunchException(
-          'Elevated PulseService started but no process handle was returned.',
-        );
+        throw PulseServiceLaunchException((texts) => texts.errorActionUnknown);
       }
 
       try {
         final wait = WaitForSingleObject(process, timeoutMs);
         if (wait == WAIT_TIMEOUT) {
-          throw const PulseServiceLaunchException(
-            'PulseService control timed out. Check Services.msc or try again.',
+          throw PulseServiceLaunchException(
+            (texts) => texts.errorActionTimeout,
           );
         }
         final code = calloc<DWORD>();
         try {
           if (GetExitCodeProcess(process, code) == FALSE) {
-            throw const PulseServiceLaunchException(
-              'Could not read the elevated PulseService exit code.',
+            throw PulseServiceLaunchException(
+              (texts) => texts.errorActionUnknown,
             );
           }
           return code.value;
@@ -309,10 +307,6 @@ int _runElevatedBlocking(
   }
 }
 
-class PulseServiceLaunchException implements Exception {
-  const PulseServiceLaunchException(this.message);
-  final String message;
-
-  @override
-  String toString() => message;
+class PulseServiceLaunchException extends ExplainedException {
+  const PulseServiceLaunchException(super.message);
 }

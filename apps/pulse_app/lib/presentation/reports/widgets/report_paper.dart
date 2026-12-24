@@ -4,6 +4,7 @@ import '../../../features/reports/report_document.dart';
 import '../../../features/reports/report_exporter.dart';
 import '../../../features/reports/report_html.dart';
 import '../../../features/reports/report_models.dart';
+import '../../../l10n/l10n.dart';
 
 /// The file of [draft] as a sheet of paper: the first page of a PDF, or all of
 /// a web page, a table or a JSON file. Null while the report is made.
@@ -269,7 +270,12 @@ class _DocumentPieces {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Expanded(child: title),
-              Text('Page 1 of $pages', style: _soft),
+              Builder(
+                builder: (context) => Text(
+                  context.l10n.reportPage(1, pages),
+                  style: _soft,
+                ),
+              ),
             ],
           );
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse/app/theme/pulse_theme.dart';
+import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/presentation/health/health_view_models.dart';
 import 'package:pulse/presentation/health/widgets/health_spec_rows.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
@@ -43,9 +44,12 @@ HealthDiskHealth _sata() => HealthDiskHealth(
 void main() {
   test('a healthy NVMe drive shows every counter it reports', () {
     final rows = Map.fromEntries(
-      diskHealthRows(_nvme()).map((r) => MapEntry(r.$1, r.$2)),
+      diskHealthRows(englishTexts, _nvme()).map((r) => MapEntry(r.$1, r.$2)),
     );
-    expect(diskHealthTitle(_nvme()), 'Disk 2 · Samsung SSD 980 500GB · NVMe');
+    expect(
+      diskHealthTitle(englishTexts, _nvme()),
+      'Disk 2 · Samsung SSD 980 500GB · NVMe',
+    );
     expect(rows['Health'], 'OK');
     expect(rows['Wear'], '7% used');
     expect(rows['Spare capacity'], '100% (warns below 10%)');
@@ -57,23 +61,29 @@ void main() {
   });
 
   test('a SATA drive shows health and temperature only', () {
-    final labels = diskHealthRows(_sata()).map((r) => r.$1).toList();
+    final labels = diskHealthRows(
+      englishTexts,
+      _sata(),
+    ).map((r) => r.$1).toList();
     expect(labels, ['Health', 'Temperature']);
-    expect(formatDiskHealthStatus(_sata()), 'OK');
+    expect(formatDiskHealthStatus(englishTexts, _sata()), 'OK');
   });
 
   test('NVMe critical warnings are spelled out', () {
     expect(
-      formatDiskHealthStatus(_nvme(criticalWarning: 0x01 | 0x08)),
+      formatDiskHealthStatus(englishTexts, _nvme(criticalWarning: 0x01 | 0x08)),
       'Warning: spare capacity is below its threshold; '
       'the drive has switched to read-only',
     );
     final predicted = _sata()..failurePredicted = true;
     expect(
-      formatDiskHealthStatus(predicted),
+      formatDiskHealthStatus(englishTexts, predicted),
       'Warning: the drive predicts a failure',
     );
-    expect(formatDiskHealthStatus(HealthDiskHealth()), 'Not supported');
+    expect(
+      formatDiskHealthStatus(englishTexts, HealthDiskHealth()),
+      'Not supported',
+    );
   });
 
   test('disk health survives the wire', () {
@@ -106,10 +116,10 @@ void main() {
             width: 300,
             child: SingleChildScrollView(
               child: HealthSpecSection(
-                title: diskHealthTitle(disk),
+                title: diskHealthTitle(englishTexts, disk),
                 compact: true,
                 rows: [
-                  for (final (label, value) in diskHealthRows(disk))
+                  for (final (label, value) in diskHealthRows(englishTexts, disk))
                     HealthSpecRow(label: label, value: value),
                 ],
               ),

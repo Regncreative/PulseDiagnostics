@@ -29,14 +29,12 @@ class LocalAiDiscoverySnapshot {
     required this.providerStatuses,
     this.selectedProviderId,
     this.selectedModelId,
-    this.detail,
   });
 
   final LocalAiConnectionState state;
   final Map<String, LocalAiProviderStatus> providerStatuses;
   final String? selectedProviderId;
   final String? selectedModelId;
-  final String? detail;
 
   LocalAiProviderStatus? statusFor(String providerId) =>
       providerStatuses[providerId];
@@ -51,7 +49,6 @@ class LocalAiDiscoverySnapshot {
   static const empty = LocalAiDiscoverySnapshot(
     state: LocalAiConnectionState.notFound,
     providerStatuses: {},
-    detail: 'No local AI provider registered',
   );
 }
 
@@ -91,8 +88,7 @@ class LocalAiProviderRegistry {
         statuses[p.id] = await p.probe();
       } catch (e) {
         statuses[p.id] = LocalAiProviderStatus.error(
-          message: e.toString(),
-          detail: '${p.displayName} probe failed',
+          detail: (texts) => texts.assistantAskFailed(p.displayName),
         );
       }
     }
@@ -147,9 +143,6 @@ class LocalAiProviderRegistry {
       return LocalAiDiscoverySnapshot(
         state: state,
         providerStatuses: Map.unmodifiable(statuses),
-        detail: state == LocalAiConnectionState.notFound
-            ? 'No local AI detected'
-            : 'Local AI runtime unavailable',
       );
     }
 
@@ -163,7 +156,6 @@ class LocalAiProviderRegistry {
         providerStatuses: Map.unmodifiable(statuses),
         selectedProviderId: providerId,
         selectedModelId: null,
-        detail: 'No local models found',
       );
     }
 
@@ -177,7 +169,6 @@ class LocalAiProviderRegistry {
         providerStatuses: Map.unmodifiable(statuses),
         selectedProviderId: null,
         selectedModelId: null,
-        detail: 'Select a local AI runtime',
       );
     }
 
@@ -193,7 +184,6 @@ class LocalAiProviderRegistry {
       providerStatuses: Map.unmodifiable(statuses),
       selectedProviderId: providerId,
       selectedModelId: modelId,
-      detail: modelId == null ? 'Select a local model' : 'Local AI ready',
     );
   }
 

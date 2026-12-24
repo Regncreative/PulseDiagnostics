@@ -13,8 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The **Timeline** shows the events next to what the PC was doing: a chart of processor, memory, disk, network and graphics card, and the apps that used the most at that moment. The time bar at the bottom covers the last 24 hours. A click on it, on the chart or on an event shows that moment, with the time the PC was asleep or off marked.
 - **System Health** shows a picked moment of the last 24 hours as five charts around it, half an hour before and after, with the apps that used the most.
 - **History** page (Ctrl+8): the last seven days, one row each, with a sentence, the day's chart and its problems. An event or a whole day opens on the Timeline.
-- Pulse in Turkish, first part: Pulse now starts in the language of Windows when that is Turkish, and in English otherwise. *Settings > Look > App language* offers *Same as Windows*, *English* and *Türkçe* and applies at once. The navigation, the command palette, the Timeline, Crashes, History, Settings and the explanations of events and crashes are translated; the rest of the pages is still in English.
+- **Pulse in Turkish**: Pulse now starts in the language of Windows when that is Turkish, and in English otherwise. *Settings > Look > App language* offers *Same as Windows*, *English* and *Türkçe* and applies at once. Every page is translated, and so are notifications, the menu beside the clock, error messages, the explanations of events and crashes, and the PDF files and web pages of Reports. What Windows itself writes stays in its own language. CSV and JSON files, which are for programs, stay English.
+- The Assistant offers its questions in the app's language and is told to answer in the language you ask in. How well it does depends on the model you chose.
 - The Timeline's search finds an event by its explanation in the language on screen and in English, and treats *I*, *İ*, *ı* and *i* as the same letter.
+- System Health and the Inventory write numbers, units and the names of Windows' own programs as Windows does in Turkish: *%82,5*, *50 MB/sn*, *Hizmet Ana Bilgisayarı*.
 
 ### Changed
 

@@ -8,6 +8,7 @@ import '../features/history/metric_history_view.dart';
 import '../features/timeline/timeline_catch_up.dart';
 import '../features/timeline/timeline_display.dart';
 import '../ipc/pulse_ipc_client.dart';
+import '../l10n/l10n.dart';
 import '../logging/app_logger.dart';
 import '../presentation/utils/pulse_user_errors.dart';
 import 'moment_controller.dart';
@@ -66,7 +67,7 @@ class TimelineWindowController extends ChangeNotifier {
   TimelineSnapshot? _loaded;
   MetricHistory? _ownHistory;
   bool _loading = false;
-  String? _error;
+  LocalText? _error;
   int _serial = 0;
   bool _visible = false;
 
@@ -88,7 +89,7 @@ class TimelineWindowController extends ChangeNotifier {
   bool get loading => _loading;
 
   /// Why events of the window may be missing, in words for the user.
-  String? get error => _error;
+  LocalText? get error => _error;
 
   /// The window holds more events than PulseService sends at once; the older
   /// ones are missing.

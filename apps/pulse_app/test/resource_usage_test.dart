@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/presentation/health/health_sentence.dart';
 import 'package:pulse/presentation/health/health_view_models.dart';
 import 'package:pulse/presentation/health/resource_usage.dart';
@@ -41,7 +42,7 @@ List<RunningApp> _apps(List<List<HealthProcessEntry>> samples) {
     );
     usage.add(store.allEntries());
   }
-  return usage.usageOf(AppGroupEngine.build(store), store.entry);
+  return usage.usageOf(AppGroupEngine.build(englishTexts, store), store.entry);
 }
 
 HealthSample _sample({
@@ -70,30 +71,33 @@ HealthSentence _sentence(
   for (var i = 0; i < 10; i++) {
     view.applySample(sample);
   }
-  return HealthSentence.of(view, _apps([processes]));
+  return HealthSentence.of(englishTexts, view, _apps([processes]));
 }
 
 void main() {
   group('chart maximum', () {
     test('is the lowest step that covers the highest value', () {
-      expect(ChartMaximum.disk(0).label, '10 MB/s');
-      expect(ChartMaximum.disk(10 * _mb).label, '10 MB/s');
-      expect(ChartMaximum.disk(10 * _mb + 1).label, '50 MB/s');
-      expect(ChartMaximum.disk(900 * _mb).label, '1 GB/s');
-      expect(ChartMaximum.disk(1e15).label, '10 GB/s');
-      expect(ChartMaximum.network(9 * _mbit).label, '10 Mbps');
-      expect(ChartMaximum.network(2400 * _mbit).label, '2.5 Gbps');
+      expect(ChartMaximum.disk(0).labelIn(englishTexts), '10 MB/s');
+      expect(ChartMaximum.disk(10 * _mb).labelIn(englishTexts), '10 MB/s');
+      expect(ChartMaximum.disk(10 * _mb + 1).labelIn(englishTexts), '50 MB/s');
+      expect(ChartMaximum.disk(900 * _mb).labelIn(englishTexts), '1 GB/s');
+      expect(ChartMaximum.disk(1e15).labelIn(englishTexts), '10 GB/s');
+      expect(ChartMaximum.network(9 * _mbit).labelIn(englishTexts), '10 Mbps');
+      expect(
+        ChartMaximum.network(2400 * _mbit).labelIn(englishTexts),
+        '2.5 Gbps',
+      );
     });
 
     test('does not move with the current value of a percentage', () {
       final view = HealthViewState()..applySample(_sample(cpu: 3));
-      final quiet = ResourceReading.of(HealthPanelKind.cpu, view);
+      final quiet = ResourceReading.of(englishTexts, HealthPanelKind.cpu, view);
       view.applySample(_sample(cpu: 97));
-      final busy = ResourceReading.of(HealthPanelKind.cpu, view);
+      final busy = ResourceReading.of(englishTexts, HealthPanelKind.cpu, view);
       expect(quiet.maximum.value, 100);
       expect(busy.maximum.value, 100);
       expect(busy.number, '97');
-      expect(busy.unit, '%');
+      expect(busy.unit, ChartUnit.percent);
     });
   });
 
@@ -103,25 +107,33 @@ void main() {
       for (var i = 0; i < 90; i++) {
         view.applySample(_sample(cpu: i.toDouble()));
       }
-      final history = ResourceReading.of(HealthPanelKind.cpu, view).history;
+      final history = ResourceReading.of(
+        englishTexts,
+        HealthPanelKind.cpu,
+        view,
+      ).history;
       expect(history, hasLength(60));
       expect(history.last, 89);
     });
 
     test('memory ends at the installed memory', () {
       final view = HealthViewState()..applySample(_sample(memoryPercent: 42));
-      final memory = ResourceReading.of(HealthPanelKind.memory, view);
+      final memory = ResourceReading.of(
+        englishTexts,
+        HealthPanelKind.memory,
+        view,
+      );
       expect(memory.number, '42.0');
-      expect(memory.maximum.label, '100 GB');
+      expect(memory.maximum.labelIn(englishTexts), '100 GB');
       expect(memory.maximum.value, 100.0 * _gb);
       expect(memory.history.single, closeTo(42.0 * _gb, 1));
     });
 
     test('says so when Windows reports nothing', () {
       final view = HealthViewState()..applySample(HealthSample());
-      for (final reading in ResourceReading.all(view)) {
+      for (final reading in ResourceReading.all(englishTexts, view)) {
         expect(reading.number, kUnavailableDash, reason: reading.kind.title);
-        expect(reading.unit, isEmpty);
+        expect(reading.unit, isNull);
         expect(reading.history, isEmpty);
       }
     });
@@ -136,10 +148,14 @@ void main() {
             netUploadBps: 5 * _mbit,
           ),
         );
-      final network = ResourceReading.of(HealthPanelKind.network, view);
+      final network = ResourceReading.of(
+        englishTexts,
+        HealthPanelKind.network,
+        view,
+      );
       expect(network.number, '25.0');
       expect(network.detail, 'Down 20.0 · Up 5.0');
-      expect(network.maximum.label, '100 Mbps');
+      expect(network.maximum.labelIn(englishTexts), '100 Mbps');
     });
   });
 
@@ -199,7 +215,7 @@ void main() {
   group('sentence', () {
     test('before the first sample', () {
       expect(
-        HealthSentence.of(HealthViewState(), const []).title,
+        HealthSentence.of(englishTexts, HealthViewState(), const []).title,
         'Reading your PC…',
       );
     });
@@ -249,7 +265,10 @@ void main() {
         view.applySample(_sample());
       }
       view.applySample(_sample(cpu: 100));
-      expect(HealthSentence.of(view, const []).title, 'Your PC is quiet.');
+      expect(
+        HealthSentence.of(englishTexts, view, const []).title,
+        'Your PC is quiet.',
+      );
     });
 
     test('warns in the same bands as the tray icon', () {
@@ -257,7 +276,7 @@ void main() {
         final sample = _sample(memoryPercent: memory, diskPercent: disk);
         expect(
           _sentence(sample).level,
-          deriveSystemStatus(sample).level,
+          deriveSystemStatus(sample),
           reason: 'memory $memory, disk $disk',
         );
       }
@@ -270,6 +289,7 @@ void main() {
   test('a recorded minute says its value and what that is measured against', () {
     ResourceReading recorded(HealthPanelKind kind, double? value) =>
         ResourceReading.recorded(
+          englishTexts,
           kind: kind,
           value: value,
           highest: value == null ? null : value * 2,
@@ -294,11 +314,12 @@ void main() {
 
   test('the live chart keeps the scale of the recorded week', () {
     final readings = ResourceReading.all(
+      englishTexts,
       HealthViewState(),
       highestDisk: 160.0 * 1024 * 1024,
     );
     final disk =
         readings.firstWhere((r) => r.kind == HealthPanelKind.disk);
-    expect(disk.maximum.label, '200 MB/s');
+    expect(disk.maximum.labelIn(englishTexts), '200 MB/s');
   });
 }

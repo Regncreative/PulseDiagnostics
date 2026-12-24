@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/theme/pulse_theme.dart';
+import '../../../l10n/l10n.dart';
 import '../../../presentation/components/pulse_button.dart';
 import '../../../presentation/components/pulse_facts.dart';
 import '../inventory_items.dart';
@@ -72,13 +73,14 @@ class _InventoryTableState extends State<InventoryTable> {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final items = _sorted();
     final widths = _ColumnWidths.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _Header(
-          names: ['Name', ...widget.columns],
+          names: [texts.columnName, ...widget.columns],
           widths: widths,
           sortedBy: _sortedBy,
           ascending: _ascending,
@@ -167,6 +169,7 @@ class _Header extends StatelessWidget {
       );
 
   Widget _name(BuildContext context, int column, String name) {
+    final texts = context.l10n;
     if (name.isEmpty) return const SizedBox.shrink();
     final sorted = column == sortedBy;
     return Align(
@@ -175,7 +178,7 @@ class _Header extends StatelessWidget {
         child: Semantics(
           button: true,
           selected: sorted,
-          hint: 'Sorts the list',
+          hint: texts.inventorySortHint,
           child: InkWell(
             onTap: () => onSort(column),
             borderRadius: BorderRadius.circular(PulseTokens.radiusSm),
@@ -300,13 +303,17 @@ class _ItemRow extends StatelessWidget {
       child: isOpen
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [row, _details(style, isBroken)],
+              children: [row, _details(context.l10n, style, isBroken)],
             )
           : row,
     );
   }
 
-  Widget _details(TextStyle? style, bool isBroken) => Padding(
+  Widget _details(
+    PulseLocalizations texts,
+    TextStyle? style,
+    bool isBroken,
+  ) => Padding(
         padding: const EdgeInsets.fromLTRB(
           PulseTokens.pagePadX,
           2,
@@ -334,10 +341,10 @@ class _ItemRow extends StatelessWidget {
             Expanded(child: _Facts(item)),
             const SizedBox(width: _ColumnWidths.gap),
             PulseButton(
-              label: 'Copy',
+              label: texts.inventoryCopy,
               icon: LucideIcons.copy,
               variant: PulseButtonVariant.secondary,
-              tooltip: 'Copy everything about it',
+              tooltip: texts.inventoryCopyHint,
               onPressed: onCopy,
             ),
           ],

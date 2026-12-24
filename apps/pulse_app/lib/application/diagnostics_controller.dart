@@ -7,9 +7,11 @@ import 'package:flutter/services.dart';
 import 'package:pulse_protocol/pulse_constants.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
+import '../features/diagnostics/diagnostics_text.dart';
 import '../features/diagnostics/pulse_measurements.dart';
 import '../features/privacy/personal_data_redactor.dart';
 import '../ipc/pulse_ipc_client.dart';
+import '../l10n/l10n.dart';
 import '../logging/app_logger.dart';
 import '../platform/export_writer.dart';
 import '../platform/pulse_service_scm.dart';
@@ -38,7 +40,8 @@ class DiagnosticsController extends ChangeNotifier {
   final ClientFrameMetrics frameMetrics;
 
   DiagnosticsSnapshot? snapshot;
-  String? snapshotError;
+  /// Why [snapshot] is missing.
+  LocalText? snapshotError;
   bool polling = false;
   bool actionBusy = false;
   Timer? _pollTimer;
@@ -54,7 +57,10 @@ class DiagnosticsController extends ChangeNotifier {
 
   /// Test-only: inject a snapshot without calling the service.
   @visibleForTesting
-  void debugSetSnapshotForTest(DiagnosticsSnapshot? value, {String? error}) {
+  void debugSetSnapshotForTest(
+    DiagnosticsSnapshot? value, {
+    LocalText? error,
+  }) {
     snapshot = value;
     snapshotError = error;
     _freezeSnapshotForTest = true;
@@ -89,6 +95,20 @@ class DiagnosticsController extends ChangeNotifier {
         reconnects: List.of(ipc.reconnectHistory),
       );
 
+  /// The last live event of [snapshot] as the Timeline has it, with the IDs of
+  /// its texts; null when the Timeline does not hold it.
+  TimelineEvent? get lastLiveEvent {
+    final service = snapshot;
+    if (service == null) return null;
+    return timeline.events
+        .where(
+          (event) =>
+              event.timestampUnixMs == service.lastLiveEventUnixMs &&
+              event.title == service.lastLiveEventTitle,
+        )
+        .firstOrNull;
+  }
+
   void startPolling() {
     if (polling) return;
     polling = true;
@@ -114,8 +134,7 @@ class DiagnosticsController extends ChangeNotifier {
     }
     if (!connected) {
       snapshot = null;
-      snapshotError =
-          'PulseService is offline. Start it to load service diagnostics.';
+      snapshotError = (texts) => texts.errorServiceOffline;
       lastSnapshotLatencyMs = null;
       notifyListeners();
       return;
@@ -177,82 +196,11 @@ class DiagnosticsController extends ChangeNotifier {
         logger.info('Diagnostics', 'Injected diagnostics test event');
       });
 
-  Future<String> copyDiagnosticsText() => _guarded(() async {
-        final text = buildDiagnosticsText();
-        await Clipboard.setData(ClipboardData(text: text));
-        return 'Copied to clipboard';
-      });
-
-  String buildDiagnosticsText() {
-    final s = snapshot;
-    final st = ipc.status;
-    final fm = frameMetrics;
-    final buf = StringBuffer()
-      ..writeln('Pulse Diagnostics')
-      ..writeln('App: $kAppVersion')
-      ..writeln('Protocol: ${s?.protocolVersion ?? kProtocolVersion}')
-      ..writeln('IPC state: ${st.state.name}')
-      ..writeln(
-          'Service version: ${s?.serviceVersion.isNotEmpty == true ? s!.serviceVersion : (st.serviceVersion.isEmpty ? '—' : st.serviceVersion)}')
-      ..writeln(
-          'Build version: ${s?.buildVersion.isNotEmpty == true ? s!.buildVersion : '—'}')
-      ..writeln(
-          'Git commit: ${s?.gitCommit.isNotEmpty == true ? s!.gitCommit : '—'}')
-      ..writeln(
-          'Executable: ${s?.executablePath.isNotEmpty == true ? s!.executablePath : '—'}')
-      ..writeln(
-          'Install path: ${s?.installPath.isNotEmpty == true ? s!.installPath : '—'}')
-      ..writeln(
-          'SHA256: ${s?.binarySha256.isNotEmpty == true ? s!.binarySha256 : '—'}')
-      ..writeln(
-          'SCM: ${s?.scmState.isNotEmpty == true ? s!.scmState : '—'} / ${s?.scmStartupType.isNotEmpty == true ? s!.scmStartupType : '—'}')
-      ..writeln('Client reconnects: ${st.reconnectCount}')
-      ..writeln('Last ping: ${st.lastPingLatencyMs ?? '—'} ms')
-      ..writeln('Snapshot RPC: ${lastSnapshotLatencyMs ?? '—'} ms')
-      ..writeln(
-          'Avg ping: ${st.avgPingLatencyMs?.toStringAsFixed(1) ?? '—'} ms')
-      ..writeln('Messages sent: ${st.messagesSent}')
-      ..writeln('Messages failed: ${st.messagesFailed}')
-      ..writeln('Client FPS: ${fm.fps?.toStringAsFixed(1) ?? '—'}')
-      ..writeln(
-          'Client frame ms: ${fm.avgTotalFrameMs?.toStringAsFixed(2) ?? '—'}')
-      ..writeln('Client RSS: ${fm.rssBytes ?? '—'}');
-    if (s != null) {
-      buf
-        ..writeln('Run mode: ${s.runMode}')
-        ..writeln('Service uptime ms: ${s.serviceUptimeMs}')
-        ..writeln('Windows: ${s.windowsEdition} ${s.windowsVersion}'.trim())
-        ..writeln('Live subscribed: ${s.liveSubscribed}')
-        ..writeln('Live channel: ${s.liveChannel}')
-        ..writeln('Live events pushed: ${s.liveEventsPushed}')
-        ..writeln('Live dropped: ${s.liveEventsDropped}')
-        ..writeln('Queue: ${s.liveQueueDepth}/${s.liveQueueCapacity}')
-        ..writeln(
-            'Service CPU: ${s.hasCpuPercent ? '${s.cpuPercent.toStringAsFixed(1)}%' : '—'}')
-        ..writeln('Working set: ${s.workingSetBytes}')
-        ..writeln('Threads: ${s.threadCount} Handles: ${s.handleCount}')
-        ..writeln('IPC bytes rx/tx: ${s.ipcBytesReceived}/${s.ipcBytesSent}')
-        ..writeln(
-            'IPC msg/s: ${s.hasIpcMessagesPerSec ? s.ipcMessagesPerSec.toStringAsFixed(1) : '—'}')
-        ..writeln(
-            'IPC bytes/s: ${s.hasIpcBytesPerSec ? s.ipcBytesPerSec.toStringAsFixed(0) : '—'}')
-        ..writeln('Health monitoring: ${s.healthMonitoringActive}')
-        ..writeln('Health sample Hz: ${s.healthSampleRateHz}')
-        ..writeln('Network ETW: ${s.networkEtwRunning}')
-        ..writeln(
-            'Network ETW error: ${s.networkEtwLastError.isEmpty ? '—' : s.networkEtwLastError}');
-    } else if (snapshotError != null) {
-      buf.writeln('Snapshot error: $snapshotError');
-    }
-    if (ipc.reconnectHistory.isNotEmpty) {
-      buf.writeln('Reconnect history:');
-      for (final e in ipc.reconnectHistory.reversed) {
-        buf.writeln(
-            '  ${DateTime.fromMillisecondsSinceEpoch(e.unixMs).toLocal()} — ${e.reason}');
-      }
-    }
-    return buf.toString();
-  }
+  Future<void> copyDiagnosticsText() => _guarded(
+        () => Clipboard.setData(
+          ClipboardData(text: diagnosticsText(measure())),
+        ),
+      );
 
   Future<ExportResult> exportReport() => _guarded(() async {
         // Refresh service snapshot + hardware before packaging.
@@ -431,7 +379,7 @@ class DiagnosticsController extends ChangeNotifier {
           'recent_logs': logger.lines.length > 200
               ? logger.lines.sublist(logger.lines.length - 200)
               : List<String>.from(logger.lines),
-          'snapshot_error': snapshotError,
+          'snapshot_error': snapshotError?.call(englishTexts),
         };
 
         final redactor = _redactor();

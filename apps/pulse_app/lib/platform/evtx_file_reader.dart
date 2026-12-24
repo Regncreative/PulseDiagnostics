@@ -4,19 +4,15 @@ import 'dart:io';
 import 'dart:isolate';
 
 import '../features/timeline/evtx_import.dart';
+import '../l10n/l10n.dart';
 import 'pulse_service_launcher.dart';
 
 /// Exit codes of `PulseService.exe --read-evtx` (read_evtx_command.hpp).
 const int _kReadEvtxReadFailed = 3;
 
 /// A user-facing reason the file could not be opened.
-class EvtxImportException implements Exception {
-  const EvtxImportException(this.message);
-
-  final String message;
-
-  @override
-  String toString() => message;
+class EvtxImportException extends ExplainedException {
+  const EvtxImportException(super.message);
 }
 
 /// Opens an exported .evtx by running `PulseService.exe --read-evtx` as the
@@ -34,10 +30,7 @@ class EvtxFileReader {
   Future<EvtxImport> read(String path) async {
     final exe = launcher.resolvePackageServiceExePath();
     if (exe == null) {
-      throw const EvtxImportException(
-        'PulseService.exe is missing from the Pulse install folder, so the '
-        'file cannot be read. Repair Pulse with the installer.',
-      );
+      throw EvtxImportException((texts) => texts.logFileServiceMissing);
     }
 
     final outDir = await Directory.systemTemp.createTemp('pulse-evtx-');
@@ -52,20 +45,19 @@ class EvtxFileReader {
           stderrEncoding: utf8,
         ).timeout(timeout);
       } on TimeoutException {
-        throw const EvtxImportException(
-          'Reading the file took too long. Try a smaller export.',
-        );
+        throw EvtxImportException((texts) => texts.logFileTimeout);
       }
 
       if (result.exitCode != 0) {
         final reason = (result.stderr as String).trim();
         final detail = reason.isEmpty ? '' : ' ($reason)';
-        throw EvtxImportException(
-          result.exitCode == _kReadEvtxReadFailed
-              ? 'Windows could not read this file as an event log.$detail'
-              : 'Pulse could not read the file '
-                  '(exit code ${result.exitCode}).$detail',
-        );
+        final exitCode = result.exitCode;
+        throw EvtxImportException((texts) {
+          final what = exitCode == _kReadEvtxReadFailed
+              ? texts.logFileUnreadable
+              : texts.logFileFailed('$exitCode');
+          return '$what$detail';
+        });
       }
 
       final bytes = await File(outPath).readAsBytes();
@@ -76,7 +68,7 @@ class EvtxFileReader {
         eventLimit: decoded.eventLimit,
       );
     } on FormatException catch (e) {
-      throw EvtxImportException('The import result was damaged: ${e.message}');
+      throw EvtxImportException((texts) => texts.logFileDamaged(e.message));
     } finally {
       try {
         await outDir.delete(recursive: true);

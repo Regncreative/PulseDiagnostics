@@ -1,5 +1,6 @@
 import 'package:pulse_protocol/pulse_wire.dart';
 
+import '../../l10n/l10n.dart';
 import '../timeline/timeline_query.dart';
 
 /// What the Manage channels screen shows for one channel (ADR-016).
@@ -31,12 +32,12 @@ bool canTrackChannel(EventLogChannelInfo c) =>
 /// The command a user can run in an elevated terminal to turn [channel] on.
 /// Pulse shows it and never runs it: enabling a log changes Windows.
 String enableChannelCommand(String channel) =>
-    'wevtutil sl "$channel" /e:true';
+    'wevtutil sl "$channel" /e:true'; // Not translated: a command
 
 /// Short label for chips: "TaskScheduler/Operational" instead of
 /// "Microsoft-Windows-TaskScheduler/Operational".
 String shortChannelLabel(String channel) {
-  const prefix = 'Microsoft-Windows-';
+  const prefix = 'Microsoft-Windows-'; // Not translated: a name
   final c = channel.trim();
   if (c.length > prefix.length &&
       c.substring(0, prefix.length).toLowerCase() == prefix.toLowerCase()) {
@@ -70,22 +71,25 @@ List<EventLogChannelInfo> filterChannels(
 
 /// Plain-language reason a tracked channel request was refused, or null when
 /// the channel was accepted.
-String? trackedChannelProblem(TrackedChannelResult r) {
+String? trackedChannelProblem(
+  PulseLocalizations texts,
+  TrackedChannelResult r,
+) {
   return switch (r.status) {
     TrackedChannelStatus.tracked ||
     TrackedChannelStatus.disabled ||
     TrackedChannelStatus.builtIn =>
       null,
     TrackedChannelStatus.accessDenied =>
-      'Windows does not let every user on this PC read this log.',
-    TrackedChannelStatus.notFound => 'This log no longer exists on this PC.',
+      texts.logsNotForEveryone,
+    TrackedChannelStatus.notFound => texts.logsGone,
     TrackedChannelStatus.unsupportedType =>
-      'Analytic and Debug logs cannot be followed.',
+      texts.logsWrongType,
     TrackedChannelStatus.overLimit =>
-      r.detail.isNotEmpty ? r.detail : 'Too many logs added.',
+      texts.logsTooMany,
     TrackedChannelStatus.failed ||
     TrackedChannelStatus.unspecified =>
-      r.detail.isNotEmpty ? r.detail : 'The log could not be added.',
+      [texts.logsNotAdded, r.detail].join(' ').trim(),
   };
 }
 
@@ -97,6 +101,7 @@ List<String> timelineChannelOptions(
 ) {
   final others = <String, String>{};
   for (final e in events) {
+    // Not translated: the name of a log
     final name = e.channel.isNotEmpty ? e.channel : 'System';
     if (favorites.any((f) => sameChannel(f, name))) continue;
     others.putIfAbsent(name.toLowerCase(), () => name);

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../application/service_lifecycle_controller.dart';
 import '../../app/theme/pulse_theme.dart';
+import '../../l10n/l10n.dart';
 import '../../platform/pulse_service_scm.dart';
 import 'pulse_button.dart';
 import '../utils/pulse_snack.dart';
@@ -17,18 +18,17 @@ class ServiceLifecycleControls extends StatelessWidget {
   Future<void> _run(
     BuildContext context,
     Future<void> Function() action, {
-    required String fallbackOk,
     bool confirmStop = false,
     bool confirmRestart = false,
   }) async {
     final life = context.read<ServiceLifecycleController>();
+    final texts = context.l10n;
     if (confirmStop) {
       final ok = await _confirm(
         context,
-        title: 'Stop PulseService?',
-        body:
-            'Timeline and System Health will go offline until the service starts again.',
-        confirmLabel: 'Stop service',
+        title: texts.serviceStopAsk,
+        body: texts.serviceStopAskNote,
+        confirmLabel: texts.serviceStopConfirm,
         danger: true,
       );
       if (!ok || !context.mounted) return;
@@ -36,10 +36,9 @@ class ServiceLifecycleControls extends StatelessWidget {
     if (confirmRestart) {
       final ok = await _confirm(
         context,
-        title: 'Restart PulseService?',
-        body:
-            'Pulse will disconnect briefly while Windows restarts the service.',
-        confirmLabel: 'Restart service',
+        title: texts.serviceRestartAsk,
+        body: texts.serviceRestartAskNote,
+        confirmLabel: texts.serviceRestartConfirm,
       );
       if (!ok || !context.mounted) return;
     }
@@ -47,11 +46,12 @@ class ServiceLifecycleControls extends StatelessWidget {
     try {
       await action();
       if (!context.mounted) return;
-      final msg = life.lastSuccess ?? fallbackOk;
-      PulseSnack.success(context, msg);
+      if (life.lastSuccess case final done?) {
+        PulseSnack.success(context, done(texts));
+      }
     } catch (e) {
       if (!context.mounted) return;
-      PulseSnack.error(context, PulseUserErrors.fromObject(e));
+      PulseSnack.error(context, PulseUserErrors.fromObject(e)(texts));
     }
   }
 
@@ -77,7 +77,7 @@ class ServiceLifecycleControls extends StatelessWidget {
           ),
           actions: [
             PulseButton(
-              label: 'Cancel',
+              label: ctx.l10n.actionCancel,
               variant: PulseButtonVariant.ghost,
               onPressed: () => Navigator.of(ctx).pop(false),
             ),
@@ -97,13 +97,14 @@ class ServiceLifecycleControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.l10n;
     final life = context.watch<ServiceLifecycleController>();
     final busy = life.actionBusy || life.isTransitioning;
 
     final buttons = <Widget>[
       if (life.canRepair)
         PulseButton(
-          label: 'Repair / Install',
+          label: texts.actionRepairInstall,
           icon: LucideIcons.wrench,
           loading: busy && life.state == PulseServiceScmState.notInstalled,
           onPressed: busy
@@ -111,14 +112,13 @@ class ServiceLifecycleControls extends StatelessWidget {
               : () => _run(
                     context,
                     life.repairInstall,
-                    fallbackOk: 'PulseService installed and started',
                   ),
         ),
       if (life.canStart ||
           life.state == PulseServiceScmState.stopped ||
           life.state == PulseServiceScmState.unknown)
         PulseButton(
-          label: 'Start',
+          label: texts.actionStart,
           icon: LucideIcons.play,
           loading: busy &&
               (life.state == PulseServiceScmState.stopped ||
@@ -128,13 +128,12 @@ class ServiceLifecycleControls extends StatelessWidget {
               ? () => _run(
                     context,
                     life.startService,
-                    fallbackOk: 'PulseService started',
                   )
               : null,
         ),
       if (life.canRestart || life.state == PulseServiceScmState.running)
         PulseButton(
-          label: 'Restart',
+          label: texts.actionRestart,
           icon: LucideIcons.refreshCw,
           variant: PulseButtonVariant.secondary,
           loading: busy && life.state == PulseServiceScmState.startPending,
@@ -142,14 +141,13 @@ class ServiceLifecycleControls extends StatelessWidget {
               ? () => _run(
                     context,
                     life.restartService,
-                    fallbackOk: 'PulseService restarted',
                     confirmRestart: true,
                   )
               : null,
         ),
       if (life.canStop || life.state == PulseServiceScmState.running)
         PulseButton(
-          label: 'Stop',
+          label: texts.actionStop,
           icon: LucideIcons.square,
           variant: PulseButtonVariant.secondary,
           loading: busy && life.state == PulseServiceScmState.stopPending,
@@ -157,7 +155,6 @@ class ServiceLifecycleControls extends StatelessWidget {
               ? () => _run(
                     context,
                     life.stopService,
-                    fallbackOk: 'PulseService stopped',
                     confirmStop: true,
                   )
               : null,
@@ -169,7 +166,7 @@ class ServiceLifecycleControls extends StatelessWidget {
       children: [
         if (life.state == PulseServiceScmState.notInstalled && !life.canRepair)
           Text(
-            life.recoveryMessage,
+            life.recoveryMessage(texts),
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: PulseTokens.textTertiary,
                   height: 1.45,
@@ -180,10 +177,10 @@ class ServiceLifecycleControls extends StatelessWidget {
           runSpacing: 8,
           children: buttons,
         ),
-        if (life.lastError != null) ...[
+        if (life.lastError case final error?) ...[
           const SizedBox(height: 10),
           Text(
-            life.lastError!,
+            error(texts),
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: PulseTokens.error,
                   height: 1.4,
@@ -208,7 +205,8 @@ class ServiceOfflineRecovery extends StatelessWidget {
   Widget build(BuildContext context) {
     final life = context.watch<ServiceLifecycleController>();
     final busy = life.actionBusy || life.isTransitioning;
-    final actionLabel = life.primaryActionLabel;
+    final texts = context.l10n;
+    final actionLabel = life.primaryActionLabel(texts);
 
     return Center(
       child: SingleChildScrollView(
@@ -225,7 +223,7 @@ class ServiceOfflineRecovery extends StatelessWidget {
                 Text(
                   life.state == PulseServiceScmState.running
                       ? titleFallback
-                      : life.recoveryTitle,
+                      : life.recoveryTitle(texts),
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                         fontSize: 22,
@@ -235,7 +233,7 @@ class ServiceOfflineRecovery extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  life.recoveryMessage,
+                  life.recoveryMessage(texts),
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: PulseTokens.textSecondary,
@@ -257,15 +255,14 @@ class ServiceOfflineRecovery extends StatelessWidget {
                             try {
                               await life.runPrimaryRecoveryAction();
                               if (!context.mounted) return;
-                              PulseSnack.success(
-                                context,
-                                life.lastSuccess ?? 'PulseService updated',
-                              );
+                              if (life.lastSuccess case final done?) {
+                                PulseSnack.success(context, done(texts));
+                              }
                             } catch (e) {
                               if (!context.mounted) return;
                               PulseSnack.error(
                                 context,
-                                PulseUserErrors.fromObject(e),
+                                PulseUserErrors.fromObject(e)(texts),
                               );
                             }
                           },

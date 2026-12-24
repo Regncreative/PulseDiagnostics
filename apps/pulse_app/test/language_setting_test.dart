@@ -150,7 +150,7 @@ Future<SettingsController> _pumpApp(
           create: (_) => InventoryController(
             ipc: ipc,
             logger: logger,
-            windowsName: 'Windows 11 Pro',
+            windowsVersion: '"Windows 11 Pro" 10.0 (Build 26100)',
           ),
         ),
         reportsProvider(ipc: ipc, logger: logger),

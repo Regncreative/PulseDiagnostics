@@ -8,6 +8,7 @@ import '../features/timeline/mock_timeline_events.dart';
 import '../features/timeline/timeline_catch_up.dart';
 import '../features/timeline/timeline_query.dart' show sameChannel;
 import '../ipc/pulse_ipc_client.dart';
+import '../l10n/l10n.dart';
 import '../logging/app_logger.dart';
 import '../presentation/utils/pulse_user_errors.dart';
 import 'settings_controller.dart';
@@ -54,8 +55,8 @@ class TimelineSessionController extends ChangeNotifier {
   bool _loadingSnapshot = false;
   bool get loadingSnapshot => _loadingSnapshot;
 
-  String? _loadError;
-  String? get loadError => _loadError;
+  LocalText? _loadError;
+  LocalText? get loadError => _loadError;
 
   int _pendingNewCount = 0;
   int get pendingNewCount => _pendingNewCount;

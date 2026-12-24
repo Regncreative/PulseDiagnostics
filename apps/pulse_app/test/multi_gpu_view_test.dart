@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:pulse/app/theme/pulse_theme.dart';
 import 'package:pulse/application/settings_controller.dart';
+import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/logging/app_logger.dart';
 import 'package:pulse/presentation/health/health_view_models.dart';
 import 'package:pulse/presentation/health/widgets/health_details_panel.dart';
@@ -82,7 +83,7 @@ void main() {
   setUp(() => PulseFormatters.binaryUnits = true);
 
   test('one summary per GPU, with load and memory', () {
-    final gpus = gpuAdapterSummaries(_twoGpus());
+    final gpus = gpuAdapterSummaries(englishTexts, _twoGpus());
     expect(gpus, hasLength(2));
 
     expect(gpus[0].name, 'NVIDIA GeForce RTX 3060');
@@ -99,7 +100,7 @@ void main() {
   });
 
   test('a GPU Windows reports no load for shows a dash, not 0 %', () {
-    final gpus = gpuAdapterSummaries(HealthSample(gpus: [
+    final gpus = gpuAdapterSummaries(englishTexts, HealthSample(gpus: [
       HealthGpuAdapter(vendor: 'AMD'),
     ]));
     expect(gpus.single.usage, kUnavailableDash);
@@ -108,8 +109,8 @@ void main() {
   });
 
   test('an older service sends no list', () {
-    expect(gpuAdapterSummaries(HealthSample()), isEmpty);
-    expect(gpuAdapterSummaries(null), isEmpty);
+    expect(gpuAdapterSummaries(englishTexts, HealthSample()), isEmpty);
+    expect(gpuAdapterSummaries(englishTexts, null), isEmpty);
   });
 
   testWidgets('the panel has one close button', (tester) async {
@@ -132,7 +133,7 @@ void main() {
     expect(find.text('All GPUs (2)'), findsOneWidget);
     expect(find.text('Intel(R) UHD Graphics 770'), findsOneWidget);
     expect(find.text('Shared 512.0 MiB of 16.0 GiB'), findsOneWidget);
-    expect(find.text(kPrimaryGpuNote), findsOneWidget);
+    expect(find.text(englishTexts.gpuMainNote), findsOneWidget);
   });
 
   testWidgets('GPU process list explains that shared memory counts twice',
@@ -151,20 +152,20 @@ void main() {
         ],
       ));
     await _pumpGpuPanel(tester, _twoGpus(), processInventory: store);
-    expect(find.text(kGpuProcessMemoryNote), findsOneWidget);
+    expect(find.text(englishTexts.gpuMemoryNote), findsOneWidget);
     expect(find.text('Ded.'), findsOneWidget);
   });
 
   testWidgets('no memory note over the list without memory columns',
       (tester) async {
     await _pumpGpuPanel(tester, _twoGpus());
-    expect(find.text(kGpuProcessMemoryNote), findsNothing);
+    expect(find.text(englishTexts.gpuMemoryNote), findsNothing);
   });
 
   testWidgets('GPU panel has no list for a single GPU', (tester) async {
     final sample = _twoGpus()..gpus.removeLast();
     await _pumpGpuPanel(tester, sample);
     expect(find.textContaining('All GPUs'), findsNothing);
-    expect(find.text(kPrimaryGpuNote), findsNothing);
+    expect(find.text(englishTexts.gpuMainNote), findsNothing);
   });
 }

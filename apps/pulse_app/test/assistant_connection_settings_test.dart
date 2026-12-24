@@ -8,6 +8,7 @@ import 'package:pulse/assistant/local_ai_http.dart';
 import 'package:pulse/assistant/local_ai_types.dart';
 import 'package:pulse/assistant/providers/lm_studio_provider.dart';
 import 'package:pulse/assistant/providers/ollama_provider.dart';
+import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/logging/app_logger.dart';
 import 'package:pulse/platform/local_ai_token_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -145,8 +146,8 @@ void main() {
       final lmStudio = LmStudioProvider()..useLoopbackPort(port);
       final status = await lmStudio.probe();
       expect(status.state, LocalAiConnectionState.notFound);
-      expect(status.detail, contains('127.0.0.1:$port'));
-      expect(status.detail, contains('Developer'));
+      expect(status.detail!(englishTexts), contains('127.0.0.1:$port'));
+      expect(status.detail!(englishTexts), contains('Developer'));
     });
 
     test('an API key prompt points to Settings, a wrong key says so',
@@ -157,11 +158,14 @@ void main() {
       final lmStudio = LmStudioProvider()..useLoopbackPort(runtime.port);
       final missing = await lmStudio.probe();
       expect(missing.state, LocalAiConnectionState.unavailable);
-      expect(missing.detail, contains('Settings → Assistant'));
+      expect(
+        missing.detail!(englishTexts),
+        contains('Settings, Assistant'),
+      );
 
       lmStudio.apiToken = 'wrong';
       final rejected = await lmStudio.probe();
-      expect(rejected.detail, contains('rejected'));
+      expect(rejected.detail!(englishTexts), contains('rejected'));
     });
   });
 
@@ -242,9 +246,9 @@ void main() {
       await controller.load();
 
       expect(controller.showNotFoundState, isTrue);
-      expect(controller.providerStatusLines, hasLength(2));
+      expect(controller.providerStatusLines(englishTexts), hasLength(2));
       expect(
-        controller.providerStatusLines,
+        controller.providerStatusLines(englishTexts),
         everyElement(contains('127.0.0.1:$unused')),
       );
     });

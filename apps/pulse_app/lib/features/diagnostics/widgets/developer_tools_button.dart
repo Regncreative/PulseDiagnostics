@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/theme/pulse_theme.dart';
+import '../../../l10n/l10n.dart';
 import '../../../presentation/components/pulse_button.dart';
 
 /// One entry of the developer tools; without [run] it cannot be used now.
@@ -62,7 +63,7 @@ class DeveloperToolsButton extends StatelessWidget {
           ),
       ],
       builder: (context, menu, _) => PulseButton(
-        label: 'Developer tools',
+        label: context.l10n.chainDeveloperTools,
         icon: LucideIcons.codeXml,
         variant: PulseButtonVariant.secondary,
         onPressed: () => menu.isOpen ? menu.close() : menu.open(),

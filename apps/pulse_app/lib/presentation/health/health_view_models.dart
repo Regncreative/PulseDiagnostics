@@ -1,6 +1,8 @@
 import 'package:pulse_protocol/pulse_wire.dart';
 
+import '../../l10n/hardware_words.dart';
 import '../../l10n/l10n.dart';
+import '../../l10n/numbers.dart';
 import '../utils/pulse_formatters.dart';
 
 /// UI models for System Health — values come only from IPC samples.
@@ -24,22 +26,13 @@ extension HealthPanelKindX on HealthPanelKind {
 /// Overall system posture for the top System Status card (TASK-007.1).
 enum SystemStatusLevel { healthy, attention, critical }
 
-class SystemStatusSummary {
-  const SystemStatusSummary({
-    required this.level,
-    required this.title,
-    required this.message,
-  });
-
-  final SystemStatusLevel level;
-  final String title;
-  final String message;
-}
-
 const String kUnavailableDash = '—';
-const String kNotSupported = 'Not supported';
 
-String formatBytesBinary(int bytes, {int fractionDigits = 1}) {
+String formatBytesBinary(
+  PulseLocalizations texts,
+  int bytes, {
+  int fractionDigits = 1,
+}) {
   if (bytes <= 0) return '0 B';
   final binary = PulseFormatters.binaryUnits;
   final base = binary ? 1024.0 : 1000.0;
@@ -53,66 +46,61 @@ String formatBytesBinary(int bytes, {int fractionDigits = 1}) {
     unit++;
   }
   if (unit == 0) return '${value.round()} ${units[unit]}';
-  return '${value.toStringAsFixed(fractionDigits)} ${units[unit]}';
+  return '${texts.decimal(value, fractionDigits)} ${units[unit]}';
 }
 
 /// Task Manager–style memory sizes for the Memory panel.
 ///
 /// - Below 1024 MB → `MB` (0–1 decimals)
 /// - 1024 MB and above → `X.XX GB`
-String formatMemorySize(int bytes) {
-  if (bytes <= 0) return '0 MB';
+String formatMemorySize(PulseLocalizations texts, int bytes) {
+  if (bytes <= 0) return '0 MB'; // Not translated: a unit
   final mb = bytes / (1024.0 * 1024.0);
   if (mb < 1024.0) {
-    if (mb >= 100) return '${mb.toStringAsFixed(0)} MB';
-    if (mb >= 10) return '${mb.toStringAsFixed(1)} MB';
-    return '${mb.toStringAsFixed(1)} MB';
+    // Not translated: a unit
+    return '${texts.decimal(mb, mb >= 100 ? 0 : 1)} MB';
   }
   final gb = mb / 1024.0;
-  return '${gb.toStringAsFixed(2)} GB';
+  return '${texts.decimal(gb, 2)} GB'; // Not translated: a unit
 }
 
-String formatThroughputBps(double bytesPerSec) {
+String formatThroughputBps(PulseLocalizations texts, double bytesPerSec) {
   if (bytesPerSec < 0) bytesPerSec = 0;
   // Prefer Mbps for network hero; still accurate for disk.
   final bitsPerSec = bytesPerSec * 8.0;
   if (bitsPerSec >= 1e6) {
-    return '${(bitsPerSec / 1e6).toStringAsFixed(1)} Mbps';
+    return '${texts.decimal(bitsPerSec / 1e6, 1)} ${texts.bitsPerSecond('M')}';
   }
   if (bitsPerSec >= 1e3) {
-    return '${(bitsPerSec / 1e3).toStringAsFixed(0)} Kbps';
+    return '${texts.decimal(bitsPerSec / 1e3)} ${texts.bitsPerSecond('K')}';
   }
-  return '${bitsPerSec.toStringAsFixed(0)} bps';
+  return '${texts.decimal(bitsPerSec)} ${texts.bitsPerSecond('')}';
 }
 
-String formatCpuPercent(double pct) {
+String formatCpuPercent(PulseLocalizations texts, double pct) {
   if (pct < 0) pct = 0;
-  return '${pct.toStringAsFixed(1)}%';
+  return texts.asPercent(pct, 1);
 }
 
-String formatDiskRate(double bytesPerSec) {
-  return formatTransferRate(bytesPerSec);
+String formatDiskRate(PulseLocalizations texts, double bytesPerSec) {
+  return formatTransferRate(texts, bytesPerSec);
 }
 
 /// Transfer rate for Disk / Network columns (never raw byte counters).
-String formatTransferRate(double bytesPerSec) {
+String formatTransferRate(PulseLocalizations texts, double bytesPerSec) {
   if (bytesPerSec < 0) bytesPerSec = 0;
-  const units = ['B/s', 'KB/s', 'MB/s', 'GB/s', 'TB/s'];
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
   var value = bytesPerSec;
   var unit = 0;
   while (value >= 1024 && unit < units.length - 1) {
     value /= 1024;
     unit++;
   }
-  if (unit == 0) return '${value.round()} ${units[unit]}';
-  if (value >= 100) return '${value.round()} ${units[unit]}';
-  if (value >= 10) {
-    return '${value.toStringAsFixed(1)} ${units[unit]}';
-  }
-  return '${value.toStringAsFixed(1)} ${units[unit]}';
+  final digits = unit == 0 || value >= 100 ? 0 : 1;
+  return '${texts.decimal(value, digits)} ${texts.bytesPerSecond(units[unit])}';
 }
 
-String formatUptime(int uptimeMs) {
+String formatUptime(PulseLocalizations texts, int uptimeMs) {
   if (uptimeMs <= 0) return kUnavailableDash;
   var seconds = uptimeMs ~/ 1000;
   final days = seconds ~/ 86400;
@@ -120,13 +108,13 @@ String formatUptime(int uptimeMs) {
   final hours = seconds ~/ 3600;
   seconds %= 3600;
   final minutes = seconds ~/ 60;
-  if (days > 0) return '${days}d ${hours}h ${minutes}m';
-  if (hours > 0) return '${hours}h ${minutes}m';
-  return '${minutes}m';
+  if (days > 0) return texts.uptimeDays(days, hours, minutes);
+  if (hours > 0) return texts.uptimeHours(hours, minutes);
+  return texts.uptimeMinutes(minutes);
 }
 
-String formatTempC(bool has, double value) {
-  if (!has) return kNotSupported;
+String formatTempC(PulseLocalizations texts, bool has, double value) {
+  if (!has) return texts.notSupported;
   if (PulseFormatters.temperatureCelsius) {
     return '${value.toStringAsFixed(0)} °C';
   }
@@ -134,9 +122,9 @@ String formatTempC(bool has, double value) {
   return '${fahrenheit.toStringAsFixed(0)} °F';
 }
 
-String formatMhz(num mhz) {
+String formatMhz(PulseLocalizations texts, num mhz) {
   if (mhz <= 0) return kUnavailableDash;
-  return '${mhz.toStringAsFixed(0)} MHz';
+  return '${mhz.toStringAsFixed(0)} MHz'; // Not translated: a unit
 }
 
 /// Plain string field — dash when empty/whitespace-only.
@@ -145,87 +133,96 @@ String orDash(String? value) {
   return t.isEmpty ? kUnavailableDash : t;
 }
 
+/// [orDash] for a word PulseService sends about hardware.
+String wordOrDash(PulseLocalizations texts, String? word) =>
+    texts.hardwareWord(orDash(word));
+
 /// Thousands-grouped integer counter, dash when unavailable.
-String formatCount(bool has, int value) {
-  if (!has) return kUnavailableDash;
-  final s = value.toString();
-  final buf = StringBuffer();
-  for (var i = 0; i < s.length; i++) {
-    if (i > 0 && (s.length - i) % 3 == 0) buf.write(',');
-    buf.write(s[i]);
-  }
-  return buf.toString();
-}
+String formatCount(PulseLocalizations texts, bool has, int value) =>
+    has ? texts.grouped(value) : kUnavailableDash;
 
 /// Size counter (e.g. GPU VRAM used) — dash when the driver never reported it.
-String formatBytesOrDash(bool has, int bytes, {int fractionDigits = 1}) {
+String formatBytesOrDash(
+  PulseLocalizations texts,
+  bool has,
+  int bytes, {
+  int fractionDigits = 1,
+}) {
   if (!has) return kUnavailableDash;
-  return formatBytesBinary(bytes, fractionDigits: fractionDigits);
+  return formatBytesBinary(texts, bytes, fractionDigits: fractionDigits);
 }
 
 /// Percentage counter that is usually always computable (net/CPU/mem) —
 /// dash when unavailable rather than "not supported".
-String formatPercentOrDash(bool has, double value, {int decimals = 1}) {
+String formatPercentOrDash(
+  PulseLocalizations texts,
+  bool has,
+  double value, {
+  int decimals = 1,
+}) {
   if (!has) return kUnavailableDash;
-  return '${value.toStringAsFixed(decimals)} %';
+  return texts.percentValueInDetails(texts.decimal(value, decimals));
 }
 
 /// Vendor-dependent sensor/engine telemetry (GPU per-engine util, clocks,
 /// fan, power draw) — many drivers never expose these, so use the same
 /// "Not supported" wording as temperature rather than a bare dash.
-String formatPercentOrNotSupported(bool has, double value, {int decimals = 1}) {
-  if (!has) return kNotSupported;
-  return '${value.toStringAsFixed(decimals)} %';
+String formatPercentOrNotSupported(
+  PulseLocalizations texts,
+  bool has,
+  double value, {
+  int decimals = 1,
+}) {
+  if (!has) return texts.notSupported;
+  return texts.percentValueInDetails(texts.decimal(value, decimals));
 }
 
-String formatMhzOrNotSupported(bool has, double mhz) {
-  if (!has) return kNotSupported;
-  return formatMhz(mhz);
+String formatMhzOrNotSupported(PulseLocalizations texts, bool has, double mhz) {
+  if (!has) return texts.notSupported;
+  return formatMhz(texts, mhz);
 }
 
-String formatRpm(bool has, double rpm) {
-  if (!has) return kNotSupported;
-  return '${rpm.toStringAsFixed(0)} RPM';
+String formatRpm(PulseLocalizations texts, bool has, double rpm) {
+  if (!has) return texts.notSupported;
+  return texts.revolutionsPerMinute(texts.decimal(rpm));
 }
 
-String formatPowerOnHours(bool has, int hours) {
-  if (!has) return kNotSupported;
-  if (hours < 24) return '$hours h';
+String formatPowerOnHours(PulseLocalizations texts, bool has, int hours) {
+  if (!has) return texts.notSupported;
+  if (hours < 24) return texts.durationHours(hours);
   final days = hours ~/ 24;
   final rem = hours % 24;
-  if (rem == 0) return '$days d';
-  return '$days d $rem h';
+  if (rem == 0) return texts.powerOnDays(days);
+  return texts.powerOnDaysAndHours(days, rem);
 }
 
-String formatSmartHealth(bool has, bool ok) {
-  if (!has) return kNotSupported;
-  return ok ? 'OK' : 'Warning';
+String formatSmartHealth(PulseLocalizations texts, bool has, bool ok) {
+  if (!has) return texts.notSupported;
+  return ok ? texts.driveHealthy : texts.driveWarning;
 }
 
 /// NVMe Critical Warning bits (NVMe base specification, SMART / Health
 /// Information log; NVME_CRITICAL_WARNING in nvme.h), in plain language.
-const _nvmeCriticalWarnings = <int, String>{
-  0x01: 'spare capacity is below its threshold',
-  0x02: 'temperature is outside the safe range',
-  0x04: 'reliability is degraded by media or internal errors',
-  0x08: 'the drive has switched to read-only',
-  0x10: 'the backup for its volatile memory failed',
-};
-
-List<String> nvmeCriticalWarnings(int bits) => [
-      for (final entry in _nvmeCriticalWarnings.entries)
-        if (bits & entry.key != 0) entry.value,
+List<String> nvmeCriticalWarnings(PulseLocalizations texts, int bits) => [
+      for (final (bit, reason) in [
+        (0x01, texts.driveReasonSpare),
+        (0x02, texts.driveReasonTemperature),
+        (0x04, texts.driveReasonReliability),
+        (0x08, texts.driveReasonReadOnly),
+        (0x10, texts.driveReasonBackup),
+      ])
+        if (bits & bit != 0) reason,
     ];
 
 /// "OK", "Warning: …" or "Not supported" for one physical disk.
-String formatDiskHealthStatus(HealthDiskHealth disk) {
-  if (!disk.hasFailurePredicted) return kNotSupported;
-  if (!disk.failurePredicted) return 'OK';
+String formatDiskHealthStatus(PulseLocalizations texts, HealthDiskHealth disk) {
+  if (!disk.hasFailurePredicted) return texts.notSupported;
+  if (!disk.failurePredicted) return texts.driveHealthy;
   final reasons = disk.hasCriticalWarning
-      ? nvmeCriticalWarnings(disk.criticalWarning)
+      ? nvmeCriticalWarnings(texts, disk.criticalWarning)
       : const <String>[];
-  if (reasons.isEmpty) return 'Warning: the drive predicts a failure';
-  return 'Warning: ${reasons.join('; ')}';
+  if (reasons.isEmpty) return texts.driveWarningPredicted;
+  return texts.driveWarningReasons(reasons.join('; '));
 }
 
 /// Capacity of all local fixed drives together (issue #29).
@@ -291,38 +288,33 @@ class GpuAdapterSummary {
   final bool isPrimary;
 }
 
-/// Shown under the GPU that the rest of the GPU panel describes.
-const String kPrimaryGpuNote = 'The details on this page are for this GPU.';
-
-/// Shown above the GPU process list: why its values add up to more than the
-/// GPU uses. Pulse reads the same counters as Task Manager's Details tab.
-/// Microsoft documents that memory shared across processes (for example
-/// surfaces shared with dwm.exe) is counted against each of them, while the
-/// adapter figure is the bytes consumed across all processes:
-/// https://devblogs.microsoft.com/directx/gpus-in-the-task-manager/
-const String kGpuProcessMemoryNote =
-    'Like Task Manager, memory that processes share, for example with '
-    'dwm.exe, is counted in each of them. These values can add up to more '
-    'than the GPU uses; Dedicated Used under VRAM is the total.';
-
 /// Every hardware GPU the service reported, in Windows' adapter order.
 /// Empty when it reported none (services before 1.5 send no list).
-List<GpuAdapterSummary> gpuAdapterSummaries(HealthSample? sample) {
+List<GpuAdapterSummary> gpuAdapterSummaries(
+  PulseLocalizations texts,
+  HealthSample? sample,
+) {
   final gpus = sample?.gpus ?? const <HealthGpuAdapter>[];
   return [
     for (var index = 0; index < gpus.length; index++)
       GpuAdapterSummary(
-        name: _gpuDisplayName(gpus[index], index),
-        usage: formatPercentOrDash(gpus[index].hasPercent, gpus[index].percent),
+        name: _gpuDisplayName(texts, gpus[index], index),
+        usage: formatPercentOrDash(
+          texts,
+          gpus[index].hasPercent,
+          gpus[index].percent,
+        ),
         memory: [
           _gpuMemoryPart(
-            'Dedicated',
+            texts,
+            texts.gpuDedicated,
             gpus[index].hasDedicatedUsed,
             gpus[index].dedicatedUsedBytes,
             gpus[index].dedicatedTotalBytes,
           ),
           _gpuMemoryPart(
-            'Shared',
+            texts,
+            texts.gpuShared,
             gpus[index].hasSharedUsed,
             gpus[index].sharedUsedBytes,
             gpus[index].sharedTotalBytes,
@@ -333,55 +325,82 @@ List<GpuAdapterSummary> gpuAdapterSummaries(HealthSample? sample) {
   ];
 }
 
-String _gpuDisplayName(HealthGpuAdapter gpu, int index) {
+String _gpuDisplayName(
+  PulseLocalizations texts,
+  HealthGpuAdapter gpu,
+  int index,
+) {
   final name = gpu.name.trim();
   if (name.isNotEmpty) return name;
   final vendor = gpu.vendor.trim();
-  return vendor.isNotEmpty ? '$vendor GPU' : 'GPU ${index + 1}';
+  return vendor.isNotEmpty
+      ? texts.gpuOfVendor(vendor)
+      : texts.gpuNumbered('${index + 1}');
 }
 
 /// "Dedicated 3.0 GiB of 12.0 GiB", "Dedicated 12.0 GiB" when usage is not
 /// reported, or null when neither is known.
-String? _gpuMemoryPart(String label, bool hasUsed, int usedBytes, int totalBytes) {
+String? _gpuMemoryPart(
+  PulseLocalizations texts,
+  String label,
+  bool hasUsed,
+  int usedBytes,
+  int totalBytes,
+) {
   if (hasUsed && totalBytes > 0) {
-    return '$label ${formatBytesBinary(usedBytes)} of ${formatBytesBinary(totalBytes)}';
+    return texts.gpuMemoryOf(
+      label,
+      formatBytesBinary(texts, usedBytes),
+      formatBytesBinary(texts, totalBytes),
+    );
   }
-  if (hasUsed) return '$label ${formatBytesBinary(usedBytes)} used';
-  if (totalBytes > 0) return '$label ${formatBytesBinary(totalBytes)}';
+  if (hasUsed) {
+    return texts.gpuMemoryUsed(label, formatBytesBinary(texts, usedBytes));
+  }
+  if (totalBytes > 0) return '$label ${formatBytesBinary(texts, totalBytes)}';
   return null;
 }
 
 /// Section title for one physical disk, e.g. "Disk 2 · Samsung SSD 980 · NVMe".
-String diskHealthTitle(HealthDiskHealth disk) => [
-      'Disk ${disk.index}',
+String diskHealthTitle(PulseLocalizations texts, HealthDiskHealth disk) => [
+      texts.driveTitle('${disk.index}'),
       if (disk.model.trim().isNotEmpty) disk.model.trim(),
       if (disk.bus.trim().isNotEmpty) disk.bus.trim(),
     ].join(' · ');
 
 /// Rows for one physical disk. Values a drive does not report are left out,
 /// except health and temperature, which say "Not supported".
-List<HealthSpecRowData> diskHealthRows(HealthDiskHealth disk) => [
-      ('Health', formatDiskHealthStatus(disk)),
-      ('Temperature', formatTempC(disk.hasTempC, disk.tempC)),
-      if (disk.hasPercentageUsed) ('Wear', '${disk.percentageUsed}% used'),
+List<HealthSpecRowData> diskHealthRows(
+  PulseLocalizations texts,
+  HealthDiskHealth disk,
+) => [
+      (texts.driveHealth, formatDiskHealthStatus(texts, disk)),
+      (texts.detailsTemperature, formatTempC(texts, disk.hasTempC, disk.tempC)),
+      if (disk.hasPercentageUsed)
+        (
+          texts.driveWear,
+          texts.driveWearUsed(texts.asPercent(disk.percentageUsed)),
+        ),
       if (disk.hasAvailableSpare)
         (
-          'Spare capacity',
-          '${disk.availableSpare}% (warns below '
-              '${disk.availableSpareThreshold}%)',
+          texts.driveSpare,
+          texts.driveSpareLeft(
+            texts.asPercent(disk.availableSpare),
+            texts.asPercent(disk.availableSpareThreshold),
+          ),
         ),
       if (disk.hasPowerOnHours)
         (
-          'Power-on time',
-          formatPowerOnHours(true, disk.powerOnHours),
+          texts.detailsPowerOnTime,
+          formatPowerOnHours(texts, true, disk.powerOnHours),
         ),
       if (disk.hasUnsafeShutdowns)
-        ('Unsafe shutdowns', '${disk.unsafeShutdowns}'),
-      if (disk.hasMediaErrors) ('Media errors', '${disk.mediaErrors}'),
+        (texts.driveUnsafeShutdowns, '${disk.unsafeShutdowns}'),
+      if (disk.hasMediaErrors) (texts.driveMediaErrors, '${disk.mediaErrors}'),
       if (disk.hasBytesRead)
-        ('Total Data Read', formatBytesBinary(disk.bytesRead)),
+        (texts.detailsDataRead, formatBytesBinary(texts, disk.bytesRead)),
       if (disk.hasBytesWritten)
-        ('Total Data Written', formatBytesBinary(disk.bytesWritten)),
+        (texts.detailsDataWritten, formatBytesBinary(texts, disk.bytesWritten)),
     ];
 
 /// (label, value) pair for [diskHealthRows].
@@ -390,37 +409,44 @@ typedef HealthSpecRowData = (String, String);
 /// Resizable BAR: Windows has no documented query for it, so the service
 /// never reports it. "Unknown", not "Not supported", so it is not read as
 /// "this GPU lacks Resizable BAR" (issue #31).
-String formatResizableBar(bool has, bool enabled) {
-  if (!has) return 'Unknown';
-  return enabled ? 'Enabled' : 'Disabled';
+String formatResizableBar(PulseLocalizations texts, bool has, bool enabled) {
+  if (!has) return texts.valueUnknown;
+  return enabled ? texts.valueEnabled : texts.valueDisabled;
 }
 
-const String kResizableBarHint =
-    'Windows has no documented way to read this. The GPU maker’s control '
-    'panel shows it (NVIDIA Control Panel → System Information).';
-
-/// Boolean configuration flag (Yes/No style) — dash when not queried.
-String formatBoolOrDash(bool has, bool value, {String yes = 'Yes', String no = 'No'}) {
+/// Boolean configuration flag — dash when not queried.
+String formatBoolOrDash(PulseLocalizations texts, bool has, bool value) {
   if (!has) return kUnavailableDash;
-  return value ? yes : no;
+  return value ? texts.valueYes : texts.valueNo;
+}
+
+/// State of a hardware feature — dash when not queried.
+String formatEnabledOrDash(PulseLocalizations texts, bool has, bool value) {
+  if (!has) return kUnavailableDash;
+  return value ? texts.valueEnabled : texts.valueDisabled;
 }
 
 /// Boolean capability flag rendered as Supported/Not supported.
-String formatSupportOrDash(bool has, bool value) {
+String formatSupportOrDash(PulseLocalizations texts, bool has, bool value) {
   if (!has) return kUnavailableDash;
-  return value ? 'Supported' : 'Not supported';
+  return value ? texts.valueSupported : texts.notSupported;
 }
 
 /// Network adapter link speed reported in bits/sec.
-String formatLinkSpeedBps(bool has, int bps) {
+String formatLinkSpeedBps(PulseLocalizations texts, bool has, int bps) {
   if (!has || bps <= 0) return kUnavailableDash;
   if (bps >= 1000000000) {
     final gbps = bps / 1000000000;
-    return '${gbps.toStringAsFixed(gbps >= 10 ? 0 : 1)} Gbps';
+    return '${texts.decimal(gbps, gbps >= 10 ? 0 : 1)} '
+        '${texts.bitsPerSecond('G')}';
   }
-  if (bps >= 1000000) return '${(bps / 1000000).toStringAsFixed(0)} Mbps';
-  if (bps >= 1000) return '${(bps / 1000).toStringAsFixed(0)} Kbps';
-  return '$bps bps';
+  if (bps >= 1000000) {
+    return '${texts.decimal(bps / 1000000)} ${texts.bitsPerSecond('M')}';
+  }
+  if (bps >= 1000) {
+    return '${texts.decimal(bps / 1000)} ${texts.bitsPerSecond('K')}';
+  }
+  return '$bps ${texts.bitsPerSecond('')}';
 }
 
 /// Absolute date/time for DHCP lease timestamps.
@@ -432,44 +458,45 @@ String formatUnixMsDateTime(bool has, int ms) {
 }
 
 /// Elapsed connection duration (net adapter "connected for").
-String formatConnectionDuration(bool has, int ms) {
+String formatConnectionDuration(PulseLocalizations texts, bool has, int ms) {
   if (!has || ms <= 0) return kUnavailableDash;
-  return formatUptime(ms);
+  return formatUptime(texts, ms);
 }
 
 /// Disk rotation rate — RPM value of 1 is the documented ATA IDENTIFY DEVICE
 /// sentinel for "non-rotating media" (SSD), per ATA/ATAPI Command Set spec.
-String formatRotationRate(bool has, int rpm) {
+String formatRotationRate(PulseLocalizations texts, bool has, int rpm) {
   if (!has || rpm <= 0) return kUnavailableDash;
-  if (rpm == 1) return 'Solid state (no rotation)';
-  return '$rpm RPM';
+  if (rpm == 1) return texts.driveNoRotation;
+  return texts.revolutionsPerMinute('$rpm');
 }
 
 /// Primary metric shown next to a process name in the detail panel.
 String formatProcessPrimaryMetric(
+  PulseLocalizations texts,
   HealthProcessEntry entry,
   HealthPanelKind kind,
 ) {
   switch (kind) {
     case HealthPanelKind.cpu:
       return entry.hasCpuPercent
-          ? '${entry.cpuPercent.toStringAsFixed(1)} %'
+          ? formatPercentOrDash(texts, true, entry.cpuPercent)
           : kUnavailableDash;
     case HealthPanelKind.memory:
       return entry.hasMemoryBytes
-          ? formatMemorySize(entry.memoryBytes)
+          ? formatMemorySize(texts, entry.memoryBytes)
           : kUnavailableDash;
     case HealthPanelKind.gpu:
       return entry.hasGpuPercent
-          ? '${entry.gpuPercent.toStringAsFixed(1)} %'
+          ? formatPercentOrDash(texts, true, entry.gpuPercent)
           : kUnavailableDash;
     case HealthPanelKind.disk:
       return entry.hasDiskBps
-          ? formatDiskRate(entry.diskBps)
+          ? formatDiskRate(texts, entry.diskBps)
           : kUnavailableDash;
     case HealthPanelKind.network:
       return entry.hasNetBps
-          ? formatThroughputBps(entry.netBps)
+          ? formatThroughputBps(texts, entry.netBps)
           : kUnavailableDash;
     case HealthPanelKind.hardware:
       return kUnavailableDash;
@@ -478,17 +505,18 @@ String formatProcessPrimaryMetric(
 
 /// Optional secondary column in the detail process list (CPU shows memory).
 String? formatProcessSecondaryMetric(
+  PulseLocalizations texts,
   HealthProcessEntry entry,
   HealthPanelKind kind,
 ) {
   switch (kind) {
     case HealthPanelKind.cpu:
       return entry.hasMemoryBytes
-          ? formatBytesBinary(entry.memoryBytes)
+          ? formatBytesBinary(texts, entry.memoryBytes)
           : null;
     case HealthPanelKind.memory:
       return entry.hasCpuPercent
-          ? '${entry.cpuPercent.toStringAsFixed(1)} %'
+          ? formatPercentOrDash(texts, true, entry.cpuPercent)
           : null;
     case HealthPanelKind.gpu:
     case HealthPanelKind.disk:
@@ -498,23 +526,11 @@ String? formatProcessSecondaryMetric(
   }
 }
 
-String processMetricColumnLabel(HealthPanelKind kind) => switch (kind) {
-      HealthPanelKind.cpu => 'CPU',
-      HealthPanelKind.memory => 'Memory',
-      HealthPanelKind.gpu => 'GPU',
-      HealthPanelKind.disk => 'Disk',
-      HealthPanelKind.network => 'Network',
-      HealthPanelKind.hardware => '',
-    };
-
-String? processSecondaryColumnLabel(HealthPanelKind kind) => switch (kind) {
-      HealthPanelKind.cpu => 'Memory',
-      HealthPanelKind.memory => 'CPU',
-      HealthPanelKind.gpu ||
-      HealthPanelKind.disk ||
-      HealthPanelKind.network ||
-      HealthPanelKind.hardware =>
-        null,
+/// The resource in the second column of the detail process list, if any.
+HealthPanelKind? processSecondaryColumn(HealthPanelKind kind) => switch (kind) {
+      HealthPanelKind.cpu => HealthPanelKind.memory,
+      HealthPanelKind.memory => HealthPanelKind.cpu,
+      _ => null,
     };
 
 /// Last [max] samples from a rolling buffer.
@@ -523,15 +539,8 @@ List<double> recentHistory(List<double> full, {int max = 60}) {
   return full.sublist(full.length - max);
 }
 
-SystemStatusSummary deriveSystemStatus(HealthSample? sample) {
-  if (sample == null) {
-    return const SystemStatusSummary(
-      level: SystemStatusLevel.healthy,
-      title: 'Healthy',
-      message: 'Waiting for the first live sample.',
-    );
-  }
-
+SystemStatusLevel deriveSystemStatus(HealthSample? sample) {
+  if (sample == null) return SystemStatusLevel.healthy;
   final memPct = sample.memoryTotalBytes > 0
       ? sample.memoryUsedBytes * 100.0 / sample.memoryTotalBytes
       : 0.0;
@@ -541,54 +550,12 @@ SystemStatusSummary deriveSystemStatus(HealthSample? sample) {
   final cpuPct = sample.hasCpuPercent ? sample.cpuPercent : 0.0;
 
   if (diskPct >= 95 || memPct >= 95 || cpuPct >= 95) {
-    if (diskPct >= 95) {
-      return const SystemStatusSummary(
-        level: SystemStatusLevel.critical,
-        title: 'Critical',
-        message: 'Disk almost full.',
-      );
-    }
-    if (memPct >= 95) {
-      return const SystemStatusSummary(
-        level: SystemStatusLevel.critical,
-        title: 'Critical',
-        message: 'Memory is nearly exhausted.',
-      );
-    }
-    return const SystemStatusSummary(
-      level: SystemStatusLevel.critical,
-      title: 'Critical',
-      message: 'CPU is under extreme load.',
-    );
+    return SystemStatusLevel.critical;
   }
-
   if (diskPct >= 85 || memPct >= 80 || cpuPct >= 85) {
-    if (memPct >= 80) {
-      return const SystemStatusSummary(
-        level: SystemStatusLevel.attention,
-        title: 'Attention',
-        message: 'High memory usage detected.',
-      );
-    }
-    if (diskPct >= 85) {
-      return const SystemStatusSummary(
-        level: SystemStatusLevel.attention,
-        title: 'Attention',
-        message: 'Disk space is running low.',
-      );
-    }
-    return const SystemStatusSummary(
-      level: SystemStatusLevel.attention,
-      title: 'Attention',
-      message: 'CPU usage is elevated.',
-    );
+    return SystemStatusLevel.attention;
   }
-
-  return const SystemStatusSummary(
-    level: SystemStatusLevel.healthy,
-    title: 'Healthy',
-    message: 'Everything looks normal.',
-  );
+  return SystemStatusLevel.healthy;
 }
 
 /// Rolling history + latest static/live view models.

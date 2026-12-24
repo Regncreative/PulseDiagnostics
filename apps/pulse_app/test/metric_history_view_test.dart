@@ -3,7 +3,7 @@ import 'package:pulse/features/explanations/explanation_translations.dart';
 import 'package:pulse/features/history/metric_history_view.dart';
 import 'package:pulse/features/history/moment_sentence.dart';
 import 'package:pulse/features/history/recorded_apps.dart';
-import 'package:pulse/features/history/time_axis.dart';
+import 'package:pulse/features/history/time_axis.dart';
 import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/presentation/health/health_view_models.dart';
 import 'package:pulse/presentation/health/resource_usage.dart';
@@ -44,8 +44,14 @@ void main() {
 
   test('chart maxima come from the week and the installed memory', () async {
     final history = await load();
-    expect(historyMaximum(HealthPanelKind.memory, history).label, '32 GB');
-    expect(historyMaximum(HealthPanelKind.gpu, history).label, '100%');
+    expect(
+      historyMaximum(HealthPanelKind.memory, history).labelIn(englishTexts),
+      '32 GB',
+    );
+    expect(
+      historyMaximum(HealthPanelKind.gpu, history).labelIn(englishTexts),
+      '100%',
+    );
     expect(
       historyMaximum(HealthPanelKind.disk, history).value,
       greaterThanOrEqualTo(50 * 1024 * 1024),
@@ -93,7 +99,10 @@ void main() {
   test('finds the point of a minute, not its neighbour', () async {
     ipc.isMissing = (t) => t == at(21, 47);
     final history = await load();
-    expect(recordedPointAt(history, at(21, 46) + 59999)!.startUnixMs, at(21, 46));
+    expect(
+      recordedPointAt(history, at(21, 46) + 59999)!.startUnixMs,
+      at(21, 46),
+    );
     expect(recordedPointAt(history, at(21, 47)), isNull);
     expect(recordedPointAt(history, at(21, 48))!.startUnixMs, at(21, 48));
   });

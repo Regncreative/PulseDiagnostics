@@ -124,7 +124,7 @@ class _PrivacySettingsState extends State<PrivacySettings> {
       name: texts.keptHistory,
       detail: _historyWords(texts, controller),
       amount: hasHistory
-          ? formatBytesBinary(state.fileBytes)
+          ? formatBytesBinary(texts, state.fileBytes)
           : texts.keptNothing,
       fromUnixMs: hasHistory ? state.oldestUnixMs : null,
       isQuiet: !(state?.enabled ?? false),
@@ -154,7 +154,7 @@ class _PrivacySettingsState extends State<PrivacySettings> {
     }
     final state = controller.recording;
     if (state == null) return texts.keptNotConnected;
-    final problem = recordingProblemText(state);
+    final problem = recordingProblemText(texts, state);
     if (problem != null) return problem;
     if (!state.enabled) return texts.keptHistoryOff;
     return texts.keptHistoryNote(state.retentionDays);
@@ -169,7 +169,9 @@ class _PrivacySettingsState extends State<PrivacySettings> {
       return;
     }
     final error = await controller.change(enabled: true);
-    if (error != null && mounted) PulseSnack.error(context, error);
+    if (error != null && mounted) {
+      PulseSnack.error(context, error(context.l10n));
+    }
   }
 
   Future<void> _deleteHistory(MetricRecordingController controller) async {
@@ -189,7 +191,7 @@ class _PrivacySettingsState extends State<PrivacySettings> {
     if (error == null) {
       PulseSnack.success(context, texts.deleteHistoryDone);
     } else {
-      PulseSnack.error(context, error);
+      PulseSnack.error(context, error(texts));
     }
   }
 

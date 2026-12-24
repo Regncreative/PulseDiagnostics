@@ -71,7 +71,7 @@ class MomentController extends ChangeNotifier {
   List<TimelineEvent> _shownProblems = const [];
   int? _appsUnixMs;
   List<AppUsage>? _apps;
-  String? _error;
+  LocalText? _error;
   bool _visible = false;
   Timer? _minuteTimer;
   Timer? _pickTimer;
@@ -125,7 +125,7 @@ class MomentController extends ChangeNotifier {
       };
 
   /// Why the 24 hours could not be loaded, in words for the user.
-  String? get error => _error;
+  LocalText? get error => _error;
 
   /// The picked moment in a sentence, or null for now or before loading.
   MomentSentence? sentence(

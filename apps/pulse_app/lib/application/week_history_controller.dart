@@ -6,6 +6,7 @@ import 'package:pulse_protocol/pulse_wire.dart';
 import '../features/history/history_week.dart';
 import '../features/history/metric_history_view.dart';
 import '../ipc/pulse_ipc_client.dart';
+import '../l10n/l10n.dart';
 import '../logging/app_logger.dart';
 import '../presentation/utils/pulse_user_errors.dart';
 import 'metric_recording_controller.dart';
@@ -47,7 +48,7 @@ class WeekHistoryController extends ChangeNotifier {
       _loadedDays = const [];
   HistoryWeek? _week;
   bool _loading = false;
-  String? _error;
+  LocalText? _error;
   int _serial = 0;
   int _knownDeletions = 0;
   bool _visible = false;
@@ -60,7 +61,7 @@ class WeekHistoryController extends ChangeNotifier {
   bool get loading => _loading;
 
   /// Why loading failed, in words for the user.
-  String? get error => _error;
+  LocalText? get error => _error;
 
   /// The day that shows its events; today until the user picks another.
   DateTime? get openDay =>

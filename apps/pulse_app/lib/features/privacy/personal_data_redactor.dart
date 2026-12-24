@@ -291,13 +291,20 @@ class PersonalDataRedactor {
   static String _replace(String text, RegExp? pattern, String token) =>
       pattern == null ? text : text.replaceAll(pattern, token);
 
+  /// What words are made of, with the letters of European languages. Not those
+  /// of languages that write without spaces, where a name touches other words.
+  static const _letters =
+      r'A-Za-z0-9_\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F';
+
   /// Matches any of [values] as a whole word, case-insensitive: "Sinan" is
-  /// found in "sinan\" and "sinan," but not in "Sinanoglu".
+  /// found in "sinan\" and "sinan," but not in "Sinanoglu". Neither is "Ali"
+  /// in "çalıştı", nor "Tan" in "Windows'tan", where it is an ending.
   static RegExp? _anyWord(Iterable<String> values) {
     final words = _usable(values);
     if (words.isEmpty) return null;
     return RegExp(
-      '(?<![A-Za-z0-9_])(?:${anyNamePattern(words)})(?![A-Za-z0-9_])',
+      "(?<![$_letters])(?<![$_letters]{2}['’])"
+      '(?:${anyNamePattern(words)})(?![$_letters])',
       caseSensitive: false,
     );
   }

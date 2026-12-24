@@ -913,11 +913,68 @@ DiagnosticsSnapshot sampleDiagnostics(DateTime now, String version) {
   );
 }
 
+/// One event log for every state the list of logs can show.
+List<EventLogChannelInfo> sampleEventLogs() {
+  EventLogChannelInfo log(
+    String path, {
+    EventLogChannelType type = EventLogChannelType.operational,
+    EventLogChannelAccess access = EventLogChannelAccess.readable,
+    bool enabled = true,
+    int records = 0,
+    bool builtIn = false,
+    bool tracked = false,
+  }) =>
+      EventLogChannelInfo(
+        path: path,
+        type: type,
+        enabled: enabled,
+        access: access,
+        recordCount: records,
+        hasRecordCount: access == EventLogChannelAccess.readable,
+        builtIn: builtIn,
+        tracked: tracked,
+      );
+  const windows = 'Microsoft-Windows';
+  return [
+    log(
+      'Application',
+      type: EventLogChannelType.admin,
+      records: 14210,
+      builtIn: true,
+    ),
+    log('$windows-DNS-Client/Operational', enabled: false),
+    log(
+      '$windows-LSA/Operational',
+      access: EventLogChannelAccess.denied,
+    ),
+    log('$windows-PrintService/Admin', type: EventLogChannelType.admin),
+    log('$windows-Shell-Core/Operational', access: EventLogChannelAccess.error),
+    log('$windows-TaskScheduler/Operational', records: 8123, tracked: true),
+    log(
+      '$windows-WLAN-AutoConfig/Operational',
+      access: EventLogChannelAccess.notFound,
+    ),
+    log(
+      'System',
+      type: EventLogChannelType.admin,
+      records: 21087,
+      builtIn: true,
+    ),
+  ];
+}
+
 const sampleAssistantQuestion = 'What crashed on this PC this month?';
 
 /// What a local model answers from the crash_history tool result above.
-const sampleAssistantAnswer = """**Discord crashed 5 times**, each time in the same file of the NVIDIA graphics driver. The last one was 42 minutes ago.
+const sampleAssistantAnswers = {
+  'en': """**Discord crashed 5 times**, each time in the same file of the NVIDIA graphics driver. The last one was 42 minutes ago.
 
 There was also **one blue screen** 4 days ago, because a driver or device took too long to respond. Photoshop stopped responding twice, Windows Explorer crashed twice, and the PC lost power twice.
 
-Start with the graphics driver: update or reinstall it from NVIDIA's website. If the blue screen comes back, update the chipset and storage drivers too.""";
+Start with the graphics driver: update or reinstall it from NVIDIA's website. If the blue screen comes back, update the chipset and storage drivers too.""",
+  'tr': """**Discord 5 kez çöktü**, her seferinde NVIDIA ekran kartı sürücüsünün aynı dosyasında. Sonuncusu 42 dakika önceydi.
+
+4 gün önce **bir mavi ekran** da oldu, çünkü bir sürücü veya aygıt çok geç yanıt verdi. Photoshop iki kez yanıt vermedi, Windows Gezgini iki kez çöktü ve bilgisayarın gücü iki kez kesildi.
+
+Ekran kartı sürücüsüyle başlayın: NVIDIA'nın sitesinden güncelleyin veya yeniden kurun. Mavi ekran yinelenirse yonga seti ve depolama sürücülerini de güncelleyin.""",
+};

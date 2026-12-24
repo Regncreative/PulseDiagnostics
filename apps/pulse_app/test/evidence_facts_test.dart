@@ -1,4 +1,7 @@
+import 'dart:ui' show Locale;
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:pulse/application/shell_navigation.dart';
 import 'package:pulse/assistant/assistant_evidence.dart';
 import 'package:pulse/assistant/assistant_models.dart';
@@ -7,11 +10,14 @@ import 'package:pulse/assistant/ipc_assistant_tool_layer.dart';
 import 'package:pulse/assistant/assistant_tools.dart';
 import 'package:pulse/features/assistant/evidence_facts.dart';
 import 'package:pulse/features/assistant/follow_up_questions.dart';
+import 'package:pulse/features/explanations/explanation_translations.dart';
 import 'package:pulse/ipc/pulse_ipc_client.dart';
+import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/presentation/utils/pulse_formatters.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import 'screenshots/sample_data.dart';
+import 'support/explanation_ids.dart';
 
 final _now = DateTime(2026, 12, 23, 22, 5);
 
@@ -51,6 +57,23 @@ AssistantEvidence _evidence(
       arguments: arguments,
       result: result,
       readAt: _now,
+    );
+
+EvidenceFacts _factsOf(AssistantEvidence evidence) => EvidenceFacts.of(
+      englishTexts,
+      ExplanationTranslations.english,
+      evidence,
+    );
+
+List<String> _nextQuestions(
+  AssistantTurn turn, {
+  required Iterable<String> asked,
+}) =>
+    followUpQuestions(
+      englishTexts,
+      ExplanationTranslations.english,
+      turn,
+      asked: asked,
     );
 
 AssistantTurn _turn(List<AssistantEvidence> evidence) => (
@@ -111,7 +134,7 @@ void main() {
         PulseNavTarget.diagnostics,
       ),
     ]) {
-      final facts = EvidenceFacts.of(await read(tool));
+      final facts = _factsOf(await read(tool));
       expect(facts.sentence, sentence);
       expect(facts.page?.$2, page);
       expect(facts.rows, isNotEmpty, reason: tool);
@@ -125,14 +148,14 @@ void main() {
   });
 
   test('the crash history is shown with every time it happened', () async {
-    final facts = EvidenceFacts.of(await read('crash_history'));
+    final facts = _factsOf(await read('crash_history'));
     expect(facts.sentence, 'Crash history, 30 days, 12 crashes');
     expect(facts.crashes?.groups, isNotEmpty);
-    expect(facts.page, ('Crashes', PulseNavTarget.crashes));
+    expect(facts.page, ('Open in Crashes', PulseNavTarget.crashes));
   });
 
   test('long lists are cut and counted', () {
-    final facts = EvidenceFacts.of(
+    final facts = _factsOf(
       _evidence(
         'process_search',
         AssistantToolResult(
@@ -154,29 +177,26 @@ void main() {
   });
 
   test('events and services keep their words', () {
-    final events = EvidenceFacts.of(
+    final events = _factsOf(
       _evidence(
         'timeline_search',
         AssistantToolResult(
           ok: true,
-          data: {
-            'query': 'discord',
-            'count': 1,
-            'events': [
-              <String, Object?>{
-                'title': 'Discord crashed',
-                'timestampIso': '2024-05-02T10:00:00Z',
-              },
-            ],
-          },
+          data: const {'query': 'discord', 'count': 1},
+          events: [
+            TimelineEvent(
+              title: 'Discord Crashed',
+              timestampIso: '2024-05-02T10:00:00Z',
+            ),
+          ],
         ),
       ),
     );
     expect(events.sentence, 'Timeline events with “discord”, 1 found');
-    expect(events.rows.single.$1, 'Discord crashed');
+    expect(events.rows.single.$1, 'Discord Crashed');
     expect(events.rows.single.$2, contains('May'));
 
-    final services = EvidenceFacts.of(
+    final services = _factsOf(
       _evidence(
         'windows_services',
         const AssistantToolResult(
@@ -185,7 +205,7 @@ void main() {
             'state': 'running',
             'count': 1,
             'services': [
-              <String, Object?>{'name': 'WSearch', 'state': 'Running'},
+              <String, Object?>{'name': 'WSearch', 'state': 'running'},
             ],
           },
         ),
@@ -196,7 +216,7 @@ void main() {
   });
 
   test('what could not be read says why, in words', () {
-    final facts = EvidenceFacts.of(
+    final facts = _factsOf(
       _evidence(
         'crash_history',
         const AssistantToolResult(ok: false, errorCode: 'TIMEOUT'),
@@ -209,29 +229,104 @@ void main() {
 
   test('every tool has a name and words while it reads', () {
     for (final tool in AssistantToolAllowlist.tools) {
-      expect(evidenceName(tool.name), isNot(contains('_')));
-      expect(assistantToolActivityLabel(tool.name), endsWith('…'));
+      final reading = readingWords(englishTexts, tool.name);
+      expect(reading, isNot(contains('_')));
+      expect(reading, endsWith('…'));
     }
+    // A tool without words of its own gets those for Pulse.
+    expect(
+      [
+        for (final tool in AssistantToolAllowlist.tools)
+          if (readingWords(englishTexts, tool.name) ==
+              englishTexts.assistantReading('other'))
+            tool.name,
+      ],
+      unorderedEquals(
+        ['pulse_status', 'service_status', 'diagnostics_snapshot'],
+      ),
+    );
+  });
+
+  group('in Turkish', () {
+    late PulseLocalizations texts;
+    late ExplanationTranslations explanations;
+
+    setUpAll(() async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      await initializeDateFormatting();
+      const locale = Locale('tr');
+      texts = lookupPulseLocalizations(locale);
+      explanations = await const ExplanationTranslationsDelegate().load(locale);
+    });
+
+    test('what was read is told in Turkish', () async {
+      for (final (tool, sentence) in [
+        ('system_health', 'Bu bilgisayarın yoğunluğu, 22:05'),
+        ('system_memory', 'Bellek, 22:05'),
+        (
+          'process_list',
+          'Çalışan uygulamalar, 22:05, en çok bellek kullanan başta',
+        ),
+        ('crash_history', 'Çökme geçmişi, 30 gün, 12 çökme'),
+        ('diagnostics_snapshot', "Pulse'ın durumu, 22:05"),
+      ]) {
+        final facts =
+            EvidenceFacts.of(texts, explanations, await read(tool));
+        expect(facts.sentence, sentence);
+      }
+    });
+
+    test('events have their translated titles', () {
+      final facts = EvidenceFacts.of(
+        texts,
+        explanations,
+        _evidence(
+          'timeline_list',
+          AssistantToolResult(
+            ok: true,
+            data: const {'count': 1},
+            events: [
+              TimelineEvent(
+                title: 'Discord Crashed',
+                titleTexts: explanationIdsOf('Discord Crashed'),
+                timestampIso: '2024-05-02T10:00:00Z',
+              ),
+            ],
+          ),
+        ),
+      );
+      expect(facts.sentence, 'Zaman çizelgesi, en yeni 1 olay');
+      expect(facts.rows.single.$1, 'Discord çöktü');
+      expect(facts.page?.$1, 'Zaman çizelgesinde aç');
+    });
+
+    test('the next questions are Turkish', () async {
+      final crashes = _turn([await read('crash_history')]);
+      expect(
+        followUpQuestions(texts, explanations, crashes, asked: const []).first,
+        'Discord çökmeleri için ne yapabilirim?',
+      );
+    });
   });
 
   test('the next questions follow from what was read', () async {
     final crashes = _turn([await read('crash_history')]);
-    expect(followUpQuestions(crashes, asked: const []), [
+    expect(_nextQuestions(crashes, asked: const []), [
       'What can I do about the crashes of Discord?',
       'Why is my PC slow?',
       'What is using the most memory?',
     ]);
     expect(
-      followUpQuestions(crashes, asked: ['why is my pc slow? ']),
+      _nextQuestions(crashes, asked: ['why is my pc slow? ']),
       isNot(contains('Why is my PC slow?')),
     );
     final memory = _turn([await read('system_memory')]);
     expect(
-      followUpQuestions(memory, asked: const []).first,
+      _nextQuestions(memory, asked: const []).first,
       matches(r'^What is .+ doing\?$'),
     );
     expect(
-      followUpQuestions(_turn(const []), asked: const []),
+      _nextQuestions(_turn(const []), asked: const []),
       hasLength(maxFollowUpQuestions),
     );
   });

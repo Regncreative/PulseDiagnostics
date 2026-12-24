@@ -152,10 +152,10 @@ class MomentSentence {
     final percent = value.round();
     return switch (AppUsage.topUserOf(apps, kind)) {
       null => texts.momentUsageAt(kind.name, percent),
-      (:final name, isMost: true) =>
-        texts.momentUsageMost(name, kind.name, percent),
-      (:final name, isMost: false) =>
-        texts.momentUsageMore(name, kind.name, percent),
+      (:final app, isMost: true) =>
+        texts.momentUsageMost(app.nameIn(texts), kind.name, percent),
+      (:final app, isMost: false) =>
+        texts.momentUsageMore(app.nameIn(texts), kind.name, percent),
     };
   }
 

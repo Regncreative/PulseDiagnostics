@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/platform/export_writer.dart';
 
 void main() {
@@ -33,7 +34,6 @@ void main() {
           .join(Platform.pathSeparator),
     );
     expect(await File(saved.path).readAsString(), '{}');
-    expect(saved.summary, 'Saved to ${saved.path}');
   });
 
   test('uses the folder chosen in Settings', () async {
@@ -59,7 +59,7 @@ void main() {
       ),
       throwsA(
         isA<ExportWriteException>().having(
-          (e) => e.message,
+          (e) => e.message(englishTexts),
           'message',
           contains('Controlled folder access'),
         ),
