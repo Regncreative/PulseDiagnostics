@@ -5568,5 +5568,1315 @@
   "healthConnectingNote": "Waiting for PulseService before live metrics appear.",
   "@healthConnectingNote": {
     "description": "Below healthConnecting."
+  },
+  "partServices": "Services",
+  "@partServices": {
+    "description": "Inventory: a part of the PC and the title of its list."
+  },
+  "partDrivers": "Drivers",
+  "@partDrivers": {
+    "description": "Inventory: a part of the PC and the title of its list."
+  },
+  "partApps": "Apps",
+  "@partApps": {
+    "description": "Inventory: a part of the PC and the title of its list."
+  },
+  "partUsb": "USB devices",
+  "@partUsb": {
+    "description": "Inventory: a part of the PC and the title of its list."
+  },
+  "partPci": "PCI devices",
+  "@partPci": {
+    "description": "Inventory: a part of the PC and the title of its list."
+  },
+  "partDisplays": "Displays",
+  "@partDisplays": {
+    "description": "Inventory: a part of the PC and the title of its list."
+  },
+  "partAudio": "Audio devices",
+  "@partAudio": {
+    "description": "Inventory: a part of the PC and the title of its list."
+  },
+  "partBluetooth": "Bluetooth devices",
+  "@partBluetooth": {
+    "description": "Inventory: a part of the PC and the title of its list."
+  },
+  "partPrinters": "Printers",
+  "@partPrinters": {
+    "description": "Inventory: a part of the PC and the title of its list."
+  },
+  "partBattery": "Battery",
+  "@partBattery": {
+    "description": "Inventory: a part of the PC and the title of its list."
+  },
+  "partMotherboard": "Motherboard",
+  "@partMotherboard": {
+    "description": "Inventory: a part of the PC and the title of its list."
+  },
+  "partBios": "BIOS",
+  "@partBios": {
+    "description": "Inventory: a part of the PC and the title of its list."
+  },
+  "partProcessor": "Processor",
+  "@partProcessor": {
+    "description": "Inventory: a part of the PC and the title of its list."
+  },
+  "partMemory": "Memory",
+  "@partMemory": {
+    "description": "Inventory: a part of the PC and the title of its list."
+  },
+  "partStorage": "Storage",
+  "@partStorage": {
+    "description": "Inventory: a part of the PC and the title of its list."
+  },
+  "partNetwork": "Network",
+  "@partNetwork": {
+    "description": "Inventory: a part of the PC and the title of its list."
+  },
+  "factPurpose": "What it does",
+  "@factPurpose": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factStarts": "Starts",
+  "@factStarts": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factRunsAs": "Runs as",
+  "@factRunsAs": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factKind": "Kind",
+  "@factKind": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factMadeBy": "Made by",
+  "@factMadeBy": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factPublisher": "Made by",
+  "@factPublisher": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factVersion": "Version",
+  "@factVersion": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factInstalled": "Installed",
+  "@factInstalled": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factPort": "Port",
+  "@factPort": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factConnection": "Connection",
+  "@factConnection": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factCharge": "Charge",
+  "@factCharge": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factPower": "Power",
+  "@factPower": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factReleased": "Released",
+  "@factReleased": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factStartsWith": "Starts with",
+  "@factStartsWith": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factCores": "Cores",
+  "@factCores": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factBaseSpeed": "Base speed",
+  "@factBaseSpeed": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factArchitecture": "Architecture",
+  "@factArchitecture": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factModule": "Module",
+  "@factModule": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factSize": "Size",
+  "@factSize": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factSpeed": "Speed",
+  "@factSpeed": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factDriveNumber": "Drive number",
+  "@factDriveNumber": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factAdapter": "Adapter",
+  "@factAdapter": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factState": "State",
+  "@factState": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factNameInWindows": "Name in Windows",
+  "@factNameInWindows": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factAccount": "Account",
+  "@factAccount": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factFolder": "Folder",
+  "@factFolder": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factBuiltFor": "Built for",
+  "@factBuiltFor": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factHidden": "Hidden in Windows Settings",
+  "@factHidden": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factRegistryName": "Name in the registry",
+  "@factRegistryName": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factGraphicsCard": "Graphics card",
+  "@factGraphicsCard": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factPlace": "Place",
+  "@factPlace": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factProblemCode": "Problem code",
+  "@factProblemCode": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factHardwareId": "Hardware ID",
+  "@factHardwareId": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factClassId": "Class ID",
+  "@factClassId": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factComment": "Comment",
+  "@factComment": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factDefaultPrinter": "Default printer",
+  "@factDefaultPrinter": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factShared": "Shared",
+  "@factShared": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factOnNetwork": "On the network",
+  "@factOnNetwork": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factChemistry": "Chemistry",
+  "@factChemistry": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factHoldsWhenFull": "Holds when full",
+  "@factHoldsWhenFull": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factHeldWhenNew": "Held when new",
+  "@factHeldWhenNew": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factChargeCycles": "Charge cycles",
+  "@factChargeCycles": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factModel": "Model",
+  "@factModel": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factSerialNumber": "Serial number",
+  "@factSerialNumber": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factAssetTag": "Asset tag",
+  "@factAssetTag": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factReleaseNumber": "Release number",
+  "@factReleaseNumber": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factMemoryChip": "Memory chip",
+  "@factMemoryChip": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factName": "Name",
+  "@factName": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factThreads": "Threads",
+  "@factThreads": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factSockets": "Sockets",
+  "@factSockets": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factNumaNodes": "NUMA nodes",
+  "@factNumaNodes": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factCache": "{level} cache",
+  "@factCache": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value.",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "factInstructionSets": "Instruction sets",
+  "@factInstructionSets": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factTwoThreads": "Two threads per core",
+  "@factTwoThreads": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factVirtualization": "Virtualization",
+  "@factVirtualization": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factInUse": "In use",
+  "@factInUse": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factForm": "Form",
+  "@factForm": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factPartNumber": "Part number",
+  "@factPartNumber": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factRatedSpeed": "Rated speed",
+  "@factRatedSpeed": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factSpeedInUse": "Speed in use",
+  "@factSpeedInUse": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factVoltage": "Voltage",
+  "@factVoltage": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factErrorCorrection": "Error correction",
+  "@factErrorCorrection": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factTotalWidth": "Total width",
+  "@factTotalWidth": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factDataWidth": "Data width",
+  "@factDataWidth": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factConnectedBy": "Connected by",
+  "@factConnectedBy": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factPartitionTable": "Partition table",
+  "@factPartitionTable": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factSectorSize": "Sector size",
+  "@factSectorSize": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factFirmware": "Firmware",
+  "@factFirmware": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factRemovable": "Removable",
+  "@factRemovable": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factAddress": "{protocol} address",
+  "@factAddress": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value.",
+    "placeholders": {
+      "protocol": {
+        "type": "String"
+      }
+    }
+  },
+  "factRouter": "Router",
+  "@factRouter": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factDnsServers": "DNS servers",
+  "@factDnsServers": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factDhcp": "Address from DHCP",
+  "@factDhcp": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factDriverBy": "Driver by",
+  "@factDriverBy": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factDriverVersion": "Driver version",
+  "@factDriverVersion": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factDriverDate": "Driver date",
+  "@factDriverDate": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factInterfaceNumber": "Interface number",
+  "@factInterfaceNumber": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factBits": "{count} bits",
+  "@factBits": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "factAbout": "About it",
+  "@factAbout": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "factFoundIn": "Found in",
+  "@factFoundIn": {
+    "description": "Inventory: a value of a thing, as the title of a column or before the value."
+  },
+  "stateRunning": "Running",
+  "@stateRunning": {
+    "description": "State of a service, a driver or a network adapter in the inventory."
+  },
+  "stateStopped": "Stopped",
+  "@stateStopped": {
+    "description": "State of a service, a driver or a network adapter in the inventory."
+  },
+  "statePaused": "Paused",
+  "@statePaused": {
+    "description": "State of a service, a driver or a network adapter in the inventory."
+  },
+  "stateStarting": "Starting",
+  "@stateStarting": {
+    "description": "State of a service, a driver or a network adapter in the inventory."
+  },
+  "stateStopping": "Stopping",
+  "@stateStopping": {
+    "description": "State of a service, a driver or a network adapter in the inventory."
+  },
+  "statePausing": "Pausing",
+  "@statePausing": {
+    "description": "State of a service, a driver or a network adapter in the inventory."
+  },
+  "stateConnected": "Connected",
+  "@stateConnected": {
+    "description": "State of a service, a driver or a network adapter in the inventory."
+  },
+  "stateNotConnected": "Not connected",
+  "@stateNotConnected": {
+    "description": "State of a service, a driver or a network adapter in the inventory."
+  },
+  "stateWaiting": "Waiting",
+  "@stateWaiting": {
+    "description": "State of a service, a driver or a network adapter in the inventory."
+  },
+  "stateTesting": "Testing",
+  "@stateTesting": {
+    "description": "State of a service, a driver or a network adapter in the inventory."
+  },
+  "startsAutomatic": "With Windows",
+  "@startsAutomatic": {
+    "description": "When a service or driver starts."
+  },
+  "startsAtBoot": "While Windows starts",
+  "@startsAtBoot": {
+    "description": "When a service or driver starts."
+  },
+  "startsOnDemand": "When needed",
+  "@startsOnDemand": {
+    "description": "When a service or driver starts."
+  },
+  "startsNever": "Never",
+  "@startsNever": {
+    "description": "When a service or driver starts."
+  },
+  "accountWindows": "Windows",
+  "@accountWindows": {
+    "description": "Account a service runs as: LocalSystem."
+  },
+  "accountLocalService": "Local service",
+  "@accountLocalService": {
+    "description": "Account a service runs as."
+  },
+  "accountNetworkService": "Network service",
+  "@accountNetworkService": {
+    "description": "Account a service runs as."
+  },
+  "accountOwn": "Its own account",
+  "@accountOwn": {
+    "description": "Account a service runs as."
+  },
+  "driverDevice": "Device or system",
+  "@driverDevice": {
+    "description": "Kind of a driver."
+  },
+  "driverFileSystem": "File system",
+  "@driverFileSystem": {
+    "description": "Kind of a driver."
+  },
+  "driverAdapter": "Adapter",
+  "@driverAdapter": {
+    "description": "Kind of a driver."
+  },
+  "builtFor64": "64-bit Windows",
+  "@builtFor64": {
+    "description": "What an installed app was built for."
+  },
+  "builtFor32": "32-bit Windows",
+  "@builtFor32": {
+    "description": "What an installed app was built for."
+  },
+  "batteryPluggedIn": "Plugged in",
+  "@batteryPluggedIn": {
+    "description": "Where a laptop gets its power from."
+  },
+  "batteryOnBattery": "On battery",
+  "@batteryOnBattery": {
+    "description": "Where a laptop gets its power from."
+  },
+  "driveSsd": "{bus} SSD",
+  "@driveSsd": {
+    "description": "Kind of a drive; bus is NVMe or SATA and can be empty.",
+    "placeholders": {
+      "bus": {
+        "type": "String"
+      }
+    }
+  },
+  "driveHardDisk": "{bus} hard disk",
+  "@driveHardDisk": {
+    "description": "Kind of a drive; bus is SATA or USB and can be empty.",
+    "placeholders": {
+      "bus": {
+        "type": "String"
+      }
+    }
+  },
+  "driveRemovable": "Removable {bus} drive",
+  "@driveRemovable": {
+    "description": "Kind of a drive; bus is USB and can be empty.",
+    "placeholders": {
+      "bus": {
+        "type": "String"
+      }
+    }
+  },
+  "driveOther": "{bus} drive",
+  "@driveOther": {
+    "description": "Kind of a drive; bus is NVMe or SATA and can be empty.",
+    "placeholders": {
+      "bus": {
+        "type": "String"
+      }
+    }
+  },
+  "processorCores": "{count, plural, one{1 core} other{{count} cores}}",
+  "@processorCores": {
+    "description": "Of a processor.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "processorThreads": "{count, plural, one{1 thread} other{{count} threads}}",
+  "@processorThreads": {
+    "description": "Of a processor.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "wordOther": "Other",
+  "@wordOther": {
+    "description": "A word PulseService sends about hardware."
+  },
+  "wordVirtual": "Virtual",
+  "@wordVirtual": {
+    "description": "A word PulseService sends about hardware."
+  },
+  "wordVirtualFile": "File-Backed Virtual",
+  "@wordVirtualFile": {
+    "description": "A word PulseService sends about hardware."
+  },
+  "wordLoopback": "Loopback",
+  "@wordLoopback": {
+    "description": "A word PulseService sends about hardware."
+  },
+  "wordTunnel": "Tunnel",
+  "@wordTunnel": {
+    "description": "A word PulseService sends about hardware."
+  },
+  "wordStorageSpaces": "Storage Spaces",
+  "@wordStorageSpaces": {
+    "description": "A word PulseService sends about hardware."
+  },
+  "wordUnknownHypervisor": "Unknown hypervisor",
+  "@wordUnknownHypervisor": {
+    "description": "A word PulseService sends about hardware."
+  },
+  "wordOpenNetwork": "Open",
+  "@wordOpenNetwork": {
+    "description": "A word PulseService sends about hardware."
+  },
+  "wordSharedKey": "Shared Key",
+  "@wordSharedKey": {
+    "description": "A word PulseService sends about hardware."
+  },
+  "deviceOther": "Other",
+  "@deviceOther": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "deviceGraphics": "Graphics",
+  "@deviceGraphics": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "deviceNetwork": "Network",
+  "@deviceNetwork": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "deviceSound": "Sound",
+  "@deviceSound": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "deviceCamera": "Camera",
+  "@deviceCamera": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "deviceKeyboard": "Keyboard",
+  "@deviceKeyboard": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "deviceMouse": "Mouse",
+  "@deviceMouse": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "deviceInput": "Input device",
+  "@deviceInput": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "deviceDisplay": "Display",
+  "@deviceDisplay": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "devicePrinter": "Printer",
+  "@devicePrinter": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "deviceStorage": "Storage",
+  "@deviceStorage": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "deviceDisc": "Disc drive",
+  "@deviceDisc": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "devicePhone": "Phone or player",
+  "@devicePhone": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "deviceSignIn": "Sign-in device",
+  "@deviceSignIn": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "deviceCardReader": "Card reader",
+  "@deviceCardReader": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "devicePort": "Port",
+  "@devicePort": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "deviceSensor": "Sensor",
+  "@deviceSensor": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "deviceBattery": "Battery",
+  "@deviceBattery": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "deviceFirmware": "Firmware",
+  "@deviceFirmware": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "deviceSecurity": "Security",
+  "@deviceSecurity": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "deviceProcessor": "Processor",
+  "@deviceProcessor": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "deviceSystem": "System",
+  "@deviceSystem": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "deviceSoftware": "Software",
+  "@deviceSoftware": {
+    "description": "Kind of a device, as a filter and in a column."
+  },
+  "problemNotSetUp": "It is not set up correctly.",
+  "@problemNotSetUp": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemDriverDamaged": "Its driver may be damaged, or Windows is low on memory.",
+  "@problemDriverDamaged": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemCannotStart": "It cannot start.",
+  "@problemCannotStart": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemNoResources": "It cannot find enough free resources.",
+  "@problemNoResources": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemNeedsRestart": "It works again after a restart of the PC.",
+  "@problemNeedsRestart": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemReinstallDriver": "Its driver has to be installed again.",
+  "@problemReinstallDriver": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemSettingsDamaged": "Its settings in Windows are damaged.",
+  "@problemSettingsDamaged": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemBeingRemoved": "Windows is removing it.",
+  "@problemBeingRemoved": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemTurnedOff": "It is turned off in Device Manager.",
+  "@problemTurnedOff": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemMissing": "It is missing, does not work or lacks a driver.",
+  "@problemMissing": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemNoDriver": "Its driver is not installed.",
+  "@problemNoDriver": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemDriverNotLoaded": "Windows cannot load its driver.",
+  "@problemDriverNotLoaded": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemDriverOff": "Its driver is turned off.",
+  "@problemDriverOff": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemOldDriver": "An earlier version of its driver is still in memory.",
+  "@problemOldDriver": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemDriverEntry": "The entry of its driver in Windows is damaged.",
+  "@problemDriverEntry": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemNotFound": "Its driver is loaded, but the device was not found.",
+  "@problemNotFound": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemTwice": "Windows already runs the same device.",
+  "@problemTwice": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemStopped": "It reported a problem, so Windows stopped it.",
+  "@problemStopped": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemShutDown": "An app or a service shut it down.",
+  "@problemShutDown": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemNotConnected": "It is not connected.",
+  "@problemNotConnected": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemUnplug": "It is ready to be unplugged.",
+  "@problemUnplug": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemBlocked": "Windows blocks its driver because of known problems.",
+  "@problemBlocked": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemWaits": "It waits for another device.",
+  "@problemWaits": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemSignature": "Windows cannot verify the signature of its driver.",
+  "@problemSignature": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "problemOther": "Windows reports a problem.",
+  "@problemOther": {
+    "description": "Why a device does not work; “it” is the device."
+  },
+  "filterAll": "All",
+  "@filterAll": {
+    "description": "Filter of a list of the inventory."
+  },
+  "filterRunning": "Running",
+  "@filterRunning": {
+    "description": "Filter of a list of the inventory."
+  },
+  "filterStopped": "Stopped",
+  "@filterStopped": {
+    "description": "Filter of a list of the inventory."
+  },
+  "filterStartsWithWindows": "Start with Windows",
+  "@filterStartsWithWindows": {
+    "description": "Filter of a list of the inventory."
+  },
+  "filterApps": "Apps",
+  "@filterApps": {
+    "description": "Filter of a list of the inventory."
+  },
+  "filterHidden": "Hidden in Windows Settings",
+  "@filterHidden": {
+    "description": "Filter of a list of the inventory."
+  },
+  "filterNew": "New in 30 days",
+  "@filterNew": {
+    "description": "Filter of a list of the inventory."
+  },
+  "filterProblem": "With a problem",
+  "@filterProblem": {
+    "description": "Filter of a list of the inventory."
+  },
+  "filterTurnedOff": "Turned off",
+  "@filterTurnedOff": {
+    "description": "Filter of a list of the inventory."
+  },
+  "filterConnected": "Connected",
+  "@filterConnected": {
+    "description": "Filter of a list of the inventory."
+  },
+  "filterNotConnected": "Not connected",
+  "@filterNotConnected": {
+    "description": "Filter of a list of the inventory."
+  },
+  "tagDefault": "Default",
+  "@tagDefault": {
+    "description": "After the name of the default printer."
+  },
+  "tagFree": "Free",
+  "@tagFree": {
+    "description": "After the name of a memory slot without a module."
+  },
+  "tagTurnedOff": "Turned off",
+  "@tagTurnedOff": {
+    "description": "After the name of a device that is turned off."
+  },
+  "tagProblem": "Problem",
+  "@tagProblem": {
+    "description": "After the name of a device that does not work."
+  },
+  "tagWorks": "Works",
+  "@tagWorks": {
+    "description": "State of a device."
+  },
+  "printerNetwork": "Network",
+  "@printerNetwork": {
+    "description": "How a printer is connected."
+  },
+  "printerThisPc": "This PC",
+  "@printerThisPc": {
+    "description": "How a printer is connected."
+  },
+  "printerShared": "{connection}, shared",
+  "@printerShared": {
+    "description": "How a printer is connected and that others may use it.",
+    "placeholders": {
+      "connection": {
+        "type": "String"
+      }
+    }
+  },
+  "windowsEditionAndBuild": "{edition}, build {build}",
+  "@windowsEditionAndBuild": {
+    "description": "Version of Windows, such as “Windows 11 Pro, build 26100”.",
+    "placeholders": {
+      "edition": {
+        "type": "String"
+      },
+      "build": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryReading": "Looking at this PC…",
+  "@inventoryReading": {
+    "description": "Headline of the Inventory while the first lists arrive."
+  },
+  "inventoryBroken": "{count, plural, one{1 of {total} devices has a problem.} other{{count} of {total} devices have a problem.}}",
+  "@inventoryBroken": {
+    "description": "Headline of the Inventory.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "inventoryAllWork": "All {total} devices in this PC work.",
+  "@inventoryAllWork": {
+    "description": "Headline of the Inventory.",
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "inventoryReadWork": "The {total} devices Pulse could read work.",
+  "@inventoryReadWork": {
+    "description": "Headline of the Inventory when some lists could not be read.",
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "inventoryHaveProblem": "{count, plural, one{1 has a problem.} other{{count} have a problem.}}",
+  "@inventoryHaveProblem": {
+    "description": "Devices of one list; stands before inventoryTurnedOff.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inventoryTurnedOff": "{count, plural, one{1 is turned off.} other{{count} are turned off.}}",
+  "@inventoryTurnedOff": {
+    "description": "Devices that are turned off.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inventoryDeviceWorks": "It works.",
+  "@inventoryDeviceWorks": {
+    "description": "Below the headline of a list with one device."
+  },
+  "inventoryDevicesWork": "All of them work.",
+  "@inventoryDevicesWork": {
+    "description": "Below the headline of a list of devices."
+  },
+  "inventoryClickHint": "Click a line to see everything about it.",
+  "@inventoryClickHint": {
+    "description": "Below the headline of the Inventory."
+  },
+  "inventoryNone": "None",
+  "@inventoryNone": {
+    "description": "A part of the PC that has nothing in it."
+  },
+  "inventoryNotAvailable": "Not available",
+  "@inventoryNotAvailable": {
+    "description": "A part of the PC Pulse could not read."
+  },
+  "inventoryDenied": "Windows did not let Pulse read this",
+  "@inventoryDenied": {
+    "description": "Beside inventoryNotAvailable."
+  },
+  "inventoryNothing": "Windows lists nothing here",
+  "@inventoryNothing": {
+    "description": "Beside inventoryNone."
+  },
+  "inventoryFailed": "Pulse could not read this",
+  "@inventoryFailed": {
+    "description": "Beside inventoryNotAvailable."
+  },
+  "inventoryRunning": "{count} running",
+  "@inventoryRunning": {
+    "description": "Services or drivers, in the overview.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inventoryMore": "{count} more",
+  "@inventoryMore": {
+    "description": "End of a list of names.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inventoryModules": "{count, plural, one{1 module} other{{count} modules of {size}}}",
+  "@inventoryModules": {
+    "description": "Memory of the PC when all modules have the same size.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryMixedModules": "Modules of {sizes}",
+  "@inventoryMixedModules": {
+    "description": "Memory of the PC; sizes is “8 GB and 16 GB”.",
+    "placeholders": {
+      "sizes": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryFreeSlots": "{count, plural, one{1 slot free} other{{count} slots free}}",
+  "@inventoryFreeSlots": {
+    "description": "Memory slots without a module.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inventoryDrives": "{count, plural, one{{size} on one drive} other{{size} on {count} drives}}",
+  "@inventoryDrives": {
+    "description": "Storage of the PC.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryDisplays": "{count, plural, one{1 display} other{{count} displays}}",
+  "@inventoryDisplays": {
+    "description": "Displays of the PC.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inventoryOnCard": "On {cards}",
+  "@inventoryOnCard": {
+    "description": "Graphics cards the displays are connected to.",
+    "placeholders": {
+      "cards": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryVersion": "Version {version}",
+  "@inventoryVersion": {
+    "description": "Version of the BIOS.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryReleased": "released {date}",
+  "@inventoryReleased": {
+    "description": "Date of the BIOS, after a comma.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryConnected": "Connected.",
+  "@inventoryConnected": {
+    "description": "The network of the PC."
+  },
+  "inventoryWifiUnused": "Wi-Fi is not in use.",
+  "@inventoryWifiUnused": {
+    "description": "After inventoryConnected."
+  },
+  "inventoryMainsPower": "This PC runs on mains power",
+  "@inventoryMainsPower": {
+    "description": "Beside inventoryNone, when the PC has no battery."
+  },
+  "inventoryCharged": "{percent} charged",
+  "@inventoryCharged": {
+    "description": "Battery of the PC.",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryBatteryBuiltIn": "Built in",
+  "@inventoryBatteryBuiltIn": {
+    "description": "The PC has a battery, but its charge is unknown."
+  },
+  "inventoryBatteryHolds": "holds {percent} of what it held when new",
+  "@inventoryBatteryHolds": {
+    "description": "Battery of the PC, after a comma.",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryNewest": "Newest: {app}, {date}",
+  "@inventoryNewest": {
+    "description": "The app installed last.",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryServicesRunning": "{count} of {total} services are running.",
+  "@inventoryServicesRunning": {
+    "description": "Headline of the list of services.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "inventoryDriversRunning": "{count} of {total} drivers are running.",
+  "@inventoryDriversRunning": {
+    "description": "Headline of the list of drivers.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "inventoryStopped": "{count} are stopped. {more} start together with Windows.",
+  "@inventoryStopped": {
+    "description": "Below the headline of services and drivers.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "more": {
+        "type": "int"
+      }
+    }
+  },
+  "inventoryAppsInstalled": "{count} apps are installed.",
+  "@inventoryAppsInstalled": {
+    "description": "Headline of the list of apps.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inventoryHas": "This PC has {things}.",
+  "@inventoryHas": {
+    "description": "Headline of a list; things is a text of inventoryCount.",
+    "placeholders": {
+      "things": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryDefaultPrinter": "{printer} is the default.",
+  "@inventoryDefaultPrinter": {
+    "description": "Below the headline of the list of printers.",
+    "placeholders": {
+      "printer": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryEmptyPart": "{part}: {none}.",
+  "@inventoryEmptyPart": {
+    "description": "Headline of an empty list; none is “none” or “not available”.",
+    "placeholders": {
+      "part": {
+        "type": "String"
+      },
+      "none": {
+        "type": "String"
+      }
+    }
+  },
+  "listOfTwo": "{first} and {second}",
+  "@listOfTwo": {
+    "description": "The last two of a list.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryCount": "{part, select, services{{count, plural, one{1 service} other{{count} services}}} drivers{{count, plural, one{1 driver} other{{count} drivers}}} software{{count, plural, one{1 app} other{{count} apps}}} usb{{count, plural, one{1 USB device} other{{count} USB devices}}} pci{{count, plural, one{1 PCI device} other{{count} PCI devices}}} displays{{count, plural, one{1 display} other{{count} displays}}} audio{{count, plural, one{1 audio device} other{{count} audio devices}}} bluetooth{{count, plural, one{1 Bluetooth device} other{{count} Bluetooth devices}}} printers{{count, plural, one{1 printer} other{{count} printers}}} other{{count, plural, one{1 entry} other{{count} entries}}}}",
+  "@inventoryCount": {
+    "description": "How many things a part of the inventory has; part is its name in the code.",
+    "placeholders": {
+      "part": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inventoryBuiltIn": "Built in",
+  "@inventoryBuiltIn": {
+    "description": "Inventory page."
+  },
+  "inventoryAttached": "Connected",
+  "@inventoryAttached": {
+    "description": "Inventory page."
+  },
+  "inventoryInstalled": "Installed",
+  "@inventoryInstalled": {
+    "description": "Inventory page."
+  },
+  "inventoryExport": "Export",
+  "@inventoryExport": {
+    "description": "Inventory page."
+  },
+  "inventoryExportHint": "Save as a report",
+  "@inventoryExportHint": {
+    "description": "Inventory page."
+  },
+  "inventoryRefresh": "Read everything again",
+  "@inventoryRefresh": {
+    "description": "Inventory page."
+  },
+  "inventorySearchPc": "Search the whole PC",
+  "@inventorySearchPc": {
+    "description": "Inventory page."
+  },
+  "inventorySearchPart": "Search in {part}",
+  "@inventorySearchPart": {
+    "description": "Inventory page.",
+    "placeholders": {
+      "part": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryIncomplete": "Not everything could be read. {reason}",
+  "@inventoryIncomplete": {
+    "description": "Inventory page.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryNothingFound": "Nothing found",
+  "@inventoryNothingFound": {
+    "description": "Inventory page."
+  },
+  "inventoryNothingFoundNote": "Nothing here contains “{query}”.",
+  "@inventoryNothingFoundNote": {
+    "description": "Inventory page.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "inventoryBack": "This PC",
+  "@inventoryBack": {
+    "description": "Inventory page."
+  },
+  "inventoryTruncated": "There is more than Pulse reads at once, so this list is not complete.",
+  "@inventoryTruncated": {
+    "description": "Inventory page."
+  },
+  "inventoryLoading": "Reading this list…",
+  "@inventoryLoading": {
+    "description": "Inventory page."
+  },
+  "inventoryLoadingNote": "PulseService is asking Windows.",
+  "@inventoryLoadingNote": {
+    "description": "Inventory page."
+  },
+  "inventoryListFailed": "Could not read this list",
+  "@inventoryListFailed": {
+    "description": "Inventory page."
+  },
+  "inventoryEmpty": "Nothing here",
+  "@inventoryEmpty": {
+    "description": "Inventory page."
+  },
+  "inventoryListDenied": "Windows did not let Pulse read it.",
+  "@inventoryListDenied": {
+    "description": "Inventory page."
+  },
+  "inventoryNoAnswer": "Windows did not answer. Try again in a moment.",
+  "@inventoryNoAnswer": {
+    "description": "Inventory page."
+  },
+  "inventoryEmptyNote": "Windows lists nothing of this kind.",
+  "@inventoryEmptyNote": {
+    "description": "Inventory page."
+  },
+  "inventoryTryAgain": "Try again",
+  "@inventoryTryAgain": {
+    "description": "Inventory page."
+  },
+  "inventorySortHint": "Sorts the list",
+  "@inventorySortHint": {
+    "description": "Inventory page."
+  },
+  "inventoryCopy": "Copy",
+  "@inventoryCopy": {
+    "description": "Inventory page."
+  },
+  "inventoryCopyHint": "Copy everything about it",
+  "@inventoryCopyHint": {
+    "description": "Inventory page."
   }
 }

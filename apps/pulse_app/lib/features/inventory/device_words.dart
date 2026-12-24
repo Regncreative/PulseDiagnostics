@@ -1,95 +1,166 @@
 /// Plain words for how Windows describes devices.
 library;
 
+import '../../l10n/l10n.dart';
+
 /// `CM_PROB_DISABLED`: somebody turned the device off, nothing is broken.
 const int deviceTurnedOffCode = 22;
 
 /// What a Device Manager error code means, after "Error codes in Device
 /// Manager in Windows" by Microsoft.
-String deviceProblemText(int code) => switch (code) {
-      1 => 'It is not set up correctly.',
-      3 => 'Its driver may be damaged, or Windows is low on memory.',
-      10 => 'It cannot start.',
-      12 => 'It cannot find enough free resources.',
-      14 => 'It works again after a restart of the PC.',
-      18 => 'Its driver has to be installed again.',
-      19 => 'Its settings in Windows are damaged.',
-      21 => 'Windows is removing it.',
-      deviceTurnedOffCode => 'It is turned off in Device Manager.',
-      24 => 'It is missing, does not work or lacks a driver.',
-      28 => 'Its driver is not installed.',
-      31 || 37 || 39 => 'Windows cannot load its driver.',
-      32 => 'Its driver is turned off.',
-      38 => 'An earlier version of its driver is still in memory.',
-      40 => 'The entry of its driver in Windows is damaged.',
-      41 => 'Its driver is loaded, but the device was not found.',
-      42 => 'Windows already runs the same device.',
-      43 => 'It reported a problem, so Windows stopped it.',
-      44 => 'An app or a service shut it down.',
-      45 => 'It is not connected.',
-      47 => 'It is ready to be unplugged.',
-      48 => 'Windows blocks its driver because of known problems.',
-      51 => 'It waits for another device.',
-      52 => 'Windows cannot verify the signature of its driver.',
-      _ => 'Windows reports a problem.',
+String deviceProblemText(PulseLocalizations texts, int code) => switch (code) {
+      1 => texts.problemNotSetUp,
+      3 => texts.problemDriverDamaged,
+      10 => texts.problemCannotStart,
+      12 => texts.problemNoResources,
+      14 => texts.problemNeedsRestart,
+      18 => texts.problemReinstallDriver,
+      19 => texts.problemSettingsDamaged,
+      21 => texts.problemBeingRemoved,
+      deviceTurnedOffCode => texts.problemTurnedOff,
+      24 => texts.problemMissing,
+      28 => texts.problemNoDriver,
+      31 || 37 || 39 => texts.problemDriverNotLoaded,
+      32 => texts.problemDriverOff,
+      38 => texts.problemOldDriver,
+      40 => texts.problemDriverEntry,
+      41 => texts.problemNotFound,
+      42 => texts.problemTwice,
+      43 => texts.problemStopped,
+      44 => texts.problemShutDown,
+      45 => texts.problemNotConnected,
+      47 => texts.problemUnplug,
+      48 => texts.problemBlocked,
+      51 => texts.problemWaits,
+      52 => texts.problemSignature,
+      _ => texts.problemOther,
     };
+
+/// A kind of device by the name the app shows it with.
+enum DeviceKind {
+  graphics,
+  keyboard,
+  mouse,
+  camera,
+  sound,
+  network,
+  bluetooth,
+  storage,
+  phone,
+  printer,
+  input,
+  display,
+  disc,
+  usb,
+  signIn,
+  cardReader,
+  port,
+  sensor,
+  battery,
+  firmware,
+  security,
+  processor,
+  system,
+  software,
+  other;
+
+  /// Null for a setup class that only its maker knows.
+  static DeviceKind? of(String setupClass) =>
+      switch (setupClass.toLowerCase()) {
+        '' => other,
+        'display' => graphics,
+        'net' => network,
+        'media' || 'audioendpoint' => sound,
+        'camera' || 'image' => camera,
+        'keyboard' => keyboard,
+        'mouse' => mouse,
+        'hidclass' => input,
+        'bluetooth' => bluetooth,
+        'monitor' => display,
+        'printer' || 'printqueue' => printer,
+        'diskdrive' || 'hdc' || 'scsiadapter' || 'volume' => storage,
+        'cdrom' => disc,
+        'usb' || 'usbdevice' => usb,
+        'wpd' => phone,
+        'biometric' => signIn,
+        'smartcardreader' => cardReader,
+        'ports' => port,
+        'sensor' => sensor,
+        'battery' => battery,
+        'firmware' => firmware,
+        'securitydevices' => security,
+        'processor' => processor,
+        'system' => system,
+        'softwaredevice' || 'softwarecomponent' => software,
+        _ => null,
+      };
+
+  /// Kinds people know a PC by, the most telling first.
+  static const _telling = [
+    graphics,
+    keyboard,
+    mouse,
+    camera,
+    sound,
+    network,
+    bluetooth,
+    storage,
+    phone,
+    printer,
+    input,
+  ];
+
+  String nameIn(PulseLocalizations texts) => switch (this) {
+        graphics => texts.deviceGraphics,
+        keyboard => texts.deviceKeyboard,
+        mouse => texts.deviceMouse,
+        camera => texts.deviceCamera,
+        sound => texts.deviceSound,
+        network => texts.deviceNetwork,
+        bluetooth => 'Bluetooth', // Not translated: a name
+        storage => texts.deviceStorage,
+        phone => texts.devicePhone,
+        printer => texts.devicePrinter,
+        input => texts.deviceInput,
+        display => texts.deviceDisplay,
+        disc => texts.deviceDisc,
+        usb => 'USB', // Not translated: a name
+        signIn => texts.deviceSignIn,
+        cardReader => texts.deviceCardReader,
+        port => texts.devicePort,
+        sensor => texts.deviceSensor,
+        battery => texts.deviceBattery,
+        firmware => texts.deviceFirmware,
+        security => texts.deviceSecurity,
+        processor => texts.deviceProcessor,
+        system => texts.deviceSystem,
+        software => texts.deviceSoftware,
+        other => texts.deviceOther,
+      };
+}
 
 /// What kind of device a system-defined setup class of Windows holds. Other
 /// classes keep their own name.
-String deviceKind(String setupClass) => switch (setupClass.toLowerCase()) {
-      '' => 'Other',
-      'display' => 'Graphics',
-      'net' => 'Network',
-      'media' || 'audioendpoint' => 'Sound',
-      'camera' || 'image' => 'Camera',
-      'keyboard' => 'Keyboard',
-      'mouse' => 'Mouse',
-      'hidclass' => 'Input device',
-      'bluetooth' => 'Bluetooth',
-      'monitor' => 'Display',
-      'printer' || 'printqueue' => 'Printer',
-      'diskdrive' || 'hdc' || 'scsiadapter' || 'volume' => 'Storage',
-      'cdrom' => 'Disc drive',
-      'usb' || 'usbdevice' => 'USB',
-      'wpd' => 'Phone or player',
-      'biometric' => 'Sign-in device',
-      'smartcardreader' => 'Card reader',
-      'ports' => 'Port',
-      'sensor' => 'Sensor',
-      'battery' => 'Battery',
-      'firmware' => 'Firmware',
-      'securitydevices' => 'Security',
-      'processor' => 'Processor',
-      'system' => 'System',
-      'softwaredevice' || 'softwarecomponent' => 'Software',
-      _ => setupClass,
-    };
+String deviceKind(PulseLocalizations texts, String setupClass) =>
+    DeviceKind.of(setupClass)?.nameIn(texts) ?? setupClass;
 
-/// Kinds people know a PC by, the most telling first.
-const List<String> _tellingKinds = [
-  'Graphics',
-  'Keyboard',
-  'Mouse',
-  'Camera',
-  'Sound',
-  'Network',
-  'Bluetooth',
-  'Storage',
-  'Phone or player',
-  'Printer',
-  'Input device',
-];
-
-/// The most telling of [kinds], one per device, and how many more there are:
-/// `Graphics, sound, 29 more`.
-String deviceKindsPreview(List<String> kinds, {int shown = 3}) {
-  final named = _tellingKinds.where(kinds.contains).take(shown).toList();
+/// The most telling of [setupClasses], one per device, and how many more there
+/// are: `Graphics, sound, 29 more`.
+String deviceKindsPreview(
+  PulseLocalizations texts,
+  List<String> setupClasses, {
+  int shown = 3,
+}) {
+  final kinds = setupClasses.map(DeviceKind.of).toList();
+  final named = DeviceKind._telling.where(kinds.contains).take(shown).toList();
   if (named.isEmpty) return '';
   final rest = kinds.where((kind) => !named.contains(kind)).length;
   return [
-    named.first,
+    named.first.nameIn(texts),
     for (final kind in named.skip(1))
-      kind == 'Bluetooth' ? kind : kind.toLowerCase(),
-    if (rest > 0) '$rest more',
+      kind == DeviceKind.bluetooth
+          ? kind.nameIn(texts)
+          : texts.lowerCase(kind.nameIn(texts)),
+    if (rest > 0) texts.inventoryMore(rest),
   ].join(', ');
 }

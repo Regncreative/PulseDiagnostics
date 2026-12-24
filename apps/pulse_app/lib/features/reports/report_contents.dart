@@ -359,7 +359,7 @@ String _upperFirst(String text) => text[0].toUpperCase() + text.substring(1);
 // ─── This PC ────────────────────────────────────────────────────────────────
 
 _Contents _builtIn(ReportInput input, DateTime now) {
-  final summary = InventorySummary(input.inventory);
+  final summary = InventorySummary(englishTexts, input.inventory);
   final main = [
     for (final domain in const [
       InventoryDomainId.cpu,
@@ -376,7 +376,7 @@ _Contents _builtIn(ReportInput input, DateTime now) {
     [
       for (final domain in input.template.domains)
         if (summary.line(domain) case final line?) ...[
-          ReportHeading(domain.label),
+          ReportHeading(domain.labelIn(englishTexts)),
           ReportParagraph(
             [line.value, line.detail]
                 .where((part) => part.isNotEmpty)
@@ -394,7 +394,7 @@ _Contents _builtIn(ReportInput input, DateTime now) {
 }
 
 _Contents _connected(ReportInput input, DateTime now) {
-  final summary = InventorySummary(input.inventory);
+  final summary = InventorySummary(englishTexts, input.inventory);
   final counts = [
     for (final domain in input.template.domains)
       if (summary.itemsOf(domain).isNotEmpty) summary.countOf(domain),
@@ -407,7 +407,7 @@ _Contents _connected(ReportInput input, DateTime now) {
     [
       for (final domain in input.template.domains)
         if (summary.line(domain) case final line?) ...[
-          ReportHeading(domain.label),
+          ReportHeading(domain.labelIn(englishTexts)),
           if (summary.itemsOf(domain).isEmpty)
             ReportParagraph('${line.value}. ${line.detail}')
           else
@@ -420,7 +420,7 @@ _Contents _connected(ReportInput input, DateTime now) {
 }
 
 _Contents _installed(ReportInput input, DateTime now) {
-  final summary = InventorySummary(input.inventory);
+  final summary = InventorySummary(englishTexts, input.inventory);
   final domain = input.template.domains.single;
   if (summary.itemsOf(domain).isEmpty) {
     return (_moment(now), 'This list could not be read.', const []);
@@ -443,12 +443,13 @@ ReportTable _inventoryTable(InventoryDomainId domain, InventorySummary summary) 
   // The state is a word after the name on the page, but a column on paper.
   final hasState = domain == InventoryDomainId.services ||
       domain == InventoryDomainId.drivers;
-  final isDevice = domain.columns.last == 'State';
+  final isDevice = domain.columnsIn(englishTexts).last == 'State';
   return ReportTable(
     columns: [
       const ReportColumn('Name'),
       if (hasState) const ReportColumn('State', 74),
-      for (final name in domain.columns.skip(1)) ReportColumn(name, 108),
+      for (final name in domain.columnsIn(englishTexts).skip(1))
+        ReportColumn(name, 108),
     ],
     rows: [
       for (final item in summary.itemsOf(domain))
@@ -459,7 +460,7 @@ ReportTable _inventoryTable(InventoryDomainId domain, InventorySummary summary) 
           item.problem.isEmpty ? item.cells.first.text : item.problem,
           [
             if (hasState)
-              item.tag.isEmpty ? InventoryChoices.running : item.tag,
+              item.tag.isEmpty ? 'Running' : item.tag,
             for (final cell in item.cells.skip(1)) cell.text,
           ],
         ),

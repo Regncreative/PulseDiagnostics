@@ -388,7 +388,7 @@ class PulseCondition {
           'Starts',
           _known(
             service,
-            (s) => serviceStart(s.scmStartupType.toLowerCase()),
+            (s) => serviceStart(englishTexts, s.scmStartupType.toLowerCase()),
           ),
         ),
         (

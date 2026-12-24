@@ -9,6 +9,10 @@ extension PulseDates on PulseLocalizations {
   String dayAndMonth(DateTime local) =>
       _format('d MMM', local); // Not translated: the order fits both
 
+  /// `18 Oct 2026`
+  String dayMonthYear(DateTime local) =>
+      _format('d MMM y', local); // Not translated: the order fits both
+
   /// `18 Oct 14:00`
   String dateAndTime(DateTime local) =>
       '${dayAndMonth(local)} ${PulseFormatters.clockTime(local)}';

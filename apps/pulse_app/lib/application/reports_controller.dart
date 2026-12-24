@@ -231,7 +231,7 @@ class ReportsController extends ChangeNotifier {
 
   /// What the chosen report is made of; null while a part is missing.
   ReportInput? get _input {
-    final windowsName = inventory.windowsName;
+    final windowsName = inventory.windowsNameIn(englishTexts);
     ReportInput input({
       List<TimelineEvent> events = const [],
       CrashHistory? crashHistory,

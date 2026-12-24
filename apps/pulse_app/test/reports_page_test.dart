@@ -119,7 +119,7 @@ void main() {
     final inventory = InventoryController(
       ipc: ipc,
       logger: logger,
-      windowsName: 'Windows 11 Pro, build 26100',
+      windowsVersion: '"Windows 11 Pro" 10.0 (Build 26100)',
     );
     final diagnostics = DiagnosticsController(
       ipc: ipc,

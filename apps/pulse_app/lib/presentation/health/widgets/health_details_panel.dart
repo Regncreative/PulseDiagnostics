@@ -195,7 +195,7 @@ class _CpuPanelBody extends StatelessWidget {
         : formatBytesOrDash(texts, i.hasCpuL3Cache, i.cpuL3CacheBytes);
     final architecture = orDash(i?.cpuArchitecture);
     final instructionSet = orDash(i?.cpuInstructionSet);
-    final virtVendor = orDash(i?.cpuVirtualizationVendor);
+    final virtVendor = wordOrDash(texts, i?.cpuVirtualizationVendor);
     final smt = i == null
         ? kUnavailableDash
         : formatEnabledOrDash(
@@ -492,7 +492,7 @@ class _MemoryPanelBodyState extends State<_MemoryPanelBody> {
     final speedMhz = i == null || !i.hasMemSpeedMhz || i.memSpeedMhz <= 0
         ? kUnavailableDash
         : formatMhz(texts, i.memSpeedMhz);
-    final formFactor = orDash(i?.memFormFactor);
+    final formFactor = wordOrDash(texts, i?.memFormFactor);
     final ecc = i == null
         ? kUnavailableDash
         : formatBoolOrDash(texts, i.hasMemEcc, i.memEcc);
@@ -1304,9 +1304,12 @@ class _DiskPanelBody extends StatelessWidget {
     final driveIdentityRows = [
       HealthSpecRow(
         label: texts.detailsInterface,
-        value: orDash(i?.diskInterface),
+        value: wordOrDash(texts, i?.diskInterface),
       ),
-      HealthSpecRow(label: texts.detailsBus, value: orDash(i?.diskBus)),
+      HealthSpecRow(
+        label: texts.detailsBus,
+        value: wordOrDash(texts, i?.diskBus),
+      ),
       HealthSpecRow(label: texts.detailsModel, value: orDash(i?.diskModel)),
       HealthSpecRow(
         label: texts.detailsSerialNumber,
@@ -1318,7 +1321,7 @@ class _DiskPanelBody extends StatelessWidget {
       ),
       HealthSpecRow(
         label: texts.detailsPartitionStyle,
-        value: orDash(i?.diskPartitionStyle),
+        value: wordOrDash(texts, i?.diskPartitionStyle),
       ),
       HealthSpecRow(
         label: texts.detailsSectorSize,
@@ -1945,7 +1948,7 @@ class _NetworkPanelBody extends StatelessWidget {
                           ),
                           HealthSpecRow(
                             label: texts.detailsSecurity,
-                            value: orDash(s?.netWifiSecurity),
+                            value: wordOrDash(texts, s?.netWifiSecurity),
                           ),
                         ],
                       ),
@@ -1981,7 +1984,7 @@ class _NetworkPanelBody extends StatelessWidget {
                     ),
                     HealthSpecRow(
                       label: texts.detailsConnectionType,
-                      value: orDash(i?.netConnectionType),
+                      value: wordOrDash(texts, i?.netConnectionType),
                     ),
                     HealthSpecRow(
                       label: texts.detailsLinkSpeed,

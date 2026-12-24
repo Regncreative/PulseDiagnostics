@@ -8,6 +8,7 @@ Every text of the app that is translated lives here ([ADR-017](../../../../docs/
 | `pulse_tr.arb` | Turkish texts |
 | `l10n.dart` | `context.l10n`, small and capital letters by language, folding for search |
 | `dates.dart` | dates by language, such as `Wed 16 Dec` and `16 Ara Çar` |
+| `hardware_words.dart` | words PulseService sends about hardware, such as `Virtual` |
 | `numbers.dart` | numbers and percentages by language, such as `82.5%` and `%82,5` |
 | `pulse_localizations*.dart` | Written by `flutter pub get`, not committed |
 

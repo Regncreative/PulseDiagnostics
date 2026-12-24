@@ -7,6 +7,7 @@ import '../../../application/inventory_controller.dart';
 import '../../../application/timeline_session_controller.dart';
 import '../../../features/inventory/inventory_summary.dart';
 import '../../../features/reports/report_models.dart';
+import '../../../l10n/l10n.dart';
 
 /// Everything that can be saved, in groups, each with how much is in it.
 class ReportList extends StatelessWidget {
@@ -165,6 +166,6 @@ class _ReportRow extends StatelessWidget {
 
   static InventorySummary _summary(BuildContext context) =>
       context.select<InventoryController, InventorySummary>(
-        (inventory) => inventory.summary,
+        (inventory) => inventory.summaryIn(englishTexts),
       );
 }

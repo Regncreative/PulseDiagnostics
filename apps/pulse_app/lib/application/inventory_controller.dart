@@ -17,9 +17,8 @@ class InventoryController extends ChangeNotifier {
   InventoryController({
     required this.ipc,
     required this.logger,
-    String? windowsName,
-  }) : windowsName = windowsName ??
-            windowsNameOf(Platform.operatingSystemVersion) {
+    String? windowsVersion,
+  }) : _windowsVersion = windowsVersion ?? Platform.operatingSystemVersion {
     ipc.addListener(_onIpcChanged);
   }
 
@@ -50,20 +49,32 @@ class InventoryController extends ChangeNotifier {
   final PulseIpcClient ipc;
   final AppLogger logger;
 
-  /// `Windows 11 Pro, build 26100`; empty when unknown.
-  final String windowsName;
+  /// As `Platform.operatingSystemVersion` has it.
+  final String _windowsVersion;
 
   final Map<InventoryDomainId, InventoryDomainSnapshot> _snapshots = {};
   final Map<InventoryDomainId, DateTime> _loadedAt = {};
-  late InventorySummary _summary =
-      InventorySummary(const {}, windowsName: windowsName);
+
+  /// By language, made when first asked for.
+  final Map<String, InventorySummary> _summaries = {};
   Future<void>? _running;
   bool _pageVisible = false;
   bool _disposed = false;
   LocalText? _error;
   IpcConnectionState _lastState = IpcConnectionState.disconnected;
 
-  InventorySummary get summary => _summary;
+  /// What is known so far, in the language of [texts].
+  InventorySummary summaryIn(PulseLocalizations texts) =>
+      _summaries[texts.localeName] ??= InventorySummary(
+        texts,
+        Map.of(_snapshots),
+        windowsName: windowsNameIn(texts),
+      );
+
+  /// `Windows 11 Pro, build 26100`; empty when unknown.
+  String windowsNameIn(PulseLocalizations texts) =>
+      windowsNameOf(texts, _windowsVersion);
+
   bool get loading => _running != null;
 
   /// Why the last attempt stopped; null when it did not.
@@ -120,10 +131,7 @@ class InventoryController extends ChangeNotifier {
         if (_disposed) return;
         _snapshots[domain] = snapshot;
         _loadedAt[domain] = DateTime.now();
-        _summary = InventorySummary(
-          Map.of(_snapshots),
-          windowsName: windowsName,
-        );
+        _summaries.clear();
         if (snapshot.status == InventoryStatus.error ||
             snapshot.status == InventoryStatus.accessDenied) {
           logger.warn(
@@ -157,10 +165,12 @@ class InventoryController extends ChangeNotifier {
 
   /// `Windows 11 Pro, build 26100` from `"Windows 11 Pro" 10.0 (Build 26100)`,
   /// as `Platform.operatingSystemVersion` has it.
-  static String windowsNameOf(String version) {
+  static String windowsNameOf(PulseLocalizations texts, String version) {
     final match =
         RegExp(r'^"([^"]+)".*\(Build (\d+)\)').firstMatch(version);
-    return match == null ? '' : '${match[1]}, build ${match[2]}';
+    return match == null
+        ? ''
+        : texts.windowsEditionAndBuild(match[1]!, match[2]!);
   }
 
   @override

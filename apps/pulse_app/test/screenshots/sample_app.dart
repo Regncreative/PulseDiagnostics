@@ -364,7 +364,7 @@ Future<Widget> sampleApp(
         create: (_) => InventoryController(
           ipc: ipc,
           logger: logger,
-          windowsName: 'Windows 11 Pro, build 26100',
+          windowsVersion: '"Windows 11 Pro" 10.0 (Build 26100)',
         ),
       ),
       reportsProvider(ipc: ipc, logger: logger),

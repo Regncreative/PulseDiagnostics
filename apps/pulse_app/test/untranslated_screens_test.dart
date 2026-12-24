@@ -2,6 +2,9 @@
 // finds texts that did not change, wherever they come from (ADR-017).
 // untranslated_texts_test.dart checks the code itself.
 
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -10,6 +13,9 @@ import 'package:pulse/application/moment_controller.dart';
 import 'package:pulse/application/service_lifecycle_controller.dart';
 import 'package:pulse/application/settings_controller.dart';
 import 'package:pulse/application/shell_navigation.dart';
+import 'package:pulse/features/inventory/inventory_items.dart';
+import 'package:pulse/features/inventory/inventory_summary.dart';
+import 'package:pulse/features/inventory/widgets/inventory_table.dart';
 import 'package:pulse/ipc/pulse_ipc_client.dart';
 import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/platform/pulse_service_scm.dart';
@@ -22,22 +28,44 @@ import 'package:pulse_protocol/pulse_constants.dart';
 import 'screenshots/sample_app.dart';
 import 'support/app_fonts.dart';
 
-/// Names, units, and words that Turkish writes like English.
+/// Names, units, and words that Turkish writes like English. The first match
+/// counts, so longer names come first.
 final _names = RegExp(
-  r'\b(?:\w+\.exe|Pulse Diagnostics|PulseService|Windows|English|Türkçe|'
-  'Disk|Model|Normal|CPU|GPU|PID|'
-  // Hardware and networks
-  'DHCP|DNS|DirectX|IPv4|IPv6|MTU|Resizable BAR|SMART|SMT|TRIM|VRAM|WDDM|'
-  // Units
-  'MiB|GiB|TiB|MB|GB|MHz|'
+  r'(?<!\w)(?:'
   // The sample PC
-  r'AMD Ryzen 7 7700X 8-Core Processor|NVIDIA(?: GeForce RTX 4070)?|Ethernet|'
-  r'Intel(?:\(R\) Ethernet Controller I225-V)?|Games|'
-  // Its apps; Windows has no Turkish name for the last one
-  r'Discord|Google Chrome|MsMpEng|Notepad|OneDrive|Photoshop|SearchIndexer|'
-  r'Spotify|Visual Studio Code|blender|steam|'
-  r'Local Security Authority Process)(?!\w)',
+  r'\w+\.exe|\w+\.sys|PCI bus \d+, device \d+|'
+  r'AMD Ryzen 7 7700X(?: 8-Core Processor)?|'
+  r'Intel\(R\) Ethernet Controller I225-V|'
+  '${_inventoryNames.map(RegExp.escape).join('|')}|'
+  'Games|MsMpEng|Notepad|OneDrive|Photoshop|SearchIndexer|Spotify|blender|'
+  // Windows has no Turkish name for this one
+  'steam|Local Security Authority Process|'
+  // Turkish shortens the month Mayıs like this
+  r'\d+ May(?: \d+)?|'
+  // Hardware and networks
+  'BIOS|CPU|DHCP|DNS|DirectX|Disk|GPU|IPv4|IPv6|MAC|MTU|Model|PCI|'
+  'Resizable BAR|SMART|SMT|SSD|TRIM|UEFI|USB|VRAM|WDDM|Wi-Fi|'
+  // Units
+  'MiB|GiB|TiB|MB|GB|TB|MHz|GHz|MT/s|'
+  r'PulseService|Windows|English|Türkçe|Normal|PID)(?!\w)',
 );
+
+/// What Windows calls the devices, apps and services of the sample PC, the
+/// longest first. A word that the app has a text for is not among them.
+final _inventoryNames = () {
+  final sample = File('test/screenshots/sample_data.dart').readAsStringSync();
+  final inventory = sample.substring(
+    sample.indexOf('InventoryDomainSnapshot sampleInventory('),
+    sample.indexOf('DiagnosticsSnapshot sampleDiagnostics('),
+  );
+  final texts = jsonDecode(File('lib/l10n/pulse_en.arb').readAsStringSync())
+      as Map<String, dynamic>;
+  return {
+    for (final match in RegExp("'([^']*)'").allMatches(inventory))
+      if (_twoLetters.hasMatch(match[1]!)) match[1]!,
+  }.difference(texts.values.toSet()).toList()
+    ..sort((a, b) => b.length.compareTo(a.length));
+}();
 
 /// Texts of the pages below that come from parts of the app that are still
 /// English. Whoever translates one takes it out of here.
@@ -51,8 +79,11 @@ final _englishWord = RegExp(
   caseSensitive: false,
 );
 
-bool _hasWords(String text) =>
-    RegExp('[A-Za-z]{2}').hasMatch(text.replaceAll(_names, ''));
+final _twoLetters = RegExp('[A-Za-z]{2}');
+
+bool _hasWords(String text) => _twoLetters.hasMatch(_withoutNames(text));
+
+String _withoutNames(String text) => text.replaceAll(_names, '');
 
 typedef _ShownText = ({String page, String text});
 
@@ -171,6 +202,30 @@ Future<Set<_ShownText>> _textsOfPages(
   tester.view.physicalSize = size;
   await settle(tester);
 
+  await openPage(tester, texts.pageInventory);
+  collect('Inventory');
+  for (final domain in [
+    ...InventorySummary.builtIn,
+    ...InventorySummary.connected,
+    ...InventorySummary.installed,
+  ]) {
+    await tester.tap(find.text(domain.labelIn(texts)).first);
+    await settle(tester);
+    collect('Inventory, ${domain.name}');
+    final list = find.byType(InventoryTable);
+    // A list with one thing has it open already.
+    final isOpen = find.text(texts.inventoryCopy).evaluate().isNotEmpty;
+    if (list.evaluate().isNotEmpty && !isOpen) {
+      final first = tester.widget<InventoryTable>(list).items.first;
+      await press(
+        find.textContaining(first.name).first,
+        'Inventory, details of ${domain.name}',
+      );
+    }
+    await tester.tap(find.text(texts.inventoryBack).first);
+    await settle(tester);
+  }
+
   await openPage(tester, texts.pageCrashes);
   collect('Crashes');
   await press(find.text(texts.crashShowEvent), 'Crashes, the event');
@@ -207,7 +262,10 @@ Future<Set<_ShownText>> _textsOfPages(
 }
 
 void main() {
-  testWidgets('every text of the translated pages changes', (tester) async {
+  // The texts come from the widgets, so nothing here needs the tree for screen
+  // readers.
+  testWidgets('every text of the translated pages changes',
+      semanticsEnabled: false, (tester) async {
     tester.view.physicalSize = const Size(1440, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -220,7 +278,8 @@ void main() {
 
     final untranslated = [
       for (final shown in turkish)
-        if (english.contains(shown) || _englishWord.hasMatch(shown.text)) shown,
+        if (english.contains(shown) || _englishWord.hasMatch(_withoutNames(shown.text)))
+          shown,
     ];
     expect(
       _notTranslatedYet.difference({for (final s in untranslated) s.text}),

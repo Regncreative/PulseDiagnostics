@@ -1,5 +1,6 @@
 import 'package:pulse_protocol/pulse_wire.dart';
 
+import '../../l10n/hardware_words.dart';
 import '../../l10n/l10n.dart';
 import '../../l10n/numbers.dart';
 import '../utils/pulse_formatters.dart';
@@ -131,6 +132,10 @@ String orDash(String? value) {
   final t = value?.trim() ?? '';
   return t.isEmpty ? kUnavailableDash : t;
 }
+
+/// [orDash] for a word PulseService sends about hardware.
+String wordOrDash(PulseLocalizations texts, String? word) =>
+    texts.hardwareWord(orDash(word));
 
 /// Thousands-grouped integer counter, dash when unavailable.
 String formatCount(PulseLocalizations texts, bool has, int value) =>

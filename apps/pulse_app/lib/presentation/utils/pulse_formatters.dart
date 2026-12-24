@@ -27,11 +27,6 @@ abstract final class PulseFormatters {
     'September', 'October', 'November', 'December',
   ];
 
-  /// `18 Oct 2026`, in local time.
-  static String dayMonthYear(DateTime local) =>
-      '${local.day} ${_months[local.month - 1].substring(0, 3)} '
-      '${local.year}';
-
   /// `18 October`, in local time.
   static String dayAndFullMonth(DateTime local) =>
       '${local.day} ${_months[local.month - 1]}';
