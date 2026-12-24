@@ -115,7 +115,7 @@ Windows features are called what Turkish Windows calls them (*Olay Görüntüley
 
 *Settings > Look > App language*: *Same as Windows*, *English*, *Türkçe*. It is the first setting of the first category, because someone who cannot read the app must find it. It applies at once, is part of the settings export, and is stored as `interface.language` (`system`, `en`, `tr`). An unknown value, for example from a newer version, counts as unset.
 
-**English stays the default until the Timeline and Crashes are translated.** With *Same as Windows* as default, the next release would show every Turkish user Turkish menus around English pages without asking. Until then the setting says that some pages are still English. After that the default for people who never chose becomes *Same as Windows*.
+**People who never chose get *Same as Windows*.** English was the default until the Timeline and Crashes were translated (step 3), because Turkish menus around English pages must not come without asking. The setting says that some pages are still English until the last one is translated.
 
 ### 6. Dates, numbers, plurals and Turkish letters
 

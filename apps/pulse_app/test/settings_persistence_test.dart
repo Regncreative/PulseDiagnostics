@@ -74,25 +74,25 @@ void main() {
     expect(b.resolvedAccent, PulseThemeData.accentPurple);
   });
 
-  test('language starts in English and an unknown one counts as unset',
+  test('language follows Windows and an unknown one counts as unset',
       () async {
     SharedPreferences.setMockInitialValues({'interface.language': 'xx'});
     final settings = SettingsController(logger: AppLogger());
-    expect(settings.language, 'en');
+    expect(settings.language, SettingsController.systemLanguage);
     await settings.load();
-    expect(settings.language, 'en');
-    expect(settings.locale, const Locale('en'));
-
-    await settings.setLanguage(SettingsController.systemLanguage);
+    expect(settings.language, SettingsController.systemLanguage);
     expect(settings.locale, isNull, reason: 'null follows Windows');
+
+    await settings.setLanguage('en');
+    expect(settings.locale, const Locale('en'));
     await settings.applyFromMap({'language': 'tr'});
     expect(settings.toMap()['language'], 'tr');
     await settings.applyFromMap({'language': 'xx'});
-    expect(settings.language, 'en');
+    expect(settings.language, SettingsController.systemLanguage);
 
     await settings.setLanguage('tr');
     await settings.resetAll();
-    expect(settings.language, 'en');
+    expect(settings.language, SettingsController.systemLanguage);
   });
 
   test('Midnight starts on lime and ignores the pre-Midnight accent key',
