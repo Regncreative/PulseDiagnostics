@@ -63,6 +63,7 @@ List<TimeTick> _ticks(CrashPeriod period, double width) => timeTicks(
       toUnixMs: period.toUnixMs,
       width: width,
       minSpacing: _tickSpacing,
+      wholeDays: true,
     );
 
 double _xOf(int unixMs, CrashPeriod period, double width) =>

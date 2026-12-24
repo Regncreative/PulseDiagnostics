@@ -358,6 +358,19 @@ void main() {
       );
     });
 
+    _testPage('names every day once, however wide the window is',
+        (tester) async {
+      await _open(
+        tester,
+        category: SettingsCategoryId.privacy,
+        window: const Size(3440, 1400),
+      );
+      final yesterday = PulseFormatters.dayAndMonth(
+        DateTime.now().subtract(const Duration(days: 1)),
+      );
+      expect(find.text(yesterday), findsOneWidget);
+    });
+
     _testPage('counts saved reports again when the page is back',
         (tester) async {
       final downloads =

@@ -11,17 +11,21 @@ const int _msPerMinute = 60 * 1000;
 const int _minutesPerDay = 24 * 60;
 
 /// Round local times between [fromUnixMs] and [toUnixMs] that are at least
-/// [minSpacing] logical pixels apart on a chart of [width].
+/// [minSpacing] logical pixels apart on a chart of [width]. With [wholeDays]
+/// only midnights, for a caller that names days.
 List<TimeTick> timeTicks({
   required int fromUnixMs,
   required int toUnixMs,
   required double width,
   required double minSpacing,
+  bool wholeDays = false,
 }) {
   final span = toUnixMs - fromUnixMs;
   if (span <= 0 || width <= 0) return const [];
   final step = _tickMinutes.firstWhere(
-    (minutes) => minutes * _msPerMinute * width / span >= minSpacing,
+    (minutes) =>
+        minutes * _msPerMinute * width / span >= minSpacing &&
+        (!wholeDays || minutes >= _minutesPerDay),
     orElse: () => _tickMinutes.last,
   );
   final start = DateTime.fromMillisecondsSinceEpoch(fromUnixMs);

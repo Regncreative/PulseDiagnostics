@@ -94,6 +94,7 @@ class KeptDataChart extends StatelessWidget {
             width: nowX,
             minSpacing:
                 MediaQuery.textScalerOf(context).scale(_tickSpacing),
+            wholeDays: true,
           );
           return Stack(
             children: [

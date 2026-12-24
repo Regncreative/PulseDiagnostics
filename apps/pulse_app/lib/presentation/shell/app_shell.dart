@@ -25,7 +25,6 @@ import '../../features/history/widgets/moment_bar.dart';
 import '../../ipc/pulse_ipc_client.dart';
 import '../assistant/assistant_host.dart';
 import '../assistant/assistant_page.dart';
-import '../components/pulse_content_frame.dart';
 import '../components/connection_dot.dart';
 import '../components/pulse_top_bar.dart';
 import '../crashes/crashes_page.dart';
@@ -482,12 +481,10 @@ class _AppShellState extends State<AppShell> {
                 ),
                 const HistoryNotice(),
                 Expanded(
-                  child: PulseContentFrame(
-                    // Keep every page Element alive. AnimatedSwitcher was
-                    // fading through a transparent frame (canvas flash)
-                    // and disposing Inventory on every leave.
-                    child: ShellPageStack(index: _index, pages: _pages),
-                  ),
+                  // Keep every page Element alive. AnimatedSwitcher was
+                  // fading through a transparent frame (canvas flash)
+                  // and disposing Inventory on every leave.
+                  child: ShellPageStack(index: _index, pages: _pages),
                 ),
                 if (_pagesWithTimeBar.contains(_index))
                   _TimeBar(onTimeline: _index == PulseShellPages.timeline),

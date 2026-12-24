@@ -274,7 +274,6 @@ class PulseThemeData extends ThemeExtension<PulseThemeData> {
   static const double iconNav = 20;
   static const double topBarHeight = 58;
   static const double appBarHeight = 52;
-  static const double contentMaxWidth = 1600;
   static const double windowMinWidth = 1200;
   static const double windowMinHeight = 800;
   static const double windowDefaultWidth = 1440;
@@ -844,7 +843,6 @@ abstract final class PulseTokens {
 
   static const double topBarHeight = PulseThemeData.topBarHeight;
   static const double appBarHeight = 52;
-  static const double contentMaxWidth = 1600;
 
   static const double windowMinWidth = 1200;
   static const double windowMinHeight = 800;
