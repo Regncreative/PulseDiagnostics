@@ -8,7 +8,17 @@ The text of the [Store page](https://apps.microsoft.com/detail/9PNDTLNTJ82T), to
 
 1. The [privacy policy](https://pulsediagnostics.regncreative.com/privacy) already has its section *History on this PC*.
 2. *What's new in this version* comes from `docs/releases/v<version>.md`, in plain words.
-3. The pictures are the ones in `docs/readme`, rendered with made-up data.
+3. The pictures are rendered with made-up data, never from a real PC, in English and Turkish:
+
+   ```powershell
+   # From apps/pulse_app: the nine pages in 2880 x 1800
+   $env:PULSE_STORE_SCREENS = "C:\pulse-store"
+   flutter test test/screenshots/readme_screenshots.dart
+   # From the repository root: icon, poster, box art and background picture
+   python tools/branding/make_store_art.py C:\pulse-store
+   ```
+
+   The Store prefers an uploaded icon over the one in the package, so a new logo has to be uploaded there too.
 
 ## Short description
 
