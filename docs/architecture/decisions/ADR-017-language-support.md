@@ -147,7 +147,7 @@ Each step is its own small pull request.
 
 1. Infrastructure, the setting, navigation and Settings.
 2. Service: IDs and values in the protocol, `en.json`, its test. No visible change.
-3. Timeline and Crashes in Turkish, with search in both languages. Then *Same as Windows* becomes the default.
+3. Timeline, Crashes and History in Turkish, with search in both languages. Then *Same as Windows* becomes the default.
 4. Tray, notifications, welcome screen and the shared error messages.
 5. System Health, Inventory, Diagnostics, event log list.
 6. HTML and PDF reports with the word list for masking; answers of the Assistant.
