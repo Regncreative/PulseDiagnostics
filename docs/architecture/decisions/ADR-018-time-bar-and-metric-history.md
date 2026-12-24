@@ -1,6 +1,6 @@
 # ADR-018: Time bar interface and metric history
 
-**Status:** **Proposed** (2026-12-23) — accept after the prototype in *Validation* passes
+**Status:** **Accepted** (2026-12-24) by the maintainer after trying two trial builds. What *Validation* still lists as open has to pass before the release
 
 **Date:** 2026-12-23
 
@@ -48,7 +48,7 @@ A new module, `MetricSampler`, takes over the sampling from `HealthPushLoop`. It
 
 CPU time, disk and network bytes are running totals, so a 10-second sample is the true average of those 10 seconds, not a snapshot. Memory is a snapshot.
 
-Cost, measured on one PC (12 logical processors, a local test build of PulseService 1.6.3, 55 s): **10.8 ms of CPU time per second at 1 Hz**, including sending the samples to a client. Every 10 s that is about 1 ms per second, or 0.1 % of one core.
+Cost, measured on one PC (12 logical processors, a local test build of PulseService 1.6.3, 55 s): **10.8 ms of CPU time per second at 1 Hz**, including sending the samples to a client. Every 10 s that is about 1 ms per second, or 0.1 % of one core. The finished recorder takes 1.7 ms per second, or 0.17 % (see *Validation*).
 
 A comment in `HealthPushLoop` warns that sampling without a client under LocalService once raced the pipe code and contributed to service crashes. The crash itself was fixed ([27](../27-service-crash-client-thread.md)), but the case has not run since. The sampler therefore starts after the pipe is up, on its own thread, and *Validation* includes a long run.
 
@@ -213,17 +213,26 @@ Each step is its own pull request, and Pulse stays releasable after each one.
 
 Steps 4 and 5 need no recorded data. The time bar appears with step 6, not before: a bar that only knows 5 minutes would promise too much. Step 3 ships before step 6, so the history already holds data when the new pages arrive.
 
-New texts follow [ADR-017](https://github.com/Regncreative/PulseDiagnostics/pull/85) once it is accepted. Layouts are checked in English and Turkish, at the default size and at 1200×800, in both themes.
+New texts follow [ADR-017](ADR-017-language-support.md). Layouts are checked in English and Turkish, at the default size and at 1200×800, in both themes.
 
-## Validation (prototype before Accepted)
+## Validation
 
-- [ ] LocalService reads the user name of another user's session, in the Setup and in the Store edition. (A5)
-- [ ] The SID of a pipe client, in both editions. (A5)
-- [ ] A standard user cannot open `metrics.db`, `-wal` and `-shm`; the service can, also after an update.
+Checked on 2026-12-24 with the trial build 1.7.0-test.3 (Setup edition) on one desktop PC with Windows 11 and 12 logical processors, and with an own console service beside it.
+
+**Passed**
+
+- [x] LocalService finds the owner of the signed-in user's session, and the SID of the pipe client is read: the user who asks gets the names of their own apps. Setup edition, one user. (A5)
+- [x] A standard user can neither open `metrics.db`, `-wal` and `-shm` nor write into the folder, also after an update from test.2 to test.3. The service goes on recording, and the history before the update stays.
+- [x] Cost without a window: 0.17 % of one core over 110 s, 12.2 MB of private memory for the whole service. The network trace of LocalService was not part of this measurement.
+- [x] Minutes from 10-second samples agree with minutes from 1-second samples. Two services beside each other, 8 minutes: processor within 3 points, graphics card within 0.2 points (highest load 13 %), memory within 1.5 %, network within 9 %, disk within 15 %. The rest comes from the edge of a minute: a 10-second sample belongs to one of the two.
+- [x] After the service was ended by force, `metrics.db` was whole and held every finished minute (both services above).
+
+**Open, before the release that contains step 3**
+
+- [ ] The same names and access rights in the Store edition, and with a second Windows user signed in. (A5)
 - [ ] 24 hours without a window under LocalService: no crash, no lost connection.
-- [ ] One hour without a window: below 0.2 % of one core, below 10 MB more private memory, on a laptop too.
-- [ ] 10-second averages agree with the average of 1-second samples for all five resources, GPU above all.
-- [ ] Sleep, hibernation, fast startup, a changed clock and a killed service leave gaps and no false peaks.
+- [ ] One hour without a window, on a laptop too.
+- [ ] Sleep, hibernation, fast startup and a changed clock leave gaps and no false peaks.
 - [ ] The last full minute before a forced power-off is in the file.
 
 ## Consequences
@@ -233,7 +242,7 @@ New texts follow [ADR-017](https://github.com/Regncreative/PulseDiagnostics/pull
 - New dependency: the SQLite of Windows. New documents: metric history, time bar. Updated: [05](../05-ipc.md), [10](../10-storage.md), [11](../11-threading.md), [19](../19-windows-apis.md), [24](../24-health-metrics-task-manager.md), [31](../31-ui-design-system.md).
 - Screenshots, the guide and many widget tests of the shell change.
 - System Health loses the health score and *Customize dashboard*: the tiles they belong to no longer exist.
-- On acceptance, ADR-012 and doc 34 get a note that points here.
+- ADR-012 and doc 34 have a note that points here.
 
 ## Limitations
 

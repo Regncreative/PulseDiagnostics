@@ -8,6 +8,8 @@
 
 > **Revision 2026-10-14.** PulseMCP (AI Integration) was removed in 1.3 by [ADR-013](decisions/ADR-013-remove-pulsemcp.md). The MCP parts of this plan — Wave C (R5–R7), the MCP vision line and MCP-dependent items elsewhere — are **cancelled**; the local Assistant is Pulse's AI feature. Kernel-level analysis will use ETW, not drivers (ADR pending, superseding ADR-007 for the Timeline). Shipped releases and the v1.4 scope are listed in [§6](#6-release-plan-advisory).
 
+> **Revision 2026-12-24.** [ADR-018](decisions/ADR-018-time-bar-and-metric-history.md) brings *Historical metrics* and the metric part of the *Incident timeline* (both R16) forward: PulseService keeps seven days of metrics in SQLite. R12, the durable storage of events, stays where it is.
+
 ---
 
 ## Vision
