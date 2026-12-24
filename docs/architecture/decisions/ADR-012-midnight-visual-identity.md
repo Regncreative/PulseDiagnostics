@@ -1,6 +1,6 @@
 # ADR-012: Midnight visual identity and shell redesign
 
-**Status:** **Accepted** (2026-10-12)
+**Status:** **Accepted** (2026-10-12). D6 (shell) and D7 (page layouts) are superseded by [ADR-018](ADR-018-time-bar-and-metric-history.md); the colors, typography, accent presets and tokens stay.
 
 **Date:** 2026-10-12
 

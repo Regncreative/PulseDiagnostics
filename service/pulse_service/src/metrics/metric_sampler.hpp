@@ -49,7 +49,6 @@ class MetricSampler {
 
   /// Static facts and the latest sample; takes one if the latest is old.
   [[nodiscard]] ipc::HealthSnapshot Snapshot();
-  [[nodiscard]] ipc::HealthStaticInfo StaticInfo();
   [[nodiscard]] ipc::ProcessDetails QueryProcessDetails(std::uint32_t pid);
   [[nodiscard]] bool network_etw_running();
   [[nodiscard]] std::string network_etw_last_error();

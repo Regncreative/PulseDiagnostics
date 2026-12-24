@@ -19,6 +19,6 @@
 | [ADR-015](ADR-015-kernel-activity-via-etw.md) | Kernel activity in the Timeline via ETW (no drivers) | Proposed |
 | [ADR-016](ADR-016-user-selected-event-log-channels.md) | User-selected Event Log channels | Proposed |
 | [ADR-017](ADR-017-language-support.md) | Language support | Proposed |
-| [ADR-018](ADR-018-time-bar-and-metric-history.md) | Time bar interface and metric history | Proposed |
+| [ADR-018](ADR-018-time-bar-and-metric-history.md) | Time bar interface and metric history (supersedes D6 and D7 of ADR-012) | **Accepted** |
 
 To change a locked decision, add a new ADR that references the original.
