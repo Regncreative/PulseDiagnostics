@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -92,6 +94,30 @@ void main() {
     }
   });
 
+  testWidgets('an event at the start does not cover the name of the resource',
+      (tester) async {
+    ipc.events = [recordedEvent(at(20, 21), 'Service failed')];
+    for (final style in [HistoryChartStyle.big, HistoryChartStyle.openDay]) {
+      await pump(tester, style: style);
+      final chart = find.descendant(
+        of: find.byType(HistoryChart),
+        matching: find.byType(CustomPaint),
+      );
+      final canvas = _TextBoundsCanvas();
+      tester.widget<CustomPaint>(chart).painter!.paint(
+            canvas,
+            tester.getSize(chart),
+          );
+      // The icon, the name of the resource and at least one time.
+      expect(canvas.texts.length, greaterThan(2));
+      for (final (index, text) in canvas.texts.indexed) {
+        for (final other in canvas.texts.skip(index + 1)) {
+          expect(text.overlaps(other), isFalse, reason: '$text and $other');
+        }
+      }
+    }
+  });
+
   testWidgets('a click opens the event under it or picks the minute',
       (tester) async {
     await pump(tester);
@@ -134,4 +160,13 @@ void main() {
     expect(picked, isEmpty);
     expect(find.bySemanticsLabel('Graphics card'), findsOneWidget);
   });
+}
+
+/// Where a painter writes. Measured at once: it disposes its texts.
+class _TextBoundsCanvas extends TestRecordingCanvas {
+  final List<Rect> texts = [];
+
+  @override
+  void drawParagraph(ui.Paragraph paragraph, Offset offset) =>
+      texts.add(offset & Size(paragraph.longestLine, paragraph.height));
 }
