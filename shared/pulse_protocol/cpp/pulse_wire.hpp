@@ -1153,6 +1153,31 @@ struct MetricRecording {
   int64_t problem_since_unix_ms = 0;
 };
 
+// Dump file of a blue screen (ADR-019).
+struct CrashDumpDriver {
+  std::string name;
+  std::string company;
+  uint32_t stack_position = 0;
+};
+
+struct CrashDump {
+  uint32_t stop_code = 0;
+  std::string stop_code_name;
+  std::vector<std::string> parameters;
+  int64_t crash_unix_ms = 0;
+  uint32_t uptime_seconds = 0;
+  uint32_t windows_build = 0;
+  uint32_t processor_count = 0;
+  std::vector<CrashDumpDriver> drivers;
+  std::vector<std::string> unloaded_drivers;
+  std::string title;
+  std::string summary;
+  std::string recommendation;
+  std::vector<ExplanationText> title_texts;
+  std::vector<ExplanationText> summary_texts;
+  std::vector<ExplanationText> recommendation_texts;
+};
+
 using EnvelopeBody =
     std::variant<std::monostate, ClientHello, ServerHello, Ping, Pong, Heartbeat,
                  GetTimelineSnapshot, TimelineSnapshot, TimelineEvent,
@@ -1166,7 +1191,7 @@ using EnvelopeBody =
                  EventLogChannelList, SetTrackedChannels, TrackedChannels,
                  GetMetricHistory, MetricHistory, GetMinuteApps, MinuteApps,
                  GetMetricRecording, SetMetricRecording, MetricRecording,
-                 ErrorResponse>;
+                 CrashDump, ErrorResponse>;
 
 struct Envelope {
   uint64_t request_id = 0;

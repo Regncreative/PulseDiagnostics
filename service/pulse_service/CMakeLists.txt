@@ -57,6 +57,7 @@ add_executable(PulseService WIN32
   src/collectors/power_history_collector.cpp
   src/intelligence/power_periods.cpp
   src/windows/file_version_info.cpp
+  src/windows/installed_driver_files.cpp
   src/windows/service_executable_paths.cpp
   src/windows/account_sid.cpp
   src/windows/protected_folder.cpp
@@ -65,7 +66,11 @@ add_executable(PulseService WIN32
   src/collectors/tracked_channels.cpp
   src/collectors/live_channel_subscriptions.cpp
   src/collectors/evtx_file_reader.cpp
+  src/collectors/kernel_dump_reader.cpp
+  src/intelligence/crash_dump_explainer.cpp
   src/commands/read_evtx_command.cpp
+  src/commands/read_dump_command.cpp
+  src/commands/result_file.cpp
   src/collectors/health_metrics_collector.cpp
   src/collectors/hardware_sensors_collector.cpp
   src/collectors/disk_health.cpp
@@ -214,6 +219,24 @@ target_include_directories(crash_explainer_tests PRIVATE
 target_link_libraries(crash_explainer_tests PRIVATE pulse_wire)
 add_test(NAME crash_explainer_tests COMMAND crash_explainer_tests)
 
+add_executable(crash_dump_explainer_tests
+  test/crash_dump_explainer_test.cpp
+  src/intelligence/crash_dump_explainer.cpp
+  src/intelligence/event_intelligence.cpp
+  src/intelligence/crash_explainer.cpp
+  src/intelligence/wake_explainer.cpp
+  src/intelligence/bugcheck_catalog.cpp
+  src/intelligence/app_crash_explainer.cpp
+  src/intelligence/exception_catalog.cpp
+)
+target_include_directories(crash_dump_explainer_tests PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}/src"
+  "${PULSE_ROOT}/shared/pulse_protocol/cpp"
+  "${PULSE_ROOT}/shared/pulse_common/include"
+)
+target_link_libraries(crash_dump_explainer_tests PRIVATE pulse_wire)
+add_test(NAME crash_dump_explainer_tests COMMAND crash_dump_explainer_tests)
+
 add_executable(app_crash_explainer_tests
   test/app_crash_explainer_test.cpp
   src/intelligence/event_intelligence.cpp
@@ -300,6 +323,7 @@ add_test(NAME secure_boot_rules_tests COMMAND secure_boot_rules_tests)
 # texts of the service (ADR-017). To update the file, run it with --write.
 add_executable(explanation_texts_tests
   test/explanation_texts_test.cpp
+  src/intelligence/crash_dump_explainer.cpp
   src/ipc/event_mapper.cpp
   src/intelligence/event_intelligence.cpp
   src/intelligence/crash_explainer.cpp

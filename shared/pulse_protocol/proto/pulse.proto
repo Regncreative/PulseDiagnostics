@@ -1239,6 +1239,37 @@ message MetricRecording {
   int64 problem_since_unix_ms = 7;
 }
 
+// --- Dump file of a blue screen (ADR-019) ---
+
+// A driver that was loaded when Windows stopped.
+message CrashDumpDriver {
+  string name = 1; // file name, "samplegpu.sys"
+  // CompanyName of the file with this name in System32\drivers of the PC that
+  // reads the dump. Empty when there is none.
+  string company = 2;
+  // 1 = the first one found from the top of the crash stack, 0 = not found.
+  uint32 stack_position = 3;
+}
+
+// Written by `PulseService.exe --read-dump`, never sent over the pipe.
+message CrashDump {
+  uint32 stop_code = 1;
+  string stop_code_name = 2; // empty when Pulse does not know the code
+  repeated string parameters = 3; // four, "0xFFFFFFFFC0000005"
+  int64 crash_unix_ms = 4;
+  uint32 uptime_seconds = 5;
+  uint32 windows_build = 6;
+  uint32 processor_count = 7;
+  repeated CrashDumpDriver drivers = 8;
+  repeated string unloaded_drivers = 9;
+  string title = 10;
+  string summary = 11;
+  string recommendation = 12;
+  repeated ExplanationText title_texts = 13; // as in TimelineEvent
+  repeated ExplanationText summary_texts = 14;
+  repeated ExplanationText recommendation_texts = 15;
+}
+
 message Envelope {
   uint64 request_id = 1; // 0 = server push
   oneof body {
@@ -1279,6 +1310,7 @@ message Envelope {
     GetMetricRecording get_metric_recording = 49;
     SetMetricRecording set_metric_recording = 50;
     MetricRecording metric_recording = 51;
+    CrashDump crash_dump = 52; // only in the result file of --read-dump
     ErrorResponse error = 99;
   }
 }

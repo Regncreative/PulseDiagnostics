@@ -6,6 +6,7 @@
 // Usage: explanation_texts_tests <en.json> [--write]
 
 #include "intelligence/app_crash_explainer.hpp"
+#include "intelligence/crash_dump_explainer.hpp"
 #include "intelligence/event_intelligence.hpp"
 #include "intelligence/explanation_texts.hpp"
 #include "ipc/event_mapper.hpp"
@@ -245,6 +246,25 @@ void TestBlueScreensAndRestarts() {
                 ipc::Severity::Warning));
 }
 
+/// The file of a blue screen (ADR-019), with and without a driver to suspect.
+void TestCrashDumps() {
+  constexpr std::uint64_t kDriver = 0x1000;
+  for (const std::uint64_t on_stack : {kDriver, std::uint64_t{0}}) {
+    KernelDump dump;
+    dump.stop_code = 0x4E;
+    dump.modules = {{"driver.sys", kDriver, 0x1000}};
+    dump.stack = {on_stack};
+    const ipc::CrashDump out =
+        ExplainKernelDump(dump, [](const std::string&) { return ""; });
+    CheckField(out.title, out.title_texts);
+    CheckField(out.summary, out.summary_texts);
+    CheckField(out.recommendation, out.recommendation_texts);
+    for (const auto& text : out.summary_texts) {
+      SeenIds().insert(text.id);
+    }
+  }
+}
+
 void TestWakeSources() {
   const std::string kProvider = "Microsoft-Windows-Power-Troubleshooter";
   for (const char* context : {"", "Windows will run a task.", "A task"}) {
@@ -363,6 +383,7 @@ int main(int argc, char** argv) {
   TestAppCrashes();
   TestServices();
   TestBlueScreensAndRestarts();
+  TestCrashDumps();
   TestWakeSources();
   TestUnknownEvents();
   TestMapper();

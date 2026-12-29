@@ -126,29 +126,6 @@ std::optional<std::string> FindDumpPath(std::string_view text) {
   return std::nullopt;
 }
 
-/// "Stop code: NAME (0x0000000A). <why>" and what to check next.
-EventInsight BlueScreenInsight(const ExplanationTemplate& title,
-                               std::uint32_t code) {
-  EventInsight out;
-  out.AddTitle(title);
-  if (const BugcheckInfo* info = FindBugcheck(code)) {
-    out.AddSummary(ExplanationById("blue_screen.stop_code"),
-                   {{"name", std::string(info->name)},
-                    {"code", FormatBugcheckCode(code)}});
-    out.AddSummary(BugcheckCauseExplanation(info->cause));
-    out.AddRecommendation(BugcheckCauseRecommendation(info->cause));
-  } else {
-    out.AddSummary(ExplanationById("blue_screen.stop_code_without_name"),
-                   {{"code", FormatBugcheckCode(code)}});
-    out.AddRecommendation(
-        ExplanationById("blue_screen.recommendation.unknown_code"));
-  }
-  out.action_required = !out.recommendation.empty();
-  out.importance = Importance::Critical;
-  out.category = InsightCategory::Crash;
-  return out;
-}
-
 std::optional<EventInsight> ExplainUnexpectedRestart(
     const ipc::TimelineEvent& event) {
   const auto restart = ReadUnexpectedRestart(event.raw_xml);
@@ -158,7 +135,7 @@ std::optional<EventInsight> ExplainUnexpectedRestart(
 
   EventInsight out;
   if (restart->stop_code) {
-    out = BlueScreenInsight(ExplanationById("blue_screen.title_restarted"),
+    out = ExplainStopCode(ExplanationById("blue_screen.title_restarted"),
                             *restart->stop_code);
   } else if (restart->power_button_held) {
     out.AddTitle(ExplanationById("restart.power_button.title"));
@@ -188,7 +165,7 @@ std::optional<EventInsight> ExplainBugcheck(const ipc::TimelineEvent& event) {
     return std::nullopt;
   }
   EventInsight out =
-      BlueScreenInsight(ExplanationById("blue_screen.title_crashed"), *code);
+      ExplainStopCode(ExplanationById("blue_screen.title_crashed"), *code);
   auto dump = FindDumpPath(event.raw_xml);
   if (!dump) {
     dump = FindDumpPath(event.message);
@@ -366,6 +343,28 @@ std::optional<std::uint64_t> ParseEventDataNumber(std::string_view text,
     return std::nullopt;
   }
   return value;
+}
+
+EventInsight ExplainStopCode(const ExplanationTemplate& title,
+                             std::uint32_t code) {
+  EventInsight out;
+  out.AddTitle(title);
+  if (const BugcheckInfo* info = FindBugcheck(code)) {
+    out.AddSummary(ExplanationById("blue_screen.stop_code"),
+                   {{"name", std::string(info->name)},
+                    {"code", FormatBugcheckCode(code)}});
+    out.AddSummary(BugcheckCauseExplanation(info->cause));
+    out.AddRecommendation(BugcheckCauseRecommendation(info->cause));
+  } else {
+    out.AddSummary(ExplanationById("blue_screen.stop_code_without_name"),
+                   {{"code", FormatBugcheckCode(code)}});
+    out.AddRecommendation(
+        ExplanationById("blue_screen.recommendation.unknown_code"));
+  }
+  out.action_required = !out.recommendation.empty();
+  out.importance = Importance::Critical;
+  out.category = InsightCategory::Crash;
+  return out;
 }
 
 CrashEventType ClassifyCrashEvent(std::string_view provider_name,

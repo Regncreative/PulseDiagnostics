@@ -65,6 +65,8 @@
   "blue_screen.stop_code_without_name": "Durdurma kodu: {code}.",
   "blue_screen.title_crashed": "Windows mavi ekranla çöktü",
   "blue_screen.title_restarted": "Windows mavi ekrandan sonra yeniden başladı",
+  "crash_dump.first_suspect": "Windows durduğunda {driver} çalışıyordu, bu yüzden ilk şüpheli o. Bu bir ipucudur, kanıt değildir.",
+  "crash_dump.no_suspect": "Dosyada, Windows durduğunda çalışan başka bir yapımcının sürücüsü görünmüyor; bu yüzden bir şüpheli göstermiyor.",
   "event.account_created.summary": "Bir kullanıcı hesabı oluşturuldu.",
   "event.account_created.title": "Kullanıcı hesabı oluşturuldu",
   "event.app_crashed.recommendation": "Hangi uygulamanın ve modülün hata verdiğine olay ayrıntılarından bakın.",

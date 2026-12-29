@@ -4499,6 +4499,127 @@ bool DecodeCrashHistory(const uint8_t* data, size_t len, CrashHistory* m) {
   return true;
 }
 
+std::vector<uint8_t> EncodeCrashDumpDriver(const CrashDumpDriver& m) {
+  std::vector<uint8_t> out;
+  WriteString(1, m.name, &out);
+  WriteString(2, m.company, &out);
+  WriteU32(3, m.stack_position, &out);
+  return out;
+}
+
+std::vector<uint8_t> EncodeCrashDump(const CrashDump& m) {
+  std::vector<uint8_t> out;
+  WriteU32(1, m.stop_code, &out);
+  WriteString(2, m.stop_code_name, &out);
+  for (const auto& parameter : m.parameters) {
+    WriteString(3, parameter, &out);
+  }
+  WriteI64(4, m.crash_unix_ms, &out);
+  WriteU32(5, m.uptime_seconds, &out);
+  WriteU32(6, m.windows_build, &out);
+  WriteU32(7, m.processor_count, &out);
+  for (const auto& driver : m.drivers) {
+    WriteBytesField(8, EncodeCrashDumpDriver(driver), &out);
+  }
+  for (const auto& driver : m.unloaded_drivers) {
+    WriteString(9, driver, &out);
+  }
+  WriteString(10, m.title, &out);
+  WriteString(11, m.summary, &out);
+  WriteString(12, m.recommendation, &out);
+  WriteExplanationTexts(13, m.title_texts, &out);
+  WriteExplanationTexts(14, m.summary_texts, &out);
+  WriteExplanationTexts(15, m.recommendation_texts, &out);
+  return out;
+}
+
+bool DecodeCrashDumpDriver(const uint8_t* data, size_t len,
+                           CrashDumpDriver* m) {
+  const uint8_t* p = data;
+  const uint8_t* end = data + len;
+  while (p < end) {
+    uint64_t tag = 0;
+    if (!ReadVarint(p, end, &tag)) return false;
+    const uint32_t field = static_cast<uint32_t>(tag >> 3);
+    const uint32_t wire = static_cast<uint32_t>(tag & 7);
+    uint64_t v = 0;
+    if (field == 1 && wire == 2) {
+      if (!DecodeString(p, end, &m->name)) return false;
+    } else if (field == 2 && wire == 2) {
+      if (!DecodeString(p, end, &m->company)) return false;
+    } else if (field == 3 && wire == 0) {
+      if (!ReadVarint(p, end, &v)) return false;
+      m->stack_position = static_cast<uint32_t>(v);
+    } else if (!SkipField(wire, p, end)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+bool DecodeCrashDump(const uint8_t* data, size_t len, CrashDump* m) {
+  const uint8_t* p = data;
+  const uint8_t* end = data + len;
+  while (p < end) {
+    uint64_t tag = 0;
+    if (!ReadVarint(p, end, &tag)) return false;
+    const uint32_t field = static_cast<uint32_t>(tag >> 3);
+    const uint32_t wire = static_cast<uint32_t>(tag & 7);
+    uint64_t v = 0;
+    std::string text;
+    if (field == 1 && wire == 0) {
+      if (!ReadVarint(p, end, &v)) return false;
+      m->stop_code = static_cast<uint32_t>(v);
+    } else if (field == 2 && wire == 2) {
+      if (!DecodeString(p, end, &m->stop_code_name)) return false;
+    } else if (field == 3 && wire == 2) {
+      if (!DecodeString(p, end, &text)) return false;
+      m->parameters.push_back(std::move(text));
+    } else if (field == 4 && wire == 0) {
+      if (!ReadVarint(p, end, &v)) return false;
+      m->crash_unix_ms = static_cast<int64_t>(v);
+    } else if (field == 5 && wire == 0) {
+      if (!ReadVarint(p, end, &v)) return false;
+      m->uptime_seconds = static_cast<uint32_t>(v);
+    } else if (field == 6 && wire == 0) {
+      if (!ReadVarint(p, end, &v)) return false;
+      m->windows_build = static_cast<uint32_t>(v);
+    } else if (field == 7 && wire == 0) {
+      if (!ReadVarint(p, end, &v)) return false;
+      m->processor_count = static_cast<uint32_t>(v);
+    } else if (field == 8 && wire == 2) {
+      if (!DecodeNested(p, end, DecodeCrashDumpDriver, &m->drivers)) {
+        return false;
+      }
+    } else if (field == 9 && wire == 2) {
+      if (!DecodeString(p, end, &text)) return false;
+      m->unloaded_drivers.push_back(std::move(text));
+    } else if (field == 10 && wire == 2) {
+      if (!DecodeString(p, end, &m->title)) return false;
+    } else if (field == 11 && wire == 2) {
+      if (!DecodeString(p, end, &m->summary)) return false;
+    } else if (field == 12 && wire == 2) {
+      if (!DecodeString(p, end, &m->recommendation)) return false;
+    } else if (field == 13 && wire == 2) {
+      if (!DecodeNested(p, end, DecodeExplanationText, &m->title_texts)) {
+        return false;
+      }
+    } else if (field == 14 && wire == 2) {
+      if (!DecodeNested(p, end, DecodeExplanationText, &m->summary_texts)) {
+        return false;
+      }
+    } else if (field == 15 && wire == 2) {
+      if (!DecodeNested(p, end, DecodeExplanationText,
+                        &m->recommendation_texts)) {
+        return false;
+      }
+    } else if (!SkipField(wire, p, end)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 std::vector<uint8_t> EncodeEventLogChannelInfo(const EventLogChannelInfo& m) {
   std::vector<uint8_t> out;
   WriteString(1, m.path, &out);
@@ -5095,6 +5216,8 @@ bool EncodeEnvelope(const Envelope& env, std::vector<uint8_t>* out) {
     WriteBytesField(50, EncodeSetMetricRecording(std::get<SetMetricRecording>(env.body)), out);
   } else if (std::holds_alternative<MetricRecording>(env.body)) {
     WriteBytesField(51, EncodeMetricRecording(std::get<MetricRecording>(env.body)), out);
+  } else if (std::holds_alternative<CrashDump>(env.body)) {
+    WriteBytesField(52, EncodeCrashDump(std::get<CrashDump>(env.body)), out);
   } else if (std::holds_alternative<ErrorResponse>(env.body)) {
     WriteBytesField(99, EncodeError(std::get<ErrorResponse>(env.body)), out);
   }
@@ -5125,7 +5248,7 @@ bool DecodeEnvelope(const uint8_t* data, size_t len, Envelope* out) {
                 field == 39 || field == 40 || field == 41 || field == 42 ||
                 field == 43 || field == 44 || field == 45 || field == 46 ||
                 field == 47 || field == 48 || field == 49 || field == 50 ||
-                field == 51 || field == 99)) {
+                field == 51 || field == 52 || field == 99)) {
       uint64_t blen = 0;
       if (!ReadVarint(p, end, &blen)) return false;
       if (p + blen > end) return false;
@@ -5311,6 +5434,10 @@ bool DecodeEnvelope(const uint8_t* data, size_t len, Envelope* out) {
         if (!DecodeMetricRecording(sub, static_cast<size_t>(blen), &m)) {
           return false;
         }
+        out->body = std::move(m);
+      } else if (field == 52) {
+        CrashDump m;
+        if (!DecodeCrashDump(sub, static_cast<size_t>(blen), &m)) return false;
         out->body = std::move(m);
       } else if (field == 99) {
         ErrorResponse m;

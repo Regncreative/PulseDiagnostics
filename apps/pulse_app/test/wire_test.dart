@@ -471,6 +471,63 @@ void main() {
     );
   });
 
+  test('CrashDump roundtrip', () {
+    final decoded = decodeEnvelope(encodeEnvelope(
+      Envelope(
+        body: CrashDump(
+          stopCode: 0x4E,
+          stopCodeName: 'PFN_LIST_CORRUPT',
+          parameters: ['0x0000000000000099', '0xFFFFFFFFC0000005'],
+          crashUnixMs: 1798437678000,
+          uptimeSeconds: 114,
+          windowsBuild: 26100,
+          processorCount: 12,
+          drivers: [
+            CrashDumpDriver(name: 'tcpip.sys', company: 'Microsoft Corporation'),
+            CrashDumpDriver(name: 'samplenet.sys', stackPosition: 1),
+          ],
+          unloadedDrivers: ['dam.sys'],
+          title: 'Windows Crashed With a Blue Screen',
+          summary: 'Stop code',
+          recommendation: 'Update',
+          titleTexts: [ExplanationText(id: 'blue_screen.title_crashed')],
+          summaryTexts: [
+            ExplanationText(
+              id: 'crash_dump.first_suspect',
+              values: {'driver': 'samplenet.sys'},
+            ),
+          ],
+          recommendationTexts: [
+            ExplanationText(id: 'blue_screen.recommendation.memory'),
+          ],
+        ),
+      ),
+    ));
+    final dump = decoded.body! as CrashDump;
+    expect(dump.stopCode, 0x4E);
+    expect(dump.stopCodeName, 'PFN_LIST_CORRUPT');
+    expect(dump.parameters, ['0x0000000000000099', '0xFFFFFFFFC0000005']);
+    expect(dump.crashUnixMs, 1798437678000);
+    expect(dump.uptimeSeconds, 114);
+    expect(dump.windowsBuild, 26100);
+    expect(dump.processorCount, 12);
+    expect(dump.drivers, hasLength(2));
+    expect(dump.drivers.first.company, 'Microsoft Corporation');
+    expect(dump.drivers.first.stackPosition, 0);
+    expect(dump.drivers.last.name, 'samplenet.sys');
+    expect(dump.drivers.last.stackPosition, 1);
+    expect(dump.unloadedDrivers, ['dam.sys']);
+    expect(dump.title, 'Windows Crashed With a Blue Screen');
+    expect(dump.summary, 'Stop code');
+    expect(dump.recommendation, 'Update');
+    expect(dump.titleTexts.single.id, 'blue_screen.title_crashed');
+    expect(dump.summaryTexts.single.values, {'driver': 'samplenet.sys'});
+    expect(
+      dump.recommendationTexts.single.id,
+      'blue_screen.recommendation.memory',
+    );
+  });
+
   test('Event Log channel messages roundtrip', () {
     final listRequest = decodeEnvelope(encodeEnvelope(
       Envelope(requestId: 41, body: ListEventLogChannels()),
