@@ -3,6 +3,7 @@
 Pulse System Health aims to stay within a few percentage points of Task Manager **Performance** under normal load, using official Win32 / PDH APIs only (read-only).
 
 Source: `service/pulse_service/src/collectors/health_metrics_collector.cpp`  
+System CPU: `service/pulse_service/src/collectors/cpu_load.cpp`  
 Process CPU math: `service/pulse_service/src/collectors/process_metrics.cpp`  
 Sample rate: ~1 Hz when a client enables health monitoring, every 10 s for the metric history alone ([44](44-metric-history.md)).
 
@@ -14,8 +15,8 @@ Lists of apps in System Health show averages over five seconds, so they can diff
 
 | Metric | Pulse (current) | Task Manager Performance | Match quality |
 |--------|-----------------|--------------------------|---------------|
-| CPU % | `\Processor Information(_Total)\% Processor Utility`, clamped to 100 | Same counter family (utility), clamped | **Aligned** |
-| Per-core CPU | `\Processor Information(*)\% Processor Utility` | Same family | **Aligned** |
+| CPU % | `\Processor Information(_Total)\% Processor Time` | Share of busy time | **Aligned** with Windows 11 since the updates of 2025 |
+| Per-core CPU | `\Processor Information(*)\% Processor Time` | Share of busy time | **Aligned** likewise |
 | Memory in use | `TotalPhys − AvailPhys` (`GlobalMemoryStatusEx`) | Total − Available | **Aligned** |
 | Memory available | `ullAvailPhys` | Available | **Aligned** |
 | Committed | `GetPerformanceInfo` CommitTotal/Limit × PageSize | Commit / limit | **Aligned** |
@@ -40,18 +41,27 @@ Lists of apps in System Health show averages over five seconds, so they can diff
 
 | | |
 |--|--|
-| **Pulse API** | PDH `\Processor Information(_Total)\% Processor Utility` |
+| **Pulse API** | PDH `\Processor Information(_Total)\% Processor Time` |
 | **Pulse calculation** | Formatted double; clamp to `[0, 100]` |
 | **Fallback** | `GetSystemTimes` busy = `(Δkernel+Δuser−Δidle)/(Δkernel+Δuser)×100` |
-| **Task Manager** | Performance tab uses **% Processor Utility** (can exceed 100% under turbo; UI clamps). Details tab still uses **% Processor Time**. |
-| **Difference** | After alignment, Pulse matches Performance, not Details. Pre–24H2 Processes tab also used Utility; May 2025 updates moved Processes toward time-based industry formula — Pulse tracks **Performance**. |
+| **Task Manager** | Share of busy time on Processes, Performance and Users since the Windows 11 updates of 2025 ([KB5064081](https://support.microsoft.com/en-us/servicing/os/windows-11/2025/08/august-29-2025-kb5064081-os-build-26100-5074-preview)). Before, these pages used **% Processor Utility**, which *Details* still offers as the column *CPU Utility*. |
+| **Difference** | On Windows without that change, Task Manager shows more than Pulse as soon as the processor runs above its base clock. |
+
+Up to 1.7, Pulse used `% Processor Utility`. That value grows with the clock speed, so on the PC below Pulse showed about a third more than Task Manager, and its alert for a busy processor (95 %) could come at about 70 % busy time. Compared under load on one PC (2026-12-30, Windows 11 build 26300, clock at 135 % of the base speed):
+
+| Page of Task Manager | Task Manager | % Processor Time | % Processor Utility, cut off at 100 |
+|----------------------|--------------|------------------|-------------------------------------|
+| Processes, average of 5 readings | 74 % | 75 % | 98 % |
+| Performance, average of 6 readings | 54 % | 53 % | 71 % |
+
+The time-based value also fits the apps, whose load was always the share of busy time: together they now add up to the total.
 
 ### Per-core CPU
 
 | | |
 |--|--|
-| **Pulse API** | `\Processor Information(*)\% Processor Utility` (fallback `\Processor(*)\% Processor Time`) |
-| **Task Manager** | Logical processor graphs use the utility family on modern Windows |
+| **Pulse API** | `\Processor Information(*)\% Processor Time` |
+| **Task Manager** | Graphs of the logical processors on Performance |
 | **Instances** | `0,5` is processor 5 of group 0. Sorted by number, so 10 follows 9. `0,_Total` and `_Total` are averages and left out. |
 
 ### Memory — In use / Available / Total
@@ -257,7 +267,7 @@ Acceptable delta: sub-second sample skew (± a few MB). Any systematic gap means
 | **Disk** | Δ(Read+Write+Other TransferCount) / Δt (SI IoCounters-style). Impossible rates rejected. |
 | **Network** | Deferred — no ESTATS. Missing → `—`. Future ETW. |
 | **Sections** | Apps = EnumWindows; Windows = critical/SystemRoot heuristics; else Background. |
-| **Difference vs TM** | No UWP app tree. Stable name order. Process CPU is time-based by default (not Performance Utility). Net often incomplete under LocalService. |
+| **Difference vs TM** | No UWP app tree. Stable name order. Process CPU is time-based by default. Net often incomplete under LocalService. |
 
 ### Process details
 
@@ -298,7 +308,7 @@ See expanded Network section above for static identity fields.
 
 | Metric | Pulse | TM / System Informer | Remaining gap |
 |--------|-------|----------------------|---------------|
-| CPU | Time-based SPI (default); cycle optional | SI cycle default; TM may use Utility | Default ≠ Utility |
+| CPU | Time-based SPI (default); cycle optional | SI cycle default; TM time-based since 2025 | Older Windows: TM uses Utility |
 | Memory | **Private** WS from SPI | Private WS | Aligned when private ≠ 0 |
 | Disk | Read+Write+Other / Δt | IoCounters-style | Not exclusive physical disk |
 | Network | **ETW** Kernel-Network send/recv (ADR-009) | TM / SI use **ETW** kernel TCP/UDP | Rates unset if session fails |
@@ -338,7 +348,7 @@ Code: `service/pulse_service/src/collectors/hardware_sensors_collector.*`.
 
 ## Intentional non-goals
 
-- Matching TM **Performance** Utility on every **process** row
+- `% Processor Utility`, for the PC or for processes: it mixes load with clock speed
 - Absolute GPU power **watts** / Resizable BAR without a documented userspace detection API or vendor SDK
 - CPU package temperature / motherboard sensors via undocumented or vendor-only APIs (NVAPI / ADL / Intel IGCL / WMI heuristics)
 - Exact adapter / GPU picker parity with Task Manager UI selection
@@ -356,7 +366,7 @@ Compare Pulse with **Task Manager** and **System Informer** (~30 s idle + light 
 | System cards | Within a few points of TM Performance (same adapter/volume) |
 | Memory Overview | Same Win32/PDH formulas as `scripts/validate_memory_metrics.ps1` |
 | Process Memory | Near TM/SI private WS; groups = sum of private WS |
-| Process CPU | Track SI time-based; may diverge from TM Processes Utility |
+| Process CPU | Track SI time-based and TM Processes (Windows 11 since 2025) |
 | Process Disk | Same order of magnitude as SI I/O |
 | Process Network | Match order of magnitude with SI/TM when `PulseHealthNet` is up; `—` if ETW start failed |
 | PID recycle | Relaunch same image: metrics reset (no stuck baseline) |

@@ -19,7 +19,12 @@ struct ProcessorCounterValue {
 [[nodiscard]] std::vector<double> LogicalProcessorLoad(
     std::vector<ProcessorCounterValue> values);
 
-/// Load of the processor, read from "% Processor Utility".
+/// Load of the processor: the share of time in which it was not idle.
+///
+/// Reads "% Processor Time", as Task Manager does on all its pages since the
+/// Windows 11 updates of 2025. "% Processor Utility", which Task Manager used
+/// before, also grows with the clock speed: a processor that runs a third
+/// above its base speed shows 95 % while it is busy for 71 % of the time.
 class CpuLoadCounters {
  public:
   /// Adds the counters to an open PDH query (PDH_HQUERY). The values are

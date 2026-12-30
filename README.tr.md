@@ -163,7 +163,7 @@ Tüm notlar (İngilizce): [v1.4.3](docs/releases/v1.4.3.md) · [v1.4.2](docs/rel
 
 **Sistem sağlığı**
 - Bilgisayarın ne yaptığını ve bunun arkasında hangi uygulamanın olduğunu söyleyen bir cümle
-- İşlemci (hızı da hesaba katar, Görev Yöneticisi ile aynıdır), bellek, disk, ağ ve ekran kartı için birer satır: son dakika ve en çok kullanan uygulamalar
+- İşlemci (meşgul geçen sürenin payı, güncel Windows 11'deki Görev Yöneticisi gibi), bellek, disk, ağ ve ekran kartı için birer satır: son dakika ve en çok kullanan uygulamalar
 - Tüm uygulamalar ve hizmetler, beşini de ne kadar kullandıklarıyla, şu an veya son 24 saatin herhangi bir anı için
 - İşlemci veya bellek uzun süre yüksek kaldığında, isterseniz saatin yanından uyarı
 

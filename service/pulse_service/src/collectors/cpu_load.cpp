@@ -14,9 +14,9 @@ namespace pulse {
 namespace {
 
 constexpr wchar_t kTotalCounter[] =
-    L"\\Processor Information(_Total)\\% Processor Utility";
+    L"\\Processor Information(_Total)\\% Processor Time";
 constexpr wchar_t kProcessorsCounter[] =
-    L"\\Processor Information(*)\\% Processor Utility";
+    L"\\Processor Information(*)\\% Processor Time";
 
 bool IsValid(DWORD status) {
   return status == PDH_CSTATUS_VALID_DATA || status == PDH_CSTATUS_NEW_DATA;

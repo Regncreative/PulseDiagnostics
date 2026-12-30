@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Notifications about a busy processor or full memory depended on the System Health page to ask for readings again after PulseService was restarted. They no longer do.
+- Pulse showed more processor use than Task Manager, a third more on the PC where it was measured, and could warn about a busy processor too early. It now shows the share of time the processor was busy, as Task Manager does since the Windows 11 updates of 2025. Values already recorded in History stay as they are.
 - System Health listed one logical processor too many, the average of all, and sorted them 0, 1, 10, 11, 2.
 
 ## [1.7.0] — 2026-12-24

@@ -10,7 +10,7 @@ Compare Pulse to Windows Task Manager, Resource Monitor, Performance Monitor, an
 
 | Metric | Windows API (Pulse) | Compare with | Expected relationship |
 |--------|---------------------|--------------|------------------------|
-| CPU % (system) | PDH `% Processor Utility` | TM Performance | Within a few points |
+| CPU % (system) | PDH `% Processor Time` | TM Processes or Performance (Windows 11 since 2025) | Within a few points |
 | Process CPU | SPI ΔKernel+User / Δt / N | SI time-based; TM Details | Same family as SI time-based |
 | Memory used/available | `GlobalMemoryStatusEx` | TM Performance Memory | Same formulas |
 | Committed / pools | `GetPerformanceInfo` | TM / SI | Aligned |
@@ -41,7 +41,7 @@ Compare Pulse to Windows Task Manager, Resource Monitor, Performance Monitor, an
 
 | Difference | Why |
 |------------|-----|
-| Process CPU ≠ TM Processes Utility | Pulse defaults to time-based SPI (SI-style); TM Performance uses Utility |
+| CPU below Task Manager on older Windows | Task Manager used `% Processor Utility` before the updates of 2025 ([24](24-health-metrics-task-manager.md)) |
 | Per-process net may be `—` | ETW session failed (logged); never ESTATS guesses |
 | Resizable BAR / GPU watts | No reliable public boolean / watt API without vendor SDK |
 | CPU package sensors | No public Win32 package-temp API |
