@@ -74,7 +74,7 @@ Thresholds align with System Health:
 
 Phases: `idle` → `pending` → `active` (one notification) → `cooling` → `idle`.
 
-`BackgroundModeController` calls `ipc.startHealthMonitoring()` when Background Mode or System Notifications is enabled so samples continue while the Health page is not open.
+`LiveHealthRecorder` asks PulseService for a reading every second on each new connection, whichever page is open, also in the tray and after PulseService was restarted. `BackgroundModeController` only listens. The recorder keeps the last five minutes, so the charts of System Health are filled when the page is opened.
 
 Live events are requested in one place, `TimelineSessionController`. It keeps live monitoring on while the Timeline is the open page, or while System Notifications is on and not paused. The second case holds on every page and in the tray. Otherwise it asks the service to stop, and PulseService closes its Event Log subscriptions a minute later. While another page is open, arriving events are stored for the Timeline without redrawing it. When live monitoring was off, the Timeline loads what it missed when it is opened again ([Timeline engine](07-timeline-engine.md), step 6).
 

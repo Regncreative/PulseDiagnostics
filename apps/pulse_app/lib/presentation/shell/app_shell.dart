@@ -71,7 +71,8 @@ class _AppShellState extends State<AppShell> {
   bool _paletteOpen = false;
   ShellNavigation? _shellNav;
 
-  /// Stable page instances — ShellPageStack keeps state alive so Timeline ↔
+  /// Stable page instances — ShellPageStack builds a page when it is first
+  /// opened and keeps its state alive from then on, so Timeline ↔
   /// Inventory never tears down Inventory (root cause of the open flash).
   /// Made again only when the language changes; the keys keep the state then.
   List<Widget> _pages = const [];

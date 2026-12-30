@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../application/health_navigation.dart';
+import '../../application/live_health_recorder.dart';
 import '../../application/moment_controller.dart';
 import '../../app/theme/pulse_theme.dart';
 import '../../features/explanations/explanation_translations.dart';
@@ -56,12 +57,13 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
   HealthNavigation? _healthNav;
   StreamSubscription<HealthUpdate>? _healthSub;
   IpcConnectionState? _lastState;
-  final _view = HealthViewState();
+
+  /// Kept by [LiveHealthRecorder], also while this page is closed.
+  late HealthViewState _view;
   final _processInventory = ProcessInventoryStore();
   Timer? _appWindowTimer;
   bool _loading = false;
   LocalText? _error;
-  bool _monitoring = false;
   HealthPanelKind? _selectedPanel;
   _HealthList _list = _HealthList.whoUsesWhat;
   final _usage = AppUsageAverager();
@@ -93,6 +95,7 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
     }
     _visible = visible;
 
+    _view = context.read<LiveHealthRecorder>().view;
     final ipc = context.read<PulseIpcClient>();
     if (!identical(_ipc, ipc)) {
       _ipc?.removeListener(_onIpcChanged);
@@ -108,7 +111,11 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
       _healthNav?.removeListener(_onHealthNavigation);
       _healthNav = healthNav;
       _healthNav!.addListener(_onHealthNavigation);
-      _onHealthNavigation();
+      // The command that opened this page may want a panel. It also moves the
+      // time bar, which must not happen while the page is being built.
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _onHealthNavigation(),
+      );
     }
   }
 
@@ -119,23 +126,19 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
     _ipc?.removeListener(_onIpcChanged);
     _healthNav?.removeListener(_onHealthNavigation);
     _processInventory.dispose();
-    if (_monitoring) {
-      unawaited(_ipc?.stopHealthMonitoring());
-    }
     super.dispose();
   }
 
   void _onHealthNavigation() {
+    if (!mounted) return;
     if (_healthNav?.requestOverview == true) {
       _healthNav?.consumeOverview();
-      if (!mounted) return;
       setState(_closeSidePanel);
       return;
     }
     final pending = _healthNav?.pendingPanel;
     if (pending == null) return;
     _healthNav?.consume();
-    if (!mounted) return;
     // The details show what is measured now.
     context.read<MomentController>().backToNow();
     setState(() {
@@ -146,7 +149,6 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
 
   void _onHealthSample(HealthUpdate update) {
     if (!mounted) return;
-    _view.applySample(update.sample);
     final inventory = update.processInventory;
     if (inventory != null) {
       _processInventory.applyUpdate(inventory);
@@ -190,15 +192,6 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
           state == IpcConnectionState.error) {
         _appWindowTimer?.cancel();
         setState(() {
-          _view.info = null;
-          _view.sample = null;
-          _view.cpuHistory.clear();
-          _view.memoryHistory.clear();
-          _view.gpuHistory.clear();
-          _view.diskHistory.clear();
-          _view.downloadHistory.clear();
-          _view.uploadHistory.clear();
-          _view.coreHistories.clear();
           _processInventory.clear();
           _usage.clear();
           _apps = null;
@@ -224,9 +217,9 @@ class _SystemHealthPageState extends State<SystemHealthPage> {
         _view.applySnapshot(snapshot);
         _loading = false;
       });
+      // Asking again makes PulseService send the whole list of processes, which
+      // it otherwise does only now and then.
       await ipc.startHealthMonitoring();
-      if (!mounted) return;
-      _monitoring = true;
     } catch (e) {
       if (!mounted) return;
       setState(() {

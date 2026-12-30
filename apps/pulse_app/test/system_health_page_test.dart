@@ -107,6 +107,7 @@ void main() {
           ChangeNotifierProvider<PulseIpcClient>.value(value: ipc),
           ChangeNotifierProvider.value(value: settings),
           ChangeNotifierProvider.value(value: navigation),
+          liveHealthProvider(ipc),
           ChangeNotifierProvider(
             create: (_) => ServiceLifecycleController(logger: logger),
           ),
