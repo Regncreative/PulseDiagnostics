@@ -9,6 +9,7 @@ import 'package:pulse/app/pulse_app.dart';
 import 'package:pulse/application/assistant_controller.dart';
 import 'package:pulse/application/client_frame_metrics.dart';
 import 'package:pulse/application/connection_controller.dart';
+import 'package:pulse/application/crash_dump_controller.dart';
 import 'package:pulse/application/crash_history_controller.dart';
 import 'package:pulse/application/diagnostics_controller.dart';
 import 'package:pulse/application/evtx_import_controller.dart';
@@ -149,6 +150,9 @@ Future<void> _openInventory(WidgetTester tester) async {
         ),
         ChangeNotifierProvider(
           create: (_) => CrashHistoryController(ipc: ipc, logger: logger),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => CrashDumpController(logger: logger),
         ),
         ChangeNotifierProvider(
           create: (_) => InventoryController(ipc: ipc, logger: logger),

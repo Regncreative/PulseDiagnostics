@@ -32,7 +32,7 @@ import '../../features/timeline/timeline_query.dart';
 import '../../features/timeline/widgets/timeline_event_row.dart';
 import '../../ipc/pulse_ipc_client.dart';
 import '../../l10n/l10n.dart';
-import '../../platform/evtx_file_reader.dart';
+import '../../platform/service_file_command.dart';
 import '../../platform/export_writer.dart';
 import '../components/pulse_app_bar.dart';
 import '../components/pulse_button.dart';
@@ -664,7 +664,7 @@ class _TimelinePageState extends State<TimelinePage> {
             ? context.l10n.logFileEmpty(imported.fileName)
             : context.l10n.logFileOpened(count, imported.fileName),
       );
-    } on EvtxImportException catch (e) {
+    } on ServiceFileException catch (e) {
       if (!mounted) return;
       PulseSnack.error(context, e.message(context.l10n));
     }

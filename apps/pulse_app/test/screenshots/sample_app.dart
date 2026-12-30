@@ -13,6 +13,7 @@ import 'package:pulse/application/background_mode_controller.dart';
 import 'package:pulse/application/channels_controller.dart';
 import 'package:pulse/application/client_frame_metrics.dart';
 import 'package:pulse/application/connection_controller.dart';
+import 'package:pulse/application/crash_dump_controller.dart';
 import 'package:pulse/application/crash_history_controller.dart';
 import 'package:pulse/application/diagnostics_controller.dart';
 import 'package:pulse/application/evtx_import_controller.dart';
@@ -39,6 +40,7 @@ import '../support/explanation_ids.dart';
 import '../support/history_providers.dart';
 import '../support/report_providers.dart';
 import 'sample_data.dart';
+import 'sample_dumps.dart';
 import 'sample_history.dart';
 
 /// Health history the charts show (one sample per second).
@@ -371,6 +373,12 @@ Future<Widget> sampleApp(
       ),
       ChangeNotifierProvider(
         create: (_) => CrashHistoryController(ipc: ipc, logger: logger),
+      ),
+      ChangeNotifierProvider(
+        create: (_) => CrashDumpController(
+          logger: logger,
+          reader: SampleDumpReader(),
+        ),
       ),
       ChangeNotifierProvider(
         create: (_) => InventoryController(

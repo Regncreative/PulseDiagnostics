@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:pulse/app/theme/pulse_theme.dart';
 import 'package:pulse/application/assistant_controller.dart';
+import 'package:pulse/application/crash_dump_controller.dart';
 import 'package:pulse/application/health_navigation.dart';
 import 'package:pulse/application/moment_controller.dart';
 import 'package:pulse/application/service_lifecycle_controller.dart';
@@ -32,6 +33,7 @@ import 'package:pulse_protocol/pulse_constants.dart';
 
 import 'screenshots/sample_app.dart';
 import 'screenshots/sample_data.dart';
+import 'screenshots/sample_dumps.dart';
 import 'support/app_fonts.dart';
 
 /// Names, units, and words that Turkish writes like English. The first match
@@ -48,6 +50,8 @@ final _names = RegExp(
   'Games|MsMpEng|Notepad|OneDrive|Photoshop|SearchIndexer|Spotify|blender|'
   // Windows has no Turkish name for this one
   'steam|Local Security Authority Process|'
+  // The maker of a made-up driver
+  'Contoso|'
   // Turkish shortens the month Mayıs like this
   r'\d+ May(?: \d+)?|'
   // Programs that run an AI, and their models
@@ -287,6 +291,20 @@ Future<Set<_ShownText>> _textsOfPages(
   await openPage(tester, texts.pageCrashes);
   collect('Crashes');
   await press(find.text(texts.crashShowEvent), 'Crashes, the event');
+
+  final dumps = controller<CrashDumpController>();
+  for (final names in [
+    for (final name in sampleDumpFiles.keys) [name],
+    ['memory.dmp', 'no-suspect.dmp'],
+    ['no-suspect.dmp', 'no-stack.dmp'],
+    sampleDumpFiles.keys.toList(),
+  ]) {
+    await dumps.open(names);
+    await settle(tester, seconds: 1);
+    collect('Crashes, dump files ${names.join(', ')}');
+  }
+  await press(find.text(texts.dumpShowDrivers), 'Crashes, all drivers');
+  dumps.close();
 
   for (final section in SettingsCategoryId.values) {
     controller<ShellNavigation>().openSettings(section);

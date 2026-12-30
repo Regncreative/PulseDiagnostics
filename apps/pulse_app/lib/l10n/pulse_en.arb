@@ -3220,6 +3220,268 @@
       }
     }
   },
+  "dumpOpen": "Open a dump file",
+  "@dumpOpen": {
+    "description": "Button on Crashes: opens the files Windows wrote at a blue screen."
+  },
+  "dumpOpenTooltip": "Open dump files of blue screens (.dmp), also from another PC. Copy them from C:\\Windows\\Minidump to another folder first.",
+  "@dumpOpenTooltip": {
+    "description": "Tooltip of dumpOpen."
+  },
+  "dumpFileType": "Dump files",
+  "@dumpFileType": {
+    "description": "File type in the dialog that opens files."
+  },
+  "dumpReading": "{total, plural, =1{Reading the dump file…} other{Reading dump file {number} of {total}…}}",
+  "@dumpReading": {
+    "description": "While dump files are read.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "dumpUnreadable": "This file is damaged or is not the dump of a blue screen.",
+  "@dumpUnreadable": {
+    "description": "Error; the technical reason follows in brackets."
+  },
+  "dumpTimeout": "Reading the dump file took too long.",
+  "@dumpTimeout": {
+    "description": "Error."
+  },
+  "dumpSomeUnreadable": "{count, plural, =1{1 file could not be read.} other{{count} files could not be read.}} {reason}",
+  "@dumpSomeUnreadable": {
+    "description": "Some of several opened files failed; {reason} is the error of the first one.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "dumpBack": "Crashes",
+  "@dumpBack": {
+    "description": "Link that closes the dump files and shows the Crashes page again."
+  },
+  "dumpWhen": "{when}. Windows had been on for {uptime}.",
+  "@dumpWhen": {
+    "description": "Below the title of one dump file. {uptime} is one of the uptime texts.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "uptime": {
+        "type": "String"
+      }
+    }
+  },
+  "dumpManyTitle": "{count} blue screens",
+  "@dumpManyTitle": {
+    "description": "Title when several dump files are open.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dumpPeriod": "From {first} to {last}",
+  "@dumpPeriod": {
+    "description": "Below dumpManyTitle.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "dumpFirstSuspect": "First suspect",
+  "@dumpFirstSuspect": {
+    "description": "Above the name of a driver."
+  },
+  "dumpStrongestSuspicion": "Strongest suspicion",
+  "@dumpStrongestSuspicion": {
+    "description": "Above what several files point to."
+  },
+  "dumpNoClearSuspect": "No clear suspect",
+  "@dumpNoClearSuspect": {
+    "description": "Above what the files show instead."
+  },
+  "dumpMakerUnknown": "Maker not known on this PC",
+  "@dumpMakerUnknown": {
+    "description": "Beside the name of a driver file."
+  },
+  "dumpSuspectNote": "This driver was at work when Windows stopped. That is a clue, not proof.",
+  "@dumpSuspectNote": {
+    "description": "Below dumpFirstSuspect and the name of the driver."
+  },
+  "dumpSuspectRepeated": "This driver is the first suspect in {count} of {total} blue screens. That is a clue, not proof.",
+  "@dumpSuspectRepeated": {
+    "description": "Below dumpStrongestSuspicion and the name of the driver.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "dumpSuspectAdvice": "Try this first: update the driver or go back to its previous version.",
+  "@dumpSuspectAdvice": {
+    "description": "Advice for dumpSuspectNote and dumpSuspectRepeated."
+  },
+  "dumpMemoryTitle": "Memory speed",
+  "@dumpMemoryTitle": {
+    "description": "What the files point to."
+  },
+  "dumpMemoryNote": "The memory ran at {speed}, above its standard speed of {standard}. A memory profile (XMP or EXPO) does that, and not every PC runs stably with it.",
+  "@dumpMemoryNote": {
+    "description": "Below dumpMemoryTitle.",
+    "placeholders": {
+      "speed": {
+        "type": "String"
+      },
+      "standard": {
+        "type": "String"
+      }
+    }
+  },
+  "dumpMemoryAdvice": "Try this first: turn off the memory profile in the BIOS and see whether the blue screens stop.",
+  "@dumpMemoryAdvice": {
+    "description": "Advice for dumpMemoryNote."
+  },
+  "dumpDifferentTitle": "Different errors",
+  "@dumpDifferentTitle": {
+    "description": "What several files show."
+  },
+  "dumpDifferentNote": "{total} blue screens with {errors} different errors, and no driver they have in common.",
+  "@dumpDifferentNote": {
+    "description": "Below dumpDifferentTitle; {errors} is at least 2.",
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "errors": {
+        "type": "int"
+      }
+    }
+  },
+  "dumpDifferentAdvice": "Try this first: check the memory with Windows Memory Diagnostic and undo any overclocking.",
+  "@dumpDifferentAdvice": {
+    "description": "Advice for dumpDifferentNote."
+  },
+  "dumpNoSuspectTitle": "{total, plural, =1{The file names no suspect} other{The files name no common suspect}}",
+  "@dumpNoSuspectTitle": {
+    "description": "What the files show.",
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "dumpNoSuspectNote": "No driver from another maker was seen at work when Windows stopped.",
+  "@dumpNoSuspectNote": {
+    "description": "Below dumpNoSuspectTitle, for one file."
+  },
+  "dumpNoCommonSuspectNote": "You can look at each blue screen below.",
+  "@dumpNoCommonSuspectNote": {
+    "description": "Below dumpNoSuspectTitle, for several files."
+  },
+  "dumpNoStackNote": "The file does not say what was running when Windows stopped.",
+  "@dumpNoStackNote": {
+    "description": "Below dumpNoSuspectTitle, for one file."
+  },
+  "dumpRowSuspect": "First suspect: {driver}",
+  "@dumpRowSuspect": {
+    "description": "In the list of blue screens.",
+    "placeholders": {
+      "driver": {
+        "type": "String"
+      }
+    }
+  },
+  "dumpRowNoSuspect": "No suspect",
+  "@dumpRowNoSuspect": {
+    "description": "In the list of blue screens."
+  },
+  "dumpDriversAtWork": "Drivers at work when Windows stopped",
+  "@dumpDriversAtWork": {
+    "description": "Heading above up to a few drivers."
+  },
+  "dumpBuild": "Build {build}",
+  "@dumpBuild": {
+    "description": "Build number of Windows.",
+    "placeholders": {
+      "build": {
+        "type": "String"
+      }
+    }
+  },
+  "dumpMemoryFact": "{speed}, standard {standard}",
+  "@dumpMemoryFact": {
+    "description": "Speed of the memory in use and its rated speed.",
+    "placeholders": {
+      "speed": {
+        "type": "String"
+      },
+      "standard": {
+        "type": "String"
+      }
+    }
+  },
+  "dumpDriversFact": "Drivers",
+  "@dumpDriversFact": {
+    "description": "Name of a detail; its value is dumpDriversLoaded."
+  },
+  "dumpDriversLoaded": "{count} loaded",
+  "@dumpDriversLoaded": {
+    "description": "Number of drivers that were loaded.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dumpShowDrivers": "Show all drivers",
+  "@dumpShowDrivers": {
+    "description": "Link."
+  },
+  "dumpHideDrivers": "Hide the drivers",
+  "@dumpHideDrivers": {
+    "description": "Link."
+  },
+  "dumpAllDrivers": "All loaded drivers",
+  "@dumpAllDrivers": {
+    "description": "Heading of a list."
+  },
+  "dumpUnloadedDrivers": "Unloaded before the blue screen",
+  "@dumpUnloadedDrivers": {
+    "description": "Heading above names of drivers."
+  },
+  "dumpParameters": "Parameters of the stop code",
+  "@dumpParameters": {
+    "description": "Heading above four numbers."
+  },
+  "dumpReadHere": "{total, plural, =1{The file was only read on this PC and not changed.} other{The files were only read on this PC and not changed.}}",
+  "@dumpReadHere": {
+    "description": "At the end of the page.",
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "dumpSamePc": "Pulse compares them as files of the same PC.",
+  "@dumpSamePc": {
+    "description": "After dumpReadHere, for several files."
+  },
   "crashTimesUnit": "{count, plural, =1{ time} other{ times}}",
   "@crashTimesUnit": {
     "description": "After a large number in a row. Starts with a space.",

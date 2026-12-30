@@ -1,3 +1,4 @@
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,12 +6,16 @@ import 'package:provider/provider.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 
 import '../../app/theme/pulse_theme.dart';
+import '../../application/crash_dump_controller.dart';
 import '../../application/crash_history_controller.dart';
 import '../../application/metric_recording_controller.dart';
 import '../../application/moment_controller.dart';
 import '../../application/shell_navigation.dart';
 import '../../features/crashes/crash_display.dart';
+import '../../features/crashes/crash_dump_display.dart';
+import '../../features/crashes/crash_dump_files.dart';
 import '../../features/crashes/crash_history_summary.dart';
+import '../../features/crashes/widgets/crash_dump_view.dart';
 import '../../features/crashes/widgets/crash_explanation.dart';
 import '../../features/crashes/widgets/crash_lanes.dart';
 import '../../features/explanations/explanation_translations.dart';
@@ -30,7 +35,8 @@ import '../utils/pulse_user_errors.dart';
 /// Crash history (doc 43): blue screens, app crashes and hangs, unexpected
 /// restarts and other failures of the last days. One lane per cause with a
 /// mark for each time, opened in place to explain it. Read from the Event Log
-/// by PulseService on demand.
+/// by PulseService on demand. Opened dump files of blue screens take its place
+/// until they are closed (ADR-019).
 class CrashesPage extends StatefulWidget {
   const CrashesPage({super.key, required this.title});
 
@@ -103,6 +109,38 @@ class _CrashesPageState extends State<CrashesPage> {
     if (mounted) PulseSnack.success(context, texts.messageCopied);
   }
 
+  Future<void> _openDumpFiles() async {
+    final files = await openFiles(
+      acceptedTypeGroups: [
+        XTypeGroup(
+          label: context.l10n.dumpFileType,
+          extensions: const ['dmp'],
+        ),
+      ],
+    );
+    if (files.isEmpty || !mounted) return;
+    final failures = await context
+        .read<CrashDumpController>()
+        .open([for (final file in files) file.path]);
+    if (failures.isEmpty || !mounted) return;
+    final texts = context.l10n;
+    final reason = failures.first(texts);
+    PulseSnack.error(
+      context,
+      files.length == 1
+          ? reason
+          : texts.dumpSomeUnreadable(failures.length, reason),
+    );
+  }
+
+  Future<void> _copyDump(CrashDumpFile file) async {
+    final texts = context.l10n;
+    await Clipboard.setData(
+      ClipboardData(text: dumpAsText(texts, context.explanations, file)),
+    );
+    if (mounted) PulseSnack.success(context, texts.messageCopied);
+  }
+
   /// Whether PulseService recorded what ran at [unixMs].
   bool _wasRecorded(int unixMs) {
     final oldest =
@@ -121,6 +159,16 @@ class _CrashesPageState extends State<CrashesPage> {
 
   @override
   Widget build(BuildContext context) {
+    final dumps = context.watch<CrashDumpController>();
+    if (dumps.loading) return _ReadingDumps(progress: dumps.progress);
+    if (dumps.findings case final findings?) {
+      return CrashDumpView(
+        findings: findings,
+        onBack: dumps.close,
+        onOpenFiles: _openDumpFiles,
+        onCopy: _copyDump,
+      );
+    }
     final controller = context.watch<CrashHistoryController>();
     final state = context.select<PulseIpcClient, IpcConnectionState>(
       (c) => c.status.state,
@@ -268,6 +316,7 @@ class _CrashesPageState extends State<CrashesPage> {
             selected: controller.days,
             onChanged: (days) => _setDays(controller, days),
           ),
+          CrashDumpOpenButton(onPressed: _openDumpFiles),
           PulseRefreshButton(
             tooltip: context.l10n.crashRefresh,
             onPressed: controller.loading ? null : controller.load,
@@ -374,6 +423,31 @@ class _CrashesLoading extends StatelessWidget {
   const _CrashesLoading();
 
   @override
+  Widget build(BuildContext context) => _Waiting(
+        title: context.l10n.crashLoading,
+        note: context.l10n.crashLoadingNote,
+      );
+}
+
+class _ReadingDumps extends StatelessWidget {
+  const _ReadingDumps({required this.progress});
+
+  final ({int number, int total}) progress;
+
+  @override
+  Widget build(BuildContext context) => _Waiting(
+        title: context.l10n.dumpReading(progress.number, progress.total),
+        note: context.l10n.dumpReadHere(progress.total),
+      );
+}
+
+class _Waiting extends StatelessWidget {
+  const _Waiting({required this.title, required this.note});
+
+  final String title;
+  final String note;
+
+  @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     return Center(
@@ -385,7 +459,7 @@ class _CrashesLoading extends StatelessWidget {
             const PulseInlineSpinner(size: 28),
             const SizedBox(height: PulseTokens.spaceLg),
             Text(
-              context.l10n.crashLoading,
+              title,
               textAlign: TextAlign.center,
               style: textTheme.headlineSmall?.copyWith(
                 fontSize: 22,
@@ -394,7 +468,7 @@ class _CrashesLoading extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              context.l10n.crashLoadingNote,
+              note,
               textAlign: TextAlign.center,
               style: textTheme.bodyMedium?.copyWith(
                 color: PulseTokens.textSecondary,
