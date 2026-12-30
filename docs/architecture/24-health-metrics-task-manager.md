@@ -52,7 +52,7 @@ Lists of apps in System Health show averages over five seconds, so they can diff
 |--|--|
 | **Pulse API** | `\Processor Information(*)\% Processor Utility` (fallback `\Processor(*)\% Processor Time`) |
 | **Task Manager** | Logical processor graphs use the utility family on modern Windows |
-| **Difference** | Instance naming (`0,0` vs `0`) handled by sorting instance names |
+| **Instances** | `0,5` is processor 5 of group 0. Sorted by number, so 10 follows 9. `0,_Total` and `_Total` are averages and left out. |
 
 ### Memory — In use / Available / Total
 

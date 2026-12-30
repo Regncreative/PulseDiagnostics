@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Notifications about a busy processor or full memory depended on the System Health page to ask for readings again after PulseService was restarted. They no longer do.
+- System Health listed one logical processor too many, the average of all, and sorted them 0, 1, 10, 11, 2.
 
 ## [1.7.0] — 2026-12-24
 
