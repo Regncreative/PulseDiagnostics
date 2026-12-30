@@ -1176,6 +1176,13 @@ struct CrashDump {
   std::vector<ExplanationText> title_texts;
   std::vector<ExplanationText> summary_texts;
   std::vector<ExplanationText> recommendation_texts;
+  std::string suspect_driver;
+  std::string memory_type;
+  uint32_t memory_speed_mts = 0;
+  uint32_t memory_rated_speed_mts = 0;
+  std::string bios_version;
+  std::string bios_date;
+  bool has_stack = false;
 };
 
 using EnvelopeBody =

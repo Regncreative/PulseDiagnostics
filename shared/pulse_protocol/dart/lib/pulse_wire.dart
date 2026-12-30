@@ -1855,6 +1855,13 @@ class CrashDump {
     List<ExplanationText>? titleTexts,
     List<ExplanationText>? summaryTexts,
     List<ExplanationText>? recommendationTexts,
+    this.suspectDriver = '',
+    this.memoryType = '',
+    this.memorySpeedMts = 0,
+    this.memoryRatedSpeedMts = 0,
+    this.biosVersion = '',
+    this.biosDate = '',
+    this.hasStack = false,
   })  : parameters = parameters ?? <String>[],
         drivers = drivers ?? <CrashDumpDriver>[],
         unloadedDrivers = unloadedDrivers ?? <String>[],
@@ -1876,6 +1883,25 @@ class CrashDump {
   List<ExplanationText> titleTexts;
   List<ExplanationText> summaryTexts;
   List<ExplanationText> recommendationTexts;
+
+  /// Name in [drivers]; empty when there is none.
+  String suspectDriver;
+
+  /// This and the following from the firmware table in the file; empty and 0
+  /// when it has none.
+  String memoryType;
+
+  /// In use.
+  int memorySpeedMts;
+  int memoryRatedSpeedMts;
+  String biosVersion;
+
+  /// month/day/year.
+  String biosDate;
+
+  /// Whether the file holds the crash stack. Without it nothing can be said
+  /// about suspects.
+  bool hasStack;
 }
 
 // --- Event Log channels (ADR-016) ---
@@ -3299,6 +3325,13 @@ Uint8List _encodeCrashDump(CrashDump m) {
   _writeExplanationTexts(13, m.titleTexts, out);
   _writeExplanationTexts(14, m.summaryTexts, out);
   _writeExplanationTexts(15, m.recommendationTexts, out);
+  _writeString(16, m.suspectDriver, out);
+  _writeString(17, m.memoryType, out);
+  _writeU64(18, m.memorySpeedMts, out);
+  _writeU64(19, m.memoryRatedSpeedMts, out);
+  _writeString(20, m.biosVersion, out);
+  _writeString(21, m.biosDate, out);
+  _writeBool(22, m.hasStack, out);
   return out.toBytes();
 }
 
@@ -5849,6 +5882,20 @@ CrashDump _decodeCrashDump(Uint8List data) {
       m.summaryTexts.add(_decodeExplanationText(r.readBytes()));
     } else if (field == 15 && wire == 2) {
       m.recommendationTexts.add(_decodeExplanationText(r.readBytes()));
+    } else if (field == 16 && wire == 2) {
+      m.suspectDriver = r.readString();
+    } else if (field == 17 && wire == 2) {
+      m.memoryType = r.readString();
+    } else if (field == 18 && wire == 0) {
+      m.memorySpeedMts = r.readVarint();
+    } else if (field == 19 && wire == 0) {
+      m.memoryRatedSpeedMts = r.readVarint();
+    } else if (field == 20 && wire == 2) {
+      m.biosVersion = r.readString();
+    } else if (field == 21 && wire == 2) {
+      m.biosDate = r.readString();
+    } else if (field == 22 && wire == 0) {
+      m.hasStack = r.readVarint() != 0;
     } else {
       r.skip(wire);
     }

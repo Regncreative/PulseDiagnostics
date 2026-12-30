@@ -1244,8 +1244,8 @@ message MetricRecording {
 // A driver that was loaded when Windows stopped.
 message CrashDumpDriver {
   string name = 1; // file name, "samplegpu.sys"
-  // CompanyName of the file with this name in System32\drivers of the PC that
-  // reads the dump. Empty when there is none.
+  // CompanyName of the file with this name on the PC that reads the dump.
+  // Empty when there is none.
   string company = 2;
   // 1 = the first one found from the top of the crash stack, 0 = not found.
   uint32 stack_position = 3;
@@ -1268,6 +1268,16 @@ message CrashDump {
   repeated ExplanationText title_texts = 13; // as in TimelineEvent
   repeated ExplanationText summary_texts = 14;
   repeated ExplanationText recommendation_texts = 15;
+  string suspect_driver = 16; // name in drivers; empty when there is none
+  // From the SMBIOS table in the dump; empty and 0 when it has none.
+  string memory_type = 17; // "DDR5"
+  uint32 memory_speed_mts = 18; // in use
+  uint32 memory_rated_speed_mts = 19;
+  string bios_version = 20;
+  string bios_date = 21; // month/day/year
+  // Whether the file holds the crash stack. Without it nothing can be said
+  // about suspects.
+  bool has_stack = 22;
 }
 
 message Envelope {

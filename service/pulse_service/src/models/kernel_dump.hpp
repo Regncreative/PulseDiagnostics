@@ -16,6 +16,27 @@ struct DumpModule {
   std::uint32_t size = 0;
 };
 
+/// What the firmware told Windows about the PC (SMBIOS). Only what can explain
+/// a crash: serial numbers are never taken from the file.
+struct DumpHardware {
+  std::string bios_version;
+  /// As the firmware writes it: month/day/year.
+  std::string bios_date;
+  /// Of the module that runs furthest above its rated speed.
+  std::string memory_type;
+  std::uint32_t memory_speed_mts = 0;
+  std::uint32_t memory_rated_speed_mts = 0;
+
+  /// By how much the memory ran faster than rated; 0 when it did not or when a
+  /// speed is not known.
+  [[nodiscard]] std::uint32_t MemoryAboveRatedMts() const {
+    return memory_rated_speed_mts != 0 &&
+                   memory_speed_mts > memory_rated_speed_mts
+               ? memory_speed_mts - memory_rated_speed_mts
+               : 0;
+  }
+};
+
 /// What a kernel dump file (C:\Windows\Minidump\*.dmp, C:\Windows\MEMORY.DMP)
 /// says about a blue screen, before anything is explained.
 struct KernelDump {
@@ -31,6 +52,8 @@ struct KernelDump {
   std::vector<std::string> unloaded_modules;
   /// The saved part of the stack, from its top.
   std::vector<std::uint64_t> stack;
+  /// Empty in most small dumps.
+  DumpHardware hardware;
 };
 
 }  // namespace pulse

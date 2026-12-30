@@ -65,8 +65,6 @@
   "blue_screen.stop_code_without_name": {"text": "Stop code: {code}.", "values": ["code"]},
   "blue_screen.title_crashed": {"text": "Windows Crashed With a Blue Screen", "values": []},
   "blue_screen.title_restarted": {"text": "Windows Restarted After a Blue Screen", "values": []},
-  "crash_dump.first_suspect": {"text": "{driver} was at work when Windows stopped, so it is the first suspect. That is a clue, not proof.", "values": ["driver"]},
-  "crash_dump.no_suspect": {"text": "The file shows no driver from another maker at work when Windows stopped, so it names no suspect.", "values": []},
   "event.account_created.summary": {"text": "A user account was created.", "values": []},
   "event.account_created.title": {"text": "User Account Created", "values": []},
   "event.app_crashed.recommendation": {"text": "Note the faulting application and module in the event details.", "values": []},

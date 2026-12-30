@@ -493,13 +493,20 @@ void main() {
           titleTexts: [ExplanationText(id: 'blue_screen.title_crashed')],
           summaryTexts: [
             ExplanationText(
-              id: 'crash_dump.first_suspect',
-              values: {'driver': 'samplenet.sys'},
+              id: 'blue_screen.stop_code',
+              values: {'name': 'PFN_LIST_CORRUPT', 'code': '0x0000004E'},
             ),
           ],
           recommendationTexts: [
             ExplanationText(id: 'blue_screen.recommendation.memory'),
           ],
+          suspectDriver: 'samplenet.sys',
+          memoryType: 'DDR5',
+          memorySpeedMts: 6000,
+          memoryRatedSpeedMts: 4800,
+          biosVersion: '4.10',
+          biosDate: '10/17/2024',
+          hasStack: true,
         ),
       ),
     ));
@@ -521,7 +528,14 @@ void main() {
     expect(dump.summary, 'Stop code');
     expect(dump.recommendation, 'Update');
     expect(dump.titleTexts.single.id, 'blue_screen.title_crashed');
-    expect(dump.summaryTexts.single.values, {'driver': 'samplenet.sys'});
+    expect(dump.summaryTexts.single.values['name'], 'PFN_LIST_CORRUPT');
+    expect(dump.suspectDriver, 'samplenet.sys');
+    expect(dump.memoryType, 'DDR5');
+    expect(dump.memorySpeedMts, 6000);
+    expect(dump.memoryRatedSpeedMts, 4800);
+    expect(dump.biosVersion, '4.10');
+    expect(dump.biosDate, '10/17/2024');
+    expect(dump.hasStack, isTrue);
     expect(
       dump.recommendationTexts.single.id,
       'blue_screen.recommendation.memory',

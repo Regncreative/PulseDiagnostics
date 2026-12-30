@@ -162,14 +162,6 @@ inline constexpr ExplanationTemplate kExplanationTexts[] = {
     {"blue_screen.stop_code_without_name", "Stop code: {code}."},
     {"blue_screen.dump_saved", "A crash dump was saved to {path}."},
 
-    // --- Dump file of a blue screen (ADR-019) ---
-    {"crash_dump.first_suspect",
-     "{driver} was at work when Windows stopped, so it is the first suspect. "
-     "That is a clue, not proof."},
-    {"crash_dump.no_suspect",
-     "The file shows no driver from another maker at work when Windows "
-     "stopped, so it names no suspect."},
-
     {"blue_screen.cause.driver",
      "This is usually caused by a faulty or outdated driver."},
     {"blue_screen.cause.graphics",

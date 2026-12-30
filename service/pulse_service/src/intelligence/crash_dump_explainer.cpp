@@ -18,6 +18,16 @@ constexpr std::string_view kMicrosoft = "Microsoft Corporation";
 // The core of Windows is on every crash stack: it writes the dump.
 constexpr std::string_view kWindowsCore[] = {"ntoskrnl.exe", "hal.dll"};
 
+// Windows loads the drivers that write the dump a second time under this name.
+// They run after the crash, not before it.
+constexpr std::string_view kDumpWriterPrefix = "dump_";
+
+bool IsDumpWriter(std::string_view name) {
+  return name.size() > kDumpWriterPrefix.size() &&
+         ContainsIgnoreCase(name.substr(0, kDumpWriterPrefix.size()),
+                            kDumpWriterPrefix);
+}
+
 bool IsWindowsCore(std::string_view name) {
   return std::ranges::any_of(kWindowsCore, [&](std::string_view core) {
     return name.size() == core.size() && ContainsIgnoreCase(name, core);
@@ -75,9 +85,12 @@ ipc::CrashDump ExplainKernelDump(const KernelDump& dump,
   std::vector<const DumpModule*> on_stack;
   for (const std::uint64_t address : dump.stack) {
     const DumpModule* module = FindModule(dump, address);
-    if (module != nullptr && std::ranges::find(on_stack, module) ==
-                                 on_stack.end() &&
-        !IsWindowsCore(DumpModuleFileName(module->image_name))) {
+    if (module == nullptr ||
+        std::ranges::find(on_stack, module) != on_stack.end()) {
+      continue;
+    }
+    const std::string name = DumpModuleFileName(module->image_name);
+    if (!IsWindowsCore(name) && !IsDumpWriter(name)) {
       on_stack.push_back(module);
     }
   }
@@ -110,12 +123,17 @@ ipc::CrashDump ExplainKernelDump(const KernelDump& dump,
     }
   }
 
+  const DumpHardware& hardware = dump.hardware;
+  out.bios_version = hardware.bios_version;
+  out.bios_date = hardware.bios_date;
+  out.memory_type = hardware.memory_type;
+  out.memory_speed_mts = hardware.memory_speed_mts;
+  out.memory_rated_speed_mts = hardware.memory_rated_speed_mts;
+
   if (suspect != nullptr) {
-    insight.AddSummary(ExplanationById("crash_dump.first_suspect"),
-                       {{"driver", suspect->name}});
-  } else if (!dump.stack.empty()) {
-    insight.AddSummary(ExplanationById("crash_dump.no_suspect"));
+    out.suspect_driver = suspect->name;
   }
+  out.has_stack = !dump.stack.empty();
 
   out.title = std::move(insight.title);
   out.summary = std::move(insight.summary);

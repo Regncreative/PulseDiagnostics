@@ -67,6 +67,7 @@ add_executable(PulseService WIN32
   src/collectors/live_channel_subscriptions.cpp
   src/collectors/evtx_file_reader.cpp
   src/collectors/kernel_dump_reader.cpp
+  src/collectors/dump_hardware.cpp
   src/intelligence/crash_dump_explainer.cpp
   src/commands/read_evtx_command.cpp
   src/commands/read_dump_command.cpp
@@ -237,6 +238,19 @@ target_include_directories(crash_dump_explainer_tests PRIVATE
 target_link_libraries(crash_dump_explainer_tests PRIVATE pulse_wire)
 add_test(NAME crash_dump_explainer_tests COMMAND crash_dump_explainer_tests)
 
+add_executable(dump_hardware_tests
+  test/dump_hardware_test.cpp
+  src/collectors/dump_hardware.cpp
+  src/inventory/smbios_table.cpp
+)
+target_include_directories(dump_hardware_tests PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}/src"
+  "${PULSE_ROOT}/shared/pulse_protocol/cpp"
+  "${PULSE_ROOT}/shared/pulse_common/include"
+)
+target_link_libraries(dump_hardware_tests PRIVATE pulse_wire)
+add_test(NAME dump_hardware_tests COMMAND dump_hardware_tests)
+
 add_executable(app_crash_explainer_tests
   test/app_crash_explainer_test.cpp
   src/intelligence/event_intelligence.cpp
@@ -323,7 +337,6 @@ add_test(NAME secure_boot_rules_tests COMMAND secure_boot_rules_tests)
 # texts of the service (ADR-017). To update the file, run it with --write.
 add_executable(explanation_texts_tests
   test/explanation_texts_test.cpp
-  src/intelligence/crash_dump_explainer.cpp
   src/ipc/event_mapper.cpp
   src/intelligence/event_intelligence.cpp
   src/intelligence/crash_explainer.cpp

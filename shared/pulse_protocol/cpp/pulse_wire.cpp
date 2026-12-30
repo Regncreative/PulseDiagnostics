@@ -4530,6 +4530,13 @@ std::vector<uint8_t> EncodeCrashDump(const CrashDump& m) {
   WriteExplanationTexts(13, m.title_texts, &out);
   WriteExplanationTexts(14, m.summary_texts, &out);
   WriteExplanationTexts(15, m.recommendation_texts, &out);
+  WriteString(16, m.suspect_driver, &out);
+  WriteString(17, m.memory_type, &out);
+  WriteU32(18, m.memory_speed_mts, &out);
+  WriteU32(19, m.memory_rated_speed_mts, &out);
+  WriteString(20, m.bios_version, &out);
+  WriteString(21, m.bios_date, &out);
+  WriteBool(22, m.has_stack, &out);
   return out;
 }
 
@@ -4613,6 +4620,23 @@ bool DecodeCrashDump(const uint8_t* data, size_t len, CrashDump* m) {
                         &m->recommendation_texts)) {
         return false;
       }
+    } else if (field == 16 && wire == 2) {
+      if (!DecodeString(p, end, &m->suspect_driver)) return false;
+    } else if (field == 17 && wire == 2) {
+      if (!DecodeString(p, end, &m->memory_type)) return false;
+    } else if (field == 18 && wire == 0) {
+      if (!ReadVarint(p, end, &v)) return false;
+      m->memory_speed_mts = static_cast<uint32_t>(v);
+    } else if (field == 19 && wire == 0) {
+      if (!ReadVarint(p, end, &v)) return false;
+      m->memory_rated_speed_mts = static_cast<uint32_t>(v);
+    } else if (field == 20 && wire == 2) {
+      if (!DecodeString(p, end, &m->bios_version)) return false;
+    } else if (field == 21 && wire == 2) {
+      if (!DecodeString(p, end, &m->bios_date)) return false;
+    } else if (field == 22 && wire == 0) {
+      if (!ReadVarint(p, end, &v)) return false;
+      m->has_stack = v != 0;
     } else if (!SkipField(wire, p, end)) {
       return false;
     }

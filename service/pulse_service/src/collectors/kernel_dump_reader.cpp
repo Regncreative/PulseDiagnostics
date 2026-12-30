@@ -1,10 +1,13 @@
 #include "collectors/kernel_dump_reader.hpp"
 
+#include "collectors/dump_hardware.hpp"
 #include "windows/wevt_helpers.hpp"
 
 #include <cstddef>
 #include <cstdio>
+#include <optional>
 #include <utility>
+#include <vector>
 
 #define WIN32_LEAN_AND_MEAN
 #include <Windows.h>
@@ -53,7 +56,7 @@ struct Engine {
   ComPtr<IDebugClient5> client;
   ComPtr<IDebugControl4> control;
   ComPtr<IDebugSymbols3> symbols;
-  ComPtr<IDebugDataSpaces> memory;
+  ComPtr<IDebugDataSpaces3> memory;
   ComPtr<IDebugRegisters> registers;
 
   ~Engine() {
@@ -129,6 +132,34 @@ void ReadStack(const Engine& engine, KernelDump* dump) {
     }
     dump->stack.push_back(value);
   }
+}
+
+/// Windows adds blocks of data to the larger dumps, one of them the SMBIOS
+/// table. Of every other block only the first 8 bytes are read.
+void ReadHardware(IDebugDataSpaces3* memory, KernelDump* dump) {
+  ULONG64 blocks = 0;
+  if (FAILED(memory->StartEnumTagged(&blocks))) {
+    return;  // a dump without such blocks
+  }
+  GUID id{};
+  ULONG size = 0;
+  while (memory->GetNextTagged(blocks, &id, &size) == S_OK) {
+    std::uint8_t header[kFirmwareTableHeader]{};
+    if (size <= sizeof(header) ||
+        FAILED(memory->ReadTagged(&id, 0, header, sizeof(header), nullptr)) ||
+        !LooksLikeFirmwareTable(header, size)) {
+      continue;
+    }
+    std::vector<std::uint8_t> block(size);
+    if (FAILED(memory->ReadTagged(&id, 0, block.data(), size, nullptr))) {
+      continue;
+    }
+    if (auto hardware = ReadDumpHardware(block.data(), block.size())) {
+      dump->hardware = std::move(*hardware);
+      break;
+    }
+  }
+  memory->EndEnumTagged(blocks);
 }
 
 }  // namespace
@@ -212,6 +243,7 @@ CollectResult<KernelDump> ReadKernelDump(const std::wstring& path) {
   }
   ReadModules(engine.symbols.Get(), &dump);
   ReadStack(engine, &dump);
+  ReadHardware(engine.memory.Get(), &dump);
   return CollectResult<KernelDump>::Success(std::move(dump));
 }
 

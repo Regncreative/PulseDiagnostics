@@ -6,6 +6,7 @@
 #endif
 #include <Windows.h>
 
+#include <algorithm>
 #include <cstring>
 
 namespace pulse::inventory {
@@ -342,18 +343,22 @@ SmbiosTable ReadSmbiosTable() {
     out.status_detail = "GetSystemFirmwareTable(RSMB) read failed";
     return out;
   }
-  if (buffer.size() < 8) {
+  return ParseRawSmbiosData(buffer.data(), buffer.size());
+}
+
+SmbiosTable ParseRawSmbiosData(const uint8_t* data, size_t size) {
+  SmbiosTable out;
+  if (size < 8) {
     out.status_detail = "SMBIOS firmware table too small";
     return out;
   }
 
   uint32_t table_length = 0;
-  memcpy(&table_length, buffer.data() + 4, sizeof(table_length));
+  memcpy(&table_length, data + 4, sizeof(table_length));
 
-  const uint8_t* table = buffer.data() + 8;
-  const uint8_t* buffer_end = buffer.data() + buffer.size();
-  const uint8_t* table_end = table + table_length;
-  if (table_end > buffer_end) table_end = buffer_end;
+  const uint8_t* table = data + 8;
+  const uint8_t* table_end =
+      table + std::min<size_t>(table_length, size - 8);
   if (table >= table_end) {
     out.status_detail = "SMBIOS structure table empty";
     return out;
@@ -365,8 +370,11 @@ SmbiosTable ReadSmbiosTable() {
   while (p + 4 <= table_end) {
     const uint8_t type = p[0];
     const uint8_t length = p[1];
-    if (length < 4) break;  // malformed structure
-    if (type == 127) break;  // End-of-Table marker
+    if (length < 4 || length > table_end - p) break;  // malformed structure
+    if (type == 127) {  // End-of-Table marker
+      out.complete = true;
+      break;
+    }
 
     if (type == 0 && !out.has_bios) {
       ParseBiosStructure(p, length, table_end, &out.bios);

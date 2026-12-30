@@ -69,9 +69,9 @@ void NamesTheFirstDriverThatIsNotFromMicrosoft() {
   CHECK(out.drivers[2].stack_position == 2);
   CHECK(out.drivers[3].stack_position == 3);
   CHECK(out.unloaded_drivers == std::vector<std::string>{"dam.sys"});
-  CHECK(Contains(out.summary, "samplenet.sys was at work"));
-  CHECK(Contains(out.summary, "not proof"));
-  CHECK(out.summary_texts.back().id == "crash_dump.first_suspect");
+  CHECK(out.suspect_driver == "samplenet.sys");
+  CHECK(out.has_stack);
+  CHECK(Contains(out.summary, "PFN_LIST_CORRUPT"));
   CHECK(!out.recommendation.empty());
 }
 
@@ -80,14 +80,22 @@ void SaysWhenThereIsNoSuspect() {
   const auto out = ExplainKernelDump(
       SampleDump({kKernel + 5, kTcpip + 9, kGraphics + kSize}), CompanyOf);
   CHECK(out.drivers[3].stack_position == 0);
-  CHECK(out.summary_texts.back().id == "crash_dump.no_suspect");
+  CHECK(out.suspect_driver.empty());
+  CHECK(out.has_stack);
 }
 
-void ClaimsNothingWithoutAStack() {
+void DoesNotSuspectTheDriversThatWriteTheDump() {
+  KernelDump dump = SampleDump({kGraphics + 1, kNetworkCard + 1});
+  dump.modules[3].image_name = "dump_storahci.sys";
+  const auto out = ExplainKernelDump(dump, CompanyOf);
+  CHECK(out.drivers[3].stack_position == 0);
+  CHECK(out.suspect_driver == "samplenet.sys");
+}
+
+void SaysWhenTheFileHasNoStack() {
   const auto out = ExplainKernelDump(SampleDump({}), CompanyOf);
-  for (const auto& text : out.summary_texts) {
-    CHECK(text.id.rfind("crash_dump.", 0) != 0);
-  }
+  CHECK(!out.has_stack);
+  CHECK(out.suspect_driver.empty());
 }
 
 void KeepsAnUnknownStopCode() {
@@ -110,9 +118,10 @@ void TrustsNoNameFromTheFile() {
 }
 
 void SurvivesTheWire() {
+  KernelDump dump = SampleDump({kKernel + 5, kNetworkCard + 1});
+  dump.hardware = {"4.10", "10/17/2024", "DDR5", 6000, 4800};
   ipc::Envelope envelope;
-  envelope.body = ExplainKernelDump(
-      SampleDump({kKernel + 5, kNetworkCard + 1}), CompanyOf);
+  envelope.body = ExplainKernelDump(dump, CompanyOf);
   std::vector<std::uint8_t> bytes;
   ipc::Envelope decoded;
   CHECK(ipc::EncodeEnvelope(envelope, &bytes));
@@ -134,6 +143,13 @@ void SurvivesTheWire() {
   CHECK(out.title == in.title && out.summary == in.summary);
   CHECK(out.recommendation == in.recommendation);
   CHECK(out.summary_texts.size() == in.summary_texts.size());
+  CHECK(out.suspect_driver == "samplenet.sys");
+  CHECK(out.memory_type == "DDR5");
+  CHECK(out.memory_speed_mts == 6000);
+  CHECK(out.memory_rated_speed_mts == 4800);
+  CHECK(out.bios_version == "4.10");
+  CHECK(out.bios_date == "10/17/2024");
+  CHECK(out.has_stack);
 }
 
 }  // namespace
@@ -141,7 +157,8 @@ void SurvivesTheWire() {
 int main() {
   NamesTheFirstDriverThatIsNotFromMicrosoft();
   SaysWhenThereIsNoSuspect();
-  ClaimsNothingWithoutAStack();
+  DoesNotSuspectTheDriversThatWriteTheDump();
+  SaysWhenTheFileHasNoStack();
   KeepsAnUnknownStopCode();
   TrustsNoNameFromTheFile();
   SurvivesTheWire();
