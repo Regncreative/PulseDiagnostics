@@ -79,6 +79,14 @@ class ExplanationTranslations {
 
   String crashRecommendation(CrashGroup group) =>
       translate(group.recommendation.trim(), group.recommendationTexts);
+
+  String dumpTitle(CrashDump dump) => translate(dump.title, dump.titleTexts);
+
+  String dumpSummary(CrashDump dump) =>
+      translate(dump.summary, dump.summaryTexts);
+
+  String dumpRecommendation(CrashDump dump) =>
+      translate(dump.recommendation.trim(), dump.recommendationTexts);
 }
 
 extension ExplanationTranslationsContext on BuildContext {

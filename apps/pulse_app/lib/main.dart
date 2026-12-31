@@ -98,6 +98,7 @@ class PulseRoot extends StatelessWidget {
         ChangeNotifierProvider.value(value: services.backgroundMode),
         ChangeNotifierProvider.value(value: services.assistant),
         ChangeNotifierProvider.value(value: services.crashHistory),
+        ChangeNotifierProvider.value(value: services.crashDumps),
         ChangeNotifierProvider.value(value: services.inventory),
         ChangeNotifierProvider.value(value: services.reports),
         ChangeNotifierProvider.value(value: services.channels),

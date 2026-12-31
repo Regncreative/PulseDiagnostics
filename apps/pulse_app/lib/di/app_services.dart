@@ -7,6 +7,7 @@ import '../application/background_mode_controller.dart';
 import '../application/channels_controller.dart';
 import '../application/client_frame_metrics.dart';
 import '../application/connection_controller.dart';
+import '../application/crash_dump_controller.dart';
 import '../application/crash_history_controller.dart';
 import '../application/diagnostics_controller.dart';
 import '../application/evtx_import_controller.dart';
@@ -41,6 +42,7 @@ class AppServices {
     required this.timelineSession,
     required this.timelineLibrary,
     required this.evtxImport,
+    required this.crashDumps,
     required this.updateCheck,
     required this.diagnosticsController,
     required this.serviceLifecycle,
@@ -68,6 +70,7 @@ class AppServices {
   final TimelineSessionController timelineSession;
   final TimelineLibraryController timelineLibrary;
   final EvtxImportController evtxImport;
+  final CrashDumpController crashDumps;
   final UpdateCheckController updateCheck;
   final DiagnosticsController diagnosticsController;
   final ServiceLifecycleController serviceLifecycle;
@@ -95,6 +98,7 @@ class AppServices {
     final timelineLibrary = TimelineLibraryController(logger: logger);
     await timelineLibrary.load();
     final evtxImport = EvtxImportController(logger: logger);
+    final crashDumps = CrashDumpController(logger: logger);
 
     final ipc = PulseIpcClient();
     final frameMetrics = ClientFrameMetrics();
@@ -184,6 +188,7 @@ class AppServices {
       timelineSession: timeline,
       timelineLibrary: timelineLibrary,
       evtxImport: evtxImport,
+      crashDumps: crashDumps,
       updateCheck: updateCheck,
       diagnosticsController: diagnostics,
       serviceLifecycle: serviceLifecycle,

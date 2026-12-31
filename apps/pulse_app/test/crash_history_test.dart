@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:pulse/app/theme/pulse_theme.dart';
+import 'package:pulse/application/crash_dump_controller.dart';
 import 'package:pulse/application/crash_history_controller.dart';
 import 'package:pulse/application/moment_controller.dart';
 import 'package:pulse/application/service_lifecycle_controller.dart';
@@ -24,6 +25,7 @@ import 'package:pulse/presentation/shell/app_shell.dart';
 import 'package:pulse_protocol/pulse_wire.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'screenshots/sample_dumps.dart';
 import 'support/history_providers.dart';
 import 'support/recorded_day.dart';
 
@@ -243,6 +245,7 @@ void main() {
   group('page', () {
     late _CrashIpc ipc;
     late ShellNavigation navigation;
+    late CrashDumpController dumps;
 
     Future<void> open(
       WidgetTester tester, {
@@ -265,12 +268,14 @@ void main() {
       final settings = SettingsController(logger: logger);
       final library = TimelineLibraryController(logger: logger);
       final crashes = CrashHistoryController(ipc: ipc, logger: logger);
+      dumps = CrashDumpController(logger: logger, reader: SampleDumpReader());
       await tester.pumpWidget(
         MultiProvider(
           providers: [
             ChangeNotifierProvider<PulseIpcClient>.value(value: ipc),
             ChangeNotifierProvider.value(value: navigation),
             ChangeNotifierProvider.value(value: crashes),
+            ChangeNotifierProvider.value(value: dumps),
             ChangeNotifierProvider.value(value: library),
             ChangeNotifierProvider.value(value: settings),
             ChangeNotifierProvider(
@@ -390,6 +395,16 @@ void main() {
           textScale: scale,
         );
         expect(tester.takeException(), isNull, reason: 'text $scale');
+
+        await dumps.open(sampleDumpFiles.keys.toList());
+        await tester.pumpAndSettle();
+        final showDrivers = find.text('Show all drivers');
+        await tester.ensureVisible(showDrivers);
+        await tester.pumpAndSettle();
+        await tester.tap(showDrivers);
+        await tester.pumpAndSettle();
+        expect(find.text('Hide the drivers'), findsOneWidget);
+        expect(tester.takeException(), isNull, reason: 'dumps, text $scale');
       }
     });
 

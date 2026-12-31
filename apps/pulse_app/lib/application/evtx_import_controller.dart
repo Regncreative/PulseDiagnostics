@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../features/timeline/evtx_import.dart';
 import '../logging/app_logger.dart';
 import '../platform/evtx_file_reader.dart';
+import '../platform/service_file_command.dart';
 
 /// Holds an .evtx opened from another PC. While [current] is set the Timeline
 /// shows those events instead of this PC's live ones.
@@ -24,7 +25,7 @@ class EvtxImportController extends ChangeNotifier {
   String? get loadingFileName => _loadingFileName;
 
   /// Reads [path]; keeps the previous import if this one fails.
-  /// Throws [EvtxImportException] with a user-facing message.
+  /// Throws [ServiceFileException] with a user-facing message.
   Future<EvtxImport> open(String path) async {
     final generation = ++_generation;
     _loading = true;
@@ -41,7 +42,7 @@ class EvtxImportController extends ChangeNotifier {
             'in ${stopwatch.elapsedMilliseconds} ms',
       );
       return imported;
-    } on EvtxImportException catch (e) {
+    } on ServiceFileException catch (e) {
       logger.warn('EvtxImport', 'Could not open event log file: $e');
       rethrow;
     } finally {

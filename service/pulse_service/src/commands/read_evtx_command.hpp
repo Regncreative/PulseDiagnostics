@@ -9,13 +9,6 @@ namespace pulse {
 /// Timeline responsive for multi-year System logs.
 inline constexpr std::size_t kEvtxImportMaxEvents = 20000;
 
-enum ReadEvtxExitCode : int {
-  kReadEvtxOk = 0,
-  kReadEvtxUsage = 2,
-  kReadEvtxReadFailed = 3,
-  kReadEvtxWriteFailed = 4,
-};
-
 /// `PulseService.exe --read-evtx <file.evtx> --out <result.bin>`
 ///
 /// Runs as the calling user (no service, no pipe, no elevation): the Pulse app
@@ -29,7 +22,7 @@ enum ReadEvtxExitCode : int {
 /// 20,000 events" when the limit was reached.
 ///
 /// Returns 0 on success. On failure writes the reason to stderr, returns a
-/// ReadEvtxExitCode and leaves no output file behind.
+/// ReadCommandExitCode and leaves no output file behind.
 int RunReadEvtxCommand(const std::wstring& input_path,
                        const std::wstring& output_path);
 

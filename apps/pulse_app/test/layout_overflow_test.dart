@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:pulse/app/theme/pulse_theme.dart';
 import 'package:pulse/application/client_frame_metrics.dart';
 import 'package:pulse/application/connection_controller.dart';
+import 'package:pulse/application/crash_dump_controller.dart';
 import 'package:pulse/application/crash_history_controller.dart';
 import 'package:pulse/application/diagnostics_controller.dart';
 import 'package:pulse/application/health_navigation.dart';
@@ -73,6 +74,9 @@ Future<Widget> _harness(Widget page) async {
       liveHealthProvider(ipc),
       ChangeNotifierProvider(
         create: (_) => CrashHistoryController(ipc: ipc, logger: logger),
+      ),
+      ChangeNotifierProvider(
+        create: (_) => CrashDumpController(logger: logger),
       ),
       ChangeNotifierProvider(
         create: (_) => InventoryController(

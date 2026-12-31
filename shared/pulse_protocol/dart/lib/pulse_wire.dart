@@ -1822,6 +1822,88 @@ class CrashHistory {
   List<String> unreadableChannels;
 }
 
+// --- Dump file of a blue screen (ADR-019) ---
+
+/// A driver that was loaded when Windows stopped.
+class CrashDumpDriver {
+  CrashDumpDriver({this.name = '', this.company = '', this.stackPosition = 0});
+  String name;
+
+  /// From the file with this name on the PC that reads the dump; empty when
+  /// there is none.
+  String company;
+
+  /// 1 = the first one found from the top of the crash stack, 0 = not found.
+  int stackPosition;
+}
+
+/// What `PulseService.exe --read-dump` found in one dump file.
+class CrashDump {
+  CrashDump({
+    this.stopCode = 0,
+    this.stopCodeName = '',
+    List<String>? parameters,
+    this.crashUnixMs = 0,
+    this.uptimeSeconds = 0,
+    this.windowsBuild = 0,
+    this.processorCount = 0,
+    List<CrashDumpDriver>? drivers,
+    List<String>? unloadedDrivers,
+    this.title = '',
+    this.summary = '',
+    this.recommendation = '',
+    List<ExplanationText>? titleTexts,
+    List<ExplanationText>? summaryTexts,
+    List<ExplanationText>? recommendationTexts,
+    this.suspectDriver = '',
+    this.memoryType = '',
+    this.memorySpeedMts = 0,
+    this.memoryRatedSpeedMts = 0,
+    this.biosVersion = '',
+    this.biosDate = '',
+    this.hasStack = false,
+  })  : parameters = parameters ?? <String>[],
+        drivers = drivers ?? <CrashDumpDriver>[],
+        unloadedDrivers = unloadedDrivers ?? <String>[],
+        titleTexts = titleTexts ?? <ExplanationText>[],
+        summaryTexts = summaryTexts ?? <ExplanationText>[],
+        recommendationTexts = recommendationTexts ?? <ExplanationText>[];
+  int stopCode;
+  String stopCodeName;
+  List<String> parameters;
+  int crashUnixMs;
+  int uptimeSeconds;
+  int windowsBuild;
+  int processorCount;
+  List<CrashDumpDriver> drivers;
+  List<String> unloadedDrivers;
+  String title;
+  String summary;
+  String recommendation;
+  List<ExplanationText> titleTexts;
+  List<ExplanationText> summaryTexts;
+  List<ExplanationText> recommendationTexts;
+
+  /// Name in [drivers]; empty when there is none.
+  String suspectDriver;
+
+  /// This and the following from the firmware table in the file; empty and 0
+  /// when it has none.
+  String memoryType;
+
+  /// In use.
+  int memorySpeedMts;
+  int memoryRatedSpeedMts;
+  String biosVersion;
+
+  /// month/day/year.
+  String biosDate;
+
+  /// Whether the file holds the crash stack. Without it nothing can be said
+  /// about suspects.
+  bool hasStack;
+}
+
 // --- Event Log channels (ADR-016) ---
 
 /// Wire order matches `EventLogChannelType` in pulse.proto.
@@ -3212,6 +3294,47 @@ Uint8List _encodeCrashHistory(CrashHistory m) {
   return out.toBytes();
 }
 
+Uint8List _encodeCrashDumpDriver(CrashDumpDriver m) {
+  final out = BytesBuilder();
+  _writeString(1, m.name, out);
+  _writeString(2, m.company, out);
+  _writeU64(3, m.stackPosition, out);
+  return out.toBytes();
+}
+
+Uint8List _encodeCrashDump(CrashDump m) {
+  final out = BytesBuilder();
+  _writeU64(1, m.stopCode, out);
+  _writeString(2, m.stopCodeName, out);
+  for (final parameter in m.parameters) {
+    _writeString(3, parameter, out);
+  }
+  _writeU64(4, m.crashUnixMs, out);
+  _writeU64(5, m.uptimeSeconds, out);
+  _writeU64(6, m.windowsBuild, out);
+  _writeU64(7, m.processorCount, out);
+  for (final driver in m.drivers) {
+    _writeBytesField(8, _encodeCrashDumpDriver(driver), out);
+  }
+  for (final driver in m.unloadedDrivers) {
+    _writeString(9, driver, out);
+  }
+  _writeString(10, m.title, out);
+  _writeString(11, m.summary, out);
+  _writeString(12, m.recommendation, out);
+  _writeExplanationTexts(13, m.titleTexts, out);
+  _writeExplanationTexts(14, m.summaryTexts, out);
+  _writeExplanationTexts(15, m.recommendationTexts, out);
+  _writeString(16, m.suspectDriver, out);
+  _writeString(17, m.memoryType, out);
+  _writeU64(18, m.memorySpeedMts, out);
+  _writeU64(19, m.memoryRatedSpeedMts, out);
+  _writeString(20, m.biosVersion, out);
+  _writeString(21, m.biosDate, out);
+  _writeBool(22, m.hasStack, out);
+  return out.toBytes();
+}
+
 Uint8List _encodeEventLogChannelInfo(EventLogChannelInfo m) {
   final out = BytesBuilder();
   _writeString(1, m.path, out);
@@ -3436,6 +3559,8 @@ Uint8List encodeEnvelope(Envelope env) {
     _writeBytesField(50, _encodeSetMetricRecording(body), out);
   } else if (body is MetricRecording) {
     _writeBytesField(51, _encodeMetricRecording(body), out);
+  } else if (body is CrashDump) {
+    _writeBytesField(52, _encodeCrashDump(body), out);
   } else if (body is ErrorResponse) {
     _writeBytesField(99, _encodeError(body), out);
   }
@@ -5700,6 +5825,84 @@ CrashHistory _decodeCrashHistory(Uint8List data) {
   return m;
 }
 
+CrashDumpDriver _decodeCrashDumpDriver(Uint8List data) {
+  final r = _Reader(data);
+  final m = CrashDumpDriver();
+  while (r.hasMore) {
+    final tag = r.readVarint();
+    final field = tag >> 3;
+    final wire = tag & 7;
+    if (field == 1 && wire == 2) {
+      m.name = r.readString();
+    } else if (field == 2 && wire == 2) {
+      m.company = r.readString();
+    } else if (field == 3 && wire == 0) {
+      m.stackPosition = r.readVarint();
+    } else {
+      r.skip(wire);
+    }
+  }
+  return m;
+}
+
+CrashDump _decodeCrashDump(Uint8List data) {
+  final r = _Reader(data);
+  final m = CrashDump();
+  while (r.hasMore) {
+    final tag = r.readVarint();
+    final field = tag >> 3;
+    final wire = tag & 7;
+    if (field == 1 && wire == 0) {
+      m.stopCode = r.readVarint();
+    } else if (field == 2 && wire == 2) {
+      m.stopCodeName = r.readString();
+    } else if (field == 3 && wire == 2) {
+      m.parameters.add(r.readString());
+    } else if (field == 4 && wire == 0) {
+      m.crashUnixMs = r.readVarint();
+    } else if (field == 5 && wire == 0) {
+      m.uptimeSeconds = r.readVarint();
+    } else if (field == 6 && wire == 0) {
+      m.windowsBuild = r.readVarint();
+    } else if (field == 7 && wire == 0) {
+      m.processorCount = r.readVarint();
+    } else if (field == 8 && wire == 2) {
+      m.drivers.add(_decodeCrashDumpDriver(r.readBytes()));
+    } else if (field == 9 && wire == 2) {
+      m.unloadedDrivers.add(r.readString());
+    } else if (field == 10 && wire == 2) {
+      m.title = r.readString();
+    } else if (field == 11 && wire == 2) {
+      m.summary = r.readString();
+    } else if (field == 12 && wire == 2) {
+      m.recommendation = r.readString();
+    } else if (field == 13 && wire == 2) {
+      m.titleTexts.add(_decodeExplanationText(r.readBytes()));
+    } else if (field == 14 && wire == 2) {
+      m.summaryTexts.add(_decodeExplanationText(r.readBytes()));
+    } else if (field == 15 && wire == 2) {
+      m.recommendationTexts.add(_decodeExplanationText(r.readBytes()));
+    } else if (field == 16 && wire == 2) {
+      m.suspectDriver = r.readString();
+    } else if (field == 17 && wire == 2) {
+      m.memoryType = r.readString();
+    } else if (field == 18 && wire == 0) {
+      m.memorySpeedMts = r.readVarint();
+    } else if (field == 19 && wire == 0) {
+      m.memoryRatedSpeedMts = r.readVarint();
+    } else if (field == 20 && wire == 2) {
+      m.biosVersion = r.readString();
+    } else if (field == 21 && wire == 2) {
+      m.biosDate = r.readString();
+    } else if (field == 22 && wire == 0) {
+      m.hasStack = r.readVarint() != 0;
+    } else {
+      r.skip(wire);
+    }
+  }
+  return m;
+}
+
 T _enumFromWire<T>(List<T> values, int v) =>
     v < 0 || v >= values.length ? values.first : values[v];
 
@@ -6025,6 +6228,7 @@ Envelope decodeEnvelope(Uint8List data) {
             field == 49 ||
             field == 50 ||
             field == 51 ||
+            field == 52 ||
             field == 99)) {
       final len = r.readVarint();
       final sub = r.data.sublist(r.offset, r.offset + len);
@@ -6140,6 +6344,9 @@ Envelope decodeEnvelope(Uint8List data) {
           break;
         case 51:
           env.body = _decodeMetricRecording(sub);
+          break;
+        case 52:
+          env.body = _decodeCrashDump(sub);
           break;
         case 99:
           env.body = _decodeError(sub);

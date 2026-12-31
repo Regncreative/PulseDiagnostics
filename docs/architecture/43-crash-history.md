@@ -1,6 +1,6 @@
 # 43 — Crash history
 
-**Status:** Implemented for 1.6. Stays within [ADR-007](decisions/ADR-007-event-log-only-v1.md) (Event Log only) and is read-only, so no new ADR. Minidump analysis is a separate phase that needs one (see *Future improvements*).
+**Status:** Implemented for 1.6. Stays within [ADR-007](decisions/ADR-007-event-log-only-v1.md) (Event Log only) and is read-only, so no new ADR. Opening the dump file of a blue screen is a separate step, planned for 1.8 ([ADR-019](decisions/ADR-019-dump-files.md)).
 
 **Question it answers:** "What crashed on this PC lately, how often, and why?"
 
@@ -105,7 +105,7 @@ The developer PC, 90 days: 39 events in 24 ms, 11 groups, among them
 ## Limitations
 
 - **WER report folders are not read.** Each report folder under `ProgramData\Microsoft\Windows\WER\ReportArchive` is readable only by the user who crashed and Administrators, so LocalService cannot open them; the Event Log carries the same fields.
-- **No minidump analysis yet.** `C:\Windows\Minidump` files need Administrator rights, and the kernel dump format is only exposed through the debugger engine. See *Future improvements*.
+- **Dump files are opened by hand.** *Open dump file* reads the `.dmp` files the user picks ([ADR-019](decisions/ADR-019-dump-files.md)). The list itself does not read `C:\Windows\Minidump`, which needs administrator rights. See *Future improvements*.
 - **LiveKernelEvent** reports (WER 1001 "LiveKernelEvent", e.g. 141/117/193) are not listed: most are diagnostic live dumps; GPU timeouts the user notices appear as Display 4101.
 - **EventLog 6008** is not used: Kernel-Power 41 records every unexpected restart and says more.
 - **.NET details** (.NET Runtime 1026: exception type and stack) are not read yet.
@@ -116,7 +116,7 @@ The developer PC, 90 days: 39 events in 24 ms, 11 groups, among them
 
 ## Future improvements
 
-1. **Minidump summary (phase 2).** Needs an ADR and a prototype: an elevated helper started by an explicit user action (UAC), the in-box `dbgeng.dll` (System32; its `dbghelp` has no symbol server, so it cannot reach the network), reading the bug check data, the loaded drivers and the drivers on the crash stack — labelled as clues, not a verdict, because there are no symbols.
+1. **Read the dump file from the list.** A button on a blue screen that asks for administrator rights (UAC) and reads only the files in `C:\Windows\Minidump`; the open point is in [ADR-019](decisions/ADR-019-dump-files.md).
 2. Read .NET Runtime 1026 for the exception type.
 3. Hide one app's crashes in the Timeline instead of every Application Error 1000.
 4. Point at changes before a crash starts repeating (driver and app installs from Inventory, Windows Update 19).

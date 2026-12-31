@@ -29,6 +29,11 @@ namespace pulse {
 [[nodiscard]] std::optional<EventInsight> ExplainCrashEvent(
     const ipc::TimelineEvent& event);
 
+/// "Stop code: NAME (0x0000000A). <why>" and what to check next, under the
+/// given title.
+[[nodiscard]] EventInsight ExplainStopCode(const ExplanationTemplate& title,
+                                           std::uint32_t code);
+
 /// True for events whose explanation needs their EventData (raw XML).
 [[nodiscard]] bool IsCrashDiagnosticEvent(std::string_view provider_name,
                                           std::uint32_t win_event_id);
