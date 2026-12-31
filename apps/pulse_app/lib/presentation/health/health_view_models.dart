@@ -593,7 +593,33 @@ class HealthViewState {
 
   void applySnapshot(HealthSnapshot snapshot) {
     info = snapshot.info;
-    applySample(snapshot.sample);
+    // Live readings are newer, and one more would shift the charts.
+    if (sample == null) applySample(snapshot.sample);
+  }
+
+  /// Forgets everything, for when the connection to PulseService ends.
+  void clear() {
+    info = null;
+    sample = null;
+    for (final series in [
+      cpuHistory,
+      memoryHistory,
+      gpuHistory,
+      diskHistory,
+      downloadHistory,
+      uploadHistory,
+      coreHistories,
+      gpu3dHistory,
+      gpuComputeHistory,
+      gpuCopyHistory,
+      gpuDecodeHistory,
+      gpuEncodeHistory,
+      gpuVideoProcessingHistory,
+      gpuDedicatedUsedHistory,
+      gpuSharedUsedHistory,
+    ]) {
+      series.clear();
+    }
   }
 
   void applySample(HealthSample next) {

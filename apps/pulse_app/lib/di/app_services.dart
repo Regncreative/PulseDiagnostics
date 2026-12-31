@@ -14,6 +14,7 @@ import '../application/evtx_import_controller.dart';
 import '../application/health_navigation.dart';
 import '../application/inventory_controller.dart';
 import '../application/legacy_mcp_cleanup.dart';
+import '../application/live_health_recorder.dart';
 import '../application/metric_recording_controller.dart';
 import '../application/moment_controller.dart';
 import '../application/process_details_loader.dart';
@@ -47,6 +48,7 @@ class AppServices {
     required this.serviceLifecycle,
     required this.clientFrameMetrics,
     required this.healthNavigation,
+    required this.liveHealth,
     required this.shellNavigation,
     required this.backgroundMode,
     required this.assistant,
@@ -74,6 +76,7 @@ class AppServices {
   final ServiceLifecycleController serviceLifecycle;
   final ClientFrameMetrics clientFrameMetrics;
   final HealthNavigation healthNavigation;
+  final LiveHealthRecorder liveHealth;
   final ShellNavigation shellNavigation;
   final BackgroundModeController backgroundMode;
   final AssistantController assistant;
@@ -116,6 +119,7 @@ class AppServices {
     final serviceLifecycle = ServiceLifecycleController(logger: logger);
     serviceLifecycle.startPolling();
     final healthNavigation = HealthNavigation();
+    final liveHealth = LiveHealthRecorder(ipc: ipc, logger: logger);
     // AI Integration (PulseMCP) was removed in 1.3; tidy up what it left.
     unawaited(LegacyMcpCleanup(logger: logger).run());
     final shellNavigation = ShellNavigation();
@@ -190,6 +194,7 @@ class AppServices {
       serviceLifecycle: serviceLifecycle,
       clientFrameMetrics: frameMetrics,
       healthNavigation: healthNavigation,
+      liveHealth: liveHealth,
       shellNavigation: shellNavigation,
       backgroundMode: backgroundMode,
       assistant: assistant,

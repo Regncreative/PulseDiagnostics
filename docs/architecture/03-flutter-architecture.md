@@ -90,6 +90,19 @@ Dark and light, whitespace, few icons, no clutter. See [31 — UI design system]
 
 The pages stand by name in one row at the top (`PulseTopBar`); those that do not fit move into *More*.
 
+`ShellPageStack` builds a page when it is opened for the first time and keeps it from then on, so search texts and scroll positions stay. A page can therefore not listen before it was opened. What leads to a page leaves its wish in `ShellNavigation` or `HealthNavigation`, and the page takes it after its first frame. Work that must run without the page, such as the live readings (`LiveHealthRecorder`), belongs in a controller.
+
+### Memory
+
+Ten seconds after the start, on the Timeline, median of three runs on one PC (2026-12-30, Flutter 3.50.4, release build):
+
+| Build | Working set | Task Manager |
+|-------|-------------|--------------|
+| All nine pages built at the start | 144 MB | 86 MB |
+| Pages built when they are opened | 133 MB | 75 MB |
+
+The live readings take about 5 MB of that. Each page that is opened adds its share again.
+
 | Screen | Purpose |
 |--------|---------|
 | Timeline | Primary: what Windows reported, next to what the PC was doing |

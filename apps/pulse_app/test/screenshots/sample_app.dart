@@ -350,6 +350,7 @@ Future<Widget> sampleApp(
       ChangeNotifierProvider.value(value: lifecycle),
       ChangeNotifierProvider.value(value: frameMetrics),
       ChangeNotifierProvider(create: (_) => HealthNavigation()),
+      liveHealthProvider(ipc),
       ChangeNotifierProvider.value(value: shellNavigation),
       ChangeNotifierProvider(
         create: (_) => BackgroundModeController(

@@ -11,6 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Open dump file** on the Crashes page explains the dump files (`.dmp`) of blue screens: the stop code, the drivers at work and, when the file has it, the speed of the memory. Several files are compared, so that a driver or a memory profile (XMP or EXPO) behind them stands out. Pulse calls it a clue, not proof. The files are read on this PC only and not changed ([ADR-019](docs/architecture/decisions/ADR-019-dump-files.md)).
 
+### Changed
+
+- Pulse needs about 11 MB less memory after the start: a page is built when it is opened for the first time.
+
+### Fixed
+
+- Notifications about a busy processor or full memory depended on the System Health page to ask for readings again after PulseService was restarted. They no longer do.
+
 ## [1.7.0] — 2026-12-24
 
 ### Added

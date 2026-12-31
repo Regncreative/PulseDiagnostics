@@ -71,6 +71,7 @@ Future<Widget> _harness(Widget page) async {
       ChangeNotifierProvider.value(value: frameMetrics),
       ChangeNotifierProvider.value(value: lifecycle),
       ChangeNotifierProvider(create: (_) => HealthNavigation()),
+      liveHealthProvider(ipc),
       ChangeNotifierProvider(
         create: (_) => CrashHistoryController(ipc: ipc, logger: logger),
       ),
