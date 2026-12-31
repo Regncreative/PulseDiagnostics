@@ -29,14 +29,14 @@ import 'support/app_fonts.dart';
 class _FakeProvider implements LocalAiProvider {
   _FakeProvider({
     required this.id,
-    required this.displayName,
+    required String displayName,
     required this.status,
-  });
+  }) : displayName = ((_) => displayName);
 
   @override
   final String id;
   @override
-  final String displayName;
+  final LocalText displayName;
   LocalAiProviderStatus status;
 
   @override
@@ -67,7 +67,7 @@ class _BlockingChatProvider implements LocalAiProvider {
   String get id => 'ollama';
 
   @override
-  String get displayName => 'Ollama';
+  LocalText get displayName => (_) => 'Ollama';
 
   @override
   bool get isLocal => true;
@@ -293,7 +293,7 @@ void main() {
         find.text('What do you want to know about this PC?'),
         findsOneWidget,
       );
-      expect(find.text('Ollama, Model B'), findsOneWidget);
+      expect(find.text('Model B, Ollama'), findsOneWidget);
     });
   });
 
@@ -543,11 +543,11 @@ void main() {
   testWidgets('another model can be chosen at any time', (tester) async {
     final assistant = await open(tester, providers: [ollama()]);
     expect(assistant.selectedModel?.id, 'a');
-    await tester.tap(find.text('Ollama, Model A'));
+    await tester.tap(find.text('Model A, Ollama'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Model B'));
     await tester.pumpAndSettle();
     expect(assistant.selectedModel?.id, 'b');
-    expect(find.text('Ollama, Model B'), findsOneWidget);
+    expect(find.text('Model B, Ollama'), findsOneWidget);
   });
 }

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../../l10n/l10n.dart';
 import '../local_ai_chat.dart';
 import '../local_ai_http.dart';
 import '../local_ai_provider.dart';
@@ -39,7 +40,7 @@ class OllamaProvider implements LocalAiProvider {
   String get id => 'ollama';
 
   @override
-  String get displayName => _name;
+  LocalText get displayName => (_) => _name;
 
   @override
   bool get isLocal => true;
@@ -53,14 +54,14 @@ class OllamaProvider implements LocalAiProvider {
         return LocalAiProviderStatus.unavailable(
           detail: (texts) => texts.assistantOtherAnswer(
             LocalAiLoopback.label(baseUri),
-            displayName,
+            _name,
           ),
         );
       }
       if (response.statusCode < 200 || response.statusCode >= 300) {
         return LocalAiProviderStatus.error(
           detail: (texts) =>
-              texts.assistantStatus(displayName, response.statusCode),
+              texts.assistantStatus(_name, response.statusCode),
         );
       }
 
@@ -118,13 +119,13 @@ class OllamaProvider implements LocalAiProvider {
       if (isLocalAiConnectionFailure(e)) {
         return LocalAiProviderStatus.notFound(
           detail: (texts) => texts.assistantNotRunning(
-            displayName,
+            _name,
             LocalAiLoopback.label(baseUri),
           ),
         );
       }
       return LocalAiProviderStatus.error(
-        detail: (texts) => texts.assistantAskFailed(displayName),
+        detail: (texts) => texts.assistantAskFailed(_name),
       );
     }
   }
@@ -172,14 +173,14 @@ class OllamaProvider implements LocalAiProvider {
       if (isLocalAiConnectionFailure(e)) {
         throw LocalAiChatException(
           (texts) => texts.assistantNotRunning(
-            displayName,
+            _name,
             LocalAiLoopback.label(baseUri),
           ),
           code: 'PROVIDER_UNAVAILABLE',
         );
       }
       throw LocalAiChatException(
-        (texts) => texts.assistantUnfinished(displayName),
+        (texts) => texts.assistantUnfinished(_name),
         code: 'PROVIDER_ERROR',
       );
     }
@@ -243,7 +244,7 @@ class OllamaProvider implements LocalAiProvider {
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw LocalAiChatException(
         (texts) =>
-            texts.assistantStatus(displayName, response.statusCode),
+            texts.assistantStatus(_name, response.statusCode),
         code: 'HTTP_ERROR',
       );
     }
@@ -286,21 +287,21 @@ class OllamaProvider implements LocalAiProvider {
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw LocalAiChatException(
         (texts) =>
-            texts.assistantStatus(displayName, response.statusCode),
+            texts.assistantStatus(_name, response.statusCode),
         code: 'HTTP_ERROR',
       );
     }
     final decoded = jsonDecode(response.body);
     if (decoded is! Map) {
       throw LocalAiChatException(
-        (texts) => texts.assistantUnreadable(displayName),
+        (texts) => texts.assistantUnreadable(_name),
         code: 'MALFORMED_RESPONSE',
       );
     }
     final message = decoded['message'];
     if (message is! Map) {
       throw LocalAiChatException(
-        (texts) => texts.assistantUnreadable(displayName),
+        (texts) => texts.assistantUnreadable(_name),
         code: 'MALFORMED_RESPONSE',
       );
     }

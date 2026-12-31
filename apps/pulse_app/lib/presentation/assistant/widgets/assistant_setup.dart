@@ -221,7 +221,7 @@ class _Models extends StatelessWidget {
         for (final (:provider, :model) in assistant.answeringModels)
           AssistantQuestionRow(
             question: model.displayName,
-            note: provider.displayName,
+            note: provider.displayName(context.l10n),
             onPressed: () => assistant.chooseModel(provider.id, model.id),
           ),
         Divider(height: 1, color: PulseTokens.stroke),

@@ -26,7 +26,7 @@ SettingsPage → one of sections/*.dart → SettingsFrame     sentence, choices,
 | `StartSettings` | Staying beside the clock, starting with Windows, alerts and what they are about |
 | `TimelineSettings` | How many events, new ones as they happen, events the user hid |
 | `PrivacySettings` | Everything Pulse keeps and for how long, and the few things that could go out |
-| `AssistantSettings` | Ports of Ollama and LM Studio, the key for LM Studio |
+| `AssistantSettings` | Port of Ollama; port and key of LM Studio or another OpenAI-compatible server |
 | `UpdateSettings` | The version of each part, whether a newer one is out |
 | `AdvancedSettings` | Folder for files, settings as a file, what helps with a fault of Pulse itself |
 
@@ -37,7 +37,7 @@ SettingsPage → one of sections/*.dart → SettingsFrame     sentence, choices,
 - *Privacy and history* names **everything** Pulse writes to the disk. Whoever adds a new file adds a `KeptData` line for it.
 - The recorded history belongs to the PC. Its switch and *Delete* say so, and both ask first.
 - There is no field for an address of an AI, only for its port. The address is 127.0.0.1.
-- The key for LM Studio is never part of `SettingsController.toMap`, so a saved settings file does not hold it.
+- The API key is never part of `SettingsController.toMap`, so a saved settings file does not hold it.
 - The Store edition shows nothing about updates that Pulse would look for itself.
 
 ## Public API

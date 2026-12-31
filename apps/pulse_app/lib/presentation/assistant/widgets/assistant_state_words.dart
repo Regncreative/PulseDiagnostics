@@ -20,7 +20,7 @@ import '../../../l10n/l10n.dart';
         ),
       AssistantController(showNoModelsState: true) => (
           texts.assistantNoModelTitle(
-            assistant.providerWithoutModels?.displayName ??
+            assistant.providerWithoutModels?.displayName(texts) ??
                 texts.assistantAnyProgram,
           ),
           texts.assistantNoModelDetail,

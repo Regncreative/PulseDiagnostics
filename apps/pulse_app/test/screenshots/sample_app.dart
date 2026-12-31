@@ -29,6 +29,7 @@ import 'package:pulse/assistant/local_ai_chat.dart';
 import 'package:pulse/assistant/local_ai_provider.dart';
 import 'package:pulse/assistant/local_ai_types.dart';
 import 'package:pulse/ipc/pulse_ipc_client.dart';
+import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/logging/app_logger.dart';
 import 'package:pulse/platform/pulse_service_scm.dart';
 import 'package:pulse/presentation/components/pulse_top_bar.dart';
@@ -220,7 +221,7 @@ class _SampleLocalAi implements LocalAiProvider {
   String get id => 'ollama';
 
   @override
-  String get displayName => 'Ollama';
+  LocalText get displayName => (_) => 'Ollama';
 
   @override
   bool get isLocal => true;

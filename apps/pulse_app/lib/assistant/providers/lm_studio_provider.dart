@@ -6,13 +6,16 @@ import '../local_ai_http.dart';
 import '../local_ai_provider.dart';
 import '../local_ai_types.dart';
 
-/// LM Studio localhost API (models + OpenAI-compatible chat completions).
+/// LM Studio or another OpenAI-compatible server on this PC, such as the one
+/// of llama.cpp (models + chat completions).
 ///
 /// Probes OpenAI-compatible `GET /v1/models` first (verified local path),
 /// then native `GET /api/v1/models`. Chat uses `POST /v1/chat/completions`.
 /// Default base: `http://127.0.0.1:1234`; only the port can be changed.
 class LmStudioProvider implements LocalAiProvider {
-  static const String _name = 'LM Studio'; // Not translated: a name
+  /// Pulse asks what every OpenAI-compatible server answers, so it cannot say
+  /// that the server is LM Studio.
+  static String _name(PulseLocalizations texts) => texts.assistantServerName;
 
   LmStudioProvider({
     LocalAiHttpClient? http,
@@ -28,7 +31,7 @@ class LmStudioProvider implements LocalAiProvider {
   final LocalAiHttpClient _http;
   final Duration timeout;
 
-  /// Optional Bearer token when "Require API key" is on in LM Studio.
+  /// Optional Bearer token, in LM Studio when "Require API key" is on.
   /// Read from Windows Credential Manager; never logged or exported.
   String? apiToken;
 
@@ -37,7 +40,7 @@ class LmStudioProvider implements LocalAiProvider {
   @override
   Uri get baseUri => _baseUri;
 
-  /// Reaches LM Studio on another port of this PC (Settings → Privacy).
+  /// Reaches the server on another port of this PC (Settings → Assistant).
   void useLoopbackPort(int port) => _baseUri = LocalAiLoopback.uri(port);
 
   LocalText get _notRunningDetail {
@@ -45,15 +48,18 @@ class LmStudioProvider implements LocalAiProvider {
     return (texts) => texts.assistantServerNotRunning(address);
   }
 
-  LocalText get _authRequiredDetail => apiToken == null
-      ? (texts) => texts.assistantKeyNeeded
-      : (texts) => texts.assistantKeyRejected;
+  LocalText get _authRequiredDetail {
+    final address = LocalAiLoopback.label(baseUri);
+    return apiToken == null
+        ? (texts) => texts.assistantKeyNeeded(address)
+        : (texts) => texts.assistantKeyRejected(address);
+  }
 
   @override
   String get id => 'lm_studio';
 
   @override
-  String get displayName => _name;
+  LocalText get displayName => _name;
 
   @override
   bool get isLocal => true;
@@ -61,7 +67,7 @@ class LmStudioProvider implements LocalAiProvider {
   Map<String, String> get _headers {
     final token = apiToken?.trim();
     if (token == null || token.isEmpty) return const {};
-    // Not translated: a header for LM Studio
+    // Not translated: a header for the server
     return {'Authorization': 'Bearer $token'};
   }
 
@@ -96,7 +102,7 @@ class LmStudioProvider implements LocalAiProvider {
         );
       }
       return LocalAiProviderStatus.error(
-        detail: (texts) => texts.assistantAskFailed(displayName),
+        detail: (texts) => texts.assistantAskFailed(displayName(texts)),
       );
     }
   }
@@ -113,7 +119,7 @@ class LmStudioProvider implements LocalAiProvider {
     if (response.statusCode < 200 || response.statusCode >= 300) {
       return LocalAiProviderStatus.error(
         detail: (texts) =>
-            texts.assistantStatus(displayName, response.statusCode),
+            texts.assistantStatus(displayName(texts), response.statusCode),
       );
     }
 
@@ -131,12 +137,15 @@ class LmStudioProvider implements LocalAiProvider {
     if (response.statusCode < 200 || response.statusCode >= 300) {
       if (response.statusCode == 404) {
         return LocalAiProviderStatus.notFound(
-          detail: _notRunningDetail,
+          detail: (texts) => texts.assistantOtherAnswer(
+            LocalAiLoopback.label(baseUri),
+            displayName(texts),
+          ),
         );
       }
       return LocalAiProviderStatus.error(
         detail: (texts) =>
-            texts.assistantStatus(displayName, response.statusCode),
+            texts.assistantStatus(displayName(texts), response.statusCode),
       );
     }
 
@@ -150,13 +159,13 @@ class LmStudioProvider implements LocalAiProvider {
     final decoded = jsonDecode(body);
     if (decoded is! Map) {
       return LocalAiProviderStatus.error(
-        detail: (texts) => texts.assistantUnreadable(_name),
+        detail: (texts) => texts.assistantUnreadable(_name(texts)),
       );
     }
     final rawModels = decoded['models'];
     if (rawModels is! List) {
       return LocalAiProviderStatus.error(
-        detail: (texts) => texts.assistantUnreadable(_name),
+        detail: (texts) => texts.assistantUnreadable(_name(texts)),
       );
     }
 
@@ -192,7 +201,7 @@ class LmStudioProvider implements LocalAiProvider {
 
     if (models.isEmpty) {
       return LocalAiProviderStatus.noModels(
-        detail: (texts) => texts.assistantRunsEmpty(_name),
+        detail: (texts) => texts.assistantRunsEmpty(_name(texts)),
       );
     }
     return LocalAiProviderStatus.ready(
@@ -207,13 +216,13 @@ class LmStudioProvider implements LocalAiProvider {
     final decoded = jsonDecode(body);
     if (decoded is! Map) {
       return LocalAiProviderStatus.error(
-        detail: (texts) => texts.assistantUnreadable(_name),
+        detail: (texts) => texts.assistantUnreadable(_name(texts)),
       );
     }
     final data = decoded['data'];
     if (data is! List) {
       return LocalAiProviderStatus.error(
-        detail: (texts) => texts.assistantUnreadable(_name),
+        detail: (texts) => texts.assistantUnreadable(_name(texts)),
       );
     }
 
@@ -237,7 +246,7 @@ class LmStudioProvider implements LocalAiProvider {
 
     if (models.isEmpty) {
       return LocalAiProviderStatus.noModels(
-        detail: (texts) => texts.assistantRunsEmpty(_name),
+        detail: (texts) => texts.assistantRunsEmpty(_name(texts)),
       );
     }
     return LocalAiProviderStatus.ready(
@@ -300,14 +309,14 @@ class LmStudioProvider implements LocalAiProvider {
       if (isLocalAiConnectionFailure(e)) {
         throw LocalAiChatException(
           (texts) => texts.assistantNotRunning(
-            displayName,
+            displayName(texts),
             LocalAiLoopback.label(baseUri),
           ),
           code: 'PROVIDER_UNAVAILABLE',
         );
       }
       throw LocalAiChatException(
-        (texts) => texts.assistantUnfinished(displayName),
+        (texts) => texts.assistantUnfinished(displayName(texts)),
         code: 'PROVIDER_ERROR',
       );
     }
@@ -389,7 +398,7 @@ class LmStudioProvider implements LocalAiProvider {
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw LocalAiChatException(
         (texts) =>
-            texts.assistantStatus(displayName, response.statusCode),
+            texts.assistantStatus(displayName(texts), response.statusCode),
         code: 'HTTP_ERROR',
       );
     }
@@ -419,35 +428,35 @@ class LmStudioProvider implements LocalAiProvider {
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw LocalAiChatException(
         (texts) =>
-            texts.assistantStatus(displayName, response.statusCode),
+            texts.assistantStatus(displayName(texts), response.statusCode),
         code: 'HTTP_ERROR',
       );
     }
     final decoded = jsonDecode(response.body);
     if (decoded is! Map) {
       throw LocalAiChatException(
-        (texts) => texts.assistantUnreadable(displayName),
+        (texts) => texts.assistantUnreadable(displayName(texts)),
         code: 'MALFORMED_RESPONSE',
       );
     }
     final choices = decoded['choices'];
     if (choices is! List || choices.isEmpty) {
       throw LocalAiChatException(
-        (texts) => texts.assistantUnreadable(displayName),
+        (texts) => texts.assistantUnreadable(displayName(texts)),
         code: 'MALFORMED_RESPONSE',
       );
     }
     final choice = choices.first;
     if (choice is! Map) {
       throw LocalAiChatException(
-        (texts) => texts.assistantUnreadable(displayName),
+        (texts) => texts.assistantUnreadable(displayName(texts)),
         code: 'MALFORMED_RESPONSE',
       );
     }
     final message = choice['message'];
     if (message is! Map) {
       throw LocalAiChatException(
-        (texts) => texts.assistantUnreadable(displayName),
+        (texts) => texts.assistantUnreadable(displayName(texts)),
         code: 'MALFORMED_RESPONSE',
       );
     }

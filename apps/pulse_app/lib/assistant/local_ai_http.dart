@@ -12,6 +12,9 @@ import 'dart:io';
 abstract final class LocalAiLoopback {
   static const int ollamaDefaultPort = 11434;
   static const int lmStudioDefaultPort = 1234;
+
+  /// Only named beside the setting: llama-server listens here by default.
+  static const int llamaCppDefaultPort = 8080;
   static const int minPort = 1;
   static const int maxPort = 65535;
 

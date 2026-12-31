@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Pulse needs about 11 MB less memory after the start: a page is built when it is opened for the first time.
+- The Assistant's settings and messages now say that the port and key of LM Studio also work for another OpenAI-compatible server on this PC, such as llama.cpp. They called every such server LM Studio.
 
 ### Fixed
 

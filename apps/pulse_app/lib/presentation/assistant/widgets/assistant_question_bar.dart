@@ -247,7 +247,7 @@ class _Answerer extends StatelessWidget {
                         style: textTheme.bodyMedium
                             ?.copyWith(fontWeight: FontWeight.w500),
                       ),
-                      Text(from.displayName, style: small),
+                      Text(from.displayName(texts), style: small),
                     ],
                   ),
                 ),
@@ -282,7 +282,8 @@ class _Answerer extends StatelessWidget {
                 children: [
                   Flexible(
                     child: Text(
-                      '${provider.displayName}, ${selected.displayName}',
+                      // The model first: a long name of the program is cut.
+                      '${selected.displayName}, ${provider.displayName(texts)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
