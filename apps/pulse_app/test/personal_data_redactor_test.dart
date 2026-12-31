@@ -63,6 +63,19 @@ void main() {
     });
   });
 
+  test('in a French text, accounts that are ordinary words stay', () {
+    final accounts = PersonalDataRedactor(
+      accountNames: ['Invité', 'SAUVEGARDE', 'famille', 'Pierre'],
+      accountDomains: ['SERVEUR'],
+    );
+    const text = "La sauvegarde du serveur a échoué pour un invité.";
+    expect(accounts.redact(text), text);
+    expect(
+      accounts.redact(r"SERVEUR\famille, compte d'Élise et de Pierre"),
+      r"[computer]\[user], compte d'Élise et de [user]",
+    );
+  });
+
   test('masks account SIDs, keeps well-known ones', () {
     expect(
       redactor.redact('User S-1-5-21-1004336348-1177238915-682003330-1001'),

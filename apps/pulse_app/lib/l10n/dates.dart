@@ -57,6 +57,9 @@ extension PulseDates on PulseLocalizations {
     ].join(' ');
   }
 
-  String _format(String pattern, DateTime local) =>
-      DateFormat(pattern, dateLocale).format(local);
+  String _format(String pattern, DateTime local) {
+    final date = DateFormat(pattern, dateLocale).format(local);
+    // The day is the first number of every pattern.
+    return local.day == 1 ? date.replaceFirst('1', firstOfMonth) : date;
+  }
 }

@@ -4,6 +4,7 @@ Outputs PNGs next to Pulse.iss under branding/:
   wizard-image-<scale>.png          welcome / finish side panel
   wizard-image-turkish-<scale>.png  the same with the Turkish slogan; Pulse.iss
                                     shows it by the name of its language
+  wizard-image-french-<scale>.png   the same in French
   wizard-small-image-<scale>.png    top-right logo on inner pages
 
 Sizes follow Inno Setup's modern wizard (164x314 and 55x55 at 100 %), one file
@@ -52,6 +53,7 @@ SUPERSAMPLE = 4
 SLOGANS = {
     "": ("See what Windows", "is really doing."),
     "turkish-": ("Windows'un gerçekte", "ne yaptığını görün."),
+    "french-": ("Voyez ce que Windows", "fait vraiment."),
 }
 
 

@@ -31,7 +31,7 @@ void main() {
 
   test('English comes first, because Setup falls back to the first one', () {
     expect(languages.first, _fallback);
-    expect(languages, contains('turkish'));
+    expect(languages, containsAll(['turkish', 'french']));
   });
 
   test('every text of Setup exists in every language', () {

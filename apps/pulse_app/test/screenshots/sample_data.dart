@@ -966,6 +966,7 @@ List<EventLogChannelInfo> sampleEventLogs() {
 const sampleAssistantQuestions = {
   'en': 'What crashed on this PC this month?',
   'tr': 'Bu ay bu bilgisayarda neler çöktü?',
+  'fr': "Qu'est-ce qui a planté sur ce PC ce mois-ci\u00A0?",
 };
 
 /// What a local model answers from the crash_history tool result above.
@@ -980,4 +981,9 @@ Start with the graphics driver: update or reinstall it from NVIDIA's website. If
 4 gün önce **bir mavi ekran** da oldu, çünkü bir sürücü veya aygıt çok geç yanıt verdi. Photoshop iki kez yanıt vermedi, Windows Gezgini iki kez çöktü ve bilgisayarın gücü iki kez kesildi.
 
 Ekran kartı sürücüsüyle başlayın: NVIDIA'nın sitesinden güncelleyin veya yeniden kurun. Mavi ekran yinelenirse yonga seti ve depolama sürücülerini de güncelleyin.""",
+  'fr': """**Discord a planté 5 fois**, toujours dans le même fichier du pilote graphique NVIDIA. La dernière fois, c'était il y a 42 minutes.
+
+Il y a aussi eu **un écran bleu** il y a 4 jours, car un pilote ou un périphérique a mis trop de temps à répondre. Photoshop a cessé de répondre deux fois, l'Explorateur Windows a planté deux fois et le PC s'est éteint brusquement deux fois.
+
+Commencez par le pilote graphique\u00A0: mettez-le à jour ou réinstallez-le depuis le site de NVIDIA. Si l'écran bleu revient, mettez aussi à jour les pilotes du chipset et de stockage.""",
 };

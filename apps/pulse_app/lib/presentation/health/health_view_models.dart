@@ -33,7 +33,7 @@ String formatBytesBinary(
   int bytes, {
   int fractionDigits = 1,
 }) {
-  if (bytes <= 0) return '0 B';
+  if (bytes <= 0) return '0 ${texts.dataUnit('B')}';
   final binary = PulseFormatters.binaryUnits;
   final base = binary ? 1024.0 : 1000.0;
   final units = binary
@@ -45,8 +45,9 @@ String formatBytesBinary(
     value /= base;
     unit++;
   }
-  if (unit == 0) return '${value.round()} ${units[unit]}';
-  return '${texts.decimal(value, fractionDigits)} ${units[unit]}';
+  final name = texts.dataUnit(units[unit]);
+  if (unit == 0) return '${value.round()} $name';
+  return '${texts.decimal(value, fractionDigits)} $name';
 }
 
 /// Task Manager–style memory sizes for the Memory panel.
@@ -54,14 +55,14 @@ String formatBytesBinary(
 /// - Below 1024 MB → `MB` (0–1 decimals)
 /// - 1024 MB and above → `X.XX GB`
 String formatMemorySize(PulseLocalizations texts, int bytes) {
-  if (bytes <= 0) return '0 MB'; // Not translated: a unit
+  final megabytes = texts.dataUnit('MB');
+  if (bytes <= 0) return '0 $megabytes';
   final mb = bytes / (1024.0 * 1024.0);
   if (mb < 1024.0) {
-    // Not translated: a unit
-    return '${texts.decimal(mb, mb >= 100 ? 0 : 1)} MB';
+    return '${texts.decimal(mb, mb >= 100 ? 0 : 1)} $megabytes';
   }
   final gb = mb / 1024.0;
-  return '${texts.decimal(gb, 2)} GB'; // Not translated: a unit
+  return '${texts.decimal(gb, 2)} ${texts.dataUnit('GB')}';
 }
 
 String formatThroughputBps(PulseLocalizations texts, double bytesPerSec) {
@@ -97,7 +98,8 @@ String formatTransferRate(PulseLocalizations texts, double bytesPerSec) {
     unit++;
   }
   final digits = unit == 0 || value >= 100 ? 0 : 1;
-  return '${texts.decimal(value, digits)} ${texts.bytesPerSecond(units[unit])}';
+  final name = texts.bytesPerSecond(texts.dataUnit(units[unit]));
+  return '${texts.decimal(value, digits)} $name';
 }
 
 String formatUptime(PulseLocalizations texts, int uptimeMs) {

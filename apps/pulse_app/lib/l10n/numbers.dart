@@ -23,6 +23,10 @@ extension PulseNumbers on PulseLocalizations {
   /// Whether the sign stands before the number.
   bool get startsWithPercentSign => !percentValue('0').startsWith('0');
 
+  /// [unit] of an amount of data, such as `MB`, which is `Mo` in French.
+  String dataUnit(String unit) =>
+      '${unit.substring(0, unit.length - 1)}$byteSymbol';
+
   NumberSymbols get _symbols =>
       (numberFormatSymbols[localeName.split('_').first] ??
           numberFormatSymbols['en']) as NumberSymbols;

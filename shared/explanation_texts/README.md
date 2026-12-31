@@ -30,4 +30,4 @@ Translations are in `apps/pulse_app/assets/explanation_texts/<language>.json`: t
 2. Name Windows features, buttons and settings as Windows shows them in that language.
 3. For a new language, add the file and its code to `ExplanationTranslations.languages`. Texts it lacks are shown in English.
 
-`apps/pulse_app/test/explanation_translations_test.dart` compares the files with `en.json`. Turkish has to be complete, so a new or renamed text needs its Turkish text in the same change.
+`apps/pulse_app/test/explanation_translations_test.dart` compares the files with `en.json`. Turkish and French have to be complete, so a new or renamed text needs both in the same change.
