@@ -77,6 +77,7 @@ add_executable(PulseService WIN32
   src/collectors/disk_health.cpp
   src/collectors/network_etw_engine.cpp
   src/collectors/gpu_adapter_info.cpp
+  src/collectors/cpu_load.cpp
   src/collectors/gpu_engine_load.cpp
   src/collectors/system_overview_info.cpp
   src/collectors/process_metrics.cpp
@@ -534,6 +535,16 @@ target_link_libraries(protected_folder_tests PRIVATE
   advapi32 wevtapi wtsapi32
 )
 add_test(NAME protected_folder_tests COMMAND protected_folder_tests)
+
+add_executable(cpu_load_tests
+  test/cpu_load_test.cpp
+  src/collectors/cpu_load.cpp
+)
+target_include_directories(cpu_load_tests PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}/src"
+)
+target_link_libraries(cpu_load_tests PRIVATE pdh)
+add_test(NAME cpu_load_tests COMMAND cpu_load_tests)
 
 add_executable(gpu_engine_load_tests
   test/gpu_engine_load_test.cpp

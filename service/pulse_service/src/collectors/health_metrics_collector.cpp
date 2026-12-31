@@ -382,27 +382,7 @@ bool HealthMetricsCollector::Initialize() {
       pdh_cpu_perf_ok_ = true;
     }
 
-    // Task Manager Performance CPU % uses % Processor Utility (clamped to 100).
-    PDH_HCOUNTER utility_counter = nullptr;
-    if (PdhAddEnglishCounterW(
-            query, L"\\Processor Information(_Total)\\% Processor Utility", 0,
-            &utility_counter) == ERROR_SUCCESS) {
-      pdh_cpu_utility_ = utility_counter;
-      pdh_cpu_utility_ok_ = true;
-    }
-
-    // Per-logical-processor utility (same family as Task Manager Performance).
-    PDH_HCOUNTER cores_counter = nullptr;
-    if (PdhAddEnglishCounterW(
-            query, L"\\Processor Information(*)\\% Processor Utility", 0,
-            &cores_counter) == ERROR_SUCCESS) {
-      pdh_cpu_cores_ = cores_counter;
-      pdh_cpu_cores_ok_ = true;
-    } else if (PdhAddEnglishCounterW(query, L"\\Processor(*)\\% Processor Time",
-                                     0, &cores_counter) == ERROR_SUCCESS) {
-      pdh_cpu_cores_ = cores_counter;
-      pdh_cpu_cores_ok_ = true;
-    }
+    cpu_load_.AddTo(query);
 
     // Task Manager "Cached" = Cache + Modified + Standby lists (MS docs).
     PDH_HCOUNTER c_cache = nullptr;
@@ -504,8 +484,7 @@ void HealthMetricsCollector::Shutdown() {
   pdh_gpu_proc_ded_ = nullptr;
   pdh_gpu_proc_shr_ = nullptr;
   pdh_cpu_perf_ = nullptr;
-  pdh_cpu_utility_ = nullptr;
-  pdh_cpu_cores_ = nullptr;
+  cpu_load_.Clear();
   pdh_mem_cache_ = nullptr;
   pdh_mem_modified_ = nullptr;
   pdh_mem_standby_reserve_ = nullptr;
@@ -519,8 +498,6 @@ void HealthMetricsCollector::Shutdown() {
   pdh_gpu_mem_ok_ = false;
   pdh_gpu_proc_mem_ok_ = false;
   pdh_cpu_perf_ok_ = false;
-  pdh_cpu_utility_ok_ = false;
-  pdh_cpu_cores_ok_ = false;
   pdh_mem_cache_ok_ = false;
   pdh_mem_compressed_ok_ = false;
   pdh_mem_page_faults_ok_ = false;
@@ -574,22 +551,8 @@ std::optional<double> HealthMetricsCollector::SampleCpuPercentFromSystemTimes() 
 }
 
 std::optional<double> HealthMetricsCollector::SampleCpuPercent() {
-  // Prefer % Processor Utility â€” same counter family as Task Manager Performance.
-  if (pdh_cpu_utility_ok_ && pdh_cpu_utility_ != nullptr) {
-    CollectPdhOnce();
-    PDH_FMT_COUNTERVALUE val{};
-    if (PdhGetFormattedCounterValue(static_cast<PDH_HCOUNTER>(pdh_cpu_utility_),
-                                    PDH_FMT_DOUBLE, nullptr,
-                                    &val) == ERROR_SUCCESS &&
-        (val.CStatus == ERROR_SUCCESS ||
-         val.CStatus == PDH_CSTATUS_VALID_DATA)) {
-      double util = val.doubleValue;
-      // Utility can exceed 100% under turbo; Task Manager clamps the gauge.
-      if (util < 0.0) util = 0.0;
-      if (util > 100.0) util = 100.0;
-      return util;
-    }
-  }
+  CollectPdhOnce();
+  if (const auto load = cpu_load_.Total()) return load;
   return SampleCpuPercentFromSystemTimes();
 }
 
@@ -1057,54 +1020,10 @@ void HealthMetricsCollector::SampleGpuPercent(ipc::HealthSample* out) {
 }
 
 void HealthMetricsCollector::SampleCpuCores(ipc::HealthSample* out) {
-  if (!pdh_cpu_cores_ok_ || pdh_cpu_cores_ == nullptr || pdh_query_ == nullptr) {
-    return;
-  }
   CollectPdhOnce();
   if (!pdh_collected_this_sample_) return;
-
-  DWORD buffer_size = 0;
-  DWORD item_count = 0;
-  PDH_STATUS st = PdhGetFormattedCounterArrayW(
-      static_cast<PDH_HCOUNTER>(pdh_cpu_cores_), PDH_FMT_DOUBLE, &buffer_size,
-      &item_count, nullptr);
-  if (st != PDH_MORE_DATA && st != ERROR_SUCCESS) return;
-  if (buffer_size == 0 || item_count == 0) return;
-
-  std::vector<uint8_t> buffer(buffer_size);
-  auto* items = reinterpret_cast<PDH_FMT_COUNTERVALUE_ITEM_W*>(buffer.data());
-  st = PdhGetFormattedCounterArrayW(static_cast<PDH_HCOUNTER>(pdh_cpu_cores_),
-                                    PDH_FMT_DOUBLE, &buffer_size, &item_count,
-                                    items);
-  if (st != ERROR_SUCCESS || item_count == 0) return;
-
-  // Processor Information instances are "0,0", "0,1", â€¦ â€” sort by name.
-  struct CoreVal {
-    std::wstring name;
-    double value = 0;
-  };
-  std::vector<CoreVal> cores;
-  for (DWORD i = 0; i < item_count; ++i) {
-    if (items[i].szName == nullptr) continue;
-    if (_wcsicmp(items[i].szName, L"_Total") == 0) continue;
-    if (items[i].FmtValue.CStatus != ERROR_SUCCESS &&
-        items[i].FmtValue.CStatus != PDH_CSTATUS_VALID_DATA) {
-      continue;
-    }
-    CoreVal cv;
-    cv.name = items[i].szName;
-    cv.value = items[i].FmtValue.doubleValue;
-    if (cv.value < 0) cv.value = 0;
-    if (cv.value > 100) cv.value = 100;
-    cores.push_back(std::move(cv));
-  }
-  std::sort(cores.begin(), cores.end(),
-            [](const CoreVal& a, const CoreVal& b) { return a.name < b.name; });
-  out->cpu_core_percent.clear();
-  out->cpu_core_percent.reserve(cores.size());
-  for (const auto& c : cores) {
-    out->cpu_core_percent.push_back(c.value);
-  }
+  auto cores = cpu_load_.LogicalProcessors();
+  if (!cores.empty()) out->cpu_core_percent = std::move(cores);
 }
 
 std::vector<GpuCounterValue> HealthMetricsCollector::ReadGpuCounterValues(

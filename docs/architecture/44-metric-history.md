@@ -94,6 +94,7 @@ Live values never wait for the recorder.
 
 ## Limitations
 
+- Processor values recorded by 1.7 and earlier are higher than later ones, because they grew with the clock speed ([24](24-health-metrics-task-manager.md)). They are not converted: the clock speed was not recorded.
 - Nothing from before the installation or while PulseService is stopped.
 - One value a minute: a drop of a few seconds shows only in the maximum.
 - An app that uses little of everything is not stored by name.

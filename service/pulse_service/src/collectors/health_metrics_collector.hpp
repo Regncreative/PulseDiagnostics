@@ -1,5 +1,6 @@
 #pragma once
 
+#include "collectors/cpu_load.hpp"
 #include "collectors/gpu_adapter_info.hpp"
 #include "collectors/process_metrics.hpp"
 #include "collectors/network_etw_engine.hpp"
@@ -223,8 +224,7 @@ class HealthMetricsCollector {
   void* pdh_disk_write_all_ = nullptr;
   void* pdh_gpu_ = nullptr;
   void* pdh_cpu_perf_ = nullptr;
-  void* pdh_cpu_utility_ = nullptr;
-  void* pdh_cpu_cores_ = nullptr;
+  CpuLoadCounters cpu_load_;
   void* pdh_mem_cache_ = nullptr;
   void* pdh_mem_modified_ = nullptr;
   void* pdh_mem_standby_reserve_ = nullptr;
@@ -236,8 +236,6 @@ class HealthMetricsCollector {
   bool pdh_disk_instances_ok_ = false;
   bool pdh_gpu_ok_ = false;
   bool pdh_cpu_perf_ok_ = false;
-  bool pdh_cpu_utility_ok_ = false;
-  bool pdh_cpu_cores_ok_ = false;
   bool pdh_mem_cache_ok_ = false;
   bool pdh_mem_compressed_ok_ = false;
   bool pdh_mem_page_faults_ok_ = false;
