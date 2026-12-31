@@ -108,8 +108,6 @@ class BackgroundModeController extends ChangeNotifier
     });
     await _startupStep('tray', _ensureTray);
     // Not translated: for the log.
-    await _startupStep('health monitoring', _syncHealthMonitoring);
-    // Not translated: for the log.
     await _startupStep(
       'start with Windows',
       () => configureLaunchAtStartup(
@@ -184,22 +182,12 @@ class BackgroundModeController extends ChangeNotifier
       Duration(minutes: settings.notificationCooldownMinutes.clamp(1, 180)),
     );
     unawaited(_rebuildTrayMenu());
-    unawaited(_syncHealthMonitoring());
     unawaited(
       configureLaunchAtStartup(
         enabled: settings.startWithWindows,
         logger: logger,
       ),
     );
-  }
-
-  Future<void> _syncHealthMonitoring() async {
-    if (!settings.backgroundMode && !settings.systemNotifications) return;
-    try {
-      await ipc.startHealthMonitoring();
-    } catch (e) {
-      logger.debug('BackgroundMode', 'startHealthMonitoring: $e');
-    }
   }
 
   Future<void> _ensureTray() async {

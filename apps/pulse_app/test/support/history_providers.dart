@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
+import 'package:pulse/application/live_health_recorder.dart';
 import 'package:pulse/application/metric_recording_controller.dart';
 import 'package:pulse/application/moment_controller.dart';
 import 'package:pulse/application/timeline_library_controller.dart';
@@ -21,6 +22,15 @@ class NoHistoryIpc extends PulseIpcClient {
 /// Disposes [notifier] with the widget tree, which stops its timers.
 ChangeNotifierProvider<T> _owned<T extends ChangeNotifier>(T notifier) =>
     ChangeNotifierProvider<T>(create: (_) => notifier, lazy: false);
+
+/// The live readings System Health shows, for a test's MultiProvider. [ipc] has
+/// to answer startHealthMonitoring.
+Provider<LiveHealthRecorder> liveHealthProvider(PulseIpcClient ipc) =>
+    Provider(
+      create: (_) => LiveHealthRecorder(ipc: ipc, logger: AppLogger()),
+      dispose: (_, recorder) => recorder.dispose(),
+      lazy: false,
+    );
 
 /// What Timeline, System Health and History need to look at the past, for a test's MultiProvider.
 /// Place it after the providers of [session] and [library].

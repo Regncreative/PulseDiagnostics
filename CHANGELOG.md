@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Pulse needs about 11 MB less memory after the start: a page is built when it is opened for the first time.
+
+### Fixed
+
+- Notifications about a busy processor or full memory depended on the System Health page to ask for readings again after PulseService was restarted. They no longer do.
+
 ## [1.7.0] — 2026-12-24
 
 ### Added

@@ -167,4 +167,29 @@ void main() {
     expect(find.text('worker (1)'), findsOneWidget);
     expect(find.text('Client Server Runtime Process (1)'), findsOneWidget);
   });
+
+  test('changes before the first full list are left out', () {
+    final store = ProcessInventoryStore();
+    HealthProcessInventoryUpdate update(int seq, List<String> names,
+            {bool full = false}) =>
+        HealthProcessInventoryUpdate(
+          seq: seq,
+          fullResync: full,
+          upserts: [
+            for (final (i, name) in names.indexed)
+              HealthProcessEntry(pid: 100 + i, name: name),
+          ],
+        );
+    store.applyUpdate(update(1, ['chrome.exe']));
+    expect(store.totalCount, 0);
+    store.applyUpdate(update(2, ['chrome.exe', 'code.exe'], full: true));
+    store.applyUpdate(update(3, ['chrome.exe', 'code.exe', 'obs64.exe']));
+    expect(store.totalCount, 3);
+
+    // The list of another connection starts anew.
+    store.clear();
+    store.applyUpdate(update(1, ['chrome.exe']));
+    expect(store.totalCount, 0);
+    store.dispose();
+  });
 }

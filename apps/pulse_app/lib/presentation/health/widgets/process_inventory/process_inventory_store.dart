@@ -21,6 +21,7 @@ class ProcessInventoryStore extends ChangeNotifier {
 
   Set<int> _appPids = {};
   int _seq = 0;
+  bool _hasFullList = false;
   int? _selectedPid;
 
   int get seq => _seq;
@@ -49,6 +50,7 @@ class ProcessInventoryStore extends ChangeNotifier {
     _category.clear();
     _appPids = {};
     _seq = 0;
+    _hasFullList = false;
     _selectedPid = null;
     notifyListeners();
   }
@@ -73,9 +75,13 @@ class ProcessInventoryStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Changes that arrive before the first full list are left out: they name
+  /// only a few of the processes.
   void applyUpdate(HealthProcessInventoryUpdate update) {
+    if (!update.fullResync && !_hasFullList) return;
     _seq = update.seq;
     if (update.fullResync) {
+      _hasFullList = true;
       final keep = <int>{};
       for (final e in update.upserts) {
         keep.add(e.pid);
