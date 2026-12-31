@@ -962,7 +962,7 @@
   },
   "assistantAnswersDetail": "It runs in {program} on this PC, so nothing leaves it.",
   "@assistantAnswersDetail": {
-    "description": "Below the headline. {program} is Ollama or LM Studio.",
+    "description": "Below the headline. {program} is Ollama or the text of assistantServerName.",
     "placeholders": {
       "program": {
         "type": "String"
@@ -973,7 +973,7 @@
   "@assistantLookingTitle": {
     "description": "Headline."
   },
-  "assistantLookingDetail": "Pulse asks Ollama and LM Studio, nowhere else.",
+  "assistantLookingDetail": "Pulse asks only on this PC: Ollama, and LM Studio or a compatible server.",
   "@assistantLookingDetail": {
     "description": "Below the headline."
   },
@@ -987,7 +987,7 @@
   },
   "assistantNoModelTitle": "{program} has no model yet.",
   "@assistantNoModelTitle": {
-    "description": "Headline. {program} is Ollama or LM Studio.",
+    "description": "Headline. {program} is Ollama or the text of assistantServerName.",
     "placeholders": {
       "program": {
         "type": "String"
@@ -996,7 +996,7 @@
   },
   "assistantAnyProgram": "The AI program",
   "@assistantAnyProgram": {
-    "description": "In place of Ollama or LM Studio when it is not known which."
+    "description": "In place of the name of the program when it is not known which."
   },
   "assistantNoModelDetail": "It runs on this PC, but needs a model to answer.",
   "@assistantNoModelDetail": {
@@ -1020,7 +1020,7 @@
   },
   "assistantPortTitle": "{program} port",
   "@assistantPortTitle": {
-    "description": "Setting. {program} is Ollama or LM Studio.",
+    "description": "Setting. {program} is Ollama.",
     "placeholders": {
       "program": {
         "type": "String"
@@ -1032,6 +1032,26 @@
     "description": "Below the setting.",
     "placeholders": {
       "port": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantServerName": "LM Studio or a compatible server",
+  "@assistantServerName": {
+    "description": "In place of {program} in the texts of the Assistant. Pulse talks to every OpenAI-compatible server and cannot tell which one it is."
+  },
+  "assistantServerPortTitle": "Port of LM Studio or another OpenAI-compatible server",
+  "@assistantServerPortTitle": {
+    "description": "Setting."
+  },
+  "assistantServerPortNote": "Usually {lmStudio} for LM Studio and {llamaCpp} for llama.cpp",
+  "@assistantServerPortNote": {
+    "description": "Below the setting.",
+    "placeholders": {
+      "lmStudio": {
+        "type": "int"
+      },
+      "llamaCpp": {
         "type": "int"
       }
     }
@@ -1056,7 +1076,7 @@
   "@assistantLocalNote": {
     "description": "Below the list."
   },
-  "assistantKeyTitle": "LM Studio API key",
+  "assistantKeyTitle": "API key for LM Studio or a compatible server",
   "@assistantKeyTitle": {
     "description": "Setting and title of a dialog."
   },
@@ -1064,11 +1084,11 @@
   "@assistantKeySavedNote": {
     "description": "Below the setting."
   },
-  "assistantKeyMissingNote": "Only needed when “Require API key” is on in LM Studio. Windows Credential Manager keeps it.",
+  "assistantKeyMissingNote": "Only needed when the server asks for one. LM Studio does when “Require API key” is on. Windows Credential Manager keeps it.",
   "@assistantKeyMissingNote": {
     "description": "Below the setting. The words in quotes are a setting of LM Studio."
   },
-  "assistantKeyHint": "Paste the key from LM Studio, Developer",
+  "assistantKeyHint": "Paste the key (in LM Studio: Developer)",
   "@assistantKeyHint": {
     "description": "In the empty field."
   },
@@ -1332,11 +1352,11 @@
   "@resetAllTitle": {
     "description": "Title of a question."
   },
-  "resetAllBody": "Every choice goes back to how it was at first. Marked and hidden events, saved searches and a saved key for LM Studio are forgotten. The recorded history and your reports stay.",
+  "resetAllBody": "Every choice goes back to how it was at first. Marked and hidden events, saved searches and a saved API key are forgotten. The recorded history and your reports stay.",
   "@resetAllBody": {
     "description": "Text of the question."
   },
-  "resetAllKeyFailed": "Windows could not remove the key for LM Studio. You find it in Windows Credential Manager.",
+  "resetAllKeyFailed": "Windows could not remove the saved API key. You find it in Windows Credential Manager.",
   "@resetAllKeyFailed": {
     "description": "Error."
   },
@@ -8711,7 +8731,7 @@
   },
   "assistantUnfinished": "{program} did not finish the answer.",
   "@assistantUnfinished": {
-    "description": "Assistant: in place of an answer; {program} is Ollama or LM Studio",
+    "description": "Assistant: in place of an answer; {program} is Ollama or the text of assistantServerName",
     "placeholders": {
       "program": {
         "type": "String"
@@ -8751,7 +8771,7 @@
       }
     }
   },
-  "assistantServerNotRunning": "The server of LM Studio is not running on {address}. Start it in LM Studio, Developer.",
+  "assistantServerNotRunning": "No server answers on {address}. In LM Studio, start it under Developer. For another server, enter its port in Settings, Assistant.",
   "@assistantServerNotRunning": {
     "description": "Assistant: where Pulse looked for an AI. LM Studio itself has no Turkish name for “Developer”.",
     "placeholders": {
@@ -8760,13 +8780,23 @@
       }
     }
   },
-  "assistantKeyNeeded": "LM Studio requires an API key. Add it in Settings, Assistant, or turn off “Require API key” in LM Studio.",
+  "assistantKeyNeeded": "The server on {address} requires an API key. Add it in Settings, Assistant. In LM Studio you can also turn off “Require API key”.",
   "@assistantKeyNeeded": {
-    "description": "Assistant: where Pulse looked for an AI"
+    "description": "Assistant: where Pulse looked for an AI",
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
   },
-  "assistantKeyRejected": "LM Studio rejected the API key saved in Settings, Assistant.",
+  "assistantKeyRejected": "The server on {address} rejected the API key saved in Settings, Assistant.",
   "@assistantKeyRejected": {
-    "description": "Assistant: where Pulse looked for an AI"
+    "description": "Assistant: where Pulse looked for an AI",
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
   },
   "assistantOtherAnswer": "{address} answers, but not like {program}.",
   "@assistantOtherAnswer": {

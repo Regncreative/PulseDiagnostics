@@ -1,12 +1,16 @@
+import '../l10n/l10n.dart';
 import 'local_ai_chat.dart';
 import 'local_ai_types.dart';
 
 /// Local LLM host adapter (localhost only).
 ///
-/// Implementations: OllamaProvider, LmStudioProvider.
+/// Implementations: OllamaProvider, LmStudioProvider (any OpenAI-compatible
+/// server).
 abstract class LocalAiProvider {
   String get id;
-  String get displayName;
+
+  /// What the program is called in sentences and lists.
+  LocalText get displayName;
 
   /// Always true for on-device hosts. Cloud providers are out of scope.
   bool get isLocal;
@@ -88,7 +92,7 @@ class LocalAiProviderRegistry {
         statuses[p.id] = await p.probe();
       } catch (e) {
         statuses[p.id] = LocalAiProviderStatus.error(
-          detail: (texts) => texts.assistantAskFailed(p.displayName),
+          detail: (texts) => texts.assistantAskFailed(p.displayName(texts)),
         );
       }
     }

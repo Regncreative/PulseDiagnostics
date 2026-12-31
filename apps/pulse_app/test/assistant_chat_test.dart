@@ -10,6 +10,7 @@ import 'package:pulse/assistant/local_ai_provider.dart';
 import 'package:pulse/assistant/local_ai_types.dart';
 import 'package:pulse/assistant/providers/lm_studio_provider.dart';
 import 'package:pulse/assistant/providers/ollama_provider.dart';
+import 'package:pulse/l10n/l10n.dart';
 
 class _ScriptedHttp implements LocalAiHttpClient {
   _ScriptedHttp(this._handlers);
@@ -62,7 +63,7 @@ class _FakeChatProvider implements LocalAiProvider {
   String get id => 'fake';
 
   @override
-  String get displayName => 'Fake';
+  LocalText get displayName => (_) => 'Fake';
 
   @override
   bool get isLocal => true;
@@ -504,7 +505,7 @@ class _ScriptedProvider implements LocalAiProvider {
   String get id => 'scripted';
 
   @override
-  String get displayName => 'Scripted';
+  LocalText get displayName => (_) => 'Scripted';
 
   @override
   bool get isLocal => true;

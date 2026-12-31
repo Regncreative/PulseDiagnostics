@@ -169,7 +169,7 @@ class AssistantController extends ChangeNotifier {
                 state: LocalAiConnectionState.ready,
                 :final models,
               ) =>
-                texts.assistantRuns(p.displayName, models.length),
+                texts.assistantRuns(p.displayName(texts), models.length),
               _ => status.detail?.call(texts),
             },
       ];
@@ -209,7 +209,7 @@ class AssistantController extends ChangeNotifier {
           statuses[p.id] = await p.probe();
         } catch (e) {
           statuses[p.id] = LocalAiProviderStatus.error(
-            detail: (texts) => texts.assistantAskFailed(p.displayName),
+            detail: (texts) => texts.assistantAskFailed(p.displayName(texts)),
           );
         }
       }

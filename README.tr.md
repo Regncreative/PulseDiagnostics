@@ -181,7 +181,7 @@ Tüm notlar (İngilizce): [v1.4.3](docs/releases/v1.4.3.md) · [v1.4.2](docs/rel
 - Pulse'ın hizmetinin ve bağlantısının durumu, bir hata bildirimine ekleyebileceğiniz destek paketiyle
 
 **Asistan (isteğe bağlı)**
-- **Ollama** veya **LM Studio** ile kendi çalıştırdığınız bir modelle bu bilgisayar hakkında istediğiniz gibi sorun
+- Bu bilgisayar hakkında istediğiniz gibi sorun; yanıtı burada kendi çalıştırdığınız bir model verir: **Ollama**, **LM Studio** veya llama.cpp gibi OpenAI uyumlu başka bir sunucu
 - Yalnızca bu bilgisayarda çalışır, yalnızca okur. Komut çalıştıramaz, ayar değiştiremez
 
 **Uygulama**

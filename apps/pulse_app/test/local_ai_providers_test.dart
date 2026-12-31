@@ -9,6 +9,7 @@ import 'package:pulse/assistant/local_ai_provider.dart';
 import 'package:pulse/assistant/local_ai_types.dart';
 import 'package:pulse/assistant/providers/lm_studio_provider.dart';
 import 'package:pulse/assistant/providers/ollama_provider.dart';
+import 'package:pulse/l10n/l10n.dart';
 import 'package:pulse/logging/app_logger.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -91,14 +92,14 @@ class _TimeoutHttp implements LocalAiHttpClient {
 class _FakeProvider implements LocalAiProvider {
   _FakeProvider({
     required this.id,
-    required this.displayName,
+    required String displayName,
     required this.status,
-  });
+  }) : displayName = ((_) => displayName);
 
   @override
   final String id;
   @override
-  final String displayName;
+  final LocalText displayName;
   LocalAiProviderStatus status;
 
   @override

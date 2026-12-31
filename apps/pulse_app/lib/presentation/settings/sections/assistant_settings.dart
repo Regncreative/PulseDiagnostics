@@ -24,7 +24,6 @@ class AssistantSettings extends StatelessWidget {
   const AssistantSettings({super.key, required this.choices});
 
   static const String _ollama = 'Ollama';
-  static const String _lmStudio = 'LM Studio';
 
   final Widget choices;
 
@@ -38,7 +37,7 @@ class AssistantSettings extends StatelessWidget {
         ? (
             texts.assistantAnswersTitle(model.displayName),
             texts.assistantAnswersDetail(
-              assistant.selectedProvider?.displayName ??
+              assistant.selectedProvider?.displayName(texts) ??
                   texts.assistantAnyProgram,
             ),
           )
@@ -72,12 +71,13 @@ class AssistantSettings extends StatelessWidget {
               ),
             ),
             SettingRow(
-              name: texts.assistantPortTitle(_lmStudio),
-              detail: texts.assistantPortNote(
+              name: texts.assistantServerPortTitle,
+              detail: texts.assistantServerPortNote(
                 LocalAiLoopback.lmStudioDefaultPort,
+                LocalAiLoopback.llamaCppDefaultPort,
               ),
               control: _PortField(
-                name: texts.assistantPortTitle(_lmStudio),
+                name: texts.assistantServerPortTitle,
                 port: settings.assistantLmStudioPort,
                 onSave: settings.setAssistantLmStudioPort,
               ),
@@ -190,7 +190,7 @@ class _PortFieldState extends State<_PortField> {
       );
 }
 
-/// The key LM Studio can ask for. Windows Credential Manager keeps it; it is
+/// The key the server can ask for. Windows Credential Manager keeps it; it is
 /// never written to settings, logs or exports.
 class _KeyRow extends StatefulWidget {
   const _KeyRow();

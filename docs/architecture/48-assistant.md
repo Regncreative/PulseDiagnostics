@@ -6,7 +6,7 @@
 | Decision | [ADR-018](decisions/ADR-018-time-bar-and-metric-history.md) |
 | Code | `lib/assistant/`, `lib/features/assistant/`, `lib/application/assistant_controller.dart`, `lib/presentation/assistant/` |
 
-Questions about this PC, answered by a model that the user runs in Ollama or LM Studio on the same PC. The newest question is the headline of the page, and beside the answer stands what Pulse read for it.
+Questions about this PC, answered by a model that the user runs in Ollama, LM Studio or another OpenAI-compatible server on the same PC. The newest question is the headline of the page, and beside the answer stands what Pulse read for it.
 
 ## Architecture
 

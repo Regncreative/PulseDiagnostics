@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pulse/application/assistant_controller.dart';
 import 'package:pulse/application/settings_controller.dart';
@@ -166,6 +167,51 @@ void main() {
       lmStudio.apiToken = 'wrong';
       final rejected = await lmStudio.probe();
       expect(rejected.detail!(englishTexts), contains('rejected'));
+    });
+  });
+
+  group('A server that is not LM Studio', () {
+    // What `llama-server` answers to GET /v1/models, shortened.
+    const llamaCppModels = '{"object":"list","data":[{"id":"gemma-3-4b.gguf",'
+        '"object":"model","created":1767100000,"owned_by":"llamacpp"}]}';
+
+    Future<LmStudioProvider> providerFor(int statusCode, String body) async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      server.listen((request) async {
+        request.response.statusCode = statusCode;
+        request.response.write(body);
+        await request.response.close();
+      });
+      return LmStudioProvider()..useLoopbackPort(server.port);
+    }
+
+    test('is found, and no text calls it LM Studio', () async {
+      final provider = await providerFor(200, llamaCppModels);
+      final status = await provider.probe();
+      expect(status.state, LocalAiConnectionState.ready);
+      expect(status.models.single.id, 'gemma-3-4b.gguf');
+      expect(
+        provider.displayName(englishTexts),
+        'LM Studio or a compatible server',
+      );
+      expect(
+        provider.displayName(
+          lookupPulseLocalizations(const Locale('tr')),
+        ),
+        'LM Studio veya uyumlu sunucu',
+      );
+    });
+
+    test('that answers 404 is not called silent', () async {
+      final provider = await providerFor(404, '');
+      final status = await provider.probe();
+      expect(status.state, LocalAiConnectionState.notFound);
+      expect(
+        status.detail!(englishTexts),
+        '${LocalAiLoopback.label(provider.baseUri)} answers, but not like '
+        'LM Studio or a compatible server.',
+      );
     });
   });
 

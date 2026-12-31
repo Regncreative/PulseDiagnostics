@@ -181,7 +181,7 @@ Full notes: [v1.4.3](docs/releases/v1.4.3.md) · [v1.4.2](docs/releases/v1.4.2.m
 - Service and IPC diagnostics with a support bundle you can attach to an issue
 
 **Assistant (optional)**
-- Ask about this PC in plain language using a model you run yourself in **Ollama** or **LM Studio**
+- Ask about this PC in plain language using a model you run yourself in **Ollama**, **LM Studio** or another OpenAI-compatible server on this PC, such as llama.cpp
 - Localhost only, read-only tools; it cannot run commands or change settings
 
 **App**
