@@ -150,6 +150,8 @@ class _StepColumn extends StatelessWidget {
 
   static const double _padRight = 26;
   static const double _numberSize = 72;
+  static const double _numberLetterSpacing = _numberSize * -0.05;
+  static const double _unitSize = 19;
   static const double _roleSize = 15;
   static const double _roleHeight = 1.4;
 
@@ -267,22 +269,31 @@ class _StepColumn extends StatelessWidget {
               TextSpan(
                 children: [
                   TextSpan(text: step.number),
-                  if (step.unit.isNotEmpty)
+                  if (step.unit.isNotEmpty) ...[
+                    // Gives back what the tight digits take from the gap.
+                    const TextSpan(
+                      text: ' ',
+                      style: TextStyle(
+                        fontSize: _unitSize,
+                        letterSpacing: -_numberLetterSpacing,
+                      ),
+                    ),
                     TextSpan(
-                      text: ' ${step.unit}',
+                      text: step.unit,
                       style: textTheme.bodyLarge?.copyWith(
-                        fontSize: 19,
+                        fontSize: _unitSize,
                         letterSpacing: 0,
                         color: PulseTokens.textTertiary,
                       ),
                     ),
+                  ],
                 ],
               ),
               maxLines: 1,
               style: textTheme.headlineMedium?.copyWith(
                 fontSize: _numberSize,
                 height: 1.05,
-                letterSpacing: _numberSize * -0.05,
+                letterSpacing: _numberLetterSpacing,
                 fontWeight: FontWeight.w400,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),

@@ -81,25 +81,30 @@ void main() {
     }
   });
 
-  test('the Turkish Store page fits into Partner Center', () {
-    final page = _read('docs/store/listing.tr.md');
-    final short = RegExp(r'^> (.+)$', multiLine: true).firstMatch(page)!;
-    expect(short.group(1)!.length, lessThanOrEqualTo(_shortDescriptionLimit));
-    final description = RegExp(r'```text\n(.*?)```', dotAll: true);
-    expect(
-      description.firstMatch(page)!.group(1)!.length,
-      lessThanOrEqualTo(_descriptionLimit),
-    );
-    final features = RegExp(r'^- (.+)$', multiLine: true)
-        .allMatches(page.split('## Product features').last)
-        .map((match) => match.group(1)!)
-        .toList();
-    expect(features, isNotEmpty);
-    expect(features.length, lessThanOrEqualTo(_featureLimit));
-    for (final feature in features) {
-      expect(feature.length, lessThanOrEqualTo(_featureLengthLimit));
-    }
-  });
+  for (final (language, file) in [
+    ('Turkish', 'listing.tr.md'),
+    ('French', 'listing.fr.md'),
+  ]) {
+    test('the $language Store page fits into Partner Center', () {
+      final page = _read('docs/store/$file');
+      final short = RegExp(r'^> (.+)$', multiLine: true).firstMatch(page)!;
+      expect(short.group(1)!.length, lessThanOrEqualTo(_shortDescriptionLimit));
+      final description = RegExp(r'```text\n(.*?)```', dotAll: true);
+      expect(
+        description.firstMatch(page)!.group(1)!.length,
+        lessThanOrEqualTo(_descriptionLimit),
+      );
+      final features = RegExp(r'^- (.+)$', multiLine: true)
+          .allMatches(page.split('## Product features').last)
+          .map((match) => match.group(1)!)
+          .toList();
+      expect(features, isNotEmpty);
+      expect(features.length, lessThanOrEqualTo(_featureLimit));
+      for (final feature in features) {
+        expect(feature.length, lessThanOrEqualTo(_featureLengthLimit));
+      }
+    });
+  }
 
   test('the Store package declares every language of the app', () {
     final declared = RegExp(r'^  languages: (.+)$', multiLine: true)
