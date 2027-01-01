@@ -3511,6 +3511,10 @@
       }
     }
   },
+  "firstOfMonth": "1",
+  "@firstOfMonth": {
+    "description": "The first day of a month in a date: 1 January. French writes 1er janvier."
+  },
   "dateShort": "EEE d MMM",
   "@dateShort": {
     "description": "Not a text but the order of a short date, in the letters of the intl package: EEE weekday, d day, MMM month. English shows Wed 16 Dec."
@@ -4248,6 +4252,10 @@
         "type": "String"
       }
     }
+  },
+  "byteSymbol": "B",
+  "@byteSymbol": {
+    "description": "Stands for bytes at the end of a unit: B, KB, MiB, GB. French: o, Ko, Mio, Go."
   },
   "bitsPerSecond": "{scale}bps",
   "@bitsPerSecond": {

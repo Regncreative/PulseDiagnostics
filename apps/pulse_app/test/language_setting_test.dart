@@ -291,6 +291,13 @@ void main() {
         expect(tester.takeException(), isNull, reason: category.name);
         // Everything is built, also what has to be scrolled to.
         _expectNothingCutOff(find.byType(SettingsPage), category.name);
+        if (category == SettingsCategoryId.privacy) {
+          expect(
+            tester.getRect(_inSettings(texts.keptLater)).left,
+            greaterThan(tester.getRect(_inSettings(texts.keptNow)).right),
+            reason: 'the word after now is not below its mark',
+          );
+        }
       }
       await _close(tester);
     });

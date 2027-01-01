@@ -30,7 +30,7 @@ const _serviceTexts = '../../shared/explanation_texts/en.json';
 
 /// Languages that must be complete. Another language may lag behind: its
 /// missing texts are printed and shown in English.
-const _completeLanguages = {'tr'};
+const _completeLanguages = {'tr', 'fr'};
 
 Map<String, dynamic> _json(String path) =>
     jsonDecode(File(path).readAsStringSync()) as Map<String, dynamic>;

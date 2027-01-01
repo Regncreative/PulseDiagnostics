@@ -1,5 +1,5 @@
-// Opens the translated pages with sample data in English and in Turkish and
-// finds texts that did not change, wherever they come from (ADR-017).
+// Opens the pages with sample data in every language and finds texts that did
+// not change from the English ones, wherever they come from (ADR-017).
 // untranslated_texts_test.dart checks the code itself.
 
 import 'dart:convert';
@@ -36,8 +36,8 @@ import 'screenshots/sample_data.dart';
 import 'screenshots/sample_dumps.dart';
 import 'support/app_fonts.dart';
 
-/// Names, units, and words that Turkish writes like English. The first match
-/// counts, so longer names come first.
+/// Names and units, and the words that Turkish writes like English. The first
+/// match counts, so longer names come first.
 final _names = RegExp(
   r'(?<!\w)(?:'
   r'Microsoft-Windows-[\w/-]+|'
@@ -66,8 +66,28 @@ final _names = RegExp(
   r'[A-Z]:\\[\w \\.]+|\\\\\.\\pipe\\\w+|'
   // Units
   'MiB|GiB|TiB|MB|GB|TB|MHz|GHz|MT/s|ms|'
-  r'PulseService|Windows|English|Türkçe|Normal|PID)(?!\w)',
+  // The same in French
+  'Mio|Gio|Tio|Mo|Go|To|'
+  r'PulseService|Windows|English|Türkçe|Français|Normal|PID)(?!\w)',
 );
+
+/// Words that the French texts write like the English ones, such as "Service",
+/// the longest first. Whoever translated them looked at each one.
+final _sameInFrench = () {
+  Map<String, dynamic> texts(String language) =>
+      jsonDecode(File('lib/l10n/pulse_$language.arb').readAsStringSync())
+          as Map<String, dynamic>;
+  final english = texts('en');
+  final french = texts('fr');
+  final same = [
+    // In texts with a number
+    'threads',
+    'Versions',
+    for (final MapEntry(:key, :value) in french.entries)
+      if (value == english[key]) RegExp.escape(value as String),
+  ]..sort((a, b) => b.length.compareTo(a.length));
+  return RegExp('(?<!\\w)(?:${same.join('|')})(?!\\w)');
+}();
 
 /// The parts of Windows that wrote the events of the sample PC.
 final _eventSources = {
@@ -96,12 +116,13 @@ final _inventoryNames = () {
 /// The list of event logs shows the names that programs use.
 const _eventLogs = {'Application', 'System'};
 
-/// Words that only an English text has, not a part of a Turkish one: "and" is
-/// in "olağandır".
+/// Words that only an English text has, not a part of another one: "and" is in
+/// "olağandır".
 final _englishWord = RegExp(
-  r'(?<![\wçğıöşü])(?:the|of|and|is|was|are|with|from|for|this|to|your|you)'
-  r'(?![\wçğıöşü])',
+  r'(?<![\p{L}\d_])(?:the|of|and|is|was|are|with|from|for|this|to|your|you)'
+  r'(?![\p{L}\d_])',
   caseSensitive: false,
+  unicode: true,
 );
 
 final _twoLetters = RegExp('[A-Za-z]{2}');
@@ -338,11 +359,8 @@ Future<Set<_ShownText>> _textsOfPages(
 }
 
 void main() {
-  // The texts come from the widgets, so nothing here needs the tree for screen
-  // readers.
-  testWidgets('every text of the translated pages changes',
-      semanticsEnabled: false, (tester) async {
-    // The smallest window: a longer text that does not fit there ends the test.
+  // The smallest window: a longer text that does not fit there ends the test.
+  Future<Set<_ShownText>> open(WidgetTester tester, String language) async {
     tester.view.physicalSize = const Size(
       PulseTokens.windowMinWidth,
       PulseTokens.windowMinHeight,
@@ -351,25 +369,40 @@ void main() {
     addTearDown(tester.view.reset);
     mockPlatformChannels();
     await tester.runAsync(loadAppFonts);
+    return _textsOfPages(tester, language);
+  }
 
-    final english = await _textsOfPages(tester, 'en');
-    final turkish = await _textsOfPages(tester, 'tr');
+  late final Set<_ShownText> english;
+
+  // The texts come from the widgets, so nothing here needs the tree for screen
+  // readers.
+  testWidgets('every page opens in English', semanticsEnabled: false, (
+    tester,
+  ) async {
+    english = await open(tester, 'en');
     expect(english, hasLength(greaterThan(_leastTexts)));
-
-    final untranslated = [
-      for (final shown in turkish)
-        if (english.contains(shown) || _englishWord.hasMatch(_withoutNames(shown.text)))
-          shown,
-    ];
-    final forgotten = [
-      for (final (:page, :text) in untranslated)
-        if (!(page.startsWith('Event logs') && _eventLogs.contains(text)))
-          '$page: $text',
-    ];
-    if (forgotten.isEmpty) return;
-    fail(
-      'English in the Turkish app. If it is a name, add it to _names above.\n'
-      '${forgotten.join('\n')}',
-    );
   });
+
+  for (final (language, sameWords) in [('tr', null), ('fr', _sameInFrench)]) {
+    testWidgets('every text of the pages changes in $language',
+        semanticsEnabled: false, (tester) async {
+      final forgotten = <String>[];
+      for (final shown in await open(tester, language)) {
+        final (:page, :text) = shown;
+        if (page.startsWith('Event logs') && _eventLogs.contains(text)) continue;
+        final words = sameWords == null
+            ? _withoutNames(text)
+            : _withoutNames(text).replaceAll(sameWords, '');
+        final isEnglish = english.contains(shown) && _twoLetters.hasMatch(words);
+        if (isEnglish || _englishWord.hasMatch(words)) {
+          forgotten.add('$page: $text');
+        }
+      }
+      if (forgotten.isEmpty) return;
+      fail(
+        'English in the app in another language ($language). If it is a name, '
+        'add it to _names above.\n${forgotten.join('\n')}',
+      );
+    });
+  }
 }

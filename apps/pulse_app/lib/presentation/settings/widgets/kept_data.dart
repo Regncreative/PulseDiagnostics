@@ -53,10 +53,14 @@ class KeptDataChart extends StatelessWidget {
   static const double _barHeight = 12;
   static const double _tickSpacing = 64;
   static const double _nowTagHeight = 22;
+  static const double _nowTagPad = 9;
   static const double _labelTop = 10;
 
-  /// From the line for now to the word after it.
-  static const double _laterGap = 38;
+  /// Between the mark for now and the word after it.
+  static const double _laterGap = 15;
+
+  /// Half of a date below the line of days, such as `31 Dec`.
+  static const double _halfDayLabel = 24;
 
   /// Of the days, for what is kept after now.
   static const double _laterShare = 0.21;
@@ -89,7 +93,13 @@ class KeptDataChart extends StatelessWidget {
                 letterSpacing: 0,
                 color: PulseTokens.textTertiary,
               );
+          final nowStyle = small?.copyWith(
+            color: PulseTokens.onAccent,
+            fontWeight: FontWeight.w600,
+          );
           final texts = context.l10n;
+          final halfNowTag =
+              _widthOf(context, texts.keptNow, nowStyle) / 2 + _nowTagPad;
           final ticks = timeTicks(
             texts,
             fromUnixMs: fromUnixMs,
@@ -108,7 +118,8 @@ class KeptDataChart extends StatelessWidget {
                     children: [
                       for (final tick in ticks)
                         // Not below the mark for now.
-                        if (nowX - xOf(tick.unixMs) >= _tickSpacing)
+                        if (nowX - xOf(tick.unixMs) >=
+                            halfNowTag + _halfDayLabel)
                           _dayLabel(
                             texts,
                             axisLeft + xOf(tick.unixMs),
@@ -116,7 +127,7 @@ class KeptDataChart extends StatelessWidget {
                             small,
                           ),
                       Positioned(
-                        left: axisLeft + nowX + _laterGap,
+                        left: axisLeft + nowX + halfNowTag + _laterGap,
                         top: _labelTop,
                         child: Text(texts.keptLater, style: small),
                       ),
@@ -157,17 +168,15 @@ class KeptDataChart extends StatelessWidget {
                     height: MediaQuery.textScalerOf(context)
                         .scale(_nowTagHeight),
                     alignment: Alignment.center,
-                    padding: const EdgeInsets.symmetric(horizontal: 9),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: _nowTagPad),
                     decoration: BoxDecoration(
                       color: PulseTokens.accent,
                       borderRadius: BorderRadius.circular(5),
                     ),
                     child: Text(
                       texts.keptNow,
-                      style: small?.copyWith(
-                        color: PulseTokens.onAccent,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: nowStyle,
                     ),
                   ),
                 ),
@@ -176,6 +185,17 @@ class KeptDataChart extends StatelessWidget {
           );
         },
       );
+
+  static double _widthOf(BuildContext context, String text, TextStyle? style) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width;
+  }
 
   Widget _dayLabel(
     PulseLocalizations texts,

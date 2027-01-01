@@ -15,7 +15,7 @@ const _template = 'en';
 
 /// Languages that must be complete. Another language may lag behind: its
 /// missing texts are printed and shown in English.
-const _completeLanguages = {'tr'};
+const _completeLanguages = {'tr', 'fr'};
 
 Map<String, dynamic> _arb(String language) =>
     jsonDecode(File('$_folder/pulse_$language.arb').readAsStringSync())
@@ -110,7 +110,11 @@ void main() {
       for (final match in RegExp(r'\.\s*(\w+)').allMatches(code))
         match.group(1)!,
       // Extensions on the texts, which use them without a dot.
-      for (final extension in ['dates.dart', 'hardware_words.dart'])
+      for (final extension in [
+        'dates.dart',
+        'hardware_words.dart',
+        'numbers.dart',
+      ])
         for (final match in RegExp(r'\w+').allMatches(
           File('$_folder/$extension').readAsStringSync(),
         ))
@@ -125,7 +129,7 @@ void main() {
         lookupPulseLocalizations(locale).languageName,
     ];
     expect(names.toSet(), hasLength(names.length));
-    expect(names, containsAll(['English', 'Türkçe']));
+    expect(names, containsAll(['English', 'Türkçe', 'Français']));
   });
 
   test('numbers follow the language', () {

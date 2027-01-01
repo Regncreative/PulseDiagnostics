@@ -109,11 +109,11 @@ Matching on the English sentence was rejected too: any correction of the English
 
 **HTML and PDF reports follow the app's language.** People read them, usually the person who made them. Original messages inside stay as Windows wrote them. A language choice in the report dialog can follow if someone needs a report for an English-speaking helper.
 
-Windows features are called what Turkish Windows calls them (*Olay Görüntüleyicisi*, *Aygıt Yöneticisi*). `Pulse Diagnostics`, `PulseService`, `Ollama` and similar names stay.
+Windows features are called what Windows calls them in that language (*Olay Görüntüleyicisi*, *Gestionnaire de périphériques*). `Pulse Diagnostics`, `PulseService`, `Ollama` and similar names stay.
 
 ### 5. The setting
 
-*Settings > Look > App language*: *Same as Windows*, *English*, *Türkçe*. It is the first setting of the first category, because someone who cannot read the app must find it. It applies at once, is part of the settings export, and is stored as `interface.language` (`system`, `en`, `tr`). An unknown value, for example from a newer version, counts as unset.
+*Settings > Look > App language*: *Same as Windows*, then every language by its own name. It is the first setting of the first category, because someone who cannot read the app must find it. It applies at once, is part of the settings export, and is stored as `interface.language` (`system` or a code such as `tr`). An unknown value, for example from a newer version, counts as unset.
 
 **People who never chose get *Same as Windows*.** English was the default until the Timeline and Crashes were translated (step 3), because Turkish menus around English pages must not come without asking. The setting said that some pages were still English until the last one was translated (step 6).
 
@@ -121,6 +121,7 @@ Windows features are called what Turkish Windows calls them (*Olay Görüntüley
 
 - Numbers, percentages and dates that people read are formatted by `intl` in the app's language (`1.234`, `%45`, `1,25`). The 24-hour clock and the unit settings stay in charge. Exports keep ISO dates and a decimal point.
 - Plurals use ICU `plural` in ARB, never "add an s" in code.
+- Data units are names of the language too: `MB` is `Mo` in French, in every page and report. `numbers.dart` writes them.
 - **Letter case.** Dart's `toUpperCase()` and `toLowerCase()` ignore the language: `Işık` would become `işık`. The design has no headings in capitals (ADR-018), and names that move into a sentence use one helper that knows the language and writes `ışık`.
 - **Search.** In Turkish `I/ı` and `İ/i` are two letters; in Dart `ı` never matches `i`. Search fields fold `I`, `İ`, `ı` and `i` to one letter on both sides, in every language, so `ISI`, `ısı` and `isi` find the same text.
 - **Identifiers** (channel, provider, process and file names) keep `toLowerCase()`. It does not depend on the language, as Windows needs.
@@ -133,13 +134,13 @@ A missing translation falls back to English at build time: `gen_l10n` copies the
 - a text in a translation that English does not have;
 - different placeholders or plural arguments than in English, or an empty text;
 - a text that no Dart file uses;
-- a text missing in **Turkish**, which the project maintains itself.
+- a text missing in **Turkish** or **French**, which the project maintains itself. A French speaker asked for French and corrects it ([#108](https://github.com/Regncreative/PulseDiagnostics/issues/108)).
 
 For contributed languages a missing text is printed, not failed. A contributor can start with one page, and an English change by someone who does not speak that language does not break the build.
 
 ### 8. Privacy
 
-Masking (`features/privacy`) reads names from the raw event fields and masks the finished file, so it works on translated text. One part depends on the language: `ordinary_words.dart` lists words that must not be masked everywhere when an account happens to be called that. The Turkish words of the reports are on that list, and letters such as *ş* count as part of a word, both with tests.
+Masking (`features/privacy`) reads names from the raw event fields and masks the finished file, so it works on translated text. One part depends on the language: `ordinary_words.dart` lists words that must not be masked everywhere when an account happens to be called that. The words of every translation are on that list, and letters such as *ş* count as part of a word, both with tests.
 
 ### 9. Outside the app
 
@@ -164,11 +165,13 @@ Each step is its own small pull request. All of them are done.
 6. HTML and PDF reports with the word list for masking; answers of the Assistant.
 7. Installer (Inno Setup ships `Turkish.isl`), Store package language and listing, README.
 
+French followed for 1.8 (31 December 2026): app, explanations, Setup and the languages of the Store package. The README and the Store page are not in French yet.
+
 ## Consequences
 
-- Every new text needs an ARB entry, and a Turkish one. Two tests find a text that has none: one reads the code, the other opens every page in both languages.
+- Every new text needs an ARB entry, a Turkish and a French one. Two tests find a text that has none: one reads the code, the other opens every page in all languages.
 - Rewording an English explanation of the service touches the catalog and `en.json`, and a new meaning needs a new ID.
-- Turkish text is often longer. Layouts are checked in Turkish at the default and the minimum window size.
+- Translated text is often longer. Layouts are checked in every language at the default and the minimum window size.
 - Tests that look for English text keep working, because English is the default.
 
 ## Limitations and open points

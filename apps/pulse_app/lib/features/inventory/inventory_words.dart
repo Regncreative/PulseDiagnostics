@@ -122,20 +122,18 @@ const int _bytesPerGibibyte = 1 << 30;
 
 /// Memory in the unit it is sold in: `16 GB`.
 String memorySize(PulseLocalizations texts, int bytes) =>
-    // Not translated: a unit
-    '${_trimmed(texts, bytes / _bytesPerGibibyte, 1)} GB';
+    '${_trimmed(texts, bytes / _bytesPerGibibyte, 1)} ${texts.dataUnit('GB')}';
 
 /// Drives are sold in units of 1000: `1 TB`, `512 GB`.
 String driveSize(PulseLocalizations texts, int bytes) {
   final gigabytes = bytes / 1e9;
   if (gigabytes >= 999) {
-    // Not translated: a unit
-    return '${_trimmed(texts, gigabytes / 1000, 1)} TB';
+    return '${_trimmed(texts, gigabytes / 1000, 1)} ${texts.dataUnit('TB')}';
   }
   final size = gigabytes < 1
       ? _trimmed(texts, gigabytes, 1)
       : '${gigabytes.round()}';
-  return '$size GB'; // Not translated: a unit
+  return '$size ${texts.dataUnit('GB')}';
 }
 
 /// `NVMe SSD`; without the bus where Windows does not say it.

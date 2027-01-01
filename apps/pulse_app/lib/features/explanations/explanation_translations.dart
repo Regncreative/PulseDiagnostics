@@ -33,7 +33,7 @@ class ExplanationTranslations {
   static const english = ExplanationTranslations({});
 
   /// Languages with a file in `assets/explanation_texts`.
-  static const languages = {'tr'};
+  static const languages = {'tr', 'fr'};
 
   static String assetOf(String language) =>
       'assets/explanation_texts/$language.json';

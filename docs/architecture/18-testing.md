@@ -29,8 +29,8 @@ Service `ctest` targets today include `pulse_wire_tests`, `event_humanizer_tests
 - Event humanizer + intelligence rules
 - Crash explainer: Kernel-Power 41, bug check 1001, WHEA (`crash_explainer_tests`)
 - Explanation texts: every explanation can be put together from its text IDs and values, and `shared/explanation_texts/en.json` is up to date (`explanation_texts_tests`)
-- Translated explanations (app): every text of `en.json` has a Turkish one with the same values, unknown texts stay English as a whole, and search finds both languages (`explanation_translations_test.dart`)
-- Forgotten translations (app): no English written into translated files (`untranslated_texts_test.dart`), and no text on a translated page that stays the same in Turkish (`untranslated_screens_test.dart`)
+- Translated explanations (app): every text of `en.json` has a Turkish and a French one with the same values, unknown texts stay English as a whole, and search finds the language on screen and English (`explanation_translations_test.dart`)
+- Forgotten translations (app): no English written into translated files (`untranslated_texts_test.dart`), and no text on a page that stays the same in another language (`untranslated_screens_test.dart`)
 
 ## Integration
 

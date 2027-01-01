@@ -64,9 +64,10 @@ UsePreviousLanguage=no
 ; English comes first: Setup uses the first one when none matches.
 Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "turkish"; MessagesFile: "compiler:Languages\Turkish.isl"
+Name: "french"; MessagesFile: "compiler:Languages\French.isl"
 
-; Corrections of Inno Setup's Turkish texts on the pages Pulse shows: buttons
-; called by the wrong name, broken grammar, and icons that nobody chose.
+; Corrections of Inno Setup's texts on the pages Pulse shows. Turkish: buttons
+; called by the wrong name and broken grammar. Both: icons that nobody chose.
 [Messages]
 turkish.SelectDirBrowseLabel=İlerlemek için Sonraki düğmesine tıklayın. Başka bir klasör seçmek için Göz at düğmesine tıklayın.
 turkish.ReadyLabel2a=Kurulumu başlatmak için Kur düğmesine, ayarlara yeniden bakmak için Önceki düğmesine tıklayın.
@@ -74,8 +75,9 @@ turkish.ReadyLabel2b=Kurulumu başlatmak için Kur düğmesine tıklayın.
 turkish.ApplicationsFound=Aşağıdaki uygulamalar, güncellenmesi gereken dosyaları kullanıyor. Kurulumun bu uygulamaları kapatmasına izin vermeniz önerilir.
 turkish.ApplicationsFound2=Aşağıdaki uygulamalar, güncellenmesi gereken dosyaları kullanıyor. Kurulumun bu uygulamaları kapatmasına izin vermeniz önerilir. Kurulum bitince uygulamalar yeniden açılmaya çalışılır.
 turkish.FinishedLabel=[name] bilgisayarınıza kuruldu. Uygulamayı Başlat menüsünden açabilirsiniz.
+french.FinishedLabel=[name] est installé sur votre ordinateur. Vous pouvez l'ouvrir depuis le menu Démarrer.
 
-; What Inno Setup does not bring along. Every text needs both languages:
+; What Inno Setup does not bring along. Every text needs all languages:
 ; installer_texts_test.dart in apps/pulse_app/test checks it.
 [CustomMessages]
 english.InstallingRuntime=Installing Visual C++ runtime…
@@ -92,6 +94,13 @@ turkish.ServiceFileMissing=PulseService.exe kurulum klasöründe yok.
 turkish.ServiceCommandFailed=PulseService --install-start komutu çalıştırılamadı.
 turkish.ServiceNotStarted=PulseService başlatılamadı (çıkış kodu %1).%nHizmet çalışana kadar Pulse'ta “Bağlı değil” yazar.%nBilgisayarı yeniden başlatıp Pulse'ı Başlat menüsünden açın veya bu kurulumu yeniden çalıştırın.
 turkish.ServiceRunning=PulseService çalışıyor.
+french.InstallingRuntime=Installation des fichiers Visual C++ utilisés par Pulse…
+french.RuntimeExitCode=Les fichiers Visual C++ n'ont pas pu être installés (code de sortie %1).%nPulse peut tout de même fonctionner avec les fichiers de son propre dossier.
+french.StartingService=Installation et démarrage de PulseService…
+french.ServiceFileMissing=PulseService.exe manque dans le dossier d'installation.
+french.ServiceCommandFailed=Impossible d'exécuter PulseService --install-start.
+french.ServiceNotStarted=PulseService n'a pas démarré (code de sortie %1).%nPulse restera « Hors ligne » tant que le service ne fonctionne pas.%nRedémarrez l'ordinateur et ouvrez Pulse depuis le menu Démarrer, ou relancez cette installation.
+french.ServiceRunning=PulseService fonctionne.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
@@ -123,17 +132,19 @@ Type: files; Name: "{commonprograms}\Pulse\Uninstall Pulse.lnk"; Check: Shortcut
 Type: dirifempty; Name: "{commonprograms}\Pulse"
 Type: files; Name: "{commondesktop}\Pulse.lnk"; Check: ShortcutOpensInstallFolder('{commondesktop}\Pulse.lnk')
 ; The shortcut that removes Pulse is named in the language of Setup. The one of
-; an earlier install in another language would stay beside it, so both names go
+; an earlier install in another language would stay beside it, so all names go
 ; and [Icons] creates the right one again.
 Type: files; Name: "{group}\Uninstall {#MyAppName}.lnk"
 Type: files; Name: "{group}\{#MyAppName} uygulamasını kaldır.lnk"
+Type: files; Name: "{group}\Désinstaller {#MyAppName}.lnk"
 
 [Files]
 Source: "{#PulsePayloadDir}\*"; DestDir: "{app}"; Excludes: "redist\*,*.pdb"; Flags: ignoreversion recursesubdirs
 ; Only needed while installing: extract to the temp folder Setup cleans up.
 Source: "{#PulsePayloadDir}\redist\VC_redist.x64.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall
-; The side panel with the slogan in Turkish (see ShowPanelInSetupLanguage).
+; The side panel with the slogan in that language (see ShowPanelInSetupLanguage).
 Source: "branding\wizard-image-turkish-*.png"; Flags: dontcopy; Languages: turkish
+Source: "branding\wizard-image-french-*.png"; Flags: dontcopy; Languages: french
 
 [Icons]
 ; The app's shortcuts carry Pulse.exe's AppUserModelID (kNotificationAppName

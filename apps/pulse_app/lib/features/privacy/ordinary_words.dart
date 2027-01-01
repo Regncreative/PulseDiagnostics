@@ -10,7 +10,8 @@ bool isOrdinaryWord(String name) =>
     name.length < _minDistinctLength ||
     _digits.hasMatch(name) ||
     _ordinaryWords.contains(name.toLowerCase()) ||
-    _ordinaryTurkishWords.contains(foldForSearch(name));
+    _ordinaryTurkishWords.contains(foldForSearch(name)) ||
+    _ordinaryFrenchWords.contains(foldForSearch(name));
 
 const _minDistinctLength = 3;
 
@@ -56,4 +57,15 @@ const _ordinaryTurkishWords = {
   'kullanici', 'kurulum', 'masaüstü', 'medya', 'misafir', 'ofis', 'ortak',
   'oturum', 'program', 'sistem', 'sunucu', 'uygulama', 'yazici', 'yazilim',
   'yedek', 'yerel', 'yönetici',
+};
+
+/// The same for French. First names that are words too ("Pierre", "Rose") are
+/// not here either.
+const _ordinaryFrenchWords = {
+  'accueil', 'administrateur', 'assistance', 'atelier', 'bureau', //
+  'caisse', 'compte', 'disque', 'domaine', 'essai', 'famille', 'fichier',
+  'groupe', 'imprimante', 'invité', 'logiciel', 'maison', 'matériel',
+  'mémoire', 'ordinateur', 'personnel', 'pilote', 'poste', 'principal',
+  'processeur', 'programme', 'réseau', 'sauvegarde', 'serveur', 'stockage',
+  'système', 'sécurité', 'utilisateur',
 };

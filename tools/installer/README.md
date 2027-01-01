@@ -28,11 +28,11 @@ Requires Inno Setup **6.7 or later** for the dark wizard style.
 
 ## Languages
 
-Setup speaks the language of Windows, English when it does not have that one ([ADR-017](../../docs/architecture/decisions/ADR-017-language-support.md)). It asks nothing, and an upgrade does not keep the language of the install before it. `/LANG=turkish` or `/LANG=english` chooses one by hand.
+Setup speaks the language of Windows, English when it does not have that one ([ADR-017](../../docs/architecture/decisions/ADR-017-language-support.md)). It asks nothing, and an upgrade does not keep the language of the install before it. `/LANG=turkish`, `/LANG=french` or `/LANG=english` chooses one by hand.
 
-Most texts come with Inno Setup. `[Messages]` in `Pulse.iss` corrects some of its Turkish ones, and `[CustomMessages]` holds Pulse's own. `apps/pulse_app/test/installer_texts_test.dart` fails when a text lacks a language: the Inno Setup compiler does not notice.
+Most texts come with Inno Setup. `[Messages]` in `Pulse.iss` corrects some of them, and `[CustomMessages]` holds Pulse's own. `apps/pulse_app/test/installer_texts_test.dart` fails when a text lacks a language: the Inno Setup compiler does not notice.
 
-To add a language: its `.isl` file in `[Languages]`, a line for each of `[CustomMessages]`, the name of the *Uninstall* shortcut in `[InstallDelete]`, and the slogan in `make_wizard_images.py`.
+To add a language: its `.isl` file in `[Languages]`, a line for each of `[CustomMessages]`, the name of the *Uninstall* shortcut in `[InstallDelete]`, the slogan in `make_wizard_images.py`, and its pictures in `[Files]`.
 
 ## Branding
 

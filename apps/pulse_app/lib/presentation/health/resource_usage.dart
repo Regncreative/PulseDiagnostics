@@ -61,9 +61,11 @@ enum ChartUnit {
   /// How the unit is written behind a number.
   String nameIn(PulseLocalizations texts) => switch (this) {
         ChartUnit.percent => '%',
-        ChartUnit.gigabytes => 'GB',
-        ChartUnit.megabytesPerSecond => texts.bytesPerSecond('MB'),
-        ChartUnit.gigabytesPerSecond => texts.bytesPerSecond('GB'),
+        ChartUnit.gigabytes => texts.dataUnit('GB'),
+        ChartUnit.megabytesPerSecond =>
+          texts.bytesPerSecond(texts.dataUnit('MB')),
+        ChartUnit.gigabytesPerSecond =>
+          texts.bytesPerSecond(texts.dataUnit('GB')),
         ChartUnit.megabitsPerSecond => texts.bitsPerSecond('M'),
         ChartUnit.gigabitsPerSecond => texts.bitsPerSecond('G'),
       };

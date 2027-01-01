@@ -47,11 +47,13 @@ if ($Stage -ne "Installer") {
     "${env:ProgramFiles}\Microsoft Visual Studio\2022\Professional\Common7\Tools\VsDevCmd.bat"
   )
   # vswhere finds any edition (Build Tools locally, Enterprise on GitHub runners).
+  # The build needs Ninja, which comes with the CMake component.
   $vsDev = $null
   $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
   if (Test-Path $vswhere) {
     $vsPath = & $vswhere -latest -products * `
       -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 `
+        Microsoft.VisualStudio.Component.VC.CMake.Project `
       -property installationPath
     if ($vsPath) {
       $candidate = Join-Path $vsPath "Common7\Tools\VsDevCmd.bat"
