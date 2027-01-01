@@ -1,6 +1,7 @@
 #pragma once
 
 #include "intelligence/crash_explainer.hpp"
+#include "intelligence/dotnet_error.hpp"
 #include "pulse_wire.hpp"
 
 #include <cstddef>
@@ -34,6 +35,10 @@ struct CrashRecord {
   std::string module_name;
   std::string module_path;
   std::optional<std::uint32_t> code;
+  /// The crashed process (app crashes), when Windows recorded it.
+  std::optional<std::uint32_t> process_id;
+  /// Type of the .NET exception that ended the app (see AddDotNetError).
+  std::string dotnet_exception;
   std::int64_t timestamp_unix_ms = 0;
   std::string channel;
   std::uint64_t record_id = 0;
@@ -47,6 +52,11 @@ struct CrashRecord {
 [[nodiscard]] std::optional<CrashRecord> ToCrashRecord(
     const ipc::TimelineEvent& event);
 
+/// Adds the .NET exception of an app crash to its record and key: two
+/// exceptions of one app are two causes. Leaves other records as they are.
+void AddDotNetError(const std::vector<DotNetError>& errors,
+                    CrashRecord* record);
+
 /// Drops each Kernel-Power 41 that has a BugCheck 1001 with the same stop
 /// code within kSameBlueScreenWindowMs: both describe one blue screen.
 void DropDuplicateBlueScreens(std::vector<CrashRecord>* records);
@@ -59,9 +69,11 @@ void DropDuplicateBlueScreens(std::vector<CrashRecord>* records);
 
 /// Fills title, summary and recommendation from the group's newest event and,
 /// for app crashes, the faulting module's origin. `module_company` is the
-/// CompanyName of the module's version resource, or empty when unknown.
+/// CompanyName of the module's version resource, or empty when unknown;
+/// `dotnet_exception` that of the group's records.
 void ExplainCrashGroup(const ipc::TimelineEvent& newest,
                        std::string_view module_company,
+                       std::string_view dotnet_exception,
                        ipc::CrashGroup* group);
 
 }  // namespace pulse

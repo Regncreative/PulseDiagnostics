@@ -17,6 +17,7 @@ constexpr std::size_t kFaultAppVersion = 1;
 constexpr std::size_t kFaultModuleName = 3;
 constexpr std::size_t kFaultModuleVersion = 4;
 constexpr std::size_t kFaultExceptionCode = 6;
+constexpr std::size_t kFaultProcessId = 8;
 constexpr std::size_t kFaultAppPath = 10;
 constexpr std::size_t kFaultModulePath = 11;
 
@@ -59,11 +60,47 @@ std::string_view FolderOf(std::string_view path) {
                                          : path.substr(0, slash + 1);
 }
 
+/// A .NET exception that says more than "an error in its own code". Meanings
+/// from the .NET API reference (learn.microsoft.com/dotnet/api).
+struct DotNetExceptionInfo {
+  std::string_view type;
+  ExplanationTemplate crash_summary;
+  ExceptionCause cause = ExceptionCause::ProgramError;
+};
+
+constexpr DotNetExceptionInfo kDotNetExceptions[] = {
+    {"System.IO.FileNotFoundException",
+     ExplanationById("app_crash.after.dotnet_file_not_found"),
+     ExceptionCause::MissingFile},
+    {"System.UnauthorizedAccessException",
+     ExplanationById("app_crash.after.dotnet_access_denied"),
+     ExceptionCause::ProgramError},
+    {"System.OutOfMemoryException",
+     ExplanationById("app_crash.after.dotnet_out_of_memory"),
+     ExceptionCause::Resources},
+};
+
+constexpr DotNetExceptionInfo kOtherDotNetException = {
+    "", ExplanationById("app_crash.after.dotnet_exception_type"),
+    ExceptionCause::ProgramError};
+
+const DotNetExceptionInfo& FindDotNetException(std::string_view type) {
+  for (const auto& info : kDotNetExceptions) {
+    if (info.type == type) {
+      return info;
+    }
+  }
+  return kOtherDotNetException;
+}
+
 /// First sentence: what made the app close.
-void AddCrashSentence(const std::string& app,
-                      const std::optional<std::uint32_t>& code,
+void AddCrashSentence(const std::string& app, const ApplicationFault& fault,
                       EventInsight* out) {
-  if (!code) {
+  const std::optional<std::uint32_t>& code = fault.exception_code;
+  if (!fault.dotnet_exception.empty()) {
+    out->AddSummary(FindDotNetException(fault.dotnet_exception).crash_summary,
+                    {{"app", app}, {"exception", fault.dotnet_exception}});
+  } else if (!code) {
     out->AddSummary(ExplanationById("app_crash.after.unspecified_error"),
                     {{"app", app}});
   } else if (const ExceptionInfo* info = FindException(*code)) {
@@ -78,6 +115,12 @@ void AddCrashSentence(const std::string& app,
 void AddModuleSentence(const ApplicationFault& fault,
                        FaultingModuleOrigin origin, std::string_view company,
                        EventInsight* out) {
+  // .NET hands its errors to Windows through a Windows file, which then counts
+  // as the file the error happened in. Naming it would only mislead.
+  if (!fault.dotnet_exception.empty() &&
+      origin == FaultingModuleOrigin::Windows) {
+    return;
+  }
   if (IsUnknownModule(fault.module_name)) {
     out->AddSummary(ExplanationById("app_crash.file.unknown"));
     return;
@@ -131,7 +174,9 @@ void AddCrashRecommendation(const ApplicationFault& fault,
     return;
   }
   ExceptionCause cause = ExceptionCause::ProgramError;
-  if (fault.exception_code) {
+  if (!fault.dotnet_exception.empty()) {
+    cause = FindDotNetException(fault.dotnet_exception).cause;
+  } else if (fault.exception_code) {
     if (const ExceptionInfo* info = FindException(*fault.exception_code)) {
       cause = info->cause;
     }
@@ -159,6 +204,13 @@ std::optional<ApplicationFault> ParseApplicationFault(
       Field(data, "ExceptionCode", kFaultExceptionCode), 16);
   if (code && *code <= std::numeric_limits<std::uint32_t>::max()) {
     fault.exception_code = static_cast<std::uint32_t>(*code);
+  }
+  // Hex as well, with or without "0x".
+  const auto process_id =
+      ParseEventDataNumber(Field(data, "ProcessId", kFaultProcessId), 16);
+  if (process_id && *process_id != 0 &&
+      *process_id <= std::numeric_limits<std::uint32_t>::max()) {
+    fault.process_id = static_cast<std::uint32_t>(*process_id);
   }
   return fault;
 }
@@ -216,7 +268,7 @@ EventInsight ExplainApplicationFault(const ApplicationFault& fault,
   const std::string app = AppDisplayName(fault.app_name);
   EventInsight out;
   out.AddTitle(ExplanationById("app_crash.title"), {{"app", app}});
-  AddCrashSentence(app, fault.exception_code, &out);
+  AddCrashSentence(app, fault, &out);
   AddModuleSentence(fault, origin, module_company, &out);
   AddCrashRecommendation(fault, origin, &out);
   out.action_required = true;
