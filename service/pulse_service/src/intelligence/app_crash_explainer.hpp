@@ -32,6 +32,10 @@ struct ApplicationFault {
   std::string module_version;
   std::string module_path;
   std::optional<std::uint32_t> exception_code;
+  std::optional<std::uint32_t> process_id;
+  /// "System.IO.FileNotFoundException", from the .NET Runtime 1026 event of
+  /// the same crash (see FindDotNetError); empty when there is none.
+  std::string dotnet_exception;
 };
 
 /// The fields of an Application Hang 1002 event.

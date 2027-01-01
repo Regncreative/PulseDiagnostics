@@ -54,6 +54,7 @@ add_executable(PulseService WIN32
   src/collectors/event_log_subscriber.cpp
   src/collectors/crash_history_collector.cpp
   src/intelligence/crash_history.cpp
+  src/intelligence/dotnet_error.cpp
   src/collectors/power_history_collector.cpp
   src/intelligence/power_periods.cpp
   src/windows/file_version_info.cpp
@@ -272,6 +273,7 @@ add_test(NAME app_crash_explainer_tests COMMAND app_crash_explainer_tests)
 add_executable(crash_history_tests
   test/crash_history_test.cpp
   src/intelligence/crash_history.cpp
+  src/intelligence/dotnet_error.cpp
   src/intelligence/event_intelligence.cpp
   src/intelligence/crash_explainer.cpp
   src/intelligence/wake_explainer.cpp

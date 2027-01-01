@@ -206,7 +206,7 @@ void TestExplainCrashGroup() {
       kStart);
   std::vector<CrashRecord> records{*ToCrashRecord(newest)};
   auto groups = GroupCrashRecords(records);
-  ExplainCrashGroup(newest, "NVIDIA Corporation", &groups[0]);
+  ExplainCrashGroup(newest, "NVIDIA Corporation", "", &groups[0]);
   CHECK(groups[0].title == "Game Crashed");
   CHECK(groups[0].module_origin == ipc::FaultingModuleOrigin::Driver);
   CHECK(groups[0].module_company == "NVIDIA Corporation");
@@ -222,10 +222,153 @@ void TestExplainCrashGroup() {
       "Microsoft-Windows-WER-SystemErrorReporting", 1001, kBugcheck9fXml, kStart);
   records = {*ToCrashRecord(bsod)};
   groups = GroupCrashRecords(records);
-  ExplainCrashGroup(bsod, "", &groups[0]);
+  ExplainCrashGroup(bsod, "", "", &groups[0]);
   CHECK(groups[0].title == "Windows Crashed With a Blue Screen");
   CHECK(groups[0].module_origin == ipc::FaultingModuleOrigin::Unknown);
   CHECK(!groups[0].recommendation.empty());
+}
+
+std::string DotNetXml(const std::string& text) {
+  return "<EventData><Data>" + text + "</Data></EventData>";
+}
+
+const std::string kDotNetHead =
+    "Application: Tool.exe\nCoreCLR Version: 10.0.1126.37416\n"
+    ".NET Version: 10.0.11\nDescription: The process was terminated due to an "
+    "unhandled exception.\nException Info: ";
+
+void TestParseDotNetError() {
+  const auto error = ParseDotNetError(
+      DotNetXml(kDotNetHead +
+                "System.IO.FileNotFoundException: Could not find file "
+                "'C:\\Data\\list.txt'.\nFile name: 'C:\\Data\\list.txt'\n"
+                "   at Tool.Program.Main()\n"),
+      7600, kStart);
+  CHECK(error.has_value());
+  CHECK(error->app_name == "Tool.exe");
+  CHECK(error->exception_type == "System.IO.FileNotFoundException");
+  CHECK(error->process_id == 7600u);
+  CHECK(error->timestamp_unix_ms == kStart);
+
+  // .NET Framework: labels in the language of Windows, no message, and the
+  // version starts with a letter.
+  const auto framework = ParseDotNetError(
+      DotNetXml("Uygulama: Tool.exe\r\nFramework S\xC3\xBCr\xC3\xBCm\xC3\xBC: "
+                "v4.0.30319\r\nA\xC3\xA7\xC4\xB1klama: Sonland\xC4\xB1r\xC4\xB1ld\xC4\xB1.\r\n"
+                "\xC3\x96zel Durum Bilgisi: System.NullReferenceException\r\n"
+                "   konum: Tool.Program.Main()\r\n"),
+      0, kStart);
+  CHECK(framework.has_value());
+  CHECK(framework->app_name == "Tool.exe");
+  CHECK(framework->exception_type == "System.NullReferenceException");
+  CHECK(!framework->process_id);  // 0: not recorded.
+
+  // A type inside another one, and one with type parameters.
+  CHECK(ParseDotNetError(DotNetXml(kDotNetHead + "Tool.Store+SaveException"),
+                         1, kStart)
+            ->exception_type == "Tool.Store+SaveException");
+  CHECK(ParseDotNetError(
+            DotNetXml(kDotNetHead + "Tool.Fault`1[System.String]: text"), 1,
+            kStart)
+            ->exception_type == "Tool.Fault`1");
+
+  // An error outside .NET code has a code instead of a type.
+  CHECK(!ParseDotNetError(
+      DotNetXml(kDotNetHead + "exception code c06d007e, exception address "
+                              "00007FFF7E0156CA\n"),
+      1, kStart));
+  // The calls below the error are not the error.
+  CHECK(!ParseDotNetError(
+      DotNetXml(kDotNetHead + "\n   at: Tool.Program.Main\n"), 1, kStart));
+  CHECK(!ParseDotNetError(DotNetXml(""), 1, kStart));
+  CHECK(!ParseDotNetError("", 1, kStart));
+}
+
+void TestFindDotNetError() {
+  const auto error = [](const std::string& app, const std::string& type,
+                        std::optional<std::uint32_t> process_id,
+                        std::int64_t unix_ms) {
+    return DotNetError{app, type, process_id, unix_ms};
+  };
+  // An app that crashed, was started again and crashed again 12 s later.
+  const std::vector<DotNetError> errors{
+      error("Tool.exe", "A.Second", 200, kStart + 12'000),
+      error("Tool.exe", "A.First", 100, kStart),
+      error("Other.exe", "A.Other", 100, kStart + 50),
+      error("Old.exe", "A.Unnumbered", std::nullopt, kStart)};
+  const auto type = [&](const std::string& app,
+                        std::optional<std::uint32_t> process_id,
+                        std::int64_t unix_ms) -> std::string {
+    const DotNetError* found =
+        FindDotNetError(errors, app, process_id, unix_ms);
+    return found == nullptr ? "" : found->exception_type;
+  };
+  CHECK(type("tool.EXE", 100, kStart + 100) == "A.First");
+  CHECK(type("Tool.exe", 200, kStart + 12'100) == "A.Second");
+  // A slow dump file: the crash is written after the next one's error.
+  CHECK(type("Tool.exe", 100, kStart + 13'000) == "A.First");
+  CHECK(type("Tool.exe", 300, kStart + 100).empty());
+  CHECK(type("Tool.exe", 100, kStart - 1).empty());
+  CHECK(type("Tool.exe", 100, kStart + kDotNetErrorWindowMs + 1).empty());
+  CHECK(type("Old.exe", 100, kStart + 100) == "A.Unnumbered");
+  CHECK(type("Tool.exe", std::nullopt, kStart + 12'100) == "A.Second");
+}
+
+void TestDotNetCrashGroups() {
+  const char* kWindowsFile = "C:\\Windows\\System32\\KERNELBASE.dll";
+  const auto crash = [&](std::int64_t unix_ms) {
+    // AppErrorXml writes process 0x1.
+    return Event("Application Error", 1000,
+                 AppErrorXml("Tool.exe", "1.0", "KERNELBASE.dll", kWindowsFile,
+                             "e0434352"),
+                 unix_ms);
+  };
+  const std::vector<DotNetError> errors{
+      {"Tool.exe", "System.IO.FileNotFoundException", 1, kStart - 100},
+      {"Tool.exe", "Tool.SettingsException", 1, kStart + 5 * kMinute - 100}};
+  const std::vector<ipc::TimelineEvent> events{
+      crash(kStart), crash(kStart + 5 * kMinute),
+      crash(kStart + 10 * kMinute)};
+  std::vector<CrashRecord> records;
+  for (const auto& event : events) {
+    records.push_back(*ToCrashRecord(event));
+    CHECK(records.back().process_id == 1u);
+    AddDotNetError(errors, &records.back());
+  }
+  CHECK(records[0].key ==
+        "app|tool.exe|kernelbase.dll|0xE0434352|System.IO.FileNotFoundException");
+  CHECK(records[2].key == "app|tool.exe|kernelbase.dll|0xE0434352");
+  // Three causes, newest first.
+  auto groups = GroupCrashRecords(records);
+  CHECK(groups.size() == 3);
+
+  ExplainCrashGroup(events[0], "Microsoft Corporation",
+                    records[0].dotnet_exception, &groups[2]);
+  CHECK(groups[2].summary_texts.size() == 1);  // Nothing about KERNELBASE.dll.
+  CHECK(groups[2].summary_texts[0].id == "app_crash.after.dotnet_file_not_found");
+  CHECK(groups[2].summary.find("System.IO.FileNotFoundException") !=
+        std::string::npos);
+  CHECK(groups[2].recommendation_texts[0].id ==
+        "app_crash.recommendation.missing_file");
+
+  ExplainCrashGroup(events[1], "Microsoft Corporation",
+                    records[1].dotnet_exception, &groups[1]);
+  CHECK(groups[1].summary_texts[0].id == "app_crash.after.dotnet_exception_type");
+  CHECK(groups[1].summary.find("Tool.SettingsException") != std::string::npos);
+
+  // Without the event of .NET everything reads as before.
+  ExplainCrashGroup(events[2], "Microsoft Corporation",
+                    records[2].dotnet_exception, &groups[0]);
+  CHECK(groups[0].summary_texts.size() == 2);
+  CHECK(groups[0].summary_texts[0].id == "app_crash.after.dotnet_exception");
+
+  // Only app crashes have one.
+  CrashRecord hang = *ToCrashRecord(
+      Event("Application Hang", 1002,
+            "<EventData><Data Name='AppName'>Tool.exe</Data></EventData>",
+            kStart));
+  AddDotNetError(errors, &hang);
+  CHECK(hang.key == "hang|tool.exe" && hang.dotnet_exception.empty());
 }
 
 }  // namespace
@@ -235,6 +378,9 @@ int main() {
   TestDropDuplicateBlueScreens();
   TestGroupCrashRecords();
   TestExplainCrashGroup();
+  TestParseDotNetError();
+  TestFindDotNetError();
+  TestDotNetCrashGroups();
   std::cout << "crash_history_tests: all passed\n";
   return 0;
 }

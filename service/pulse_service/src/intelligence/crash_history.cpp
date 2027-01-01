@@ -85,6 +85,7 @@ std::optional<CrashRecord> ToCrashRecord(const ipc::TimelineEvent& event) {
       record.module_name = fault->module_name;
       record.module_path = fault->module_path;
       record.code = fault->exception_code;
+      record.process_id = fault->process_id;
       record.key = "app|" + AsciiLower(fault->app_name) + "|" +
                    AsciiLower(fault->module_name) + "|" +
                    CodeKey(fault->exception_code);
@@ -145,6 +146,21 @@ std::optional<CrashRecord> ToCrashRecord(const ipc::TimelineEvent& event) {
       break;
   }
   return std::nullopt;
+}
+
+void AddDotNetError(const std::vector<DotNetError>& errors,
+                    CrashRecord* record) {
+  if (record->kind != ipc::CrashKind::AppCrash) {
+    return;
+  }
+  const DotNetError* error =
+      FindDotNetError(errors, record->subject, record->process_id,
+                      record->timestamp_unix_ms);
+  if (error == nullptr) {
+    return;
+  }
+  record->dotnet_exception = error->exception_type;
+  record->key += "|" + error->exception_type;
 }
 
 void DropDuplicateBlueScreens(std::vector<CrashRecord>* records) {
@@ -252,12 +268,14 @@ std::vector<ipc::CrashGroup> GroupCrashRecords(
 
 void ExplainCrashGroup(const ipc::TimelineEvent& newest,
                        std::string_view module_company,
+                       std::string_view dotnet_exception,
                        ipc::CrashGroup* group) {
   EventInsight insight;
-  const auto fault = group->kind == ipc::CrashKind::AppCrash
+  auto fault = group->kind == ipc::CrashKind::AppCrash
                          ? ParseApplicationFault(newest.raw_xml)
                          : std::nullopt;
   if (fault) {
+    fault->dotnet_exception = std::string(dotnet_exception);
     group->module_company = std::string(module_company);
     group->module_origin =
         ToWire(ClassifyFaultingModule(*fault, module_company));

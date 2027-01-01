@@ -88,6 +88,18 @@ inline constexpr ExplanationTemplate kExplanationTexts[] = {
     {"app_crash.after.dotnet_exception",
      "{app} closed unexpectedly after an error in its own code that it did not "
      "handle (.NET exception)."},
+    {"app_crash.after.dotnet_exception_type",
+     "{app} closed unexpectedly after an error in its own code that it did not "
+     "handle (.NET exception {exception})."},
+    {"app_crash.after.dotnet_file_not_found",
+     "{app} closed unexpectedly after not finding a file it needs (.NET "
+     "exception {exception})."},
+    {"app_crash.after.dotnet_access_denied",
+     "{app} closed unexpectedly after Windows denied it access to something, "
+     "such as a file (.NET exception {exception})."},
+    {"app_crash.after.dotnet_out_of_memory",
+     "{app} closed unexpectedly after running out of memory (.NET exception "
+     "{exception})."},
     {"app_crash.after.cpp_exception",
      "{app} closed unexpectedly after an error in its own code that it did not "
      "handle (C++ exception)."},

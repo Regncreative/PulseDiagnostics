@@ -193,6 +193,25 @@ void TestAppCrashes() {
     }
   }
 
+  // With the exception of a .NET app, from wherever Windows says it crashed.
+  for (const char* exception :
+       {"System.IO.FileNotFoundException", "System.UnauthorizedAccessException",
+        "System.OutOfMemoryException", "System.InvalidOperationException"}) {
+    for (const auto& module : kModules) {
+      ApplicationFault fault;
+      fault.app_name = "game.exe";
+      fault.app_path = app;
+      fault.module_path = module.path;
+      fault.module_name = "engine.dll";
+      fault.exception_code = 0xE0434352;
+      fault.dotnet_exception = exception;
+      const EventInsight insight =
+          ExplainApplicationFault(fault, module.company);
+      CheckInsight(insight);
+      CHECK(insight.summary.find(exception) != std::string::npos);
+    }
+  }
+
   // A name with braces is a value, not a text with values of its own.
   ApplicationFault odd;
   odd.app_name = "{file}.exe";

@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Open dump file** on the Crashes page explains the dump files (`.dmp`) of blue screens: the stop code, the drivers at work and, when the file has it, the speed of the memory. Several files are compared, so that a driver or a memory profile (XMP or EXPO) behind them stands out. Pulse calls it a clue, not proof. The files are read on this PC only and not changed ([ADR-019](docs/architecture/decisions/ADR-019-dump-files.md)).
 - **Pulse in French**: every page, the notifications, the explanations of events and crashes, the reports and Setup. Pulse starts in French on a French Windows, and *Settings > Look > App language* offers *Français* ([#108](https://github.com/Regncreative/PulseDiagnostics/issues/108)).
+- The Crashes page names the .NET exception that ended an app, and says what it means when a file was missing, access was denied or the memory ran out. Different exceptions of one app are now separate causes.
 
 ### Changed
 
