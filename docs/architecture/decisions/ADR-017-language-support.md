@@ -148,7 +148,7 @@ Masking (`features/privacy`) reads names from the raw event fields and masks the
 |------|-----|
 | Setup | Speaks the language of Windows, English when it does not have that one, and asks nothing. An upgrade does not keep the language of the install before: until 1.6 every install was recorded as English. Texts Inno Setup lacks are in `[CustomMessages]` of `Pulse.iss` |
 | Store package | Declares every language of the app, so the Store lists them on Pulse's page |
-| Store page | `docs/store/listing.tr.md`, pasted into Partner Center by hand |
+| Store page | `docs/store/listing.tr.md` and `listing.fr.md`, pasted into Partner Center by hand |
 | README | `README.tr.md` with its own pictures, which `test/screenshots` renders in both languages |
 
 `installer_texts_test.dart` and `translated_documents_test.dart` compare the languages, so a new text of Setup or a new section of the README cannot be forgotten in one. Guides, release notes, the changelog and the documents for developers stay English.

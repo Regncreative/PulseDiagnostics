@@ -8,7 +8,7 @@ The text of the [Store page](https://apps.microsoft.com/detail/9PNDTLNTJ82T), to
 
 1. The [privacy policy](https://pulsediagnostics.regncreative.com/privacy) already has its section *History on this PC*.
 2. *What's new in this version* comes from `docs/releases/v<version>.md`, in plain words.
-3. The pictures are rendered with made-up data, never from a real PC, in English and Turkish:
+3. The pictures are rendered with made-up data, never from a real PC, in English, Turkish and French:
 
    ```powershell
    # From apps/pulse_app: the nine pages in 2880 x 1800

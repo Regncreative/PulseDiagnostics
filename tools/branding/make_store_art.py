@@ -40,6 +40,11 @@ TEXTS = {
         "line": "Windows ne bildirdi, o anda bilgisayarınız ne yapıyordu?",
         "facts": ("Yalnızca izler", "Bilgisayarınızda kalır", "Telemetri yok"),
     },
+    "fr": {
+        "slogan": ("Voyez ce que Windows", "fait vraiment."),
+        "line": "Ce que Windows a signalé, et ce que faisait votre PC à ce moment-là.",
+        "facts": ("Ne fait qu'observer", "Reste sur votre PC", "Sans télémétrie"),
+    },
 }
 
 STYLE = f"""

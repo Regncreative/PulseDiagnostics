@@ -11,7 +11,7 @@
 // PULSE_WEB_SCREENS to that folder when the repository is reached through
 // another path (for example a subst drive). Set PULSE_STORE_SCREENS to a folder
 // to also get every page in twice the size for the Microsoft Store, as
-// <language>/<number>-<name>.png. Not part of the regular test run:
+// <language>/<number>-<name>.png, in French too. Not part of the regular test run:
 // `flutter test` only picks up files ending in _test.dart.
 
 import 'dart:io';
@@ -56,6 +56,9 @@ const _outputs = <String, (String?, String?)>{
   'settings': ('settings', null),
 };
 
+/// Languages of the Store page. Those without a README get no README pictures.
+const _languages = ['en', 'tr', 'fr'];
+
 /// Folder of the pictures in each language of the README.
 const _readmeDirs = {'en': '../../docs/readme', 'tr': '../../docs/readme/tr'};
 final _websiteDir = Platform.environment['PULSE_WEB_SCREENS'] ??
@@ -76,8 +79,9 @@ Future<void> _capture(
     final image = await boundary.toImage(pixelRatio: _pixelRatio);
     final data = await image.toByteData(format: ui.ImageByteFormat.png);
     final bytes = data!.buffer.asUint8List();
-    if (readmeName != null) {
-      File('${_readmeDirs[language]}/$readmeName.png').writeAsBytesSync(bytes);
+    final readmeDir = _readmeDirs[language];
+    if (readmeName != null && readmeDir != null) {
+      File('$readmeDir/$readmeName.png').writeAsBytesSync(bytes);
     }
     if (language == 'en' &&
         websiteName != null &&
@@ -96,8 +100,10 @@ Future<void> _capture(
 }
 
 void main() {
-  for (final language in _readmeDirs.keys) {
-    testWidgets('README and website screenshots ($language)', (tester) async {
+  for (final language in _languages) {
+    // Without a folder for the Store there is nothing to draw for it.
+    if (!_readmeDirs.containsKey(language) && _storeDir == null) continue;
+    testWidgets('README, website and Store screenshots ($language)', (tester) async {
       await _renderScreens(tester, language);
     });
   }
